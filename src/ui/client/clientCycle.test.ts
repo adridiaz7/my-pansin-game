@@ -48,4 +48,15 @@ describe('ciclo del cliente de prueba', () => {
       expect(Math.max(...drops)).toBe(1);
     }
   });
+
+  it('el tiempo que sobra al cambiar de fase pasa a la siguiente', () => {
+    const enOneGo = createClientCycle(PATIENCE);
+    // Paciencia entera más los 900 ms de hundirse: ya no se ve.
+    enOneGo.advance(PATIENCE + 900);
+    expect(enOneGo.phase).toBe('gone');
+    // Lo que queda de la vuelta (600 + 700 ms) y 1000 ms de paciencia nueva.
+    enOneGo.advance(600 + 700 + 1000);
+    expect(enOneGo.phase).toBe('waiting');
+    expect(enOneGo.ratio).toBeCloseTo(0.9);
+  });
 });

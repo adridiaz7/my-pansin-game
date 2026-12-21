@@ -42,6 +42,31 @@ export function createClientCycle(patienceMs: number): ClientCycle {
     return frames[Math.floor((elapsedMs / durationMs) * frames.length)] ?? frames.at(-1)!;
   };
 
+  const enter = (next: ClientPhase) => {
+    phase = next;
+    elapsedMs = 0;
+    // Vuelve como nuevo: la cara ya es tranquila mientras sube.
+    if (next === 'arriving') patience = createPatience({ durationMs: patienceMs });
+  };
+
+  /** Avanza dentro de la fase actual y devuelve el tiempo sobrante. */
+  const step = (dtMs: number) => {
+    if (phase === 'waiting') {
+      const remainingMs = patience.ratio * patienceMs;
+      patience.advance(dtMs);
+      if (!patience.depleted) return 0;
+      enter('leaving');
+      return dtMs - remainingMs;
+    }
+    const remainingMs = POSES[phase].durationMs - elapsedMs;
+    if (dtMs < remainingMs) {
+      elapsedMs += dtMs;
+      return 0;
+    }
+    enter(NEXT[phase]);
+    return dtMs - remainingMs;
+  };
+
   return {
     get phase() {
       return phase;
@@ -60,20 +85,9 @@ export function createClientCycle(patienceMs: number): ClientCycle {
     },
     advance(dtMs) {
       if (!Number.isFinite(dtMs) || dtMs <= 0) return;
-      if (phase === 'waiting') {
-        patience.advance(dtMs);
-        if (patience.depleted) {
-          phase = 'leaving';
-          elapsedMs = 0;
-        }
-        return;
-      }
-      elapsedMs += dtMs;
-      if (elapsedMs < POSES[phase].durationMs) return;
-      phase = NEXT[phase];
-      elapsedMs = 0;
-      // Vuelve como nuevo: la cara ya es tranquila mientras sube.
-      if (phase === 'arriving') patience = createPatience({ durationMs: patienceMs });
+      // El tiempo que sobra de una fase se gasta en la siguiente: un salto grande no pierde nada.
+      let leftMs = dtMs;
+      while (leftMs > 0) leftMs = step(leftMs);
     },
   };
 }
