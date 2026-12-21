@@ -1,0 +1,117 @@
+import { ACTION_BUTTON, GAME_WIDTH } from '../config';
+import { clampToSafeZone, clientToGame, isInside, type Point } from './coords';
+import { InputHub } from './InputHub';
+
+/** Entrada real: traduce los eventos del navegador a acciones abstractas (ESPECIFICACIONES §3.1). */
+export class InputManager extends InputHub {
+  private blocked = false;
+  private touch = window.matchMedia('(pointer: coarse)').matches;
+  private buttonDeclared = false;
+  private abort: AbortController | undefined;
+
+  /** El botón táctil se ve si el dispositivo es táctil y el microjuego lo declara. */
+  get actionButtonVisible(): boolean {
+    return this.touch && this.buttonDeclared;
+  }
+
+  setActionButtonDeclared(declared: boolean): void {
+    this.buttonDeclared = declared;
+  }
+
+  /** Mientras está bloqueada (aviso de girar), la entrada se ignora. */
+  setBlocked(blocked: boolean): void {
+    if (blocked) this.releaseAll();
+    this.blocked = blocked;
+  }
+
+  attach(canvas: HTMLCanvasElement): void {
+    this.detach();
+    this.abort = new AbortController();
+    const { signal } = this.abort;
+
+    canvas.addEventListener('pointerdown', (event) => this.onDown(canvas, event), { signal });
+    canvas.addEventListener(
+      'pointermove',
+      (event) => {
+        if (this.blocked) return;
+        const point = this.toGame(canvas, event);
+        // El ratón sin pulsar fuera de la zona segura no interesa.
+        if (!this.isDown(event.pointerId) && !this.inSafeZone(point)) return;
+        this.pointerMove({ ...clampToSafeZone(point), pointerId: event.pointerId });
+      },
+      { signal },
+    );
+    canvas.addEventListener(
+      'pointerup',
+      (event) => {
+        if (!this.isDown(event.pointerId)) return;
+        const point = clampToSafeZone(this.toGame(canvas, event));
+        this.pointerUp({ ...point, pointerId: event.pointerId });
+      },
+      { signal },
+    );
+    canvas.addEventListener('pointercancel', (event) => this.release(event.pointerId), { signal });
+    // La pulsación larga en táctil no debe abrir el menú del navegador.
+    canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
+
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.code !== 'Space') return;
+        event.preventDefault();
+        // Mantener la tecla no machaca: una pulsación, una acción.
+        if (!event.repeat && !this.blocked) this.action();
+      },
+      { signal },
+    );
+    window.addEventListener('blur', () => this.releaseAll(), { signal });
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) this.releaseAll();
+      },
+      { signal },
+    );
+  }
+
+  detach(): void {
+    this.abort?.abort();
+  }
+
+  private onDown(canvas: HTMLCanvasElement, event: PointerEvent): void {
+    if (this.blocked || event.button !== 0) return;
+    const point = this.toGame(canvas, event);
+    const onButton = this.actionButtonVisible && isInside(point, ACTION_BUTTON);
+    // En equipos híbridos, el botón aparece a partir del primer toque.
+    if (event.pointerType === 'touch') this.touch = true;
+
+    if (onButton) {
+      this.action();
+    } else if (this.inSafeZone(point)) {
+      // Así la suelta llega al lienzo aunque el puntero salga de él.
+      capture(canvas, event.pointerId);
+      this.pointerDown({ ...point, pointerId: event.pointerId });
+    }
+  }
+
+  private toGame(canvas: HTMLCanvasElement, event: PointerEvent): Point {
+    return clientToGame(event.clientX, event.clientY, canvas.getBoundingClientRect(), {
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+      margin: (canvas.width - GAME_WIDTH) / 2,
+    });
+  }
+
+  private inSafeZone(point: Point): boolean {
+    const clamped = clampToSafeZone(point);
+    return clamped.x === point.x && clamped.y === point.y;
+  }
+}
+
+function capture(canvas: HTMLCanvasElement, pointerId: number): void {
+  try {
+    canvas.setPointerCapture(pointerId);
+  } catch {
+    // El puntero ya no está activo (o es un evento sintético): se sigue sin captura.
+  }
+}
