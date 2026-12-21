@@ -10,7 +10,13 @@ interface Snapshot {
 
 type PansinWindow = Window & {
   __pansin?: {
-    game: { scene: { isActive(key: string): boolean } };
+    game: {
+      scene: {
+        isActive(key: string): boolean;
+        pause(key: string): void;
+        resume(key: string): void;
+      };
+    };
     clock: Clock;
     client(): Snapshot;
     advance(ms: number): void;
@@ -29,8 +35,20 @@ async function openShop(page: Page) {
   await page.waitForFunction(() =>
     (window as unknown as PansinWindow).__pansin?.game.scene.isActive('shop'),
   );
+  await setRealTime(page, false);
   return errors;
 }
+
+/**
+ * Parada, la escena se sigue pintando pero los fotogramas reales ya no mueven su reloj:
+ * el tiempo solo pasa cuando el test llama a `advance`.
+ */
+const setRealTime = (page: Page, running: boolean) =>
+  page.evaluate((run) => {
+    const { scene } = (window as unknown as PansinWindow).__pansin!.game;
+    if (run) scene.resume('shop');
+    else scene.pause('shop');
+  }, running);
 
 const client = (page: Page) =>
   page.evaluate(() => (window as unknown as PansinWindow).__pansin!.client());
@@ -38,19 +56,43 @@ const client = (page: Page) =>
 const advance = (page: Page, ms: number) =>
   page.evaluate((time) => (window as unknown as PansinWindow).__pansin!.advance(time), ms);
 
-/** Congela el reloj para que la captura salga siempre en el mismo instante. */
 async function shot(page: Page, name: string) {
-  await page.evaluate(() => (window as unknown as PansinWindow).__pansin!.clock.pause('menu'));
-  // Dos fotogramas para que lo último dibujado llegue a la pantalla.
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
+  await twoFrames(page);
   await page.screenshot({ path: `tests/e2e/screenshots/${name}.png` });
-  await page.evaluate(() => (window as unknown as PansinWindow).__pansin!.clock.resume('menu'));
 }
 
-/** Deja pasar tiempo real, para comprobar que en pausa no cuenta. */
-const frames = (page: Page) => page.waitForTimeout(300);
+/** Deja pasar dos fotogramas, para que lo último dibujado llegue a la pantalla. */
+const twoFrames = (page: Page) =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+
+/** Deja correr la escena con fotogramas reales un rato y la vuelve a parar. */
+async function runRealFrames(page: Page) {
+  await setRealTime(page, true);
+  await page.waitForTimeout(300);
+  await setRealTime(page, false);
+}
+
+const setHidden = (page: Page, hidden: boolean) =>
+  page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+
+/** Ni con fotogramas reales ni adelantando el tiempo baja la paciencia. */
+async function expectStopped(page: Page) {
+  const before = (await client(page)).ratio;
+  await runRealFrames(page);
+  await advance(page, PATIENCE);
+  expect((await client(page)).ratio).toBe(before);
+}
+
+async function expectRunning(page: Page) {
+  const before = (await client(page)).ratio;
+  await advance(page, 1000);
+  expect((await client(page)).ratio).toBeLessThan(before);
+}
 
 test.use({ viewport: { width: 1920, height: 1080 } });
 
@@ -71,7 +113,8 @@ test('la abuela pasa por los tres estados en orden', async ({ page }) => {
 
 test('al agotarse la paciencia se hunde tras el mostrador y vuelve a empezar', async ({ page }) => {
   const errors = await openShop(page);
-  await advance(page, PATIENCE);
+  // Justo lo que queda: el hundimiento empieza en su instante cero.
+  await advance(page, (await client(page)).ratio * PATIENCE);
   expect((await client(page)).phase).toBe('leaving');
 
   await advance(page, 650);
@@ -90,23 +133,20 @@ test('al agotarse la paciencia se hunde tras el mostrador y vuelve a empezar', a
   expect(errors).toEqual([]);
 });
 
+test('con fotogramas reales la paciencia baja sola', async ({ page }) => {
+  await openShop(page);
+  const before = (await client(page)).ratio;
+  await runRealFrames(page);
+  expect((await client(page)).ratio).toBeLessThan(before);
+});
+
 test('con la pestaña oculta la paciencia no baja', async ({ page }) => {
   await openShop(page);
-  const setHidden = (hidden: boolean) =>
-    page.evaluate((value) => {
-      Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, hidden);
+  await setHidden(page, true);
+  await expectStopped(page);
 
-  await setHidden(true);
-  const before = (await client(page)).ratio;
-  await frames(page);
-  await advance(page, PATIENCE);
-  expect((await client(page)).ratio).toBe(before);
-
-  await setHidden(false);
-  await advance(page, 2000);
-  expect((await client(page)).ratio).toBeLessThan(before);
+  await setHidden(page, false);
+  await expectRunning(page);
 });
 
 test.describe('en un móvil', () => {
@@ -117,23 +157,46 @@ test.describe('en un móvil', () => {
     isMobile: true,
   });
 
-  test('con el aviso de girar la paciencia no baja, aunque la pestaña vuelva a verse', async ({
-    page,
-  }) => {
-    await openShop(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator('#rotate-notice')).toBeVisible();
-    const before = (await client(page)).ratio;
-    // Quitar la otra causa de pausa no debe reanudar.
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await frames(page);
-    await advance(page, PATIENCE);
-    expect((await client(page)).ratio).toBe(before);
+  const rotate = async (page: Page, portrait: boolean) => {
+    await page.setViewportSize(
+      portrait ? { width: 390, height: 844 } : { width: 844, height: 390 },
+    );
+    const notice = page.locator('#rotate-notice');
+    if (portrait) await expect(notice).toBeVisible();
+    else await expect(notice).toBeHidden();
+  };
 
-    await page.setViewportSize({ width: 844, height: 390 });
-    await expect(page.locator('#rotate-notice')).toBeHidden();
+  test('con el aviso de girar la paciencia no baja', async ({ page }) => {
+    await openShop(page);
+    await rotate(page, true);
+    await expectStopped(page);
+
+    await rotate(page, false);
     await advance(page, PATIENCE * 0.8);
     expect((await client(page)).mood).toBe('angry');
     await shot(page, 'movil-enfadada');
+  });
+
+  test('girado y oculto a la vez: quitar una causa no reanuda, en los dos órdenes', async ({
+    page,
+  }) => {
+    await openShop(page);
+    const bothCauses = async () => {
+      await rotate(page, true);
+      await setHidden(page, true);
+      await expectStopped(page);
+    };
+
+    await bothCauses();
+    await rotate(page, false);
+    await expectStopped(page);
+    await setHidden(page, false);
+    await expectRunning(page);
+
+    await bothCauses();
+    await setHidden(page, false);
+    await expectStopped(page);
+    await rotate(page, false);
+    await expectRunning(page);
   });
 });
