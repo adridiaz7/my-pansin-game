@@ -1,0 +1,260 @@
+# Guía de arte y sonido — Pansín
+
+> Cómo se ve y cómo suena el juego, y cómo se producen sus assets.
+> Lo técnico (formatos, carpetas, código) está en `docs/ESPECIFICACIONES.md`; el diseño, en `docs/GDD.md`.
+> **Todo el apartado artístico está abierto a ajustes**: esta guía recoge el punto de partida y se irá afinando.
+
+---
+
+## 1. Identidad visual
+
+**En una frase:** pixel art cálido y cómico, de una panadería de barrio que se vuelve más absurda cada día,
+con personajes que destacan sobre fondos apagados y mucho "jugo" en cada acción.
+
+| Aspecto | Decisión |
+|---|---|
+| Técnica | Pixel art, generado con IA y pixelado automáticamente (§4) |
+| Resolución del juego | 960×540, escalado entero |
+| Personajes | 128 px de alto |
+| Objetos | 32–64 px |
+| Paleta | **Cálida**, fija y compartida por todos los assets (§2) |
+| Contorno | **Oscuro completo**: 1 px del color más oscuro de la paleta alrededor de cada sprite |
+| Fondos frente a personajes | **Fondos más apagados** (menos saturación y contraste) para que lo jugable destaque |
+| Luz | Una sola fuente cálida desde arriba a la izquierda; la de la ventana cambia durante el día (§3.2) |
+| Vista | Frontal, desde detrás del mostrador. Del aprendiz (el jugador) **solo se ven las manos** |
+| Animación | **Por código** (tweens) + 3 caras por cliente. Sin spritesheets salvo excepción justificada |
+| Efectos | **Mucho jugo**: partículas, sacudidas, destellos y números flotantes (§6) |
+| Interfaz | **Dibujada a mano absurda** (§5) |
+
+---
+
+## 2. Paleta
+
+Paleta **cálida** de 26 colores, definida en `tools/pixelate.mjs` (`PALETAS.calida`). **Todo asset del juego usa solo estos colores.**
+Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cuelan colores sueltos.
+
+| Grupo | Colores |
+|---|---|
+| Oscuros y marrones | `#140c0a` `#24150f` `#3a2219` `#54321f` `#6e4528` `#8c5a32` `#a8743e` `#c4924f` `#ddb66c` |
+| Mostazas | `#7a5a1c` `#a07a26` `#c49c34` `#e0c060` |
+| Pieles | `#5e2e22` `#8a4632` `#b46a4c` `#d38f6a` `#ecb891` `#f7dcc0` |
+| Grises | `#2c2a2c` `#444046` `#5e5a5e` `#7c7876` `#a09a92` |
+| Rojos | `#7a2a20` `#b04a34` |
+
+- `#140c0a` es el color del **contorno**.
+- *Pendiente:* valorar uno o dos colores de acento fríos (un azul o un verde) para los elementos absurdos y la interfaz. Hoy la paleta no tiene ninguno.
+
+---
+
+## 3. Escenario
+
+### 3.1 La panadería cambia con los días
+- **Día 1:** panadería clásica y creíble (mostrador de madera, vitrinas, harina, horno).
+- **Cada día, más absurda:** se añaden elementos raros (un horno con ojos, cuadros que se mueven, una planta carnívora en la vitrina…), y algunos pueden ligarse a las mejoras compradas.
+- **Cómo se produce, barato y coherente:** **un fondo base** más **capas de decorado absurdo** (sprites sueltos) que se van activando por día. No se dibujan 7 fondos distintos.
+
+### 3.2 Luz de la jornada
+- La luz pasa de **mañana** (cálida y clara) a **tarde** (naranja de atardecer) hasta la hora de cierre. Hace de **reloj sin interfaz**.
+- **Se hace por código**: un tinte global más la luz de la ventana. No hace falta arte extra por cada momento del día.
+
+### 3.3 Composición
+- La zona jugable y la interfaz van en la **zona segura de 960×540**.
+- El fondo se produce **más ancho (1200×540)** para cubrir los móviles alargados: los 120 px de cada lado son decorado sin nada jugable.
+- La distribución exacta de la tienda, la cola y la zona del microjuego queda **pendiente de bocetos**.
+
+---
+
+## 4. Producción de imágenes
+
+### 4.1 Pipeline
+```
+Prompt (§4.3) → imagen IA → ref/<tipo>/<nombre>.png → tools/pixelate.mjs → assets/<tipo>/ → revisión de la hoja de contacto → retoque (si hace falta)
+```
+```bash
+node tools/pixelate.mjs ref/personajes/abuela.png assets/sprites 128 calida
+```
+- **Herramientas:** Leonardo AI (gratis, admite imágenes de referencia) o Fooocus local. Para los retoques, LibreSprite o Aseprite.
+- **Coherencia:** genera primero el **personaje maestro** (Pansín, de cuerpo entero) y **adjúntalo como referencia de estilo** en cada generación nueva.
+- **Nombres:** `snake_case`, sin tildes ni espacios: `cliente_abuela_cuerpo.png`, `cliente_abuela_cara_enfadado.png`.
+- **Retoque manual:** solo cuando la hoja de contacto lo pida (normalmente ojos y boca). El objetivo es minutos por asset, no horas.
+
+### 4.2 Las 3 caras de paciencia
+1. Generar el cliente con expresión **tranquila** (prompt §4.3.1).
+2. Generar las variantes **alterado** y **enfadado** con el prompt de variantes (§4.3.4), adjuntando la imagen base.
+3. El script pixela las tres y **recorta solo la cabeza** de las variantes para superponerla sobre el cuerpo base, alineada. Así, aunque la IA mueva un poco la pose, el cuerpo no salta. *(Pendiente de implementar en `pixelate.mjs`.)*
+4. Revisar en la hoja de contacto que las tres caras se distinguen **de un vistazo**.
+
+### 4.3 Plantillas de prompt
+Se escriben en inglés porque los generadores siguen mejor las instrucciones así. Solo cambian los campos entre [CORCHETES].
+
+**Reglas comunes, y por qué existen** (para no "arreglarlas" sin querer):
+- **No se pide "pixel art":** los generadores producen falso pixel art con una rejilla irregular que se pixela mal. El script hace ese paso mejor.
+- **Fondo gris liso:** el script recorta el fondo rellenando desde los bordes y lo usa como referencia para el balance de blancos.
+- **Sin sepia ni textura de papel:** en la prueba original, la dominante sepia convirtió un pantalón gris en marrón.
+- **Formas grandes y detalles simples:** a 128 px, un cuadro de la camisa ocupa 2–3 píxeles.
+- **Misma pose, luz y encuadre en todo:** es lo que más ayuda a la coherencia, más que cualquier ajuste posterior.
+
+#### 4.3.1 Personajes
+```
+Full-body character illustration for a 2D video game sprite.
+Character: [QUIÉN ES: edad, complexión, rasgos de la cara, pelo].
+Clothing: [ROPA: prendas, colores y materiales].
+Expression: [EXPRESIÓN].
+
+Framing: a single character, standing in a relaxed neutral pose, three-quarter view
+turned slightly to the left, the whole body visible from the top of the head to the
+shoes, centered, filling about 85% of the image height, with a small empty margin
+above the head and below the feet. Arms and hands clearly separated from the body
+when possible.
+
+Style: warm storybook caricature illustration with bold, simple shapes and a clear,
+readable silhouette. Exaggerated proportions: large head, expressive face, big nose,
+chunky hands. Simplified details: no fine patterns or tiny accessories; any pattern
+(checks, stripes) must be large and bold. Soft cel-style shading with 2 or 3 tones
+per material. Warm earthy colors: toasted browns, mustard, cream, flour white,
+muted greys.
+
+Lighting: one soft warm light from the upper left, gentle shadows on the right side.
+No rim light, no glow, no dramatic contrast.
+
+Background: completely flat, uniform light grey (#D8D8D8). No gradient, no texture,
+no floor, no cast shadow, no vignette, no props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+Ejemplo de campos (Pansín):
+```
+Character: a short, stout middle-aged baker, round face with a double chin, big
+bulbous red nose, thick curly black mustache with upturned ends, heavy eyebrows,
+small droopy eyes, black curly hair on the sides.
+Clothing: dark brown flat cap, mustard yellow shirt with large brown checks,
+dark brown wool waistcoat with three buttons, dark grey trousers, brown leather shoes.
+Expression: calm, slightly tired, friendly.
+```
+
+Para personajes nuevos, adjuntando el maestro como referencia:
+```
+Use the attached image only as a style reference (rendering, proportions, colors,
+lighting). Draw a different character.
+```
+
+#### 4.3.2 Objetos (productos, utensilios, decorado absurdo)
+```
+Single game item illustration: [OBJETO: qué es, forma, colores, material].
+Front view seen slightly from above, as if lying on a bakery counter, centered,
+filling about 80% of the image, nothing else in the image.
+
+Style: warm storybook caricature illustration, bold simple shapes, clear silhouette,
+slightly exaggerated and chunky proportions, soft cel-style shading with 2 or 3 tones.
+Warm earthy colors.
+Lighting: one soft warm light from the upper left.
+Background: completely flat, uniform light grey (#D8D8D8). No shadow, no text, no frame.
+Neutral white balance, no sepia, no texture. Square image, 1:1.
+```
+Pixelado a 32–64 px según su importancia en pantalla.
+
+#### 4.3.3 Fondos
+```
+Interior of a cozy small-town bakery seen from behind the shop counter, facing the
+shop entrance: [DETALLES: vitrinas, estanterías, ventana, puerta, suelo…].
+Empty of people. The counter runs along the bottom of the image.
+Wide composition, with the important elements in the central area and only
+secondary decoration near the left and right edges.
+
+Style: warm storybook illustration with simple shapes, slightly muted colors and
+lower contrast than the characters (it is a background). Warm earthy palette.
+Lighting: soft morning light from a window on the left.
+No text, no frame, no characters. Neutral white balance, no sepia.
+Wide image, 21:9 aspect ratio.
+```
+- Los fondos **no se recortan** y llevan contorno solo en los objetos importantes. Necesitan el **modo fondo** del script *(pendiente)*: escalado a 1200×540 y menos saturación.
+- Para el decorado absurdo de cada día, se usa la plantilla de **objetos** y se coloca como capa.
+
+#### 4.3.4 Variantes de expresión
+Adjuntando la imagen del personaje:
+```
+Same character, same pose, same framing, same colors and same background.
+Change only the facial expression to: [annoyed / furious].
+```
+
+#### 4.3.5 Prompt negativo (solo Stable Diffusion / Fooocus)
+```
+pixel art, photo, photorealistic, 3d render, blurry, cropped, cut off feet,
+multiple characters, gradient background, textured background, floor shadow,
+sepia, film grain, paper texture, frame, text, watermark, extra fingers
+```
+
+### 4.4 Las manos del aprendiz
+- Son el único "cuerpo" del jugador: aparecen en el mostrador y **dentro de los microjuegos** (amasando, cobrando, sacando el pan…).
+- Un juego de manos base (abierta, señalando, agarrando) generado con la plantilla de objetos y reutilizado en todos los microjuegos.
+- Los gestos concretos de cada microjuego, si hacen falta, se resuelven con animación por código sobre esas poses.
+
+---
+
+## 5. Interfaz: dibujada a mano absurda
+
+- **Concepto:** como si el aprendiz la hubiera hecho con prisas. Trazos algo torcidos, garabatos, pegatinas, cinta adhesiva, tachones.
+- **Siempre en pixel art** con la paleta: es un "dibujo a mano" hecho de píxeles, no trazos vectoriales.
+- **Elementos:** bocadillos de pedido, barra de reputación, botón de acción táctil, paneles de menú, evaluación de Pansín y elección de mejoras.
+- **Producción:** a mano en LibreSprite o Aseprite (son formas simples) o generados como "doodle sticker" con la plantilla de objetos. Los paneles y bocadillos se dibujan en **9-slice**: las esquinas se mantienen y los lados se estiran, así sirven para cualquier tamaño.
+- **Legibilidad por encima del chiste:** lo torcido es la decoración; los iconos de pedido, la reputación y el botón táctil se leen **al instante**. Tamaños mínimos en ESPECIFICACIONES §3.
+- **Tipografía:** se elegirá con una **muestra visual**, una página con 4–5 fuentes pixel gratuitas escribiendo frases del juego. *(Pendiente.)*
+
+---
+
+## 6. Efectos ("jugo")
+
+Todos **por código** (partículas y tweens de Phaser), con los colores de la paleta.
+
+| Momento | Efectos |
+|---|---|
+| Acierto | Destello, estrellas o migas que saltan, "+X 🪙" flotando y un pequeño rebote del cliente |
+| Acierto perfecto | Lo anterior, más grande, más un pequeño *hit-stop* (congelar 2–3 fotogramas) |
+| Fallo | Sacudida corta de pantalla, nube de harina y el cliente que da un respingo |
+| Cliente alterado o enfadado | Sudor y golpecitos con el pie; después tinte rojizo, temblor y humo (GDD §5.1) |
+| Cliente que se va enfadado | Portazo, humo y la reputación que "cae" con un rebote |
+| Eventos | Cada evento con su firma visual (apagón: linterna; harina: nube que se frota…) |
+
+- **Accesibilidad:** un ajuste para **reducir sacudidas y destellos** (se guarda en `pansin.settings`).
+
+---
+
+## 7. Sonido
+
+### 7.1 Música
+- **Estilo:** mezcla de **chiptune** (base) y **acústica absurda** (acordeón, tuba, kazoo, pizzicato…). *A ajustar sobre la marcha.*
+- **Capas dinámicas:** cada tema se compone en **pistas separadas** (*stems*) que suenan a la vez y se activan según la presión (más clientes, menos paciencia). Por eso todas las capas de un tema comparten **tempo, tonalidad y duración del bucle**.
+- **Temas por situación:** día normal, hora punta, sabotajes, pedido especial y "Pansín en el baño".
+- **Herramientas:** BeepBox o JummBox para la base chiptune; instrumentos reales grabados o CC0 para las capas acústicas.
+- **Bucles sin cortes:** cada pista se exporta para que el final enlace con el principio.
+
+### 7.2 Voces
+- **Balbuceo sintético** generado por código: sílabas o pitidos con **tono, velocidad y timbre propios** de cada tipo de cliente y de Pansín.
+- Ejemplos: la abuela, aguda y lenta; el caballero, grave y metálico (por la armadura); los 3 niños, tres voces agudas desacompasadas; el viajero del tiempo, con eco o invertido.
+- Cambia con la emoción: más rápido cuando está alterado, más grave y entrecortado cuando está enfadado.
+
+### 7.3 Efectos de sonido
+- **Sintéticos (ZzFX):** interfaz y microjuegos (toques, aciertos, fallos, monedas, botón de acción). Son retro y coherentes.
+- **Grabados (CC0 o propios):** ambiente y objetos reales (horno, campanilla de la puerta, bolsa de papel, masa). Puedes grabarlos con el móvil y limpiarlos en Audacity.
+- **Variación:** los sonidos repetitivos llevan una pequeña variación de tono para no cansar.
+- **Normalizar** las grabaciones a un volumen parecido antes de añadirlas.
+
+### 7.4 Licencias
+- Preferentemente **CC0**. Todo lo que no sea CC0 o propio se anota en `CREDITOS.md` en el mismo commit en que se añade.
+- Fuentes de referencia: Kenney.nl, Freesound (filtrar por CC0), Sonniss GDC Bundle, OpenGameArt, FreePD.
+
+---
+
+## 8. Pendientes
+
+| Tema | Estado |
+|---|---|
+| Regenerar a Pansín de cuerpo entero como personaje maestro | Pendiente |
+| Recorte de cabezas para las 3 caras en `pixelate.mjs` | Pendiente |
+| Modo fondo en `pixelate.mjs` | Pendiente |
+| Muestra visual de fuentes | Pendiente |
+| ¿Colores de acento fríos en la paleta? | A valorar |
+| Primer tema musical con capas | Pendiente |
+| Parámetros de voz de cada tipo de cliente | Pendiente |
+| Distribución de la pantalla | Bocetos |
