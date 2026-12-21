@@ -90,13 +90,13 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
 
 ### 5.1 Paciencia y expresión
 - Cada cliente tiene una **barra de paciencia** que baja con el tiempo, **también mientras se juega el microjuego de otro cliente**.
-- La paciencia se lee en su **cara**, con tres estados **(umbrales ajustables por tipo)**:
+- La paciencia se lee en su **cara**, que cambia por código sobre una única imagen (GUIA-ARTE §4.2), con tres estados **(umbrales ajustables por tipo)**:
 
 | Estado | Paciencia | Cara | Refuerzo por código |
 |---|---|---|---|
 | **Tranquilo** | > 60 % | Expresión neutra o amable | Respiración lenta |
-| **Alterado** | 30–60 % | Ceño fruncido | Respiración rápida, gota de sudor, golpecitos con el pie |
-| **Enfadado** | < 30 % | Furioso | Tinte rojizo, temblor, humo en la cabeza, balbuceo grave |
+| **Alterado** | 30–60 % | Cejas fruncidas y boca hacia abajo | Respiración rápida, gota de sudor, golpecitos con el pie |
+| **Enfadado** | < 30 % | Cejas gruesas y boca gritando | Cara enrojecida, temblor, humo por las orejas, balbuceo grave |
 
 - Si la paciencia llega a 0, el cliente **se marcha enfadado** y baja la **reputación**.
 

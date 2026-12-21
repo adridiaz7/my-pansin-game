@@ -33,7 +33,7 @@ Proyecto personal y no comercial. Se priorizan herramientas gratuitas.
 | Control de versiones | **git** | Una rama/worktree por tarea de agente. |
 | Procesado de imágenes | **sharp** + `tools/pixelate.mjs` | Imagen IA → sprite pixel art con paleta fija. |
 | Generación de imágenes | **Leonardo AI** (gratis) / **Fooocus** local (GTX 1060 6 GB) | Prompts en `docs/GUIA-ARTE.md`. |
-| Edición de píxeles | **LibreSprite** o **Aseprite** | Retoques puntuales (caras, iconos). |
+| Edición de píxeles | **LibreSprite** o **Aseprite** | Retoques puntuales (ojos, colores, iconos). |
 | Efectos de sonido | **ZzFX** (procedural, en código), **jsfxr** / **ChipTone**, bibliotecas CC0 | Ver §8. |
 | Música | **BeepBox** / **JummBox**, FreePD, Incompetech | Ver §8. |
 | Edición de audio | **Audacity** | Limpieza y normalizado de grabaciones. |
@@ -274,13 +274,11 @@ Detalle y prompts en `docs/GUIA-ARTE.md`. Resumen técnico:
 | Objetos | 32–64 px | cálida |
 | Fondos | 540 px de alto; 960 px de ancho más extensiones laterales | cálida (modo fondo: pendiente de implementar) |
 
-- **Expresiones de clientes:** cada cliente tiene 3 caras: `tranquilo`, `alterado` y `enfadado`.
-  - Se generan como variantes de la misma imagen.
-  - El script recorta **solo la cabeza** de cada variante y la superpone sobre el cuerpo base, alineada (pendiente de implementar en `tools/pixelate.mjs`).
-  - Salida: `cliente_<nombre>_cuerpo.png` + `cliente_<nombre>_cara_<estado>.png`, o bien una única hoja con los tres estados.
-  - El estado visual se refuerza por código (sudor, temblor, tinte y humo); ver GDD.
+- **Estados de los clientes:** `tranquilo`, `alterado` y `enfadado`, a partir de **una sola imagen** por cliente (la tranquila).
+  - El enfado se dibuja por código encima del sprite: cejas, boca, sudor, enrojecimiento, temblor y humo (GUIA-ARTE §4.2).
+  - El código de los efectos es común. Cada cliente aporta solo **datos**: las posiciones de cejas, boca, orejas y gota, y la zona de piel.
 
-- **Nombres de archivo:** `snake_case`, sin tildes ni espacios. Ejemplo: `cliente_abuela_enfadada.png`.
+- **Nombres de archivo:** `snake_case`, sin tildes ni espacios. Ejemplo: `abuela_relajada.png`.
 - **Animación:** preferentemente por código (tweens: respiración, rebote, temblor y tinte). Spritesheets solo cuando haga falta.
 - **Atlas:** los sprites se agrupan en *texture atlases* cuando haya suficientes (pendiente de herramienta).
 

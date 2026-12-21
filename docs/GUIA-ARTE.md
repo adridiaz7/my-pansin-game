@@ -22,7 +22,7 @@ con personajes que destacan sobre fondos apagados y mucho "jugo" en cada acción
 | Fondos frente a personajes | **Fondos más apagados** (menos saturación y contraste) para que lo jugable destaque |
 | Luz | Una sola fuente cálida desde arriba a la izquierda; la de la ventana cambia durante el día (§3.2) |
 | Vista | Frontal, desde detrás del mostrador. Del aprendiz (el jugador) **solo se ven las manos** |
-| Animación | **Por código** (tweens) + 3 caras por cliente. Sin spritesheets salvo excepción justificada |
+| Animación | **Por código** (tweens). Una imagen por cliente y el enfado con efectos (§4.2). Sin spritesheets salvo excepción justificada |
 | Efectos | **Mucho jugo**: partículas, sacudidas, destellos y números flotantes (§6) |
 | Interfaz | **Dibujada a mano absurda** (§5) |
 
@@ -78,14 +78,23 @@ node tools/pixelate.mjs ref/personajes/abuela.png assets/sprites 128 calida
 ```
 - **Herramientas:** Leonardo AI (gratis, admite imágenes de referencia) o Fooocus local. Para los retoques, LibreSprite o Aseprite.
 - **Coherencia:** genera primero el **personaje maestro** (Pansín, de cuerpo entero) y **adjúntalo como referencia de estilo** en cada generación nueva.
-- **Nombres:** `snake_case`, sin tildes ni espacios: `cliente_abuela_cuerpo.png`, `cliente_abuela_cara_enfadado.png`.
+- **Nombres:** `snake_case`, sin tildes ni espacios: `pansin.png`, `abuela_relajada.png`.
 - **Retoque manual:** solo cuando la hoja de contacto lo pida (normalmente ojos y boca). El objetivo es minutos por asset, no horas.
 
-### 4.2 Las 3 caras de paciencia
-1. Generar el cliente con expresión **tranquila** (prompt §4.3.1).
-2. Generar las variantes **alterado** y **enfadado** con el prompt de variantes (§4.3.4), adjuntando la imagen base.
-3. El script pixela las tres y **recorta solo la cabeza** de las variantes para superponerla sobre el cuerpo base, alineada. Así, aunque la IA mueva un poco la pose, el cuerpo no salta. *(Pendiente de implementar en `pixelate.mjs`.)*
-4. Revisar en la hoja de contacto que las tres caras se distinguen **de un vistazo**.
+### 4.2 Los 3 estados de paciencia: una imagen y efectos por código
+De cada cliente se genera **una sola imagen**, con expresión **tranquila** (prompt §4.3.1). El enfado se dibuja encima por código, con efectos compartidos por todos los clientes:
+
+| Estado | Efectos |
+|---|---|
+| **Tranquilo** | La imagen, sin añadidos |
+| **Alterado** | Cejas fruncidas, boca hacia abajo, gota de sudor y un leve temblor |
+| **Enfadado** | Cejas gruesas, boca gritando, piel enrojecida, sacudidas y humo por las orejas |
+
+- **Datos por cliente:** posición de las cejas, la boca, las orejas y la gota, y la zona de piel que se enrojece. Se marcan una vez, mirando el sprite.
+- **Los efectos usan la paleta** (§2) y la misma rejilla de píxeles que el sprite.
+- **Clientes sin cara humana:** cada efecto puede moverse o quitarse. Por ejemplo, a la baguette el humo le sale de la punta.
+- **Por qué:** a 128 px los gestos dibujados casi no se leen, las señales iguales se aprenden una vez y se genera un tercio de las imágenes.
+- **Comprobación:** los tres estados se distinguen **de un vistazo** a tamaño real.
 
 ### 4.3 Plantillas de prompt
 Se escriben en inglés porque los generadores siguen mejor las instrucciones así. Solo cambian los campos entre [CORCHETES].
@@ -177,14 +186,7 @@ Wide image, 21:9 aspect ratio.
 - Los fondos **no se recortan** y llevan contorno solo en los objetos importantes. Necesitan el **modo fondo** del script *(pendiente)*: escalado a 1200×540 y menos saturación.
 - Para el decorado absurdo de cada día, se usa la plantilla de **objetos** y se coloca como capa.
 
-#### 4.3.4 Variantes de expresión
-Adjuntando la imagen del personaje:
-```
-Same character, same pose, same framing, same colors and same background.
-Change only the facial expression to: [annoyed / furious].
-```
-
-#### 4.3.5 Prompt negativo (solo Stable Diffusion / Fooocus)
+#### 4.3.4 Prompt negativo (solo Stable Diffusion / Fooocus)
 ```
 pixel art, photo, photorealistic, 3d render, blurry, cropped, cut off feet,
 multiple characters, gradient background, textured background, floor shadow,
@@ -256,11 +258,11 @@ Todos **por código** (partículas y tweens de Phaser), con los colores de la pa
 
 | Tema | Estado |
 |---|---|
-| Regenerar a Pansín de cuerpo entero como personaje maestro | Pendiente |
-| Recorte de cabezas para las 3 caras en `pixelate.mjs` | Pendiente |
+| Regenerar a Pansín de cuerpo entero como personaje maestro | Hecho |
+| Efectos de enfado por código (§4.2) | Pendiente (muestra probada con la abuela) |
 | Modo fondo en `pixelate.mjs` | Pendiente |
 | Muestra visual de fuentes | Pendiente |
-| ¿Colores de acento fríos en la paleta? | A valorar |
+| Colores de acento fríos en la paleta | Decidido: tres azules (§2) |
 | Primer tema musical con capas | Pendiente |
 | Parámetros de voz de cada tipo de cliente | Pendiente |
 | Distribución de la pantalla | Decidida (§3.3) |
