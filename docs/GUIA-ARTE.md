@@ -30,7 +30,7 @@ con personajes que destacan sobre fondos apagados y mucho "jugo" en cada acción
 
 ## 2. Paleta
 
-Paleta **cálida** de 26 colores, definida en `tools/pixelate.mjs` (`PALETAS.calida`). **Todo asset del juego usa solo estos colores.**
+Paleta **cálida** de 29 colores, definida en `tools/pixelate.mjs` (`PALETAS.calida`). **Todo asset del juego usa solo estos colores.**
 Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cuelan colores sueltos.
 
 | Grupo | Colores |
@@ -40,10 +40,11 @@ Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cue
 | Pieles | `#5e2e22` `#8a4632` `#b46a4c` `#d38f6a` `#ecb891` `#f7dcc0` |
 | Grises | `#2c2a2c` `#444046` `#5e5a5e` `#7c7876` `#a09a92` |
 | Rojos | `#7a2a20` `#b04a34` |
+| Azules (acento) | `#34485a` `#547088` `#7c9cb0` |
 
 - **Paleta provisional:** se revisará con los primeros sprites reales.
 - `#140c0a` es el color del **contorno**.
-- *Pendiente:* valorar uno o dos colores de acento fríos (un azul o un verde) para los elementos absurdos y la interfaz. Hoy la paleta no tiene ninguno.
+- **Los azules son el acento frío:** se añadieron con la toquilla de la abuela. Usarlos con moderación, para que destaquen entre los marrones.
 
 ---
 

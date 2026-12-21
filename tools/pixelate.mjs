@@ -13,6 +13,7 @@ const PALETAS = {
     '#5e2e22', '#8a4632', '#b46a4c', '#d38f6a', '#ecb891', '#f7dcc0',
     '#2c2a2c', '#444046', '#5e5a5e', '#7c7876', '#a09a92',
     '#7a2a20', '#b04a34',
+    '#34485a', '#547088', '#7c9cb0',
   ],
   // Dramática: sombras profundas casi negras, medios apagados, pocas luces cálidas.
   dramatica: [
@@ -71,7 +72,7 @@ function mascaraFondo(data, w, h) {
     const i = stack.pop();
     if (bg[i]) continue;
     const lab = rgb2lab(px(i));
-    if (dist(lab, labM) > 22) continue; // demasiado distinto del fondo
+    if (dist(lab, labM) > 12) continue; // distinto del fondo (con más tolerancia se borraban las canas)
     bg[i] = 1;
     const x = i % w, y = (i / w) | 0;
     if (x > 0) stack.push(i - 1); if (x < w - 1) stack.push(i + 1);
