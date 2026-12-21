@@ -14,6 +14,7 @@ Este archivo **no repite** lo que dicen los documentos: los señala. Ante cualqu
 | Técnico: tecnologías, arquitectura, contrato de microjuegos, tests, guardado, convenciones | `docs/ESPECIFICACIONES.md` |
 | Diseño: bucle, clientes, eventos, progresión, historia, finales | `docs/GDD.md` |
 | Arte y sonido: paleta, tamaños, prompts, pipeline | `docs/GUIA-ARTE.md` |
+| Plan de trabajo: hitos, tareas, dependencias y estado | `docs/PLAN.md` |
 
 Antes de escribir código, lee `docs/ESPECIFICACIONES.md`. Antes de tocar diseño, lee `docs/GDD.md`.
 Si una petición choca con un documento, **pregunta** antes de improvisar.
@@ -54,14 +55,8 @@ npm run build      # versión final
 
 ## Estado actual
 
-> Actualizar esta sección al cambiar de fase.
-
-- **Fase:** diseño y documentación. **Todavía no existe el esqueleto de código.**
-- **Hecho:** especificaciones, GDD, guía de arte, agentes (`.claude/agents/`; ciclo en ESPECIFICACIONES §11), prueba de pixelado.
-- **Pendiente, por orden aproximado:**
-  1. Esqueleto (hito 0), con un microjuego de ejemplo que sirva de plantilla.
-  2. Bocetos de pantalla.
-- **Para el final:** clientes estrella basados en amigos del usuario.
+- **Fase:** hito 0 (esqueleto). Tareas, dependencias y estado en `docs/PLAN.md`: **es la fuente de verdad del progreso**; actualízala al cambiar el estado de una tarea.
+- **Repositorio:** rama principal `main`, remoto `origin` (GitHub, privado). El push lo hace siempre el autor.
 
 ## Notas
 
