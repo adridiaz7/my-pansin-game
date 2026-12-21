@@ -1,0 +1,20 @@
+{
+  // Código del juego: se ejecuta en el navegador.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["vite/client"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    // Solo revisa tipos: quien genera el JavaScript es Vite.
+    "noEmit": true
+  },
+  "include": ["src"]
+}

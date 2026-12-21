@@ -1,0 +1,8 @@
+{
+  // Configuración de herramientas y tests de Playwright: se ejecutan en Node.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["*.config.ts", "tests"]
+}

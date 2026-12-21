@@ -1,0 +1,17 @@
+# Salidas generadas
+dist/
+coverage/
+test-results/
+playwright-report/
+package-lock.json
+
+# Documentos, originales y assets: no se reformatean
+*.md
+ref/
+assets/
+
+# Script anterior a Prettier, con su propio formato compacto
+tools/pixelate.mjs
+
+# Configuración de Claude Code
+.claude/settings*.json

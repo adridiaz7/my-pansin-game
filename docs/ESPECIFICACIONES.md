@@ -23,8 +23,8 @@ Proyecto personal y no comercial. Se priorizan herramientas gratuitas.
 
 | Área | Elección | Notas |
 |---|---|---|
-| Lenguaje | **TypeScript** (modo `strict`) | Los contratos entre módulos se expresan como tipos. |
-| Motor | **Phaser** (última versión estable al crear el esqueleto; la versión exacta queda fijada en `package.json`) | Escenas, tweens, partículas, audio y entrada. |
+| Lenguaje | **TypeScript 6.0.3** (modo `strict`) | Los contratos entre módulos se expresan como tipos. No se sube a la 7 hasta que `typescript-eslint` la admita. |
+| Motor | **Phaser 4.3.0** (versión fijada en `package.json`) | Escenas, tweens, partículas, audio y entrada. |
 | Empaquetado / servidor de desarrollo | **Vite** | Recarga instantánea y build estático. |
 | Entorno | **Node.js 24** + **npm** | Ya instalado. |
 | Tests unitarios (TDD) | **Vitest** | Lógica pura: `src/core` y la lógica de cada microjuego. Ver §10. |
@@ -397,7 +397,7 @@ Encargo → PLAN (el agente investiga y propone, sin escribir) → ok del autor
 | Resolución interna | **Decidido:** 960×540 |
 | Soporte móvil | **Decidido:** sí, en horizontal |
 | Pansín: ¿jefe o jugador? | **Decidido:** jefe (ver GDD) |
-| Versión exacta de Phaser | Al crear el esqueleto |
+| Versión exacta de Phaser | **Decidido:** 4.3.0 |
 | Fuente pixel | Pendiente |
 | Lista de microjuegos | Pendiente (GDD) |
 | Distribución de la pantalla (tienda, cola, zona del microjuego) | Pendiente: bocetos |
