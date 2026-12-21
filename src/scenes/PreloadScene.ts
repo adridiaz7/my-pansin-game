@@ -1,0 +1,38 @@
+import * as Phaser from 'phaser';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { es } from '../i18n/es';
+import { followSafeZone } from '../ui/safeZone';
+
+const BAR = { width: 320, height: 16 };
+
+/** Carga los assets comunes y muestra el progreso. */
+export class PreloadScene extends Phaser.Scene {
+  constructor() {
+    super('preload');
+  }
+
+  preload(): void {
+    followSafeZone(this);
+    const x = (GAME_WIDTH - BAR.width) / 2;
+    const y = GAME_HEIGHT / 2;
+    this.add
+      .text(GAME_WIDTH / 2, y - 24, es.loading, {
+        fontFamily: 'monospace',
+        fontSize: '20px',
+        color: COLORS.text,
+      })
+      .setOrigin(0.5);
+    const bar = this.add.graphics();
+    this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => {
+      bar
+        .clear()
+        .fillStyle(COLORS.counterEdge)
+        .fillRect(x, y, BAR.width * progress, BAR.height);
+    });
+    // Aquí irán los assets comunes.
+  }
+
+  create(): void {
+    this.scene.start('shop');
+  }
+}
