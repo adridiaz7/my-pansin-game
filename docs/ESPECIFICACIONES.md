@@ -1,0 +1,370 @@
+# Especificaciones técnicas — Pansín
+
+> Fuente de verdad **técnica** del proyecto. Todo agente que escriba código la lee antes de empezar.
+> El diseño del juego (minijuegos, progresión, rejugabilidad) vive en `docs/GDD.md`.
+> El estilo visual y sonoro vive en `docs/GUIA-ARTE.md`.
+> Si algo de este documento choca con una petición, se pregunta antes de improvisar.
+
+---
+
+## 1. Resumen
+
+Juego de navegador 2D en pixel art, para ordenador y móvil en horizontal. El jugador atiende una panadería
+sin moverse: gestiona una cola de clientes con paciencia limitada y cumple cada pedido superando
+microjuegos cortos, de duración variable según el pedido.
+Objetivos técnicos: carga rápida, 60 fps y código modular para que varios agentes trabajen en paralelo
+sin pisarse.
+
+Proyecto personal y no comercial. Se priorizan herramientas gratuitas.
+
+---
+
+## 2. Tecnologías
+
+| Área | Elección | Notas |
+|---|---|---|
+| Lenguaje | **TypeScript** (modo `strict`) | Los contratos entre módulos se expresan como tipos. |
+| Motor | **Phaser** (última versión estable al crear el esqueleto; la versión exacta queda fijada en `package.json`) | Escenas, tweens, partículas, audio y entrada. |
+| Empaquetado / servidor de desarrollo | **Vite** | Recarga instantánea y build estático. |
+| Entorno | **Node.js 24** + **npm** | Ya instalado. |
+| Tests unitarios (TDD) | **Vitest** | Lógica pura: `src/core` y la lógica de cada microjuego. Ver §10. |
+| Tests en navegador | **Playwright** (Chromium) | Test de contrato de microjuegos, bot de juego, pruebas de humo y capturas. Ver §10. |
+| Calidad de código | **ESLint** + **Prettier** | Se ejecutan antes de cada commit. |
+| Control de versiones | **git** | Una rama/worktree por tarea de agente. |
+| Procesado de imágenes | **sharp** + `tools/pixelate.mjs` | Imagen IA → sprite pixel art con paleta fija. |
+| Generación de imágenes | **Leonardo AI** (gratis) / **Fooocus** local (GTX 1060 6 GB) | Prompts en `docs/GUIA-ARTE.md`. |
+| Edición de píxeles | **LibreSprite** o **Aseprite** | Retoques puntuales (caras, iconos). |
+| Efectos de sonido | **ZzFX** (procedural, en código), **jsfxr** / **ChipTone**, bibliotecas CC0 | Ver §8. |
+| Música | **BeepBox** / **JummBox**, FreePD, Incompetech | Ver §8. |
+| Edición de audio | **Audacity** | Limpieza y normalizado de grabaciones. |
+| Tipografía | Fuente pixel de Google Fonts (pendiente de elegir: *Pixelify Sans*, *Press Start 2P*, *VT323*) | Licencia OFL. |
+
+---
+
+## 3. Plataforma y rendimiento
+
+- **Navegadores:** Chrome, Edge, Firefox y Safari en escritorio; Chrome (Android) y Safari (iOS) en móvil. Siempre las últimas versiones.
+- **Dispositivos:** ordenador y móvil o tablet **en horizontal**. En vertical se muestra un aviso para girar el dispositivo.
+- **Resolución interna:** **960×540**.
+  - Escalado entero siempre que sea posible, calculado sobre los **píxeles físicos** de la pantalla (`devicePixelRatio`), no sobre los CSS: ×2 en 1920×1080, ×4 en 4K y ×2 en la mayoría de móviles en horizontal.
+  - Si no cabe un factor entero (por ejemplo, en un portátil de 1366×768), se admite escalado fraccionario con `image-rendering: pixelated`.
+- **Proporción de pantalla:**
+  - Todo lo jugable y la interfaz van en una **zona segura de 16:9** (960×540).
+  - En pantallas más anchas (móviles de 19,5–20:9), el escenario se **extiende por los lados** con decorado de fondo, sin franjas negras.
+  - En pantallas más altas (tablets 4:3), franjas arriba y abajo decoradas con el color del fondo.
+- **Pantalla completa:** API Fullscreen donde exista (escritorio y Android). En iOS, como PWA ("Añadir a pantalla de inicio"), con un `manifest.webmanifest`.
+- **Pixel art nítido:** `pixelArt: true` y `roundPixels: true` en Phaser. Los sprites nunca se escalan *dentro* del juego por factores no enteros.
+- **Táctil:** `touch-action: none` en el lienzo, sin zoom por doble toque y con multitáctil activado (al menos 2 punteros).
+- **Tamaños mínimos:** elementos tocables de 80×80 px de juego como mínimo; texto de 10 px de juego como mínimo.
+- **Rendimiento:** 60 fps estables (también en un móvil de gama media) y carga inicial por debajo de 15 MB.
+- **Audio:** se desbloquea con la primera interacción del usuario (restricción de los navegadores).
+
+### 3.1 Entrada
+
+- **Regla general:** todo se juega con **puntero** (ratón o toque).
+- **Acción de botón:** algunos microjuegos usan además una acción "pulsar o machacar".
+  - En PC, la acción se lanza con la tecla **Espacio**.
+  - En pantallas táctiles, con un **botón de acción en pantalla**, siempre igual y siempre en el mismo lugar (abajo a la derecha, 96×96 px de juego). Solo aparece en los microjuegos que lo declaran.
+- **Abstracción:** los microjuegos **nunca leen teclas ni eventos del navegador directamente**. Usan el gestor de entrada (`src/core/input.ts` para los tipos, `src/ui/InputManager.ts` para la implementación), que emite acciones abstractas: `pointerDown`, `pointerMove`, `pointerUp`, `action`.
+- **Detección:** si el dispositivo es táctil, se usa `matchMedia('(pointer: coarse)')`. En dispositivos híbridos, el botón aparece al detectar el primer toque.
+
+---
+
+## 4. Arquitectura
+
+### 4.1 Principio: lógica separada de la presentación
+
+- `src/core/` contiene **lógica pura en TypeScript, sin Phaser**: reloj de juego, cola de clientes, paciencia, puntuación, generación aleatoria con semilla y progresión. Es testeable con Vitest y la pueden tocar agentes sin saber nada de gráficos.
+- `src/scenes/` y `src/microgames/` **pintan y reproducen sonido**. Leen el estado de `core` y le envían eventos.
+
+### 4.2 Escenas
+
+| Escena | Responsabilidad |
+|---|---|
+| `BootScene` | Configuración mínima y carga de la pantalla de carga. |
+| `PreloadScene` | Carga los assets comunes y muestra el progreso. |
+| `MenuScene` | Menú principal. |
+| `ShopScene` | Bucle principal: mostrador, cola de clientes y gestión del tiempo. |
+| `MicrogameScene` | Contenedor que lanza un microjuego encima de `ShopScene` y devuelve el resultado. |
+| `ResultsScene` | Resumen de la jornada. |
+
+### 4.3 Comunicación
+
+- Bus de eventos tipado (`src/core/events.ts`). Nada de variables globales compartidas.
+- **Reloj simulado (`src/core/clock.ts`):** el core nunca consulta la hora real (`Date.now()`, `performance.now()`, `setTimeout`).
+  - El tiempo le llega como entrada: en cada fotograma, la presentación llama a `clock.advance(dtMs)` y el core actualiza paciencia, horno, eventos, etc.
+  - En los tests se puede "avanzar 30 s" al instante y comprobar el resultado.
+  - Admite **escala de tiempo**: cámara lenta (Dios del Pan) o aceleración, sin que cada sistema tenga que saberlo.
+  - Se puede **pausar** (menú de pausa, pestaña oculta) sin que la paciencia siga bajando por detrás.
+- Toda la aleatoriedad pasa por un RNG con semilla (`src/core/rng.ts`) para que una partida se pueda reproducir (útil para depurar y para retos diarios).
+
+### 4.4 Persistencia (guardado)
+
+- **Sin base de datos ni servidor.** Todo se guarda en el navegador con `localStorage`. El juego es de un solo jugador y los datos ocupan unos pocos KB.
+- **Qué se guarda y dónde:**
+
+| Clave | Contenido | Cuándo se escribe |
+|---|---|---|
+| `pansin.save` | Partida del modo historia: día actual, bote, reputación, mejoras compradas, desbloqueos, semilla de la partida | Al **terminar cada día** (autoguardado) |
+| `pansin.records` | Récords del modo infinito y mejores resultados por día | Al terminar una partida o un día |
+| `pansin.settings` | Volúmenes (música, efectos, voces), idioma, opciones de accesibilidad | Al cambiar un ajuste |
+
+- **Granularidad:** no se guarda a mitad de un día. Un día dura 5–8 minutos; si se cierra el juego a medias, al volver se repite ese día desde el principio.
+- **Formato versionado:** cada objeto guardado lleva `version: number`.
+  - Al cargar, una cadena de **migraciones** (`v1 → v2 → …`) actualiza los guardados antiguos.
+  - Un guardado de una versión desconocida o futura no se toca.
+- **Robustez:**
+  - Si el JSON está corrupto o no pasa la validación, se guarda una copia en `pansin.save.backup`, se avisa al jugador con un mensaje corto y se empieza partida nueva. **El juego nunca se rompe por un guardado.**
+  - Si `localStorage` no está disponible (modo privado o almacenamiento lleno), el juego funciona igual, sin guardar, y lo indica.
+- **Arquitectura:**
+  - `src/core/save.ts`: serialización, validación y migraciones. Es lógica pura y se escribe con TDD.
+  - `src/platform/storage.ts`: adaptador sobre `localStorage` con la interfaz `Storage` (`get`, `set`, `remove`). Los tests usan una versión en memoria.
+- **Limitaciones conocidas:**
+  - El progreso es **por navegador y dispositivo**: el del PC y el del móvil son independientes.
+  - Safari en iOS puede borrar los datos de una web tras 7 días sin visitarla. Si el juego se instala como PWA (pantalla de inicio), no ocurre. Además se pide `navigator.storage.persist()` donde exista.
+- **Más adelante (fuera de alcance por ahora):**
+  - Exportar e importar la partida como texto, para pasarla de un dispositivo a otro.
+  - Récords compartidos con amigos o reto diario, con un backend gratuito (Supabase o Firebase).
+
+---
+
+## 5. Estructura de carpetas
+
+```
+pansin-game/
+├─ docs/                  Documentación (este archivo, GDD, guía de arte)
+├─ ref/                   Imágenes originales generadas por IA (no se usan en el juego)
+├─ assets/
+│  ├─ sprites/            Sprites procesados (salida de tools/pixelate.mjs)
+│  ├─ backgrounds/        Fondos
+│  ├─ ui/                 Interfaz
+│  ├─ audio/sfx/          Efectos
+│  ├─ audio/music/        Música
+│  └─ fonts/
+├─ src/
+│  ├─ main.ts             Arranque de Phaser
+│  ├─ config.ts           Constantes globales (resolución, colores de interfaz, tiempos)
+│  ├─ core/               Lógica pura (sin Phaser); cada módulo con su *.test.ts al lado
+│  ├─ scenes/             Escenas
+│  ├─ microgames/
+│  │  ├─ registry.ts      Registro de microjuegos disponibles
+│  │  ├─ _plantilla/      Microjuego de ejemplo de referencia (ver §6.1); se copia para crear uno nuevo
+│  │  ├─ types.ts         Contrato de microjuego (§6)
+│  │  └─ <id>/            Un microjuego por carpeta:
+│  │     ├─ logic.ts        Reglas puras (sin Phaser)
+│  │     ├─ logic.test.ts   Tests unitarios (TDD)
+│  │     ├─ view.ts         Dibujo, animación y sonido con Phaser
+│  │     ├─ index.ts        Definición que une lógica y vista (cumple el contrato)
+│  │     ├─ assets/         Assets propios
+│  │     └─ README.md
+│  ├─ platform/           Adaptadores al navegador (almacenamiento, pantalla completa, orientación)
+│  ├─ ui/                 Componentes reutilizables (barra de paciencia, temporizador, bocadillos)
+│  └─ audio/              Gestor de audio y sonidos ZzFX
+├─ tests/
+│  └─ e2e/                Tests de Playwright (contrato de microjuegos, bot, humo)
+├─ tools/                 Scripts de pipeline (pixelado, comprobaciones)
+├─ CREDITOS.md            Autor y licencia de cada asset externo
+└─ package.json
+```
+
+---
+
+## 6. Contrato de microjuego
+
+Todo microjuego cumple esta interfaz (borrador; se fija al crear el esqueleto):
+
+```ts
+export type MicrogameResult = { success: boolean; score: number; timeLeftMs: number };
+
+export interface MicrogameDefinition {
+  id: string;                    // 'hornear', 'amasar'… (igual que su carpeta)
+  name: string;                  // nombre visible
+  instruction: string;           // 1–3 palabras en pantalla: "¡SÁCALO!", "¡AMASA!"
+  usesActionButton: boolean;     // true = usa la acción "pulsar/machacar" (Espacio o botón táctil)
+  baseDurationMs: number;        // duración a dificultad 1; varía según el pedido (ver GDD)
+  isBoss?: boolean;              // microjuego de pedido especial de fin de jornada (más largo)
+  bpm?: number;                  // si va al ritmo de la música
+  preload(scene: Phaser.Scene): void;      // carga sus propios assets
+  create(ctx: MicrogameContext): MicrogameInstance;
+}
+
+export interface MicrogameContext {
+  scene: Phaser.Scene;
+  difficulty: 1 | 2 | 3;         // más velocidad, menos margen, más distracciones
+  speed: number;                 // multiplicador global de tempo (sube durante la jornada)
+  rng: Rng;                      // RNG con semilla: nada de Math.random()
+  input: InputSource;            // acciones abstractas: pointerDown/Move/Up y action
+  area: Phaser.Geom.Rectangle;   // zona de pantalla asignada al microjuego (el resto muestra la tienda)
+  variant: number;               // variante sorteada (dirección, obstáculos, aspecto…)
+  durationMs: number;
+}
+
+export interface MicrogameInstance {
+  start(): void;
+  update(dtMs: number): void;
+  /** Se resuelve una sola vez, al acertar, fallar o agotar el tiempo. */
+  result: Promise<MicrogameResult>;
+  destroy(): void;               // limpia todo lo que creó (objetos, tweens, sonidos, eventos)
+  /** Solo para tests: estrategia del bot para ganar, usando la misma entrada abstracta que el jugador. */
+  testHooks: {
+    playToWin(input: SimulatedInput): void;
+  };
+}
+```
+
+**Reglas para quien implemente un microjuego:**
+1. Solo se toca `src/microgames/<id>/`. Los cambios en archivos compartidos se piden aparte.
+2. Se registra en `registry.ts` con una sola línea.
+3. Debe poder jugarse aislado en una página de prueba (`?microgame=<id>&difficulty=2`).
+4. `README.md` en su carpeta: qué hace, controles, cómo escalan las dificultades y assets usados.
+5. Sin `Math.random()` (se usa `ctx.rng`) y sin temporizadores fuera del reloj de Phaser.
+6. Solo se dibuja dentro de `ctx.area`. El cliente y la cola tienen que seguir visibles fuera de esa zona.
+7. Se juega por completo con puntero; si además usa la acción de botón, se declara `usesActionButton: true`.
+8. Tiene al menos 2 variantes y 3 niveles de dificultad, descritos en su `README.md`.
+9. Separa **lógica** (`logic.ts`, sin Phaser y escrita con TDD) y **vista** (`view.ts`). Toda regla con números ("el pan se quema a los 4 s") vive en la lógica.
+10. Implementa `testHooks.playToWin` y pasa el test de contrato (§10.3) en las 3 dificultades.
+
+### 6.1 Microjuego plantilla
+
+El esqueleto incluye un microjuego de ejemplo, **"¡Dorado!"**: un pan se va tostando y hay que tocarlo cuando está dorado. Si se toca antes, está crudo; si se toca tarde, se quema.
+Es deliberadamente sencillo. Su función es ser **la referencia que se copia**, no un microjuego del juego final.
+
+- Vive en `src/microgames/_plantilla/` y está registrado solo en el modo de desarrollo, no en el sorteo de la tienda.
+- Muestra **todas** las reglas del contrato funcionando:
+  - lógica y vista separadas, con `logic.test.ts` escrito con TDD;
+  - uso de `ctx.rng`, `ctx.input`, `ctx.area`, `ctx.variant` y `ctx.difficulty`;
+  - 2 variantes (por ejemplo, pan de molde y baguette) y 3 dificultades;
+  - `testHooks.playToWin`;
+  - limpieza completa en `destroy()`;
+  - un `README.md` modelo.
+- Pasa el test de contrato y el bot. Si la plantilla falla, el resto de microjuegos no tiene una referencia fiable.
+- **Para crear un microjuego nuevo:** copiar la carpeta, renombrarla con el `id`, sustituir lógica, vista y assets, y registrarlo en `registry.ts`. Cualquier mejora del contrato se refleja primero en la plantilla.
+
+---
+
+## 7. Pipeline de arte
+
+Detalle y prompts en `docs/GUIA-ARTE.md`. Resumen técnico:
+
+1. La imagen IA se guarda en `ref/<tipo>/<nombre>.png`.
+2. `node tools/pixelate.mjs ref/<...>.png assets/sprites <altura> calida`.
+3. Revisión visual con la hoja de contacto y retoque manual solo si hace falta.
+
+| Tipo | Altura | Paleta |
+|---|---|---|
+| Personajes | 128 px | cálida |
+| Objetos | 32–64 px | cálida |
+| Fondos | 540 px de alto; 960 px de ancho más extensiones laterales | cálida (modo fondo: pendiente de implementar) |
+
+- **Expresiones de clientes:** cada cliente tiene 3 caras: `tranquilo`, `alterado` y `enfadado`.
+  - Se generan como variantes de la misma imagen.
+  - El script recorta **solo la cabeza** de cada variante y la superpone sobre el cuerpo base, alineada (pendiente de implementar en `tools/pixelate.mjs`).
+  - Salida: `cliente_<nombre>_cuerpo.png` + `cliente_<nombre>_cara_<estado>.png`, o bien una única hoja con los tres estados.
+  - El estado visual se refuerza por código (sudor, temblor, tinte y humo); ver GDD.
+
+- **Nombres de archivo:** `snake_case`, sin tildes ni espacios. Ejemplo: `cliente_abuela_enfadada.png`.
+- **Animación:** preferentemente por código (tweens: respiración, rebote, temblor y tinte). Spritesheets solo cuando haga falta.
+- **Atlas:** los sprites se agrupan en *texture atlases* cuando haya suficientes (pendiente de herramienta).
+
+---
+
+## 8. Audio
+
+- **Motor:** sistema de sonido de Phaser (Web Audio).
+- **Formatos:** `.ogg` con `.mp3` de respaldo.
+- **Efectos procedurales:** ZzFX en `src/audio/sfx.ts`. Es la opción preferida para la interfaz y los microjuegos.
+- **Variación:** los efectos repetitivos se reproducen con una pequeña variación aleatoria de tono (vía `rng`).
+- **Voces de clientes:** balbuceo procedural (sílabas o pitidos) con tono y velocidad propios de cada tipo de cliente.
+- **Licencias:** preferentemente CC0. Todo asset CC-BY u otra licencia se anota en `CREDITOS.md` en el mismo commit en que se añade.
+- **Volúmenes:** música, efectos y voces en canales separados con su propio volumen.
+
+---
+
+## 9. Convenciones de código
+
+- **Identificadores** (variables, funciones, archivos de código) en **inglés**; **comentarios y documentación** en **español**.
+- **Textos visibles del juego** en `src/i18n/es.ts`, nunca escritos a mano dentro de la lógica.
+- Sin `any`; tipos explícitos en las interfaces públicas.
+- Constantes de diseño (tiempos, velocidades, paciencia) en `src/config.ts` o en el propio microjuego, nunca como números mágicos sueltos.
+- **Commits:** mensajes cortos en español con prefijo (`feat:`, `fix:`, `art:`, `audio:`, `docs:`, `chore:`).
+
+---
+
+## 10. Estrategia de tests
+
+**Principio:** TDD donde hay reglas, tests automáticos donde hay riesgo de fallo y pruebas de juego donde está la diversión.
+Los tests son además el mecanismo para **verificar el trabajo de los agentes** sin revisar cada línea de código.
+
+| Capa | Qué se prueba | Herramienta | Enfoque |
+|---|---|---|---|
+| `src/core` | Paciencia, reputación, dinero y bote, reglas de cada cliente, cola elegible, eventos, finales, RNG, guardado y migraciones | Vitest | **TDD estricto** |
+| Lógica de microjuegos (`logic.ts`) | Reglas de acierto y fallo, tiempos, variantes y dificultades | Vitest | **TDD estricto** |
+| Contrato de microjuegos | Que todos los del registro cumplen el contrato | Playwright | Test genérico, escrito una vez |
+| Bot de juego | Que cada microjuego se puede ganar y perder de verdad | Playwright | Automático sobre el registro |
+| Pruebas de humo | Que el juego arranca y una jornada corta se completa sin errores | Playwright | Pocas y estables |
+| Interfaz, animación, arte, "feel" | Que se lee bien y es divertido | Partidas de prueba | **Sin tests automáticos** |
+
+### 10.1 TDD (lógica pura)
+- Ciclo **rojo → verde → refactorizar**: primero se escribe el test que falla, después el código mínimo que lo hace pasar y por último se limpia.
+- Cada regla del GDD con números o casos límite tiene al menos un test con nombre descriptivo en español. Ejemplo: `"el pirata enfadado roba del bote y no baja la reputación"`.
+- Los tests usan **RNG con semilla fija** y **reloj simulado**: nada depende del tiempo real ni del azar.
+- Los valores ajustables (paciencia, umbrales, precios) se leen de la configuración. Los tests comprueban **comportamientos**, no números concretos que van a cambiar al equilibrar el juego.
+
+### 10.2 Separación lógica / vista
+- `logic.ts` decide (estado, acierto o fallo, tiempo) y no conoce Phaser.
+- `view.ts` pinta y suena según el estado de la lógica, y le traslada la entrada.
+- Si una regla solo se puede probar abriendo el navegador, probablemente está en el sitio equivocado.
+
+### 10.3 Test de contrato (todos los microjuegos)
+Se ejecuta sobre **cada microjuego del registro** y en **cada dificultad (1, 2 y 3)**, con varias semillas. Comprueba que:
+1. Carga sus assets y se crea sin errores en la consola.
+2. `result` se resuelve **exactamente una vez**:
+   - sin entrada, acaba en fallo por tiempo;
+   - con `playToWin`, acaba en acierto.
+3. Termina dentro de `durationMs` más un margen. Nunca se queda colgado.
+4. No dibuja fuera de `ctx.area`.
+5. Tras `destroy()` no quedan objetos, tweens, temporizadores, sonidos ni listeners vivos.
+6. Con la misma semilla y la misma entrada, el resultado es idéntico (determinismo).
+
+### 10.4 Bot y entrada simulada
+- `SimulatedInput` implementa la misma interfaz que el gestor de entrada real (`pointerDown/Move/Up`, `action`). El bot juega **por el mismo camino que el jugador**: no hay atajos tipo "forzar victoria".
+- El bot también puede jugar una **jornada corta completa**, eligiendo clientes y resolviendo microjuegos. Sirve como prueba de humo y, más adelante, para **simular cientos de partidas** y equilibrar la dificultad y los finales.
+
+### 10.5 Capturas de pantalla
+- Las pruebas de Playwright guardan capturas de cada microjuego (inicio, acierto, fallo) en `tests/e2e/screenshots/` para **revisarlas a ojo** (personas o agentes).
+- **No** se comparan píxel a píxel: se rompen con cada retoque de arte.
+
+### 10.6 Cuándo se ejecutan
+- `npm test`: Vitest. Es rápido y se lanza en cada cambio.
+- `npm run test:e2e`: Playwright. Se lanza antes de integrar una rama.
+- Ambos tienen que pasar para considerar terminada una tarea (§11).
+
+---
+
+## 11. Trabajo con agentes
+
+- Cada agente tiene un rol y unas **carpetas propias**. Lo que queda fuera de ellas no lo modifica sin pedirlo.
+- Las tareas en paralelo usan un **worktree de git** por agente y se integran por la rama principal.
+- **Definición de terminado** para cualquier tarea de código:
+  1. Compila sin errores y pasa ESLint.
+  2. La lógica nueva se escribió con TDD y pasa `npm test`.
+  3. Si toca microjuegos, pasa el test de contrato y el bot (`npm run test:e2e`).
+  4. Funciona en el navegador, con capturas de pantalla.
+  5. Está documentado (`README.md` del microjuego o docs).
+- La definición de roles vive en `.claude/agents/` (pendiente).
+
+---
+
+## 12. Decisiones pendientes
+
+| Decisión | Estado |
+|---|---|
+| Resolución interna | **Decidido:** 960×540 |
+| Soporte móvil | **Decidido:** sí, en horizontal |
+| Pansín: ¿jefe o jugador? | **Decidido:** jefe (ver GDD) |
+| Versión exacta de Phaser | Al crear el esqueleto |
+| Fuente pixel | Pendiente |
+| Lista de microjuegos | Pendiente (GDD) |
+| Distribución de la pantalla (tienda, cola, zona del microjuego) | Pendiente: bocetos |
+| Idioma de los identificadores de código | **Decidido:** inglés |
+| Herramienta de atlas | Pendiente |

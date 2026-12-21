@@ -1,0 +1,20 @@
+# Finales de línea: LF en todos los archivos de texto, sea cual sea el sistema.
+* text=auto eol=lf
+
+# Binarios: Git nunca los modifica ni intenta mostrar diferencias de texto.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.ogg binary
+*.mp3 binary
+*.wav binary
+*.m4a binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.aseprite binary
+*.ase binary

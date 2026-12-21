@@ -1,0 +1,27 @@
+# Dependencias (se reinstalan con npm install)
+node_modules/
+
+# Salidas de compilación y de tests
+dist/
+coverage/
+test-results/
+playwright-report/
+tests/e2e/screenshots/
+
+# Archivos del sistema y del editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Variables de entorno y secretos
+.env
+.env.*
+
+# Configuración local de Claude Code (personal)
+.claude/settings.local.json
+
+# Logs
+*.log
