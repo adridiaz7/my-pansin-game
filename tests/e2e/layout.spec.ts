@@ -1,0 +1,175 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Medidas reales del lienzo, en píxeles físicos. */
+function measure(page: Page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector('canvas')!;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio;
+    return {
+      internal: [canvas.width, canvas.height],
+      size: [rect.width * dpr, rect.height * dpr],
+      position: [rect.left * dpr, rect.top * dpr],
+    };
+  });
+}
+
+/** Comprueba que cada píxel de juego ocupa `scale` píxeles físicos y que el lienzo no queda a medias. */
+async function expectLayout(page: Page, gameWidth: number, scale: number) {
+  await expect.poll(async () => (await measure(page)).internal).toEqual([gameWidth, 540]);
+  await expect
+    .poll(async () => Math.abs((await measure(page)).size[0]! - gameWidth * scale))
+    .toBeLessThan(0.1);
+  const { size, position } = await measure(page);
+  expect(size[1]).toBeCloseTo(540 * scale, 0);
+  for (const value of position) expect(Math.abs(value - Math.round(value))).toBeLessThan(0.1);
+}
+
+async function openShop(page: Page) {
+  await page.goto('/');
+  await page.waitForFunction(() =>
+    (window as unknown as PansinWindow).__pansin?.game.scene.isActive('shop'),
+  );
+}
+
+interface PansinWindow {
+  __pansin?: {
+    game: {
+      scene: {
+        isActive(key: string): boolean;
+        getScene(key: string): { cameras: { main: { scrollX: number } } };
+      };
+    };
+  };
+}
+
+const screens = [
+  { name: 'escritorio-1280x720', width: 1280, height: 720, dpr: 1, game: 960, scale: 4 / 3 },
+  { name: 'portatil-1366x768', width: 1366, height: 768, dpr: 1, game: 960, scale: 768 / 540 },
+  { name: 'escritorio-1920x1080', width: 1920, height: 1080, dpr: 1, game: 960, scale: 2 },
+  { name: 'windows-125', width: 1536, height: 864, dpr: 1.25, game: 960, scale: 2 },
+  { name: 'windows-150', width: 1280, height: 720, dpr: 1.5, game: 960, scale: 2 },
+  { name: 'ultrapanoramica', width: 2560, height: 1080, dpr: 1, game: 1200, scale: 2 },
+  { name: 'movil-915x412', width: 915, height: 412, dpr: 2.625, game: 1200, scale: 2, touch: true },
+  { name: 'movil-844x390', width: 844, height: 390, dpr: 3, game: 1200, scale: 2, touch: true },
+  { name: 'tablet-1024x768', width: 1024, height: 768, dpr: 2, game: 1024, scale: 2, touch: true },
+];
+
+for (const screen of screens) {
+  test.describe(screen.name, () => {
+    test.use({
+      viewport: { width: screen.width, height: screen.height },
+      deviceScaleFactor: screen.dpr,
+      hasTouch: screen.touch ?? false,
+      isMobile: screen.touch ?? false,
+    });
+
+    test('se ve nítido y centrado', async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+      });
+
+      await openShop(page);
+      await expectLayout(page, screen.game, screen.scale);
+      await expect(page.locator('#rotate-notice')).toBeHidden();
+      await page.screenshot({ path: `tests/e2e/screenshots/${screen.name}.png` });
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+test('se reajusta en caliente al cambiar el tamaño de la ventana', async ({ page }) => {
+  await openShop(page);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expectLayout(page, 960, 2);
+  await page.setViewportSize({ width: 2400, height: 1080 });
+  await expectLayout(page, 1200, 2);
+  // La cámara se desplaza para que (0, 0) siga siendo la esquina de la zona segura.
+  const scrollX = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as PansinWindow).__pansin!.game.scene.getScene('shop').cameras.main
+          .scrollX,
+    );
+  await expect.poll(scrollX).toBe(-120);
+  await page.setViewportSize({ width: 960, height: 540 });
+  await expectLayout(page, 960, 1);
+});
+
+/**
+ * Doble de devicePixelRatio y de sus consultas de resolución: la emulación de Chromium cambia el
+ * valor pero no avisa. Como el navegador, solo avisa a las consultas cuyo resultado cambia.
+ */
+function fakeDpr() {
+  let dpr = 1;
+  const queries: { value: number; matched: boolean; target: EventTarget }[] = [];
+  const realMatchMedia = window.matchMedia.bind(window);
+  Object.defineProperty(window, 'devicePixelRatio', { get: () => dpr });
+  window.matchMedia = (query) => {
+    const value = /resolution: ([\d.]+)dppx/.exec(query)?.[1];
+    if (!value) return realMatchMedia(query);
+    const target = new EventTarget();
+    queries.push({ value: Number(value), matched: Number(value) === dpr, target });
+    return target as MediaQueryList;
+  };
+  Object.assign(window, {
+    setDpr(next: number) {
+      dpr = next;
+      // Copia: al reajustarse, el juego crea consultas nuevas.
+      for (const query of [...queries]) {
+        const matches = query.value === dpr;
+        if (matches === query.matched) continue;
+        query.matched = matches;
+        query.target.dispatchEvent(new Event('change'));
+      }
+    },
+  });
+}
+
+test('se reajusta cada vez que cambia devicePixelRatio', async ({ page }) => {
+  await page.addInitScript(fakeDpr);
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await openShop(page);
+  const setDpr = (dpr: number) =>
+    page.evaluate((next) => (window as unknown as { setDpr(dpr: number): void }).setDpr(next), dpr);
+  // El tamaño en CSS no cambia; el ancho interno sí, porque con factor fraccionario no hay extensión.
+  const internalWidth = async () => (await measure(page)).internal[0];
+
+  await expect.poll(internalWidth).toBe(1000);
+  await setDpr(1.5);
+  await expect.poll(internalWidth).toBe(960);
+  // El segundo cambio solo se detecta si la consulta se renovó tras el primero.
+  await setDpr(2);
+  await expect.poll(internalWidth).toBe(1000);
+});
+
+test.describe('en un móvil', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test('en vertical pide girar y en horizontal desaparece el aviso', async ({ page }) => {
+    await openShop(page);
+    const notice = page.locator('#rotate-notice');
+    await expect(notice).toBeVisible();
+    await page.screenshot({ path: 'tests/e2e/screenshots/vertical.png' });
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(notice).toBeHidden();
+    await expectLayout(page, 1200, 2);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(notice).toBeVisible();
+  });
+});
+
+test('en un PC con la ventana estrecha no aparece el aviso', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 900 });
+  await openShop(page);
+  await expect(page.locator('#rotate-notice')).toBeHidden();
+});

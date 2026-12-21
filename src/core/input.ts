@@ -15,7 +15,10 @@ export interface PointerPosition {
 export interface InputEvents {
   pointerDown: PointerPosition;
   pointerMove: PointerPosition;
-  pointerUp: PointerPosition;
+  pointerUp: PointerPosition & {
+    /** true si no lo soltó el jugador (pérdida de foco, gesto del sistema…): no cuenta como jugada. */
+    cancelled?: boolean;
+  };
   /** Pulsar o machacar: Espacio o botón táctil. No lleva datos. */
   action: undefined;
 }
