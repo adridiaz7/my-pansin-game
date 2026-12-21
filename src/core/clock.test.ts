@@ -85,3 +85,18 @@ describe('reloj simulado', () => {
     expect(clock.timeScale).toBe(0.5);
   });
 });
+
+describe('pausa por girar el móvil', () => {
+  it('es independiente de la pestaña oculta: quitar una no reanuda si sigue la otra', () => {
+    const clock = createClock();
+    clock.pause('rotate');
+    clock.pause('hidden');
+    clock.resume('rotate');
+    expect(clock.advance(16)).toBe(0);
+    clock.pause('rotate');
+    clock.resume('hidden');
+    expect(clock.advance(16)).toBe(0);
+    clock.resume('rotate');
+    expect(clock.advance(16)).toBe(16);
+  });
+});
