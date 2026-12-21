@@ -47,9 +47,12 @@ describe('composeFrame', () => {
     const art: ClientArt = { texture: 't', skin: [{ x: 0, y: 0, width: 10, height: 10 }] };
     const base = sprite(SKIN);
     base.data.set(rgba(HAIR), 0);
+    // El crema es a la vez brillo de piel y pelo blanco: no se toca.
+    base.data.set(rgba('f7dcc0'), 4);
     const frame = composeFrame(base, art, { ...none, flush: true });
     expect(colorAt(frame, 5, 5)).toBe('d38f6a');
     expect(colorAt(frame, 0, 0)).toBe(HAIR);
+    expect(colorAt(frame, 1, 0)).toBe('f7dcc0');
     expect(colorAt(frame, 10, 5)).toBe(SKIN);
   });
 
@@ -88,5 +91,16 @@ describe('composeFrame', () => {
     expect(sweating.data).not.toEqual(composeFrame(sprite(SKIN), art, none).data);
     const smoking = composeFrame(sprite(SKIN), art, { ...none, smokeFrame: 0 });
     expect(count(smoking)).toBeGreaterThan(1600);
+  });
+
+  it('funciona con un `ImageData`, cuyo tamaño está en el prototipo y no se copia al esparcirlo', () => {
+    const plain = sprite(SKIN);
+    const likeImageData: Bitmap = Object.create(
+      { width: plain.width, height: plain.height },
+      { data: { value: plain.data, enumerable: true } },
+    );
+    const art: ClientArt = { texture: 't', skin: [{ x: 0, y: 0, width: 10, height: 10 }] };
+    const frame = composeFrame(likeImageData, art, { ...none, flush: true });
+    expect(colorAt(frame, 5, 5)).toBe('d38f6a');
   });
 });

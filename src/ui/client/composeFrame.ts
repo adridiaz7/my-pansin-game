@@ -13,9 +13,11 @@ export interface Bitmap {
 /** Margen a cada lado del sprite para que quepa el humo. */
 export const FRAME_PADDING = 24;
 
-/** Cada color de piel y su versión enrojecida, todos de la paleta (GUIA-ARTE §2). */
+/**
+ * Cada color de piel y su versión enrojecida, todos de la paleta (GUIA-ARTE §2).
+ * El crema `f7dcc0` queda fuera: es también el pelo blanco.
+ */
 const FLUSH: Record<string, string> = {
-  f7dcc0: 'ecb891',
   ecb891: 'd38f6a',
   d38f6a: 'b04a34',
   b46a4c: '7a2a20',
@@ -74,7 +76,7 @@ function erase(sprite: Bitmap, erasures: PixelErase[] = []): void {
 
 /** Cambia cada color de piel una sola vez, aunque dos zonas se solapen. */
 function flush(sprite: Bitmap, zones: Rect[]): void {
-  const original = { ...sprite, data: sprite.data.slice() };
+  const original: Bitmap = { ...sprite, data: sprite.data.slice() };
   for (const zone of zones) {
     for (let y = zone.y; y < Math.min(zone.y + zone.height, sprite.height); y++) {
       for (let x = zone.x; x < Math.min(zone.x + zone.width, sprite.width); x++) {
@@ -120,7 +122,7 @@ function dropPixels(at: Point, slide: number): ColorPixel[] {
 
 /** Une el sprite y los efectos en una sola imagen, todo en la misma rejilla de píxeles. */
 export function composeFrame(base: Bitmap, art: ClientArt, effects: MoodEffects): Bitmap {
-  const sprite: Bitmap = { ...base, data: base.data.slice() };
+  const sprite: Bitmap = { width: base.width, height: base.height, data: base.data.slice() };
   if (effects.brows !== 'none') erase(sprite, art.brows?.erase);
   if (effects.mouth !== 'none') erase(sprite, art.mouth?.erase);
   if (effects.flush) flush(sprite, art.skin ?? []);

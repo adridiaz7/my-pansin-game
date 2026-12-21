@@ -52,17 +52,18 @@ export function mouthPixels(
     return pixels;
   }
 
-  const height = style === 'shoutWide' ? 8 : 7;
-  for (let row = 0; row < height; row++) {
-    const edge = row === 0 || row === height - 1;
-    const half = edge ? halfWidth - 2 : halfWidth;
+  // Boca abierta de esquinas redondeadas: cuánto se estrecha cada fila respecto al ancho total.
+  const insets = style === 'shoutWide' ? [3, 1, 0, 0, 0, 0, 1, 2, 4] : [3, 1, 0, 0, 0, 1, 3];
+  insets.forEach((inset, row) => {
+    const half = halfWidth - inset;
+    const edge = row === 0 || row === insets.length - 1;
     for (let dx = -half; dx <= half; dx++) {
       const inside = !edge && Math.abs(dx) < half;
       let color = DARK;
       if (inside && row === 1) color = TEETH;
-      else if (inside && row === height - 2 && Math.abs(dx) <= halfWidth / 2) color = TONGUE;
+      else if (inside && row >= insets.length - 3 && Math.abs(dx) <= half - 3) color = TONGUE;
       pixels.push({ x: x + dx, y: y - 2 + row, color });
     }
-  }
+  });
   return pixels;
 }
