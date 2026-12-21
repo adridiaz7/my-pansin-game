@@ -137,8 +137,8 @@ Vertical image, 2:3 aspect ratio.
 
 ---
 
-## 3. Bebé con puro y corbata
-Guardar como `bebe.jpeg`
+## 3. Hámster mafioso
+Guardar como `hamster.jpeg`
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
@@ -146,25 +146,25 @@ side lighting, proportions and deadpan humor. Draw a completely different charac
 Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
 
 Full-body character illustration for a 2D video game sprite.
-Character: a chubby cartoon baby who acts like a ruthless old company boss: gigantic round
-head, a single curl of dark hair, huge cheeks, double chin, big round nose. Large,
-clearly visible half-closed eyes, thick dark eyebrows. Eyebrows and mouth area clear and
-unobstructed.
-Clothing: dark grey pinstripe suit jacket, cream shirt, wide mustard tie, white diaper
-instead of trousers.
+Character: a tiny, very fat hamster standing upright like a feared old crime boss, golden
+brown and cream fur, enormous cheeks stuffed with food, small round ears, pink nose, two
+big front teeth. Oversized head, about half of the total height. Large, clearly visible
+half-closed eyes, thick dark eyebrows. Eyebrows and mouth area clear and unobstructed.
+Clothing: dark grey pinstripe suit with huge shoulder pads, cream shirt, wide mustard
+tie, dark brown fedora hat tilted back so the eyebrows are visible, big gold ring.
 Expression: calm, deadpan, bored and powerful, relaxed eyebrows, not angry.
 
-Framing: a single character, standing, one hand holding a big unlit brown cigar at chest height away
-from the face, the other hand on his hip,
+Framing: a single character, standing, one paw holding a long sugar-coated churro at chest height like
+a cigar, away from the face, the other paw on his lapel,
 three-quarter view turned slightly to the left, both eyes visible, whole body visible
 from head to feet, centered, filling about 85% of the image height, small margin above
 and below.
 
 Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
 gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
-shading: shapes are separated by light and shadow. Chunky hands.
+shading: shapes are separated by light and shadow. Fur painted as large soft masses.
 Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
-dark browns, cream, cool dark grey, with mustard as a small accent.
+golden brown, cream, cool dark grey, with mustard as a small accent.
 
 Lighting: soft warm light from the left, the right side falling into deep warm shadow.
 
@@ -178,7 +178,7 @@ Vertical image, 2:3 aspect ratio.
 ---
 
 ## 4. Rana en albornoz
-Guardar como `rana.jpeg` · **rojos**
+Guardar como `rana.jpeg` · **rojos** · imagen ya generada
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
@@ -219,7 +219,7 @@ Vertical image, 2:3 aspect ratio.
 ---
 
 ## 5. Váter con ojos
-Guardar como `vater.jpeg`
+Guardar como `vater.jpeg` · imagen ya generada
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
@@ -261,7 +261,7 @@ Vertical image, 2:3 aspect ratio.
 ---
 
 ## 6. Bailarina barbuda
-Guardar como `bailarina.jpeg`
+Guardar como `bailarina.jpeg` · imagen ya generada
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
@@ -303,7 +303,7 @@ Vertical image, 2:3 aspect ratio.
 ---
 
 ## 7. Luchador mexicano jubilado
-Guardar como `luchador.jpeg`
+Guardar como `luchador.jpeg` · imagen ya generada
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
