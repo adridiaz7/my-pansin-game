@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
-import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH } from './config';
+import { BACKGROUND_COLOR, CLOCK_MAX_STEP_MS, GAME_HEIGHT, GAME_WIDTH } from './config';
+import { createClock } from './core/clock';
 import { es } from './i18n/es';
 import { attachScreen } from './platform/screen';
+import { watchVisibility } from './platform/visibility';
 import { BootScene } from './scenes/BootScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { ShopScene } from './scenes/ShopScene';
@@ -16,6 +18,10 @@ document.body.style.background = BACKGROUND_COLOR;
 rotateNotice.textContent = es.rotateDevice;
 
 const input = new InputManager();
+
+// El reloj de la tienda nace aquí: las causas de pausa llegan antes de que exista la escena.
+const clock = createClock();
+watchVisibility((hidden) => (hidden ? clock.pause('hidden') : clock.resume('hidden')));
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -32,17 +38,36 @@ const game = new Phaser.Game({
   scene: [BootScene, PreloadScene, ShopScene],
 });
 game.registry.set('input', input);
+game.registry.set('clock', clock);
 
 game.events.once(Phaser.Core.Events.READY, () => {
   input.attach(game.canvas);
   attachScreen(game, {
     container,
     rotateNotice,
-    onBlockedChange: (blocked) => input.setBlocked(blocked),
+    onBlockedChange: (blocked) => {
+      input.setBlocked(blocked);
+      if (blocked) clock.pause('rotate');
+      else clock.resume('rotate');
+    },
   });
 });
 
 // Gancho para los tests en navegador; Vite lo elimina del build final.
 if (import.meta.env.DEV) {
-  Object.assign(window, { __pansin: { game, input } });
+  const shop = () => game.scene.getScene('shop') as ShopScene;
+  Object.assign(window, {
+    __pansin: {
+      game,
+      input,
+      clock,
+      client: () => shop().clientSnapshot(),
+      /** Adelanta el tiempo simulado sin esperar; respeta la pausa y el paso máximo del reloj. */
+      advance(ms: number) {
+        for (let left = ms; left > 0; left -= CLOCK_MAX_STEP_MS) {
+          shop().tick(Math.min(left, CLOCK_MAX_STEP_MS));
+        }
+      },
+    },
+  });
 }
