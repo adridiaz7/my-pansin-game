@@ -48,9 +48,10 @@ Proyecto personal y no comercial. Se priorizan herramientas gratuitas.
 - **Resolución interna:** **960×540**.
   - Escalado entero siempre que sea posible, calculado sobre los **píxeles físicos** de la pantalla (`devicePixelRatio`), no sobre los CSS: ×2 en 1920×1080, ×4 en 4K y ×2 en la mayoría de móviles en horizontal.
   - Si no cabe un factor entero (por ejemplo, en un portátil de 1366×768), se admite escalado fraccionario con `image-rendering: pixelated`.
+  - **Regla del 90 %:** el factor entero se usa si llena al menos el 90 % del tamaño máximo posible; si no, se usa el fraccionario. Evita que el juego se vea diminuto en una ventana con las barras del navegador.
 - **Proporción de pantalla:**
   - Todo lo jugable y la interfaz van en una **zona segura de 16:9** (960×540).
-  - En pantallas más anchas (móviles de 19,5–20:9), el escenario se **extiende por los lados** con decorado de fondo, sin franjas negras.
+  - En pantallas más anchas (móviles de 19,5–20:9), el escenario se **extiende por los lados** con decorado de fondo, sin franjas negras, hasta **1200×540**. A partir de ahí (ultrapanorámicas), franjas laterales del color del fondo.
   - En pantallas más altas (tablets 4:3), franjas arriba y abajo decoradas con el color del fondo.
 - **Pantalla completa:** API Fullscreen donde exista (escritorio y Android). En iOS, como PWA ("Añadir a pantalla de inicio"), con un `manifest.webmanifest`.
 - **Pixel art nítido:** `pixelArt: true` y `roundPixels: true` en Phaser. Los sprites nunca se escalan *dentro* del juego por factores no enteros.

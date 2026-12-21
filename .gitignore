@@ -8,6 +8,9 @@ test-results/
 playwright-report/
 tests/e2e/screenshots/
 
+# Carpetas de trabajo de los agentes (git worktree)
+.worktrees/
+
 # Archivos del sistema y del editor
 .DS_Store
 Thumbs.db

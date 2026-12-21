@@ -13,7 +13,15 @@ const useClock = 'La lógica no usa el tiempo real: usa el reloj simulado (src/c
 const noBrowser = 'La lógica pura no conoce el navegador (ESPECIFICACIONES §4).';
 
 export default defineConfig(
-  globalIgnores(['dist', 'coverage', 'test-results', 'playwright-report', 'tools', '.claude']),
+  globalIgnores([
+    'dist',
+    'coverage',
+    'test-results',
+    'playwright-report',
+    'tools',
+    '.claude',
+    '.worktrees',
+  ]),
   {
     files: ['**/*.{ts,js}'],
     extends: [js.configs.recommended, tseslint.configs.recommended, prettier],
