@@ -34,7 +34,7 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.5  →  T0.6 ∥ T0.7  →  T0.8
 
 ## Hito 1 — Un día jugable  *(a grandes rasgos)*
 
-- Bocetos de pantalla: distribución de la tienda, la cola y la zona del microjuego (a 960×540 y en móvil).
+- ✅ Bocetos de pantalla: distribución de la tienda, la cola y la zona del microjuego (adelantado; ver ESPECIFICACIONES §3.2).
 - Tienda real: mostrador con un cliente y cola elegible.
 - 2–3 tipos de cliente con sus reglas.
 - Reputación y bote.
@@ -65,3 +65,4 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.5  →  T0.6 ∥ T0.7  →  T0.8
 | Fecha | Evento |
 |---|---|
 | 2026-12-21 | Diseño y preparación completos (documentos, agentes y permisos). Repositorio remoto creado. Plan iniciado. |
+| 2026-12-21 | Distribución de pantalla decidida: cola arriba y microjuego sobre el mostrador. Pansín interviene como termómetro del día. |

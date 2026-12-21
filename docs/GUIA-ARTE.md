@@ -41,6 +41,7 @@ Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cue
 | Grises | `#2c2a2c` `#444046` `#5e5a5e` `#7c7876` `#a09a92` |
 | Rojos | `#7a2a20` `#b04a34` |
 
+- **Paleta provisional:** se revisará con los primeros sprites reales.
 - `#140c0a` es el color del **contorno**.
 - *Pendiente:* valorar uno o dos colores de acento fríos (un azul o un verde) para los elementos absurdos y la interfaz. Hoy la paleta no tiene ninguno.
 
@@ -60,7 +61,8 @@ Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cue
 ### 3.3 Composición
 - La zona jugable y la interfaz van en la **zona segura de 960×540**.
 - El fondo se produce **más ancho (1200×540)** para cubrir los móviles alargados: los 120 px de cada lado son decorado sin nada jugable.
-- La distribución exacta de la tienda, la cola y la zona del microjuego queda **pendiente de bocetos**.
+- **Distribución:** cola arriba y microjuego sobre el mostrador (GDD §11; medidas en ESPECIFICACIONES §3.2).
+- Los clientes se dibujan **de cuerpo entero** aunque en la tienda el mostrador les tape las piernas: así sirven también para otras escenas.
 
 ---
 
@@ -257,4 +259,5 @@ Todos **por código** (partículas y tweens de Phaser), con los colores de la pa
 | ¿Colores de acento fríos en la paleta? | A valorar |
 | Primer tema musical con capas | Pendiente |
 | Parámetros de voz de cada tipo de cliente | Pendiente |
-| Distribución de la pantalla | Bocetos |
+| Distribución de la pantalla | Decidida (§3.3) |
+| Revisar la paleta con los primeros sprites reales | Pendiente |

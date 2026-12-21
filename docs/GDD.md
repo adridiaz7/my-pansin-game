@@ -150,7 +150,7 @@ Lista cerrada de **9 tipos**. Cada uno altera una parte distinta del juego. La p
 - **Temática:** panadería, más **absurdos** traídos por clientes y eventos.
 - **Controles:** todo se juega con puntero (ratón o toque). Algunos usan además la acción de machacar (Espacio, o el botón táctil fijo en móvil).
 - **Ritmo sutil:** la música y las animaciones van al compás. Solo algunos microjuegos piden pulsar a ritmo.
-- **Pantalla:** el microjuego ocupa la mayor parte, pero **el cliente atendido y la cola siguen visibles** (distribución pendiente de bocetos).
+- **Pantalla:** el microjuego se juega **sobre el mostrador** y ocupa la mayor parte. **El cliente atendido y la cola siguen visibles** arriba, sin moverse (ver §11).
 
 ### 6.2 Dificultad
 Tres niveles por microjuego: más velocidad, menos margen y más distracciones. El nivel sube según el día, la velocidad de la jornada, el tipo de cliente y los eventos.
@@ -281,16 +281,34 @@ Pansín irá sumando dolencias. Cada una puede ser un evento o un modificador:
 | Papel | Cuándo |
 |---|---|
 | **Da los objetivos** | Al inicio de cada día. |
-| **Comenta en directo** | Reacciona a aciertos y fallos con balbuceo y frases cortas, asomado en una esquina (salvo cuando está en el baño). |
+| **Comenta en directo** | Durante el servicio, de vez en cuando: aparece en persona o grita desde el baño (ver §10.1). |
 | **Evalúa el día** | Al cierre: nota, dinero del rescate y oferta de mejoras. |
 | **Protagoniza eventos** | Sus dolencias, sus visitas y sus pedidos propios. |
+
+### 10.1 Pansín como termómetro del día
+Pansín **no está siempre en pantalla**. Sus intervenciones dan vida a la tienda y dicen cómo va el día sin añadir interfaz.
+
+| Motivo | Ejemplo de reacción |
+|---|---|
+| Se han perdido varios clientes | Regaña al aprendiz |
+| Racha de aciertos | Felicita, a su manera |
+| Reputación baja | Se agobia |
+| Ninguno en especial | Suelta una frase absurda |
+
+- **Dos formas, alternadas al azar:** aparece en persona o se le oye gritar desde el baño, sin verlo.
+- **El azar elige la forma y la frase, no el motivo:** si regaña, es porque algo ha ido mal. Las frases absurdas son la excepción.
+- **Pausa mínima entre intervenciones (ajustable)**, para que no canse. Los eventos tienen prioridad.
+- **Nunca tapa el microjuego** ni la cara de un cliente.
 
 ---
 
 ## 11. Presentación
 
-- **Vista:** frontal, desde detrás del mostrador, con los clientes de cara al jugador. Preferida, pendiente de validar con bocetos.
-- **Pantalla:** 960×540. El microjuego ocupa la mayor parte y el cliente atendido y la cola siguen visibles. **Pendiente de bocetos.**
+- **Vista:** frontal, desde detrás del mostrador, con los clientes de cara al jugador.
+- **Pantalla:** 960×540 (medidas en ESPECIFICACIONES §3.2).
+  - **Arriba, la cola:** los clientes se agolpan tras el mostrador, siempre visibles y nunca en viñetas. El mostrador les tapa las piernas.
+  - **Abajo, el mostrador:** entre pedidos se ven las manos del aprendiz. Al atender, el microjuego se abre encima y la cola no se mueve.
+  - **Hora punta:** asoma una segunda fila de clientes por detrás.
 - **Interfaz mínima con información bajo demanda:**
   - Siempre visibles: la paciencia (la cara de cada cliente) y la reputación.
   - El resto aparece cuando cambia ("+5 🪙" flotando) o en pausa: dinero, objetivo y hora.
@@ -324,4 +342,3 @@ Pansín irá sumando dolencias. Cada una puede ser un evento o un modificador:
 | Microjuegos | Selección de los 3–4 de la fase 1. |
 | Pansín | Resto de dolencias. |
 | Aprendiz | ¿Se ve al jugador? ¿Tiene nombre o aspecto? |
-| Pantalla | Distribución de tienda, cola y zona del microjuego: bocetos. |

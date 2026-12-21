@@ -68,6 +68,23 @@ Proyecto personal y no comercial. Se priorizan herramientas gratuitas.
 - **Abstracción:** los microjuegos **nunca leen teclas ni eventos del navegador directamente**. Usan el gestor de entrada (`src/core/input.ts` para los tipos, `src/ui/InputManager.ts` para la implementación), que emite acciones abstractas: `pointerDown`, `pointerMove`, `pointerUp`, `action`.
 - **Detección:** si el dispositivo es táctil, se usa `matchMedia('(pointer: coarse)')`. En dispositivos híbridos, el botón aparece al detectar el primer toque.
 
+### 3.2 Distribución de la pantalla
+
+Medidas en píxeles de juego, dentro de la zona segura de 960×540:
+
+| Elemento | Normal | Hora punta |
+|---|---|---|
+| Reputación | Franja superior, 960×16 | Igual |
+| Borde superior del mostrador | y = 120 | y = 160 |
+| Zona del microjuego (`ctx.area`) sin botón | x 16, y 136, 928×388 | x 16, y 176, 928×348 |
+| Zona del microjuego (`ctx.area`) con botón | x 16, y 136, 816×388 | x 16, y 176, 816×348 |
+| Botón de acción | x 848, y 428, 96×96 | Igual |
+
+- La zona del microjuego **se fija al empezar** y no cambia hasta que termina, aunque empiece una hora punta.
+- Los microjuegos se adaptan a `ctx.area`: no dan por hecho un tamaño concreto.
+- **Pansín** aparece en la columna del botón, encima de él. En los microjuegos sin botón se asoma entre la cola. Nunca tapa `ctx.area`.
+- El orden de llegada va de izquierda a derecha, con el cliente atendido a la izquierda. Solo se puede tocar a los clientes de la primera fila.
+
 ---
 
 ## 4. Arquitectura
@@ -400,6 +417,6 @@ Encargo → PLAN (el agente investiga y propone, sin escribir) → ok del autor
 | Versión exacta de Phaser | **Decidido:** 4.3.0 |
 | Fuente pixel | Pendiente |
 | Lista de microjuegos | Pendiente (GDD) |
-| Distribución de la pantalla (tienda, cola, zona del microjuego) | Pendiente: bocetos |
+| Distribución de la pantalla (tienda, cola, zona del microjuego) | **Decidido:** cola arriba y microjuego sobre el mostrador (§3.2) |
 | Idioma de los identificadores de código | **Decidido:** inglés |
 | Herramienta de atlas | Pendiente |
