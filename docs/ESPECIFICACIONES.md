@@ -123,16 +123,16 @@ Medidas en píxeles de juego, dentro de la zona segura de 960×540:
 
 | Clave | Contenido | Cuándo se escribe |
 |---|---|---|
-| `pansin.save` | Partida del modo historia: día actual, bote, reputación, mejoras compradas, desbloqueos, semilla de la partida | Al **terminar cada día** (autoguardado) |
+| `pansin.save` | Partida del modo historia: día actual (del 1 al 7; 8 = historia terminada), bote, reputación, mejoras compradas, desbloqueos, semilla de la partida | Al **terminar cada día** (autoguardado) |
 | `pansin.records` | Récords del modo infinito y mejores resultados por día | Al terminar una partida o un día |
 | `pansin.settings` | Volúmenes (música, efectos, voces), idioma, opciones de accesibilidad | Al cambiar un ajuste |
 
 - **Granularidad:** no se guarda a mitad de un día. Un día dura 5–8 minutos; si se cierra el juego a medias, al volver se repite ese día desde el principio.
 - **Formato versionado:** cada objeto guardado lleva `version: number`.
   - Al cargar, una cadena de **migraciones** (`v1 → v2 → …`) actualiza los guardados antiguos.
-  - Un guardado de una versión desconocida o futura no se toca.
+  - Un guardado de una versión futura (un entero mayor que la actual) no se toca ni se sobrescribe. Una versión imposible (0, negativa o con decimales) se trata como un guardado dañado.
 - **Robustez:**
-  - Si el JSON está corrupto o no pasa la validación, se guarda una copia en `pansin.save.backup`, se avisa al jugador con un mensaje corto y se empieza partida nueva. **El juego nunca se rompe por un guardado.**
+  - Si el JSON está corrupto o no pasa la validación, se guarda una copia en `pansin.save.backup`, se avisa al jugador con un mensaje corto y se empieza partida nueva. Cada clave tiene su propia copia (`<clave>.backup`). **El juego nunca se rompe por un guardado.**
   - Si `localStorage` no está disponible (modo privado o almacenamiento lleno), el juego funciona igual, sin guardar, y lo indica.
 - **Arquitectura:**
   - `src/core/save.ts`: serialización, validación y migraciones. Es lógica pura y se escribe con TDD.

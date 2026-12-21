@@ -81,7 +81,8 @@ function mascaraFondo(data, w, h) {
 }
 
 // 1b) Balance de blancos: el fondo se toma como "papel" y se lleva hacia un blanco cálido.
-// Quita la dominante sepia de muchas imágenes IA para que grises y mostazas se lean bien.
+// Quita la dominante sepia de algunas imágenes IA para que grises y mostazas se lean bien.
+// Apagado por defecto: con un fondo gris neutro no hay sepia que quitar y amarillea la piel. Se activa con BALANCE=1.
 const PAPEL = [228, 218, 200];
 function balanceBlancos(data, bg, w, h, fuerza) {
   let m = [0, 0, 0], n = 0;
@@ -185,7 +186,7 @@ async function procesar(entrada, salida, altura, nombrePaleta) {
   const mh = Math.min(meta.height, altura * 4), mw = Math.round(meta.width * mh / meta.height);
   const { data } = await sharp(entrada).resize(mw, mh, { kernel: 'lanczos3' }).removeAlpha().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const bg = mascaraFondo(data, mw, mh);
-  balanceBlancos(data, bg, mw, mh, Number(process.env.BALANCE ?? 1));
+  balanceBlancos(data, bg, mw, mh, Number(process.env.BALANCE ?? 0));
 
   const th = altura, tw = Math.round(mw * th / mh);
   let idx;

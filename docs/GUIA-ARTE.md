@@ -91,7 +91,10 @@ Se escriben en inglés porque los generadores siguen mejor las instrucciones as�
 
 **Reglas comunes, y por qué existen** (para no "arreglarlas" sin querer):
 - **No se pide "pixel art":** los generadores producen falso pixel art con una rejilla irregular que se pixela mal. El script hace ese paso mejor.
-- **Fondo gris liso:** el script recorta el fondo rellenando desde los bordes y lo usa como referencia para el balance de blancos.
+- **Fondo gris liso:** el script recorta el fondo rellenando desde los bordes.
+- **Corrección de color (`BALANCE`) apagada por defecto:** con el fondo gris neutro de estos prompts, amarilleaba la piel. Solo si una imagen sale con tono sepia, se activa con `BALANCE=1` delante del comando.
+- **Ropa gris:** pedir un gris frío (`cool medium grey`). Los grises amarronados acaban en marrón al pasar a la paleta.
+- **Pansín tiene un retoque a mano:** el pantalón de `assets/sprites/pansin.png` se pasó a los grises `#444046` (tela) y `#2c2a2c` (sombras). Si se vuelve a pixelar desde `ref/personajes/pansin_maestro.jpeg`, hay que repetirlo.
 - **Sin sepia ni textura de papel:** en la prueba original, la dominante sepia convirtió un pantalón gris en marrón.
 - **Formas grandes y detalles simples:** a 128 px, un cuadro de la camisa ocupa 2–3 píxeles.
 - **Misma pose, luz y encuadre en todo:** es lo que más ayuda a la coherencia, más que cualquier ajuste posterior.
