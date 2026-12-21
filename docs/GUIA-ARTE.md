@@ -15,7 +15,7 @@ con personajes que destacan sobre fondos apagados y mucho "jugo" en cada acción
 |---|---|
 | Técnica | Pixel art, generado con IA y pixelado automáticamente (§4) |
 | Resolución del juego | 960×540, escalado entero |
-| Personajes | 128 px de alto |
+| Personajes | 104 px de alto, **de cintura para arriba** |
 | Objetos | 32–64 px |
 | Paleta | **Cálida**, fija y compartida por todos los assets (§2) |
 | Contorno | **Oscuro completo**: 1 px del color más oscuro de la paleta alrededor de cada sprite |
@@ -39,11 +39,12 @@ Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cue
 | Mostazas | `#7a5a1c` `#a07a26` `#c49c34` `#e0c060` |
 | Pieles | `#5e2e22` `#8a4632` `#b46a4c` `#d38f6a` `#ecb891` `#f7dcc0` |
 | Grises | `#2c2a2c` `#444046` `#5e5a5e` `#7c7876` `#a09a92` |
-| Rojos | `#7a2a20` `#b04a34` |
+| Rojos (enfado) | `#7a2a20` `#b04a34` |
 | Azules (acento) | `#34485a` `#547088` `#7c9cb0` |
 
 - **Paleta provisional:** se revisará con los primeros sprites reales.
 - `#140c0a` es el color del **contorno**.
+- **Los rojos vivos se reservan para el enfado:** la piel tranquila no los usa, y así ponerse rojo se nota más. Excepción: la ropa roja (`--con-rojos`, §4.1).
 - **Los azules son el acento frío:** se añadieron con la toquilla de la abuela. Usarlos con moderación, para que destaquen entre los marrones.
 
 ---
@@ -63,7 +64,7 @@ Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cue
 - La zona jugable y la interfaz van en la **zona segura de 960×540**.
 - El fondo se produce **más ancho (1200×540)** para cubrir los móviles alargados: los 120 px de cada lado son decorado sin nada jugable.
 - **Distribución:** cola arriba y microjuego sobre el mostrador (GDD §11; medidas en ESPECIFICACIONES §3.2).
-- Los clientes se dibujan **de cuerpo entero** aunque en la tienda el mostrador les tape las piernas: así sirven también para otras escenas.
+- Los personajes se usan **de cintura para arriba**: el mostrador tapa el resto, y así la cara es un 45 % más grande en el mismo hueco. Cuando un cliente se marcha, se resuelve por código sin enseñar las piernas *(cómo, por decidir)*.
 
 ---
 
@@ -74,11 +75,16 @@ Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cue
 Prompt (§4.3) → imagen IA → ref/<tipo>/<nombre>.png → tools/pixelate.mjs → assets/<tipo>/ → revisión de la hoja de contacto → retoque (si hace falta)
 ```
 ```bash
-node tools/pixelate.mjs ref/personajes/abuela.png assets/sprites 128 calida
+# Personajes (recorte por la cintura, 104 px, sin rojos vivos)
+node tools/pixelate.mjs ref/personajes/monja.jpeg assets/sprites --cola
+# Personaje con ropa roja
+node tools/pixelate.mjs ref/personajes/rey.jpeg assets/sprites --cola --con-rojos
+# Objetos
+node tools/pixelate.mjs ref/objetos/baguette.png assets/sprites 48 calida
 ```
 - **Herramientas:** Leonardo AI (gratis, admite imágenes de referencia) o Fooocus local. Para los retoques, LibreSprite o Aseprite.
-- **Coherencia:** genera primero el **personaje maestro** (Pansín, de cuerpo entero) y **adjúntalo como referencia de estilo** en cada generación nueva.
-- **Nombres:** `snake_case`, sin tildes ni espacios: `pansin.png`, `abuela_relajada.png`.
+- **Coherencia:** el mismo prompt (§4.3.1) y la **misma imagen de referencia de estilo** en cada personaje nuevo.
+- **Nombres:** `snake_case`, sin tildes ni espacios: `<nombre>_cola.png` para los personajes de la cola, como `monja_cola.png`.
 - **Retoque manual:** solo cuando la hoja de contacto lo pida (normalmente ojos y boca). El objetivo es minutos por asset, no horas.
 
 ### 4.2 Los 3 estados de paciencia: una imagen y efectos por código
@@ -93,7 +99,7 @@ De cada cliente se genera **una sola imagen**, con expresión **tranquila** (pro
 - **Datos por cliente:** posición de las cejas, la boca, las orejas y la gota, y la zona de piel que se enrojece. Se marcan una vez, mirando el sprite.
 - **Los efectos usan la paleta** (§2) y la misma rejilla de píxeles que el sprite.
 - **Clientes sin cara humana:** cada efecto puede moverse o quitarse. Por ejemplo, a la baguette el humo le sale de la punta.
-- **Por qué:** a 128 px los gestos dibujados casi no se leen, las señales iguales se aprenden una vez y se genera un tercio de las imágenes.
+- **Por qué:** a este tamaño los gestos dibujados casi no se leen, las señales iguales se aprenden una vez y se genera un tercio de las imágenes.
 - **Comprobación:** los tres estados se distinguen **de un vistazo** a tamaño real.
 
 ### 4.3 Plantillas de prompt
@@ -104,55 +110,54 @@ Se escriben en inglés porque los generadores siguen mejor las instrucciones as�
 - **Fondo gris liso:** el script recorta el fondo rellenando desde los bordes.
 - **Corrección de color (`BALANCE`) apagada por defecto:** con el fondo gris neutro de estos prompts, amarilleaba la piel. Solo si una imagen sale con tono sepia, se activa con `BALANCE=1` delante del comando.
 - **Ropa gris:** pedir un gris frío (`cool medium grey`). Los grises amarronados acaban en marrón al pasar a la paleta.
-- **Pansín tiene un retoque a mano:** el pantalón de `assets/sprites/pansin.png` se pasó a los grises `#444046` (tela) y `#2c2a2c` (sombras). Si se vuelve a pixelar desde `ref/personajes/pansin_maestro.jpeg`, hay que repetirlo.
+- **Pansín de cuerpo entero tiene un retoque a mano** (el de la cola no lo necesita): el pantalón de `assets/sprites/pansin.png` se pasó a los grises `#444046` (tela) y `#2c2a2c` (sombras). Si se vuelve a pixelar desde `ref/personajes/pansin_maestro.jpeg`, hay que repetirlo.
 - **Sin sepia ni textura de papel:** en la prueba original, la dominante sepia convirtió un pantalón gris en marrón.
-- **Formas grandes y detalles simples:** a 128 px, un cuadro de la camisa ocupa 2–3 píxeles.
+- **Formas grandes y detalles simples:** a este tamaño, un cuadro de la camisa ocupa 2–3 píxeles.
 - **Misma pose, luz y encuadre en todo:** es lo que más ayuda a la coherencia, más que cualquier ajuste posterior.
 
 #### 4.3.1 Personajes
+Se adjunta `ref/personajes/pansin.png` (el original) como referencia de estilo, en un chat nuevo por personaje.
 ```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
 Full-body character illustration for a 2D video game sprite.
-Character: [QUIÉN ES: edad, complexión, rasgos de la cara, pelo].
-Clothing: [ROPA: prendas, colores y materiales].
-Expression: [EXPRESIÓN].
+Character: [QUIÉN ES + UNO o DOS rasgos muy exagerados]. Oversized head, about one
+third of the total height. Large, clearly visible eyes. Eyebrows and mouth area clear
+and unobstructed.
+Clothing: [ROPA con colores].
+Expression: calm, deadpan, completely serious despite looking ridiculous.
 
-Framing: a single character, standing in a relaxed neutral pose, three-quarter view
-turned slightly to the left, the whole body visible from the top of the head to the
-shoes, centered, filling about 85% of the image height, with a small empty margin
-above the head and below the feet. Arms and hands clearly separated from the body
-when possible.
+Framing: a single character, standing, [MANOS / POSE], three-quarter view turned
+slightly to the left, both eyes visible, whole body visible from head to shoes,
+centered, filling about 85% of the image height, small margin above and below.
 
-Style: warm storybook caricature illustration with bold, simple shapes and a clear,
-readable silhouette. Exaggerated proportions: large head, expressive face, big nose,
-chunky hands. Simplified details: no fine patterns or tiny accessories; any pattern
-(checks, stripes) must be large and bold. Soft cel-style shading with 2 or 3 tones
-per material. Warm earthy colors: toasted browns, mustard, cream, flour white,
-muted greys.
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat
+cel shading: shapes are separated by light and shadow. Large head, big nose, chunky
+hands. Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy
+colors: dark browns, mustard, cream, with [COLOR DE ACENTO] as a small accent.
 
-Lighting: one soft warm light from the upper left, gentle shadows on the right side.
-No rim light, no glow, no dramatic contrast.
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
 
-Background: completely flat, uniform light grey (#D8D8D8). No gradient, no texture,
-no floor, no cast shadow, no vignette, no props, no text, no frame.
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
 Neutral white balance: no sepia tint, no film grain, no paper texture.
 Vertical image, 2:3 aspect ratio.
 ```
 
-Ejemplo de campos (Pansín):
+Ejemplo de campos (monja culturista):
 ```
-Character: a short, stout middle-aged baker, round face with a double chin, big
-bulbous red nose, thick curly black mustache with upturned ends, heavy eyebrows,
-small droopy eyes, black curly hair on the sides.
-Clothing: dark brown flat cap, mustard yellow shirt with large brown checks,
-dark brown wool waistcoat with three buttons, dark grey trousers, brown leather shoes.
-Expression: calm, slightly tired, friendly.
+Character: a sweet elderly nun with an absurdly muscular bodybuilder physique: gigantic
+arms like hams, huge round shoulders, tiny legs. Small round kind face, rosy cheeks,
+big round nose, thick grey eyebrows.
+Clothing: long dark brown nun's habit with the sleeves ripped off by her muscles, dark
+brown veil with a warm cream band, wide cream collar, rope belt, large mustard cross.
 ```
-
-Para personajes nuevos, adjuntando el maestro como referencia:
-```
-Use the attached image only as a style reference (rendering, proportions, colors,
-lighting). Draw a different character.
-```
+- **Lo gracioso, de cintura para arriba:** en la cola no se ve nada más.
+- **Se piden los pies aunque no se usen:** así la IA encuadra a todos igual, y el recorte cae a la misma altura en cada uno.
 
 #### 4.3.2 Objetos (productos, utensilios, decorado absurdo)
 ```

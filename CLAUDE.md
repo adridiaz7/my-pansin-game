@@ -43,8 +43,8 @@ Si una petición choca con un documento, **pregunta** antes de improvisar.
 ## Comandos
 
 ```bash
-# Pixelar una imagen generada por IA (personajes: 128 px, paleta cálida)
-node tools/pixelate.mjs ref/<tipo>/<nombre>.png assets/sprites 128 calida
+# Pixelar un personaje generado por IA (recorte por la cintura, 104 px, paleta cálida)
+node tools/pixelate.mjs ref/personajes/<nombre>.png assets/sprites --cola
 
 # Cuando exista el esqueleto (hito 0):
 npm run dev        # servidor de desarrollo
@@ -60,4 +60,4 @@ npm run build      # versión final
 
 ## Notas
 
-- `ref/personajes/pansin.png` es el original de Pansín (imagen de prueba, cortada por las piernas: habrá que regenerarlo de cuerpo entero con el prompt).
+- `ref/personajes/pansin.png` es el original de Pansín y la referencia de estilo de todos los personajes. El sprite sale de `ref/personajes/pansin_maestro.jpeg`.

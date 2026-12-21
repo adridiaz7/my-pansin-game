@@ -40,7 +40,7 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.5  →  T0.6 ∥ T0.7  →  T0.8
 - Reputación y bote.
 - Día con objetivo y hora de cierre; evaluación sencilla de Pansín.
 - 3–4 microjuegos.
-- Primer arte real: Pansín regenerado de cuerpo entero, 3 clientes y el fondo de la tienda.
+- Primer arte real: Pansín y 3 clientes de cintura para arriba y el fondo de la tienda.
 - Sonidos básicos (ZzFX).
 - **Cierre:** partida de prueba y detalle del hito 2 con lo aprendido.
 

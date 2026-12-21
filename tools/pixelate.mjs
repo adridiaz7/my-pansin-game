@@ -1,5 +1,8 @@
 // Pixelado automático: imagen IA -> sprite pixel art con paleta fija.
 // Uso: node tools/pixelate.mjs <entrada.png> <carpeta-salida> [alturas=64,96,128] [paletas=calida,dramatica]
+// Personajes de la cola: node tools/pixelate.mjs <entrada.png> <carpeta-salida> --cola [--con-rojos]
+//   --cola       recorta por la cintura, 104 px de alto, paleta cálida y sin los rojos vivos (reservados para el enfado).
+//   --con-rojos  con --cola, permite los rojos vivos (ropa roja).
 import sharp from 'sharp';
 import { mkdirSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
@@ -177,15 +180,26 @@ function contorno(idx, tw, th, oscuro) {
 }
 
 // ---------------- Principal ----------------
+// Modo cola: franja de la imagen que se usa (en tanto por uno de su alto) y alto del sprite,
+// que es el hueco entre la reputación (y = 16) y el mostrador (y = 120).
+const COLA = { desde: 0.032, hasta: 0.593, altura: 104 };
+const ROJOS_ENFADO = ['#7a2a20', '#b04a34'];
+
 async function procesar(entrada, salida, altura, nombrePaleta) {
-  const pal = PALETAS[nombrePaleta].map(hex2rgb);
+  const pal = PALETAS[nombrePaleta].filter(c => !SIN_ROJOS || !ROJOS_ENFADO.includes(c)).map(hex2rgb);
   const palLab = pal.map(rgb2lab);
   const oscuro = palLab.reduce((b, p, i) => (p[0] < palLab[b][0] ? i : b), 0);
 
   // Trabajamos a resolución media (rápido y suficiente para la máscara).
-  const meta = await sharp(entrada).metadata();
+  let meta = await sharp(entrada).metadata();
+  let origen = entrada;
+  if (MODO_COLA) {
+    const top = Math.round(meta.height * COLA.desde), height = Math.round(meta.height * COLA.hasta) - top;
+    origen = await sharp(entrada).extract({ left: 0, top, width: meta.width, height }).png().toBuffer();
+    meta = { width: meta.width, height };
+  }
   const mh = Math.min(meta.height, altura * 4), mw = Math.round(meta.width * mh / meta.height);
-  const { data } = await sharp(entrada).resize(mw, mh, { kernel: 'lanczos3' }).removeAlpha().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data } = await sharp(origen).resize(mw, mh, { kernel: 'lanczos3' }).removeAlpha().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const bg = mascaraFondo(data, mw, mh);
   balanceBlancos(data, bg, mw, mh, Number(process.env.BALANCE ?? 0));
 
@@ -207,7 +221,8 @@ async function procesar(entrada, salida, altura, nombrePaleta) {
 
   const buf = Buffer.alloc(tw * th * 4);
   for (let i = 0; i < tw * th; i++) if (idx[i] >= 0) { const c = pal[idx[i]]; buf.set([c[0], c[1], c[2], 255], i * 4); }
-  const nombre = `${basename(entrada, extname(entrada))}_${altura}px_${nombrePaleta}.png`;
+  const base = basename(entrada, extname(entrada));
+  const nombre = MODO_COLA ? `${base}_cola.png` : `${base}_${altura}px_${nombrePaleta}.png`;
   await sharp(buf, { raw: { width: tw, height: th, channels: 4 } }).png().toFile(join(salida, nombre));
   return { nombre, buf, tw, th, altura, nombrePaleta };
 }
@@ -232,7 +247,10 @@ async function hojaContacto(res, destino) {
   await sharp({ create: { width: W, height: H, channels: 4, background: '#6b5a48' } }).composite(capas).png().toFile(destino);
 }
 
-const [entrada, salida = 'sprites', alts = '64,96,128', pals = 'calida,dramatica'] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const MODO_COLA = args.includes('--cola');
+const SIN_ROJOS = MODO_COLA && !args.includes('--con-rojos');
+const [entrada, salida = 'sprites', alts = MODO_COLA ? String(COLA.altura) : '64,96,128', pals = MODO_COLA ? 'calida' : 'calida,dramatica'] = args.filter(a => !a.startsWith('--'));
 const MODO = process.env.MODO || 'moda'; // 'moda' (nítido) o 'media' (suave)
 mkdirSync(salida, { recursive: true });
 const res = [];

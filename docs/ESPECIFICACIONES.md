@@ -265,12 +265,12 @@ Es deliberadamente sencillo. Su función es ser **la referencia que se copia**, 
 Detalle y prompts en `docs/GUIA-ARTE.md`. Resumen técnico:
 
 1. La imagen IA se guarda en `ref/<tipo>/<nombre>.png`.
-2. `node tools/pixelate.mjs ref/<...>.png assets/sprites <altura> calida`.
+2. `node tools/pixelate.mjs ref/<...>.png assets/sprites <altura> calida`. Para los personajes, `--cola` en lugar de la altura y la paleta (GUIA-ARTE §4.1).
 3. Revisión visual con la hoja de contacto y retoque manual solo si hace falta.
 
 | Tipo | Altura | Paleta |
 |---|---|---|
-| Personajes | 128 px | cálida |
+| Personajes | 104 px, de cintura para arriba (el hueco entre la reputación y el mostrador, §3.2) | cálida, sin los rojos vivos |
 | Objetos | 32–64 px | cálida |
 | Fondos | 540 px de alto; 960 px de ancho más extensiones laterales | cálida (modo fondo: pendiente de implementar) |
 
@@ -278,7 +278,7 @@ Detalle y prompts en `docs/GUIA-ARTE.md`. Resumen técnico:
   - El enfado se dibuja por código encima del sprite: cejas, boca, sudor, enrojecimiento, temblor y humo (GUIA-ARTE §4.2).
   - El código de los efectos es común. Cada cliente aporta solo **datos**: las posiciones de cejas, boca, orejas y gota, y la zona de piel.
 
-- **Nombres de archivo:** `snake_case`, sin tildes ni espacios. Ejemplo: `abuela_relajada.png`.
+- **Nombres de archivo:** `snake_case`, sin tildes ni espacios. Ejemplo: `monja_cola.png`.
 - **Animación:** preferentemente por código (tweens: respiración, rebote, temblor y tinte). Spritesheets solo cuando haga falta.
 - **Atlas:** los sprites se agrupan en *texture atlases* cuando haya suficientes (pendiente de herramienta).
 
