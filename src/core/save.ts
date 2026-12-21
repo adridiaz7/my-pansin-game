@@ -70,7 +70,7 @@ export type LoadResult<T> =
    * reparar; si no, hay que empezar de cero.
    */
   | { status: 'recovered'; data?: T; backupSaved: boolean }
-  /** Versión futura o desconocida: no se toca. */
+  /** Versión futura (entera y mayor que la actual): no se toca. */
   | { status: 'unsupported'; version: number };
 
 const isCount = (value: unknown): value is number =>
@@ -154,15 +154,17 @@ function readVersioned(text: string): (Record<string, unknown> & { version: numb
   return typeof record.version === 'number' ? { ...record, version: record.version } : null;
 }
 
-/** Una versión es conocida si es la actual o una anterior. */
-const isKnownVersion = (version: number, current: number): boolean =>
-  Number.isInteger(version) && version >= 1 && version <= current;
+/** Escrita por un juego más nuevo: entera y mayor que la actual. */
+const isFutureVersion = (version: number, current: number): boolean =>
+  Number.isInteger(version) && version > current;
 
 /** Aplica las migraciones en orden; `null` si falta alguna o falla. */
 function migrate<T>(
   stored: Record<string, unknown> & { version: number },
   schema: SaveSchema<T>,
 ): Record<string, unknown> | null {
+  // Una versión 0, negativa, con decimales o no finita es un guardado dañado.
+  if (!Number.isInteger(stored.version) || stored.version < 1) return null;
   let data: Record<string, unknown> = stored;
   for (let version = stored.version; version < schema.version; version++) {
     const step = schema.migrations[version];
@@ -184,7 +186,7 @@ export function loadSlot<T>(store: KeyValueStore, schema: SaveSchema<T>): LoadRe
   if (text === null) return { status: 'empty' };
 
   const stored = readVersioned(text);
-  if (stored && !isKnownVersion(stored.version, schema.version)) {
+  if (stored && isFutureVersion(stored.version, schema.version)) {
     return { status: 'unsupported', version: stored.version };
   }
   const current = stored && migrate(stored, schema);
@@ -199,7 +201,7 @@ export function loadSlot<T>(store: KeyValueStore, schema: SaveSchema<T>): LoadRe
 
 /**
  * Escribe una clave. Devuelve `'memory'` si el almacén no va a conservarla y `'blocked'` si lo que
- * hay es de una versión futura o desconocida. Lanza un error si los datos no son válidos.
+ * hay es de una versión futura. Lanza un error si los datos no son válidos.
  */
 export function saveSlot<T>(
   store: KeyValueStore,
@@ -214,7 +216,7 @@ export function saveSlot<T>(
 
   const text = store.get(schema.key);
   const stored = text === null ? null : readVersioned(text);
-  if (stored && !isKnownVersion(stored.version, schema.version)) return 'blocked';
+  if (stored && isFutureVersion(stored.version, schema.version)) return 'blocked';
 
   return store.set(schema.key, JSON.stringify(parsed.data)) ? 'saved' : 'memory';
 }

@@ -160,9 +160,9 @@ describe('guardado dañado', () => {
   });
 });
 
-describe('versiones desconocidas o futuras', () => {
+describe('versiones futuras', () => {
   it('no se cargan ni se copian', () => {
-    for (const version of [2, 99, 0, -1, 1.5]) {
+    for (const version of [2, 99]) {
       const { store, result } = loadGame({ version });
       expect(result).toEqual({ status: 'unsupported', version });
       expect(store.data.size).toBe(1);
@@ -176,11 +176,65 @@ describe('versiones desconocidas o futuras', () => {
     expect(saveSlot(store, SAVE_SCHEMA, game)).toBe('blocked');
     expect(store.data.get('pansin.save')).toBe(future);
   });
+});
 
-  it('guardar encima de un guardado dañado sí está permitido', () => {
+describe('versiones imposibles (guardado dañado)', () => {
+  const impossible = ['0', '-1', '1.5', '2.5', '1e999', '-1e999'];
+  const withVersion = (version: string) =>
+    JSON.stringify(game).replace('"version":1', `"version":${version}`);
+
+  it('se copian y se recuperan', () => {
+    for (const version of impossible) {
+      const raw = withVersion(version);
+      const { store, result } = loadRaw(raw);
+      expect(result, version).toEqual({ status: 'recovered', backupSaved: true });
+      expect(store.data.get('pansin.save.backup')).toBe(raw);
+    }
+  });
+
+  it('se puede guardar encima', () => {
+    for (const version of impossible) {
+      const store = memoryStore();
+      store.data.set('pansin.save', withVersion(version));
+      expect(saveSlot(store, SAVE_SCHEMA, game), version).toBe('saved');
+      expect(loadSlot(store, SAVE_SCHEMA)).toEqual({ status: 'ok', data: game });
+    }
+  });
+
+  it('guardar encima de un JSON roto también está permitido', () => {
     const { store } = loadRaw('{roto');
     expect(saveSlot(store, SAVE_SCHEMA, game)).toBe('saved');
     expect(loadSlot(store, SAVE_SCHEMA)).toEqual({ status: 'ok', data: game });
+  });
+});
+
+describe('contenido malicioso o desbordado', () => {
+  it('una clave __proto__ no contamina el prototipo ni llega a los datos', () => {
+    const raw = JSON.stringify(game).replace('{', '{"__proto__":{"polluted":true},');
+    const { result } = loadRaw(raw);
+    expect(result).toEqual({ status: 'ok', data: game });
+    if (result.status !== 'ok') return;
+    expect(Object.getPrototypeOf(result.data)).toBe(Object.prototype);
+    expect('polluted' in result.data).toBe(false);
+    expect('polluted' in {}).toBe(false);
+  });
+
+  it('1e999 en un campo numérico de la partida la da por dañada', () => {
+    for (const field of ['day', 'pot', 'reputation'] as const) {
+      const raw = JSON.stringify(game).replace(`"${field}":${game[field]}`, `"${field}":1e999`);
+      expect(raw).toContain('1e999');
+      expect(loadRaw(raw).result, field).toEqual({ status: 'recovered', backupSaved: true });
+    }
+  });
+
+  it('1e999 en un volumen se repara con el valor por defecto', () => {
+    const store = memoryStore();
+    const raw = JSON.stringify(settings).replace('"sfxVolume":0.25', '"sfxVolume":1e999');
+    store.data.set('pansin.settings', raw);
+    expect(loadSlot(store, SETTINGS_SCHEMA)).toMatchObject({
+      status: 'recovered',
+      data: { sfxVolume: DEFAULT_SETTINGS.sfxVolume },
+    });
   });
 });
 
