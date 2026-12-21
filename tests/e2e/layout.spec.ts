@@ -98,6 +98,53 @@ test('se reajusta en caliente al cambiar el tamaño de la ventana', async ({ pag
   await expectLayout(page, 960, 1);
 });
 
+/**
+ * Doble de devicePixelRatio y de sus consultas de resolución: la emulación de Chromium cambia el
+ * valor pero no avisa. Como el navegador, solo avisa a las consultas cuyo resultado cambia.
+ */
+function fakeDpr() {
+  let dpr = 1;
+  const queries: { value: number; matched: boolean; target: EventTarget }[] = [];
+  const realMatchMedia = window.matchMedia.bind(window);
+  Object.defineProperty(window, 'devicePixelRatio', { get: () => dpr });
+  window.matchMedia = (query) => {
+    const value = /resolution: ([\d.]+)dppx/.exec(query)?.[1];
+    if (!value) return realMatchMedia(query);
+    const target = new EventTarget();
+    queries.push({ value: Number(value), matched: Number(value) === dpr, target });
+    return target as MediaQueryList;
+  };
+  Object.assign(window, {
+    setDpr(next: number) {
+      dpr = next;
+      // Copia: al reajustarse, el juego crea consultas nuevas.
+      for (const query of [...queries]) {
+        const matches = query.value === dpr;
+        if (matches === query.matched) continue;
+        query.matched = matches;
+        query.target.dispatchEvent(new Event('change'));
+      }
+    },
+  });
+}
+
+test('se reajusta cada vez que cambia devicePixelRatio', async ({ page }) => {
+  await page.addInitScript(fakeDpr);
+  await page.setViewportSize({ width: 1000, height: 600 });
+  await openShop(page);
+  const setDpr = (dpr: number) =>
+    page.evaluate((next) => (window as unknown as { setDpr(dpr: number): void }).setDpr(next), dpr);
+  // El tamaño en CSS no cambia; el ancho interno sí, porque con factor fraccionario no hay extensión.
+  const internalWidth = async () => (await measure(page)).internal[0];
+
+  await expect.poll(internalWidth).toBe(1000);
+  await setDpr(1.5);
+  await expect.poll(internalWidth).toBe(960);
+  // El segundo cambio solo se detecta si la consulta se renovó tras el primero.
+  await setDpr(2);
+  await expect.poll(internalWidth).toBe(1000);
+});
+
 test.describe('en un móvil', () => {
   test.use({
     viewport: { width: 390, height: 844 },

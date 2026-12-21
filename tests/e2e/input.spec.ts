@@ -130,6 +130,38 @@ test.describe('en un móvil', () => {
     expect(await readLog(page)).toEqual([{ event: 'action' }]);
   });
 
+  test('el botón responde justo dentro de sus esquinas y no justo fuera', async ({ page }) => {
+    await openShop(page);
+    await declareButton(page);
+    const actionsAt = async (x: number, y: number) => {
+      const point = await toScreen(page, x, y);
+      await page.touchscreen.tap(point.x, point.y);
+      return (await readLog(page)).filter((entry) => entry.event === 'action').length;
+    };
+
+    // El botón ocupa (848, 428) 96×96; dos píxeles de juego de margen por el redondeo del toque.
+    for (const [x, y] of [
+      [850, 430],
+      [942, 430],
+      [850, 522],
+      [942, 522],
+    ] as const) {
+      expect(await actionsAt(x, y), `dentro (${x}, ${y})`).toBe(1);
+    }
+    for (const [x, y] of [
+      [846, 430],
+      [850, 426],
+      [946, 430],
+      [942, 426],
+      [846, 522],
+      [850, 526],
+      [946, 522],
+      [942, 526],
+    ] as const) {
+      expect(await actionsAt(x, y), `fuera (${x}, ${y})`).toBe(0);
+    }
+  });
+
   test('las extensiones laterales no son jugables', async ({ page }) => {
     await openShop(page);
     const side = await toScreen(page, -60, 200);

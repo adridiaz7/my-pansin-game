@@ -16,7 +16,7 @@ export function createMemoryStorage(): Storage {
     get: (key) => data.get(key) ?? null,
     set: (key, value) => {
       data.set(key, value);
-      return true;
+      return false;
     },
     remove: (key) => void data.delete(key),
     persistent: false,
@@ -30,13 +30,14 @@ export function createStorage(
   getBackend: () => StorageBackend = () => window.localStorage,
 ): Storage {
   let backend: StorageBackend | undefined;
-  let persistent = false;
+  /** false si la prueba inicial o la última escritura han fallado. */
+  let writable = false;
   try {
     // En modo privado, el simple acceso a localStorage puede lanzar un error.
     backend = getBackend();
     backend.setItem(PROBE_KEY, '1');
     backend.removeItem(PROBE_KEY);
-    persistent = true;
+    writable = true;
   } catch {
     // Puede que esté lleno: aun así se intentará leer de él.
   }
@@ -58,10 +59,11 @@ export function createStorage(
         if (backend) {
           backend.setItem(key, value);
           pending.delete(key);
+          writable = true;
           return true;
         }
       } catch {
-        persistent = false;
+        writable = false;
       }
       pending.set(key, value);
       return false;
@@ -75,7 +77,8 @@ export function createStorage(
       }
     },
     get persistent() {
-      return persistent;
+      // Con algo aún solo en memoria, se sigue avisando aunque otras escrituras funcionen.
+      return writable && pending.size === 0;
     },
   };
 }

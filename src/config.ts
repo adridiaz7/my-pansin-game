@@ -2,9 +2,6 @@
 export const GAME_WIDTH = 960;
 export const GAME_HEIGHT = 540;
 
-/** Fondo del lienzo vacío: un marrón de la paleta cálida. */
-export const BACKGROUND_COLOR = '#3a2219';
-
 /** Ancho máximo del escenario en pantallas alargadas; más allá, franjas laterales. */
 export const MAX_GAME_WIDTH = 1200;
 /** Se usa un factor entero solo si llena al menos esta parte del tamaño máximo posible. */
@@ -38,3 +35,6 @@ export const COLORS = {
   buttonPressed: 0x7a2a20,
   text: '#f7dcc0',
 };
+
+/** Fondo del lienzo vacío: un marrón de la paleta cálida. */
+export const BACKGROUND_COLOR = '#3a2219';

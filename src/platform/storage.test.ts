@@ -18,7 +18,8 @@ describe('storage', () => {
   it('la versión en memoria lee, escribe y borra', () => {
     const storage = createMemoryStorage();
     expect(storage.get('a')).toBeNull();
-    storage.set('a', '1');
+    // Nada de lo guardado en memoria sobrevive al cerrar.
+    expect(storage.set('a', '1')).toBe(false);
     expect(storage.get('a')).toBe('1');
     storage.remove('a');
     expect(storage.get('a')).toBeNull();
@@ -52,5 +53,25 @@ describe('storage', () => {
     expect(storage.get('viejo')).toBe('nuevo');
     storage.remove('viejo');
     expect(storage.get('viejo')).toBeNull();
+  });
+
+  it('si vuelve a haber sitio, deja de avisar cuando no queda nada sin guardar', () => {
+    const backend = fakeBackend();
+    backend.full = true;
+    const storage = createStorage(() => backend);
+    expect(storage.persistent).toBe(false);
+
+    backend.full = false;
+    expect(storage.set('a', '1')).toBe(true);
+    expect(storage.persistent).toBe(true);
+
+    backend.full = true;
+    expect(storage.set('b', '2')).toBe(false);
+    backend.full = false;
+    // 'b' sigue solo en memoria aunque otras escrituras funcionen.
+    expect(storage.set('a', '3')).toBe(true);
+    expect(storage.persistent).toBe(false);
+    expect(storage.set('b', '4')).toBe(true);
+    expect(storage.persistent).toBe(true);
   });
 });
