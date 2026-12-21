@@ -343,15 +343,50 @@ Se ejecuta sobre **cada microjuego del registro** y en **cada dificultad (1, 2 y
 
 ## 11. Trabajo con agentes
 
-- Cada agente tiene un rol y unas **carpetas propias**. Lo que queda fuera de ellas no lo modifica sin pedirlo.
-- Las tareas en paralelo usan un **worktree de git** por agente y se integran por la rama principal.
+### 11.1 Equipo
+
+Definiciones en `.claude/agents/`. Orquesta la **sesión principal** (Opus) junto con el autor; los agentes no hablan entre sí, se coordinan a través de los archivos.
+
+| Agente | Función | Carpetas propias | Modelo | Paralelo |
+|---|---|---|---|---|
+| `game-designer` | Equilibrio y reglas; propuestas al GDD | `docs/GDD.md`, `src/config.ts` | Sonnet | No |
+| `core-dev` | Lógica pura con TDD | `src/core/` | Sonnet | No |
+| `microgame-dev` | Un microjuego a partir de la plantilla | `src/microgames/<id>/` (+1 línea en `registry.ts`) | Sonnet | **Sí** |
+| `presentation-dev` | Escenas, interfaz, jugo, entrada, plataforma, infraestructura de tests en navegador | `src/scenes/`, `src/ui/`, `src/platform/`, motor de `src/audio/`, `tests/e2e/` | Sonnet | No |
+| `art-pipeline` | Pixelado, hojas de contacto y revisión de assets | `assets/`, `tools/` (`ref/` solo lectura) | Haiku* | Por lotes |
+| `sound-designer` | Efectos ZzFX, voces, capas musicales, créditos | `src/audio/` (sonidos), `assets/audio/`, `CREDITOS.md` | Haiku | No |
+| `qa-tester` | Ejecuta tests, contrato, bot y capturas; informa sin modificar nada | — (solo lectura) | Haiku | Sí |
+
+\* Para modificar `tools/pixelate.mjs` se lanza con Sonnet. Regla general: si un agente con Haiku falla dos veces en la misma tarea, se repite con Sonnet.
+
+### 11.2 Ciclo de una tarea
+
+```
+Encargo → PLAN (el agente investiga y propone, sin escribir) → ok del autor
+→ EJECUCIÓN (se retoma el mismo agente con "PLAN APROBADO") → qa-tester → el autor fusiona
+```
+
+- **Proponer primero, siempre:** sin `PLAN APROBADO` en el encargo, un agente no escribe nada.
+- **Retomar en lugar de relanzar:** tras el ok, se continúa el mismo agente, que conserva lo que ya leyó. Es más barato que lanzar uno nuevo.
+- **Encargos acotados:** una tarea por agente (un microjuego, una regla del core…). Cada encargo indica la rama, las secciones de los documentos que hay que leer y el criterio de terminado.
+- **Informes cortos** (15–20 líneas): qué se hizo, resultado de los tests y pendientes, sin pegar código.
+
+### 11.3 Ramas y worktrees
+
+- Cada tarea, en su rama: `agente/<rol>/<tarea>` (por ejemplo, `agente/microgame/hornear` o `agente/core/paciencia`).
+- Las tareas en paralelo usan un **worktree de git** por agente: una carpeta de trabajo independiente sobre su rama, para que no se pisen.
+- Los agentes hacen commit **solo en su rama**. Nunca fusionan, hacen push ni tocan la rama principal.
+- **El autor decide cada fusión** después del informe de qa-tester.
+
+### 11.4 Reglas generales
+
+- Cada agente tiene un rol y unas **carpetas propias**. Lo que queda fuera de ellas no lo modifica: lo describe en su informe para que lo haga el agente responsable.
 - **Definición de terminado** para cualquier tarea de código:
   1. Compila sin errores y pasa ESLint.
   2. La lógica nueva se escribió con TDD y pasa `npm test`.
   3. Si toca microjuegos, pasa el test de contrato y el bot (`npm run test:e2e`).
   4. Funciona en el navegador, con capturas de pantalla.
   5. Está documentado (`README.md` del microjuego o docs).
-- La definición de roles vive en `.claude/agents/` (pendiente).
 
 ---
 

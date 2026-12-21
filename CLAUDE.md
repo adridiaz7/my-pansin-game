@@ -57,11 +57,10 @@ npm run build      # versión final
 > Actualizar esta sección al cambiar de fase.
 
 - **Fase:** diseño y documentación. **Todavía no existe el esqueleto de código.**
-- **Hecho:** especificaciones, GDD (clientes, eventos e historia), guía de arte, prueba de pixelado (`assets/sprites/pansin_128px_calida.png`).
+- **Hecho:** especificaciones, GDD, guía de arte, agentes (`.claude/agents/`; ciclo en ESPECIFICACIONES §11), prueba de pixelado.
 - **Pendiente, por orden aproximado:**
-  1. Definir los agentes (`.claude/agents/`), adaptando algunos de Claude-Code-Game-Studios (MIT).
-  2. Esqueleto (hito 0), con un microjuego de ejemplo que sirva de plantilla.
-  3. Bocetos de pantalla.
+  1. Esqueleto (hito 0), con un microjuego de ejemplo que sirva de plantilla.
+  2. Bocetos de pantalla.
 - **Para el final:** clientes estrella basados en amigos del usuario.
 
 ## Notas
