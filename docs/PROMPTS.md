@@ -1,0 +1,365 @@
+# Prompts de personajes — Pansín
+
+> Listos para copiar y pegar. Las reglas y sus porqués están en `docs/GUIA-ARTE.md` §4.3.
+
+## Cómo usarlos
+1. Abre un **chat nuevo** en Gemini por cada personaje.
+2. Adjunta `ref/personajes/pansin.png` (el original) y pega el prompt entero.
+3. Guarda la imagen en `ref/personajes/` con el nombre indicado.
+4. Pixélala con `--cola`. Los marcados con **rojos** llevan además `--con-rojos`.
+
+```bash
+node tools/pixelate.mjs ref/personajes/rana.jpeg assets/sprites --cola --con-rojos
+```
+
+**Antes de darla por buena:** cejas relajadas, ojos grandes, boca despejada, y lo gracioso de cintura para arriba.
+
+---
+
+## Plantilla general
+Cambia lo que va entre corchetes.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: [WHO + ONE or TWO very exaggerated features]. Oversized head, about one third of the total height.
+Large, clearly visible eyes. Eyebrows and mouth area clear and
+unobstructed.
+Clothing: [CLOTHES with colors].
+Expression: calm, deadpan, completely serious despite looking ridiculous, relaxed
+eyebrows, not angry.
+
+Framing: a single character, standing, [HANDS / POSE, objects at chest height],
+three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to feet, centered, filling about 85% of the image height, small margin above
+and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with [ACCENT COLOR] as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+---
+
+## 1. Monja culturista
+Guardar como `monja.jpeg` · imagen ya generada
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a sweet elderly nun with an absurdly muscular bodybuilder physique: gigantic
+arms like hams, huge round shoulders, very wide back, tiny legs. Small round kind face,
+rosy cheeks, big round nose. Large, clearly visible eyes. Thick grey eyebrows.
+Eyebrows and mouth area clear and
+unobstructed.
+Clothing: traditional long dark brown nun's habit, modest and fully covering her body,
+with the sleeves ripped off at the shoulders by her muscles, dark brown veil with a warm
+cream band around the face, wide cream collar, rope belt, one large simple mustard wooden
+cross necklace, brown sandals.
+Expression: calm, sweet, innocent smile, completely unaware of how strong she looks.
+
+Framing: a single character, standing, flexing one huge arm, the other fist resting on her belly,
+three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to feet, centered, filling about 85% of the image height, small margin above
+and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with brick red as a small accent on the cheeks.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+---
+
+## 2. Gallina con bolso y perlas
+Guardar como `gallina.jpeg` · **rojos** · imagen ya generada
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a plump, haughty old hen standing upright like a posh neighborhood lady, warm
+golden-cream feathers, big mustard beak, small brick red comb styled like a fancy hairdo,
+wings used as arms. Oversized head, about one third of the total height. Large, clearly
+visible round eyes with thin, high, arched dark eyebrows. Eyebrows and beak area clear
+and unobstructed.
+Clothing: big pearl necklace, dark brown coat with a wide fur collar, large mustard
+handbag.
+Expression: calm, deadpan, snobbish and unimpressed, relaxed raised eyebrows, not angry.
+
+Framing: a single character, standing, clutching the handbag at chest height with both wings, just
+below the pearls,
+three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to feet, centered, filling about 85% of the image height, small margin above
+and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, feathers painted as large soft masses.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with brick red as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+---
+
+## 3. Bebé con puro y corbata
+Guardar como `bebe.jpeg`
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a chubby cartoon baby who acts like a ruthless old company boss: gigantic round
+head, a single curl of dark hair, huge cheeks, double chin, big round nose. Large,
+clearly visible half-closed eyes, thick dark eyebrows. Eyebrows and mouth area clear and
+unobstructed.
+Clothing: dark grey pinstripe suit jacket, cream shirt, wide mustard tie, white diaper
+instead of trousers.
+Expression: calm, deadpan, bored and powerful, relaxed eyebrows, not angry.
+
+Framing: a single character, standing, one hand holding a big unlit brown cigar at chest height away
+from the face, the other hand on his hip,
+three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to feet, centered, filling about 85% of the image height, small margin above
+and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, cream, cool dark grey, with mustard as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no smoke, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+---
+
+## 4. Rana en albornoz
+Guardar como `rana.jpeg` · **rojos**
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a fat, glamorous frog standing upright like a retired opera diva, olive mustard
+skin with a cream belly, very wide mouth, several chins. Oversized head, about one third of the total height.
+Large, clearly visible bulging eyes with heavy eyelids and thick dark
+eyebrows. Eyebrows and mouth area clear and
+unobstructed.
+Clothing: plush brick red bathrobe with a wide cream collar, cream towel wrapped as a
+turban on the head, big mustard earrings.
+Expression: calm, deadpan, bored and superior, relaxed eyebrows, not angry.
+
+Framing: a single character, standing, one hand elegantly holding a glass of dark wine at chest height,
+the other hand on the collar of the robe,
+three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to feet, centered, filling about 85% of the image height, small margin above
+and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+olive mustard, dark browns, cream, with brick red as the accent. No bright green.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+---
+
+## 5. Váter con ojos
+Guardar como `vater.jpeg`
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a living old-fashioned toilet standing upright like a distinguished gentleman,
+clean warm cream porcelain. The raised dark brown wooden lid is his forehead, with two
+large, clearly visible round eyes and thick dark eyebrows on it. The bowl below it, with
+its wooden seat, is his big mouth. Two chunky cream arms at the sides, two short thin
+legs under the base. Face and mouth in the upper half of the image. Eyebrows and mouth area clear and
+unobstructed.
+Clothing: a large blue bow tie just below the bowl, a small dark brown bowler hat on top
+of the lid, brown leather shoes.
+Expression: calm, deadpan, dignified and polite, relaxed eyebrows, not angry.
+
+Framing: a single character, standing, one hand holding a toilet brush upright at chest height like an
+elegant walking cane, the other hand on his side,
+three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to feet, centered, filling about 85% of the image height, small margin above
+and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+warm cream, dark browns, mustard, with dusty blue as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no water, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+---
+
+## 6. Bailarina barbuda
+Guardar como `bailarina.jpeg`
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a huge, burly, big-bellied ballet dancer with a massive thick dark brown beard,
+very hairy arms and chest, big round nose, dark hair pulled into a tiny perfect bun on
+top of the head. Oversized head, about one third of the total height. Large, clearly visible
+eyes with long eyelashes, thick dark eyebrows. Eyebrows and mouth clearly visible, the
+beard starts below the mouth.
+Clothing: classic cream ballet leotard and a wide, stiff cream tutu worn high at the
+waist, large dusty blue satin bow on the bun, blue ribbon around the neck, cream tights,
+ballet shoes.
+Expression: calm, deadpan, delicate and very professional, relaxed eyebrows, not angry.
+
+Framing: a single character, standing, both hands held gracefully in front of the chest in a ballet
+pose, elbows close to the body,
+three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to feet, centered, filling about 85% of the image height, small margin above
+and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, warm cream, mustard, with dusty blue as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+---
+
+## 7. Luchador mexicano jubilado
+Guardar como `luchador.jpeg`
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a retired old masked wrestler with an enormous round belly, saggy chest, grey
+chest hair and short thick arms. Oversized head, about one third of the total height.
+The mask has very large eye openings, a nose opening with a big round nose, and a wide
+mouth opening. Large, clearly visible tired eyes, bushy grey eyebrows sticking out over
+the mask. Eyebrows and mouth area clear and
+unobstructed.
+Clothing: dusty blue wrestling mask with simple bold mustard shapes around the eyes and
+mouth, short mustard cape tied at the neck, huge golden champion belt worn high over the
+belly, dark brown wrestling tights, checked house slippers.
+Expression: calm, deadpan, proud and a bit sleepy, relaxed eyebrows, not angry.
+
+Framing: a single character, standing, both hands resting proudly on top of his belly,
+three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to feet, centered, filling about 85% of the image height, small margin above
+and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with dusty blue as the accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+---
+
+## Retoques en el mismo chat
+
+**Quitar el ceño fruncido**
+```
+Same image, same character, same pose, same framing and same background. Change only
+the eyebrows: relaxed and slightly raised, not angry.
+```
+
+**Subir un objeto que tapa el mostrador**
+```
+Same image, same character, same framing and same background. Raise the [OBJECT] to
+chest height, keeping it away from the face.
+```
+
+**Quitar la sombra del suelo**
+```
+Same image. Remove the shadow under the feet and make the background a completely flat,
+uniform light grey (#D8D8D8).
+```

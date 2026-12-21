@@ -22,7 +22,7 @@
 | T0.4 | **Presentación base:** escenas Boot, Preload y Shop; escalado nítido de 960×540 sobre píxeles físicos; aviso de girar el móvil; `InputManager` y `SimulatedInput`; adaptador de almacenamiento | presentation-dev | `agente/presentation/base` | T0.1 | Se ve nítido a 960×540 en escritorio y en móvil emulado; capturas | ✅ |
 | T0.5 | **Infraestructura de microjuegos:** `MicrogameScene` (encima de Shop, dentro de su `area`), registro, test de contrato genérico, bot y capturas | presentation-dev | `agente/presentation/microjuegos` | T0.4 | El test de contrato se ejecuta sobre el registro (vacío) sin errores | ⬜ |
 | T0.6 | **Plantilla "¡Dorado!"** (ESPECIFICACIONES §6.1) | microgame-dev | `agente/microgame/plantilla` | T0.2, T0.5 | Pasa el contrato y el bot en las 3 dificultades; README modelo | ⬜ |
-| T0.7 | **Cliente de prueba:** en la tienda, con la paciencia bajando y cambiando entre los 3 estados (sprite de la abuela con los efectos de enfado por código, GUIA-ARTE §4.2) | presentation-dev | `agente/presentation/cliente-prueba` | T0.3, T0.4 | Capturas de los 3 estados | ⬜ |
+| T0.7 | **Cliente de prueba:** en la tienda, con la paciencia bajando y cambiando entre los 3 estados (sprite de la abuela con los efectos de enfado por código, GUIA-ARTE §4.2) | presentation-dev | `agente/presentation/cliente-prueba` | T0.3, T0.4 | Capturas de los 3 estados | 🔄 |
 | T0.8 | **Verificación del hito** en `main` | qa-tester | — | Todas | Informe ✅ apto | ⬜ |
 
 **Oleadas (qué puede ir en paralelo):**
@@ -41,6 +41,7 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.5  →  T0.6 ∥ T0.7  →  T0.8
 - Día con objetivo y hora de cierre; evaluación sencilla de Pansín.
 - 3–4 microjuegos.
 - Primer arte real: Pansín y 3 clientes de cintura para arriba y el fondo de la tienda.
+- **Pulido final de personajes**, cuando estén todos: verlos juntos en la cola e igualar el tamaño de las cabezas, los contornos y el contraste, los tonos de piel, el nivel de detalle y la lectura de ojos y bocas.
 - Sonidos básicos (ZzFX).
 - **Cierre:** partida de prueba y detalle del hito 2 con lo aprendido.
 
