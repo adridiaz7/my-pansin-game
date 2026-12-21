@@ -8,21 +8,21 @@
 
 ## 1. Identidad visual
 
-**En una frase:** pixel art cálido y cómico, de una panadería de barrio que se vuelve más absurda cada día,
+**En una frase:** cómic retro cálido y gamberro, de una panadería de barrio que se vuelve más absurda cada día,
 con personajes que destacan sobre fondos apagados y mucho "jugo" en cada acción.
 
 | Aspecto | Decisión |
 |---|---|
-| Técnica | Pixel art, generado con IA y pixelado automáticamente (§4) |
-| Resolución del juego | 960×540, escalado entero |
-| Personajes | 104 px de alto, **de cintura para arriba** |
-| Objetos | 32–64 px |
-| Paleta | **Cálida**, fija y compartida por todos los assets (§2) |
-| Contorno | **Oscuro completo**: 1 px del color más oscuro de la paleta alrededor de cada sprite |
+| Técnica | **Cómic retro**: contorno grueso de tinta, colores planos algo apagados, trama de puntos y grano de papel. Se genera con IA y se convierte con un script (§4) |
+| Resolución del juego | Medidas en 960×540; se dibuja al doble, a 1920×1080 (ESPECIFICACIONES §3) |
+| Personajes | 104 px de juego de alto, **de cintura para arriba** |
+| Objetos | 32–64 px de juego |
+| Paleta | **Cálida** (§2). Cada personaje usa 13–15 tonos planos sacados de su propia imagen |
+| Contorno | **Tinta oscura y gruesa** alrededor de cada figura, y más fina en los detalles de dentro |
 | Fondos frente a personajes | **Fondos más apagados** (menos saturación y contraste) para que lo jugable destaque |
 | Luz | Una sola fuente cálida desde arriba a la izquierda; la de la ventana cambia durante el día (§3.2) |
 | Vista | Frontal, desde detrás del mostrador. Del aprendiz (el jugador) **solo se ven las manos** |
-| Animación | **Por código** (tweens). Una imagen por cliente y el enfado con efectos (§4.2). Sin spritesheets salvo excepción justificada |
+| Animación | **Por código** (tweens). Tres imágenes por cliente, sacadas de una sola, más los efectos de enfado (§4.2). Sin spritesheets salvo excepción justificada |
 | Efectos | **Mucho jugo**: partículas, sacudidas, destellos y números flotantes (§6) |
 | Interfaz | **Dibujada a mano absurda** (§5) |
 
@@ -30,8 +30,8 @@ con personajes que destacan sobre fondos apagados y mucho "jugo" en cada acción
 
 ## 2. Paleta
 
-Paleta **cálida** de 29 colores, definida en `tools/pixelate.mjs` (`PALETAS.calida`). **Todo asset del juego usa solo estos colores.**
-Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cuelan colores sueltos.
+Paleta **cálida** de referencia. La usan la interfaz, los efectos y todo lo que se dibuja por código. Los personajes no se
+limitan a estos colores: el script reduce cada uno a unos pocos tonos propios, que deben **convivir** con ellos.
 
 | Grupo | Colores |
 |---|---|
@@ -42,9 +42,8 @@ Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cue
 | Rojos (enfado) | `#7a2a20` `#b04a34` |
 | Azules (acento) | `#34485a` `#547088` `#7c9cb0` |
 
-- **Paleta provisional:** se revisará con los primeros sprites reales.
-- `#140c0a` es el color del **contorno**.
-- **Los rojos vivos se reservan para el enfado:** la piel tranquila no los usa, y así ponerse rojo se nota más. Excepción: la ropa roja (`--con-rojos`, §4.1).
+- `#1e130f` es el color de la **tinta** (contornos y líneas).
+- **Los rojos vivos se reservan para el enfado** en la interfaz y los efectos. La ropa y los adornos pueden ser rojos.
 - **Los azules son el acento frío:** se añadieron con la toquilla de la abuela. Usarlos con moderación, para que destaquen entre los marrones.
 
 ---
@@ -72,32 +71,33 @@ Si hace falta un color nuevo, se añade a la paleta y se revisa aquí; no se cue
 
 ### 4.1 Pipeline
 ```
-Prompt (§4.3) → imagen IA → ref/<tipo>/<nombre>.png → tools/pixelate.mjs → assets/<tipo>/ → revisión de la hoja de contacto → retoque (si hace falta)
+Prompt (§4.3) → imagen IA → ref/<tipo>/<nombre> → ficha en tools/personajes/ → tools/comic.mjs → assets/sprites/ → revisión de la hoja de contacto
 ```
 ```bash
-# Personajes (recorte por la cintura, 104 px, sin rojos vivos)
-node tools/pixelate.mjs ref/personajes/monja.jpeg assets/sprites --cola
-# Personaje con ropa roja
-node tools/pixelate.mjs ref/personajes/rey.jpeg assets/sprites --cola --con-rojos
-# Objetos
-node tools/pixelate.mjs ref/objetos/baguette.png assets/sprites 48 calida
+# Un personaje, con su hoja de contacto
+node tools/comic.mjs abuela --hoja=<ruta.png>
+# Todos
+node tools/comic.mjs todos
 ```
-- **Herramientas:** Leonardo AI (gratis, admite imágenes de referencia) o Fooocus local. Para los retoques, LibreSprite o Aseprite.
+- **Ficha de cada personaje** (`tools/personajes/<nombre>.mjs`): la imagen de origen, el número de tonos y, si ya tiene enfados, dónde están las cejas, la boca y la piel y qué gesto pone en cada estado.
+- **El mismo resultado siempre:** el grano lleva semilla, así que volver a generar no cambia los archivos.
+- **Objetos y fondos:** usarán el mismo filtro. El script todavía no los admite *(pendiente)*.
+- **Herramientas:** Leonardo AI (gratis, admite imágenes de referencia) o Fooocus local. Para los retoques, Krita o GIMP.
 - **Coherencia:** el mismo prompt (§4.3.1) y la **misma imagen de referencia de estilo** en cada personaje nuevo.
-- **Nombres:** `snake_case`, sin tildes ni espacios: `<nombre>_cola.png` para los personajes de la cola, como `monja_cola.png`.
-- **Retoque manual:** solo cuando la hoja de contacto lo pida (normalmente ojos y boca). El objetivo es minutos por asset, no horas.
+- **Nombres:** `snake_case`, sin tildes ni espacios: `<nombre>_<estado>.png`, como `abuela_enfadado.png`. Los estados son `tranquilo`, `alterado` y `enfadado`.
+- **Retoque manual:** solo cuando la hoja de contacto lo pida, y mejor en la ficha que en el PNG, para no perderlo al regenerar. El objetivo es minutos por asset, no horas.
 
-### 4.2 Los 3 estados de paciencia: una imagen y efectos por código
-De cada cliente se genera **una sola imagen**, con expresión **tranquila** (prompt §4.3.1). El enfado se dibuja encima por código, con efectos compartidos por todos los clientes:
+### 4.2 Los 3 estados de paciencia: una imagen de IA y tres sprites
+De cada cliente se genera **una sola imagen** con IA, con expresión **tranquila** (prompt §4.3.1). El script cambia el gesto **antes** de aplicar el estilo, para que lleve la misma tinta, y guarda tres sprites. El juego cambia de sprite y añade por código lo que se mueve:
 
-| Estado | Efectos |
-|---|---|
-| **Tranquilo** | La imagen, sin añadidos |
-| **Alterado** | Cejas fruncidas, boca hacia abajo, gota de sudor y un leve temblor |
-| **Enfadado** | Cejas gruesas, boca gritando, piel enrojecida, sacudidas y humo por las orejas |
+| Estado | En el sprite (script) | En el juego (código) |
+|---|---|---|
+| **Tranquilo** | La imagen, sin añadidos | Respiración |
+| **Alterado** | Cejas fruncidas, párpados caídos y boca hacia abajo | Gota de sudor y un leve temblor |
+| **Enfadado** | Cejas gruesas, boca gritando y piel enrojecida | Sacudidas y humo por las orejas |
 
-- **Datos por cliente:** posición de las cejas, la boca, las orejas y la gota, y la zona de piel que se enrojece. Se marcan una vez, mirando el sprite.
-- **Los efectos usan la paleta** (§2) y la misma rejilla de píxeles que el sprite.
+- **Datos por cliente:** los del gesto van en su ficha (§4.1); los del juego son solo la posición de las orejas y la gota.
+- **Los efectos usan la paleta** (§2) y el mismo contorno de tinta que los sprites.
 - **Clientes sin cara humana:** cada efecto puede moverse o quitarse. Por ejemplo, a la baguette el humo le sale de la punta.
 - **Por qué:** a este tamaño los gestos dibujados casi no se leen, las señales iguales se aprenden una vez y se genera un tercio de las imágenes.
 - **Comprobación:** los tres estados se distinguen **de un vistazo** a tamaño real.
@@ -106,13 +106,10 @@ De cada cliente se genera **una sola imagen**, con expresión **tranquila** (pro
 Se escriben en inglés porque los generadores siguen mejor las instrucciones así. Solo cambian los campos entre [CORCHETES].
 
 **Reglas comunes, y por qué existen** (para no "arreglarlas" sin querer):
-- **No se pide "pixel art":** los generadores producen falso pixel art con una rejilla irregular que se pixela mal. El script hace ese paso mejor.
+- **No se pide "cómic" ni contornos:** el script pone la tinta, la trama y el grano, iguales para todos. Si los dibuja la IA, cada personaje sale distinto.
 - **Fondo gris liso:** el script recorta el fondo rellenando desde los bordes.
-- **Corrección de color (`BALANCE`) apagada por defecto:** con el fondo gris neutro de estos prompts, amarilleaba la piel. Solo si una imagen sale con tono sepia, se activa con `BALANCE=1` delante del comando.
-- **Ropa gris:** pedir un gris frío (`cool medium grey`). Los grises amarronados acaban en marrón al pasar a la paleta.
-- **Pansín de cuerpo entero tiene un retoque a mano** (el de la cola no lo necesita): el pantalón de `assets/sprites/pansin.png` se pasó a los grises `#444046` (tela) y `#2c2a2c` (sombras). Si se vuelve a pixelar desde `ref/personajes/pansin_maestro.jpeg`, hay que repetirlo.
 - **Sin sepia ni textura de papel:** en la prueba original, la dominante sepia convirtió un pantalón gris en marrón.
-- **Formas grandes y detalles simples:** a este tamaño, un cuadro de la camisa ocupa 2–3 píxeles.
+- **Formas grandes y detalles simples:** los detalles pequeños se pierden al pasar a colores planos.
 - **Misma pose, luz y encuadre en todo:** es lo que más ayuda a la coherencia, más que cualquier ajuste posterior.
 
 #### 4.3.1 Personajes
@@ -172,7 +169,7 @@ Lighting: one soft warm light from the upper left.
 Background: completely flat, uniform light grey (#D8D8D8). No shadow, no text, no frame.
 Neutral white balance, no sepia, no texture. Square image, 1:1.
 ```
-Pixelado a 32–64 px según su importancia en pantalla.
+De 32 a 64 px de juego, según su importancia en pantalla.
 
 #### 4.3.3 Fondos
 ```
@@ -188,7 +185,7 @@ Lighting: soft morning light from a window on the left.
 No text, no frame, no characters. Neutral white balance, no sepia.
 Wide image, 21:9 aspect ratio.
 ```
-- Los fondos **no se recortan** y llevan contorno solo en los objetos importantes. Necesitan el **modo fondo** del script *(pendiente)*: escalado a 1200×540 y menos saturación.
+- Los fondos **no se recortan** y llevan contorno solo en los objetos importantes. Necesitan el **modo fondo** del script *(pendiente)*: 2400×1080 (1200×540 de juego) y menos saturación.
 - Para el decorado absurdo de cada día, se usa la plantilla de **objetos** y se coloca como capa.
 
 #### 4.3.4 Prompt negativo (solo Stable Diffusion / Fooocus)
@@ -208,11 +205,11 @@ sepia, film grain, paper texture, frame, text, watermark, extra fingers
 ## 5. Interfaz: dibujada a mano absurda
 
 - **Concepto:** como si el aprendiz la hubiera hecho con prisas. Trazos algo torcidos, garabatos, pegatinas, cinta adhesiva, tachones.
-- **Siempre en pixel art** con la paleta: es un "dibujo a mano" hecho de píxeles, no trazos vectoriales.
+- **En el mismo cómic retro:** tinta gruesa, colores planos de la paleta y trazo irregular.
 - **Elementos:** bocadillos de pedido, barra de reputación, botón de acción táctil, paneles de menú, evaluación de Pansín y elección de mejoras.
-- **Producción:** a mano en LibreSprite o Aseprite (son formas simples) o generados como "doodle sticker" con la plantilla de objetos. Los paneles y bocadillos se dibujan en **9-slice**: las esquinas se mantienen y los lados se estiran, así sirven para cualquier tamaño.
+- **Producción:** a mano en Krita, GIMP o Inkscape (son formas simples) o generados como "doodle sticker" con la plantilla de objetos. Los paneles y bocadillos se dibujan en **9-slice**: las esquinas se mantienen y los lados se estiran, así sirven para cualquier tamaño.
 - **Legibilidad por encima del chiste:** lo torcido es la decoración; los iconos de pedido, la reputación y el botón táctil se leen **al instante**. Tamaños mínimos en ESPECIFICACIONES §3.
-- **Tipografía:** se elegirá con una **muestra visual**, una página con 4–5 fuentes pixel gratuitas escribiendo frases del juego. *(Pendiente.)*
+- **Tipografía:** se elegirá con una **muestra visual**, una página con 4–5 fuentes gratuitas de aire de cómic escribiendo frases del juego. *(Pendiente.)*
 
 ---
 
@@ -264,11 +261,11 @@ Todos **por código** (partículas y tweens de Phaser), con los colores de la pa
 | Tema | Estado |
 |---|---|
 | Regenerar a Pansín de cuerpo entero como personaje maestro | Hecho |
-| Efectos de enfado por código (§4.2) | Pendiente (muestra probada con la abuela) |
-| Modo fondo en `pixelate.mjs` | Pendiente |
+| Sprites de enfado de los personajes (§4.2) | Hecha la abuela; los demás, por tandas |
+| Objetos y fondos en `comic.mjs` | Pendiente |
 | Muestra visual de fuentes | Pendiente |
 | Colores de acento fríos en la paleta | Decidido: tres azules (§2) |
 | Primer tema musical con capas | Pendiente |
 | Parámetros de voz de cada tipo de cliente | Pendiente |
 | Distribución de la pantalla | Decidida (§3.3) |
-| Revisar la paleta con los primeros sprites reales | Pendiente |
+| Estilo visual | Decidido: cómic retro, en lugar de pixel art |

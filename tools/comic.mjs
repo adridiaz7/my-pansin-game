@@ -1,0 +1,353 @@
+// Convierte las imágenes de los personajes al estilo cómic retro (GUIA-ARTE §4).
+// Uso: node tools/comic.mjs <personaje|todos> [carpeta-salida=assets/sprites] [--hoja=<ruta.png>]
+// Cada personaje tiene su ficha en tools/personajes/<personaje>.mjs.
+import sharp from 'sharp';
+import { mkdirSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  borrar,
+  dibujar,
+  enrojecer,
+  moverCeja,
+  oscurecerCejas,
+  separarCejas,
+} from './comic-caras.mjs';
+
+export const ESTADOS = ['tranquilo', 'alterado', 'enfadado'];
+
+/** Franja de la imagen que se usa: de cintura para arriba (en tanto por uno de su alto). */
+const RECORTE = { desde: 0.032, hasta: 0.593 };
+/** Tamaño de trabajo de la franja; las fichas miden en píxeles de la imagen original de 832×1248. */
+const ORIGINAL = { ancho: 832, alto: 1248 };
+/** Sprite final: el doble de su tamaño en el juego (132×108), con sitio para el contorno. */
+export const SPRITE = { ancho: 264, alto: 216, margen: 8 };
+
+const TINTA = [30, 19, 15];
+
+// ---------------- Color ----------------
+function rgb2lab([r, g, b]) {
+  const f = (v) => {
+    v /= 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const [R, G, B] = [f(r), f(g), f(b)];
+  const h = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = h((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
+  const y = h(0.2126 * R + 0.7152 * G + 0.0722 * B);
+  const z = h((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+const luz = (r, g, b) => 0.3 * r + 0.59 * g + 0.11 * b;
+const acotar = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+
+/** Desenfoque de una imagen de un solo canal. */
+const suavizar = (buf, width, height, radio) =>
+  sharp(buf, { raw: { width, height, channels: 1 } })
+    .blur(radio)
+    .toColourspace('b-w')
+    .raw()
+    .toBuffer();
+
+/** Agrupa los píxeles vecinos marcados y llama a `fn` con cada mancha. */
+function porManchas(marcado, ancho, fn) {
+  const visto = new Uint8Array(marcado.length);
+  for (let i = 0; i < marcado.length; i++) {
+    if (!marcado[i] || visto[i]) continue;
+    const pila = [i];
+    const mancha = [];
+    visto[i] = 1;
+    while (pila.length) {
+      const j = pila.pop();
+      mancha.push(j);
+      const x = j % ancho;
+      const vecinos = [j - ancho, j + ancho];
+      if (x > 0) vecinos.push(j - 1);
+      if (x < ancho - 1) vecinos.push(j + 1);
+      for (const k of vecinos) {
+        if (k < 0 || k >= marcado.length || !marcado[k] || visto[k]) continue;
+        visto[k] = 1;
+        pila.push(k);
+      }
+    }
+    fn(mancha);
+  }
+}
+
+// ---------------- 1) Recorte y fondo ----------------
+/** Carga la franja y deja transparente el fondo, también el atrapado entre brazos o tras un cristal. */
+async function cargar(imagen) {
+  const top = Math.round(ORIGINAL.alto * RECORTE.desde);
+  const height = Math.round(ORIGINAL.alto * RECORTE.hasta) - top;
+  const width = ORIGINAL.ancho;
+  const data = await sharp(imagen)
+    .resize(ORIGINAL.ancho, ORIGINAL.alto, { fit: 'fill' })
+    .extract({ left: 0, top, width, height })
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+
+  const color = (i) => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]];
+  // El fondo es el color medio del borde superior y de los laterales altos.
+  const borde = [];
+  for (let x = 0; x < width; x++) borde.push(x);
+  for (let y = 0; y < height * 0.6; y++) borde.push(y * width, y * width + width - 1);
+  const fondo = [0, 1, 2].map((c) => borde.reduce((s, i) => s + data[i * 4 + c], 0) / borde.length);
+  const labFondo = rgb2lab(fondo);
+
+  const esFondo = new Uint8Array(width * height);
+  const pila = [];
+  for (let x = 0; x < width; x++) pila.push(x, (height - 1) * width + x);
+  for (let y = 0; y < height; y++) pila.push(y * width, y * width + width - 1);
+  while (pila.length) {
+    const i = pila.pop();
+    if (esFondo[i]) continue;
+    const lab = rgb2lab(color(i));
+    if (Math.hypot(lab[0] - labFondo[0], lab[1] - labFondo[1], lab[2] - labFondo[2]) > 12) continue;
+    esFondo[i] = 1;
+    const x = i % width;
+    if (x > 0) pila.push(i - 1);
+    if (x < width - 1) pila.push(i + 1);
+    if (i >= width) pila.push(i - width);
+    if (i < width * (height - 1)) pila.push(i + width);
+  }
+
+  const atrapado = new Uint8Array(width * height);
+  for (let i = 0; i < atrapado.length; i++) {
+    if (!esFondo[i] && color(i).every((v, c) => Math.abs(v - fondo[c]) < 8)) atrapado[i] = 1;
+  }
+  // Las manchas pequeñas son brillos del dibujo, no fondo.
+  porManchas(atrapado, width, (mancha) => {
+    if (mancha.length > 160) for (const i of mancha) esFondo[i] = 1;
+  });
+  for (let i = 0; i < esFondo.length; i++) data[i * 4 + 3] = esFondo[i] ? 0 : 255;
+  return { data, width, height, top };
+}
+
+// ---------------- 2) Estado: los gestos se dibujan antes del estilo, para que lleven su tinta ----------------
+async function aplicarEstado(base, ficha, estado) {
+  const img = { ...base, data: Buffer.from(base.data) };
+  if (estado === 'tranquilo') {
+    if (ficha.cejas?.oscurecer) oscurecerCejas(img, ficha.cejas);
+    return img;
+  }
+  const gesto = ficha.estados[estado];
+  const cejas = ficha.cejas && separarCejas(img, ficha.cejas);
+  borrar(
+    img,
+    [...(ficha.cejas?.trazos ?? []), ...(ficha.boca ? [ficha.boca] : [])],
+    ficha.proteger,
+  );
+  if (gesto.debajo) await dibujar(img, gesto.debajo);
+  if (gesto.rojez) await enrojecer(img, ficha.piel, gesto.rojez);
+  gesto.cejas?.forEach((movimiento, i) => moverCeja(img, cejas[i], movimiento));
+  if (gesto.encima) await dibujar(img, gesto.encima);
+  return img;
+}
+
+// ---------------- 3) Estilo ----------------
+/** Reparte los colores en `n` tonos planos propios del personaje. */
+function paletaPropia(lab, plano, alfa, n) {
+  const muestra = [];
+  for (let i = 0; i < alfa.length; i += 37) if (alfa[i]) muestra.push(i);
+  const distancia = (i, q) =>
+    (lab[i * 3] - q[0]) ** 2 * 0.7 +
+    (lab[i * 3 + 1] - q[1]) ** 2 * 1.6 +
+    (lab[i * 3 + 2] - q[2]) ** 2 * 1.3;
+
+  const punto = (i) => [...lab.subarray(i * 3, i * 3 + 3)];
+  const centros = [punto(muestra[0])];
+  while (centros.length < n) {
+    let lejano = muestra[0];
+    let max = -1;
+    for (const i of muestra) {
+      const d = Math.min(...centros.map((q) => distancia(i, q)));
+      if (d > max) [max, lejano] = [d, i];
+    }
+    centros.push(punto(lejano));
+  }
+  const masCercano = (i) => {
+    let mejor = 0;
+    let min = Infinity;
+    for (let k = 0; k < centros.length; k++) {
+      const d = distancia(i, centros[k]);
+      if (d < min) [min, mejor] = [d, k];
+    }
+    return mejor;
+  };
+  let colores = [];
+  for (let vuelta = 0; vuelta < 14; vuelta++) {
+    const suma = centros.map(() => new Float64Array(7));
+    for (const i of muestra) {
+      const s = suma[masCercano(i)];
+      for (let c = 0; c < 3; c++) {
+        s[c] += lab[i * 3 + c];
+        s[c + 4] += plano[i * 3 + c];
+      }
+      s[3]++;
+    }
+    suma.forEach((s, k) => {
+      if (s[3]) centros[k] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]];
+    });
+    colores = suma.map((s) => (s[3] ? [s[4] / s[3], s[5] / s[3], s[6] / s[3]] : [0, 0, 0]));
+  }
+  // Tonos algo apagados y con más contraste, como tinta sobre papel viejo.
+  colores = colores.map((q) => {
+    const l = luz(...q);
+    return q.map((v) => acotar((l + (v - l) * 0.86 - 128) * 1.1 + 126, 0, 255));
+  });
+  return { colores, masCercano };
+}
+
+/** Ruido con semilla: la misma imagen da siempre el mismo sprite. */
+function grano(n) {
+  let semilla = 7;
+  return Buffer.from(
+    Uint8Array.from({ length: n }, () => {
+      semilla = (semilla * 1103515245 + 12345) & 0x7fffffff;
+      return (semilla / 0x7fffffff) * 255;
+    }),
+  );
+}
+
+async function estiloComic(img, tonos) {
+  const pad = Math.round((SPRITE.margen * img.height) / (SPRITE.alto - SPRITE.margen));
+  const w = img.width + pad * 2;
+  const h = img.height + pad;
+  const n = w * h;
+
+  // Sitio alrededor para el contorno; por abajo no, porque el personaje sigue tras el mostrador.
+  const rgb = Buffer.alloc(n * 3);
+  const alfa = Buffer.alloc(n);
+  const tono = Buffer.alloc(n);
+  const media = [0, 0, 0];
+  let dentro = 0;
+  for (let i = 0; i < img.width * img.height; i++) {
+    if (!img.data[i * 4 + 3]) continue;
+    dentro++;
+    for (let c = 0; c < 3; c++) media[c] += img.data[i * 4 + c];
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const sx = x - pad;
+      const sy = y - pad;
+      const o = (sy * img.width + sx) * 4;
+      const i = y * w + x;
+      const visible = sx >= 0 && sx < img.width && sy >= 0 && img.data[o + 3] > 127;
+      alfa[i] = visible ? 255 : 0;
+      for (let c = 0; c < 3; c++) rgb[i * 3 + c] = visible ? img.data[o + c] : media[c] / dentro;
+      tono[i] = luz(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
+    }
+  }
+
+  // Colores planos.
+  const plano = await sharp(rgb, { raw: { width: w, height: h, channels: 3 } })
+    .median(13)
+    .median(9)
+    .raw()
+    .toBuffer();
+  const lab = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    if (alfa[i]) lab.set(rgb2lab([plano[i * 3], plano[i * 3 + 1], plano[i * 3 + 2]]), i * 3);
+  }
+  const { colores, masCercano } = paletaPropia(lab, plano, alfa, tonos);
+
+  // Tinta: donde el dibujo es más oscuro que sus alrededores.
+  const [fino, amplio, borde, bordeFino, ruido] = await Promise.all([
+    suavizar(tono, w, h, 1.3),
+    suavizar(tono, w, h, 9),
+    suavizar(alfa, w, h, 5.5),
+    suavizar(alfa, w, h, 3),
+    suavizar(grano(n), w, h, 1.4),
+  ]);
+  const lineas = Buffer.alloc(n);
+  for (let i = 0; i < n; i++) {
+    if (alfa[i] && fino[i] < 150) lineas[i] = acotar((amplio[i] - fino[i] - 15) * 12, 0, 255);
+  }
+  const tinta = await suavizar(lineas, w, h, 1.6);
+
+  const out = Buffer.alloc(n * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const opacidad = acotar((borde[i] - 14) / 22);
+      if (!opacidad) continue;
+      const color = alfa[i] ? colores[masCercano(i)] : TINTA;
+      const l = luz(...color);
+      // Trama de imprenta en los tonos medios y oscuros.
+      const u = ((x + y) / 9) * Math.SQRT1_2;
+      const v = ((x - y) / 9) * Math.SQRT1_2;
+      const punto = Math.hypot(u - Math.round(u), v - Math.round(v)) < 0.27;
+      const trama = l > 45 && l < 135 && punto ? 0.87 : 1;
+      const papel = 1 + ((ruido[i] - 127) / 127) * 0.42;
+      const k = Math.max(acotar(tinta[i] / 105), 1 - acotar((bordeFino[i] - 150) / 40));
+      for (let c = 0; c < 3; c++) {
+        out[i * 4 + c] = acotar(color[c] * trama * papel * (1 - k) + TINTA[c] * k, 0, 255);
+      }
+      out[i * 4 + 3] = opacidad * 255;
+    }
+  }
+  return sharp(out, { raw: { width: w, height: h, channels: 4 } })
+    .resize(SPRITE.ancho, SPRITE.alto, { fit: 'fill' })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+}
+
+// ---------------- Principal ----------------
+/** Genera los estados que tenga la ficha; el tranquilo siempre. */
+export async function generar(nombre, ficha) {
+  const base = await cargar(ficha.imagen);
+  const estados = ESTADOS.filter((e) => e === 'tranquilo' || ficha.estados?.[e]);
+  return Promise.all(
+    estados.map(async (estado) => ({
+      archivo: `${nombre}_${estado}.png`,
+      png: await estiloComic(await aplicarEstado(base, ficha, estado), ficha.tonos ?? 13),
+    })),
+  );
+}
+
+/** Todos los sprites sobre los colores de la tienda, ampliados al doble y a tamaño real. */
+async function hojaContacto(filas, destino) {
+  const { ancho, alto } = SPRITE;
+  const columnas = Math.max(...filas.map((f) => f.length));
+  const W = columnas * (ancho * 2 + 20) + ancho + 40;
+  const H = filas.length * (alto * 2 + 20);
+  const capas = [];
+  for (const [f, fila] of filas.entries()) {
+    for (const [c, { png }] of fila.entries()) {
+      const grande = await sharp(png)
+        .resize(ancho * 2, alto * 2)
+        .toBuffer();
+      capas.push({ input: grande, left: c * (ancho * 2 + 20), top: f * (alto * 2 + 20) });
+    }
+    capas.push({ input: fila[0].png, left: W - ancho - 10, top: f * (alto * 2 + 20) + alto });
+  }
+  await sharp({ create: { width: W, height: H, channels: 3, background: '#54321f' } })
+    .composite(capas)
+    .png()
+    .toFile(destino);
+}
+
+const args = process.argv.slice(2);
+const [quien, salida = 'assets/sprites'] = args.filter((a) => !a.startsWith('--'));
+const hoja = args.find((a) => a.startsWith('--hoja='))?.slice('--hoja='.length);
+const carpeta = new URL('./personajes/', import.meta.url);
+const todos = readdirSync(carpeta).map((f) => f.replace(/\.mjs$/, ''));
+if (quien !== 'todos' && !todos.includes(quien)) {
+  console.error(
+    `Personaje desconocido: ${quien ?? '(ninguno)'}. Hay: ${todos.join(', ')} o todos.`,
+  );
+  process.exit(1);
+}
+mkdirSync(salida, { recursive: true });
+const filas = await Promise.all(
+  (quien === 'todos' ? todos : [quien]).map(async (nombre) => {
+    const { default: ficha } = await import(new URL(`${nombre}.mjs`, carpeta));
+    const sprites = await generar(nombre, ficha);
+    for (const { archivo, png } of sprites) {
+      await sharp(png).toFile(join(salida, archivo));
+      console.log('·', archivo, `${Math.round(png.length / 1024)} kB`);
+    }
+    return sprites;
+  }),
+);
+if (hoja) await hojaContacto(filas, hoja);

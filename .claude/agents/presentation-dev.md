@@ -19,7 +19,7 @@ Eres el **programador de presentación** de Pansín: la "cara" del juego y su co
 - **No toques `src/core/` ni los microjuegos.** Si necesitas algo del core, descríbelo en el informe.
 
 ## Reglas
-- **Pixel art nítido:** 960×540, escalado entero sobre los píxeles físicos y `pixelArt`/`roundPixels` activados. Nunca escales sprites por factores no enteros.
+- **Medidas en píxeles de juego:** 960×540, dibujado al doble (1920×1080) y con escalado suave. Los sprites se guardan al doble de su tamaño y nunca se amplían por encima (ESPECIFICACIONES §3).
 - **La presentación usa el core, nunca al revés.** Escucha el bus de eventos y llama a `clock.advance(dt)`. No metas reglas de juego en las escenas: si aparece un número de equilibrio, va al core o a `config.ts`.
 - **Entrada:** todo pasa por el `InputManager` (acciones abstractas). El botón táctil fijo solo aparece en dispositivos táctiles y en los microjuegos que lo declaran.
 - **Tamaños mínimos** para tocar y para el texto (§3). Los textos, desde `src/i18n/es.ts`.

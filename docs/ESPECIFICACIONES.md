@@ -9,7 +9,7 @@
 
 ## 1. Resumen
 
-Juego de navegador 2D en pixel art, para ordenador y móvil en horizontal. El jugador atiende una panadería
+Juego de navegador 2D con estilo de cómic retro, para ordenador y móvil en horizontal. El jugador atiende una panadería
 sin moverse: gestiona una cola de clientes con paciencia limitada y cumple cada pedido superando
 microjuegos cortos, de duración variable según el pedido.
 Objetivos técnicos: carga rápida, 60 fps y código modular para que varios agentes trabajen en paralelo
@@ -31,13 +31,13 @@ Proyecto personal y no comercial. Se priorizan herramientas gratuitas.
 | Tests en navegador | **Playwright** (Chromium) | Test de contrato de microjuegos, bot de juego, pruebas de humo y capturas. Ver §10. |
 | Calidad de código | **ESLint** + **Prettier** | Se ejecutan antes de cada commit. |
 | Control de versiones | **git** | Una rama/worktree por tarea de agente. |
-| Procesado de imágenes | **sharp** + `tools/pixelate.mjs` | Imagen IA → sprite pixel art con paleta fija. |
+| Procesado de imágenes | **sharp** + `tools/comic.mjs` | Imagen IA → sprites de cómic retro, uno por estado. |
 | Generación de imágenes | **Leonardo AI** (gratis) / **Fooocus** local (GTX 1060 6 GB) | Prompts en `docs/GUIA-ARTE.md`. |
-| Edición de píxeles | **LibreSprite** o **Aseprite** | Retoques puntuales (ojos, colores, iconos). |
+| Edición de imágenes | **Krita** o **GIMP** | Retoques puntuales e interfaz. |
 | Efectos de sonido | **ZzFX** (procedural, en código), **jsfxr** / **ChipTone**, bibliotecas CC0 | Ver §8. |
 | Música | **BeepBox** / **JummBox**, FreePD, Incompetech | Ver §8. |
 | Edición de audio | **Audacity** | Limpieza y normalizado de grabaciones. |
-| Tipografía | Fuente pixel de Google Fonts (pendiente de elegir: *Pixelify Sans*, *Press Start 2P*, *VT323*) | Licencia OFL. |
+| Tipografía | Fuente de aire de cómic de Google Fonts (pendiente de elegir) | Licencia OFL. |
 
 ---
 
@@ -45,16 +45,15 @@ Proyecto personal y no comercial. Se priorizan herramientas gratuitas.
 
 - **Navegadores:** Chrome, Edge, Firefox y Safari en escritorio; Chrome (Android) y Safari (iOS) en móvil. Siempre las últimas versiones.
 - **Dispositivos:** ordenador y móvil o tablet **en horizontal**. En vertical se muestra un aviso para girar el dispositivo.
-- **Resolución interna:** **960×540**.
-  - Escalado entero siempre que sea posible, calculado sobre los **píxeles físicos** de la pantalla (`devicePixelRatio`), no sobre los CSS: ×2 en 1920×1080, ×4 en 4K y ×2 en la mayoría de móviles en horizontal.
-  - Si no cabe un factor entero (por ejemplo, en un portátil de 1366×768), se admite escalado fraccionario con `image-rendering: pixelated`.
-  - **Regla del 90 %:** el factor entero se usa si llena al menos el 90 % del tamaño máximo posible; si no, se usa el fraccionario. Evita que el juego se vea diminuto en una ventana con las barras del navegador.
+- **Resolución:** las medidas del juego son **960×540** y se dibuja al doble, a **1920×1080**.
+  - Todo el código, los microjuegos y este documento hablan en **píxeles de juego** (960×540). La cámara amplía ×2.
+  - El lienzo se ajusta a la pantalla con **escalado suave** y ocupa el máximo posible, sin exigir factores enteros.
 - **Proporción de pantalla:**
   - Todo lo jugable y la interfaz van en una **zona segura de 16:9** (960×540).
   - En pantallas más anchas (móviles de 19,5–20:9), el escenario se **extiende por los lados** con decorado de fondo, sin franjas negras, hasta **1200×540**. A partir de ahí (ultrapanorámicas), franjas laterales del color del fondo.
   - En pantallas más altas (tablets 4:3), franjas arriba y abajo decoradas con el color del fondo.
 - **Pantalla completa:** API Fullscreen donde exista (escritorio y Android). En iOS, como PWA ("Añadir a pantalla de inicio"), con un `manifest.webmanifest`.
-- **Pixel art nítido:** `pixelArt: true` y `roundPixels: true` en Phaser. Los sprites nunca se escalan *dentro* del juego por factores no enteros.
+- **Dibujo nítido:** `pixelArt: false` en Phaser. Los sprites se guardan al **doble** de su tamaño en el juego y no se amplían por encima de su tamaño real.
 - **Táctil:** `touch-action: none` en el lienzo, sin zoom por doble toque y con multitáctil activado (al menos 2 punteros).
 - **Tamaños mínimos:** elementos tocables de 80×80 px de juego como mínimo; texto de 10 px de juego como mínimo.
 - **Rendimiento:** 60 fps estables (también en un móvil de gama media) y carga inicial por debajo de 15 MB.
@@ -153,7 +152,7 @@ pansin-game/
 ├─ docs/                  Documentación (este archivo, GDD, guía de arte)
 ├─ ref/                   Imágenes originales generadas por IA (no se usan en el juego)
 ├─ assets/
-│  ├─ sprites/            Sprites procesados (salida de tools/pixelate.mjs)
+│  ├─ sprites/            Sprites procesados (salida de tools/comic.mjs)
 │  ├─ backgrounds/        Fondos
 │  ├─ ui/                 Interfaz
 │  ├─ audio/sfx/          Efectos
@@ -264,21 +263,21 @@ Es deliberadamente sencillo. Su función es ser **la referencia que se copia**, 
 
 Detalle y prompts en `docs/GUIA-ARTE.md`. Resumen técnico:
 
-1. La imagen IA se guarda en `ref/<tipo>/<nombre>.png`.
-2. `node tools/pixelate.mjs ref/<...>.png assets/sprites <altura> calida`. Para los personajes, `--cola` en lugar de la altura y la paleta (GUIA-ARTE §4.1).
+1. La imagen IA se guarda en `ref/<tipo>/<nombre>` y se le crea una ficha en `tools/personajes/<nombre>.mjs`.
+2. `node tools/comic.mjs <nombre>` genera sus sprites en `assets/sprites` (GUIA-ARTE §4.1).
 3. Revisión visual con la hoja de contacto y retoque manual solo si hace falta.
 
-| Tipo | Altura | Paleta |
+| Tipo | En el juego | En el archivo |
 |---|---|---|
-| Personajes | 104 px, de cintura para arriba (el hueco entre la reputación y el mostrador, §3.2) | cálida, sin los rojos vivos |
-| Objetos | 32–64 px | cálida |
-| Fondos | 540 px de alto; 960 px de ancho más extensiones laterales | cálida (modo fondo: pendiente de implementar) |
+| Personajes | 104 px de alto, de cintura para arriba (el hueco entre la reputación y el mostrador, §3.2), más 4 px de margen para el contorno | 264×216, con 8 px de margen arriba y a los lados |
+| Objetos | 32–64 px | El doble (pendiente de implementar) |
+| Fondos | 960×540, más extensiones laterales hasta 1200×540 | 2400×1080 (pendiente de implementar) |
 
-- **Estados de los clientes:** `tranquilo`, `alterado` y `enfadado`, a partir de **una sola imagen** por cliente (la tranquila).
-  - El enfado se dibuja por código encima del sprite: cejas, boca, sudor, enrojecimiento, temblor y humo (GUIA-ARTE §4.2).
-  - El código de los efectos es común. Cada cliente aporta solo **datos**: las posiciones de cejas, boca, orejas y gota, y la zona de piel.
+- **Estados de los clientes:** `tranquilo`, `alterado` y `enfadado`, a partir de **una sola imagen** de IA por cliente (la tranquila).
+  - El script dibuja cejas, boca y enrojecimiento y guarda un sprite por estado. El juego cambia de sprite y añade sudor, temblor y humo (GUIA-ARTE §4.2).
+  - El código de los efectos es común. Cada cliente aporta solo **datos**: sus sprites y las posiciones de las orejas y la gota.
 
-- **Nombres de archivo:** `snake_case`, sin tildes ni espacios. Ejemplo: `monja_cola.png`.
+- **Nombres de archivo:** `snake_case`, sin tildes ni espacios. Ejemplo: `abuela_enfadado.png`.
 - **Animación:** preferentemente por código (tweens: respiración, rebote, temblor y tinte). Spritesheets solo cuando haga falta.
 - **Atlas:** los sprites se agrupan en *texture atlases* cuando haya suficientes (pendiente de herramienta).
 
@@ -369,11 +368,11 @@ Definiciones en `.claude/agents/`. Orquesta la **sesión principal** (Opus) junt
 | `core-dev` | Lógica pura con TDD | `src/core/` | Sonnet | No |
 | `microgame-dev` | Un microjuego a partir de la plantilla | `src/microgames/<id>/` (+1 línea en `registry.ts`) | Sonnet | **Sí** |
 | `presentation-dev` | Escenas, interfaz, jugo, entrada, plataforma, infraestructura de tests en navegador | `src/scenes/`, `src/ui/`, `src/platform/`, motor de `src/audio/`, `tests/e2e/` | Sonnet | No |
-| `art-pipeline` | Pixelado, hojas de contacto y revisión de assets | `assets/`, `tools/` (`ref/` solo lectura) | Haiku* | Por lotes |
+| `art-pipeline` | Conversión a cómic retro, hojas de contacto y revisión de assets | `assets/`, `tools/` (`ref/` solo lectura) | Haiku* | Por lotes |
 | `sound-designer` | Efectos ZzFX, voces, capas musicales, créditos | `src/audio/` (sonidos), `assets/audio/`, `CREDITOS.md` | Haiku | No |
 | `qa-tester` | Ejecuta tests, contrato, bot y capturas; informa sin modificar nada | — (solo lectura) | Haiku | Sí |
 
-\* Para modificar `tools/pixelate.mjs` se lanza con Sonnet. Regla general: si un agente con Haiku falla dos veces en la misma tarea, se repite con Sonnet.
+\* Para modificar `tools/comic.mjs` o dibujar enfados nuevos se lanza con Sonnet. Regla general: si un agente con Haiku falla dos veces en la misma tarea, se repite con Sonnet.
 
 ### 11.2 Ciclo de una tarea
 
@@ -410,11 +409,12 @@ Encargo → PLAN (el agente investiga y propone, sin escribir) → ok del autor
 
 | Decisión | Estado |
 |---|---|
-| Resolución interna | **Decidido:** 960×540 |
+| Resolución | **Decidido:** medidas de 960×540, dibujadas a 1920×1080 |
+| Estilo visual | **Decidido:** cómic retro (GUIA-ARTE §1) |
 | Soporte móvil | **Decidido:** sí, en horizontal |
 | Pansín: ¿jefe o jugador? | **Decidido:** jefe (ver GDD) |
 | Versión exacta de Phaser | **Decidido:** 4.3.0 |
-| Fuente pixel | Pendiente |
+| Fuente | Pendiente |
 | Lista de microjuegos | Pendiente (GDD) |
 | Distribución de la pantalla (tienda, cola, zona del microjuego) | **Decidido:** cola arriba y microjuego sobre el mostrador (§3.2) |
 | Idioma de los identificadores de código | **Decidido:** inglés |

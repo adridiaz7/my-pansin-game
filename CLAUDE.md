@@ -1,6 +1,6 @@
 # Pansín — guía para Claude y los agentes
 
-Juego de navegador en pixel art (ordenador y móvil en horizontal). Eres el aprendiz de Pansín, un panadero
+Juego de navegador con estilo de cómic retro (ordenador y móvil en horizontal). Eres el aprendiz de Pansín, un panadero
 con diarrea explosiva aguda: atiendes a clientes absurdos resolviendo sus pedidos con microjuegos rápidos,
 bajo presión del tiempo, para reunir en 7 días el rescate de su amada. Proyecto personal y no comercial,
 hecho para aprender orquestación de agentes.
@@ -35,7 +35,7 @@ Si una petición choca con un documento, **pregunta** antes de improvisar.
 3. **Nada de `Math.random()` ni del tiempo real** en la lógica: se usan el RNG con semilla (`core/rng.ts`) y el reloj simulado (`core/clock.ts`).
 4. **Microjuegos:** se crean **copiando la plantilla** `src/microgames/_plantilla/` (§6.1). Cumplen el contrato (§6), solo tocan su carpeta, dibujan solo en `ctx.area` y pasan el test de contrato.
 5. **Entrada abstracta:** nada de leer teclas ni eventos del navegador directamente; se usa el `InputManager` (§3.1).
-6. **Pixel art nítido:** resolución interna 960×540, escalado entero y nunca escalar sprites por factores no enteros (§3).
+6. **Medidas en píxeles de juego:** 960×540, dibujado al doble (1920×1080). Los sprites se guardan al doble de su tamaño y nunca se amplían por encima (§3).
 7. **Textos visibles** en `src/i18n/es.ts`; **valores de equilibrio** en `src/config.ts`.
 8. **Licencias:** todo asset externo se anota en `CREDITOS.md` en el mismo commit en que se añade.
 9. **Terminado** significa cumplir la definición de terminado de ESPECIFICACIONES §11.
@@ -43,8 +43,8 @@ Si una petición choca con un documento, **pregunta** antes de improvisar.
 ## Comandos
 
 ```bash
-# Pixelar un personaje generado por IA (recorte por la cintura, 104 px, paleta cálida)
-node tools/pixelate.mjs ref/personajes/<nombre>.png assets/sprites --cola
+# Convertir un personaje a cómic retro (ficha en tools/personajes/<nombre>.mjs)
+node tools/comic.mjs <nombre>
 
 # Cuando exista el esqueleto (hito 0):
 npm run dev        # servidor de desarrollo

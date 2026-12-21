@@ -6,10 +6,10 @@
 1. Abre un **chat nuevo** en Gemini por cada personaje.
 2. Adjunta `ref/personajes/pansin.png` (el original) y pega el prompt entero.
 3. Guarda la imagen en `ref/personajes/` con el nombre indicado.
-4. Pixélala con `--cola`. Los marcados con **rojos** llevan además `--con-rojos`.
+4. Crea su ficha en `tools/personajes/` y conviértela al estilo del juego.
 
 ```bash
-node tools/pixelate.mjs ref/personajes/rana.jpeg assets/sprites --cola --con-rojos
+node tools/comic.mjs rana
 ```
 
 **Antes de darla por buena:** cejas relajadas, ojos grandes, boca despejada, y lo gracioso de cintura para arriba.
@@ -97,7 +97,7 @@ Vertical image, 2:3 aspect ratio.
 ---
 
 ## 2. Gallina con bolso y perlas
-Guardar como `gallina.jpeg` · **rojos** · imagen ya generada
+Guardar como `gallina.jpeg` · imagen ya generada
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
@@ -178,7 +178,7 @@ Vertical image, 2:3 aspect ratio.
 ---
 
 ## 4. Rana en albornoz
-Guardar como `rana.jpeg` · **rojos** · imagen ya generada
+Guardar como `rana.jpeg` · imagen ya generada
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
