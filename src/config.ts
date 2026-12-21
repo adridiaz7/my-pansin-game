@@ -4,3 +4,37 @@ export const GAME_HEIGHT = 540;
 
 /** Fondo del lienzo vacío: un marrón de la paleta cálida. */
 export const BACKGROUND_COLOR = '#3a2219';
+
+/** Ancho máximo del escenario en pantallas alargadas; más allá, franjas laterales. */
+export const MAX_GAME_WIDTH = 1200;
+/** Se usa un factor entero solo si llena al menos esta parte del tamaño máximo posible. */
+export const INTEGER_SCALE_MIN_FILL = 0.9;
+
+/** Distribución de la pantalla (ESPECIFICACIONES §3.2), en píxeles de la zona segura. */
+export const REPUTATION_BAR = { x: 0, y: 0, width: 960, height: 16 };
+export const COUNTER_TOP = { normal: 120, rush: 160 };
+export const MICROGAME_AREA = {
+  normal: {
+    full: { x: 16, y: 136, width: 928, height: 388 },
+    withButton: { x: 16, y: 136, width: 816, height: 388 },
+  },
+  rush: {
+    full: { x: 16, y: 176, width: 928, height: 348 },
+    withButton: { x: 16, y: 176, width: 816, height: 348 },
+  },
+};
+export const ACTION_BUTTON = { x: 848, y: 428, width: 96, height: 96 };
+
+/** Colores de la tienda provisional y de la interfaz (paleta cálida, GUIA-ARTE §2). */
+export const COLORS = {
+  outline: 0x140c0a,
+  wall: 0x3a2219,
+  wallStripe: 0x54321f,
+  bar: 0x24150f,
+  counter: 0x8c5a32,
+  counterPlank: 0x6e4528,
+  counterEdge: 0xddb66c,
+  button: 0xb04a34,
+  buttonPressed: 0x7a2a20,
+  text: '#f7dcc0',
+};
