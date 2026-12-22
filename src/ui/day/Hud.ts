@@ -121,7 +121,7 @@ export class Hud {
 
   private drawChip(reached: boolean): void {
     this.chip.clear();
-    drawBox(this.chip, CHIP, reached ? COLORS.timer : COLORS.bubble, 12);
+    drawBox(this.chip, CHIP, reached ? COLORS.good : COLORS.bubble, 12);
     this.chip.fillStyle(COLORS.ink).fillCircle(COIN.x, COIN.y, COIN.radius + 2);
     this.chip.fillStyle(COLORS.coin).fillCircle(COIN.x, COIN.y, COIN.radius);
   }
