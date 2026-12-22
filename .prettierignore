@@ -10,8 +10,5 @@ package-lock.json
 ref/
 assets/
 
-# Script anterior a Prettier, con su propio formato compacto
-tools/pixelate.mjs
-
 # Configuración de Claude Code
 .claude/settings*.json
