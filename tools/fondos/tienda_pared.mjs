@@ -1,6 +1,6 @@
 /** Pared de la tienda. Solo se ve una franja: 120 px de juego, o 160 en hora punta (ESPECIFICACIONES §3.2). */
 export default {
-  imagen: 'ref/personajes/pared_tienda.jpeg',
+  imagen: 'ref/fondos/pared_tienda.jpeg',
   tonos: 18,
   /** Tamaño en píxeles de juego: cubre las extensiones laterales. */
   ancho: 1200,

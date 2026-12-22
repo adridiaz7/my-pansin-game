@@ -1,6 +1,6 @@
 /** Mostrador, visto desde arriba. Se ven 420 px de juego, o 380 en hora punta (ESPECIFICACIONES §3.2). */
 export default {
-  imagen: 'ref/personajes/tienda_mostrador.jpeg',
+  imagen: 'ref/fondos/tienda_mostrador.jpeg',
   tonos: 14,
   /** Tamaño en píxeles de juego: cubre las extensiones laterales. */
   ancho: 1200,

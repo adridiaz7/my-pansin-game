@@ -1,7 +1,7 @@
 # Prompts de imágenes — Pansín
 
 > Listos para copiar y pegar. Las reglas y sus porqués están en `docs/GUIA-ARTE.md` §4.3.
-> Contiene personajes (§1–7), objetos (§8) y fondos (§9). Se amplía según se añaden cosas al juego.
+> Contiene personajes (§1–7), objetos (§8), fondos (§9) y microjuegos (§10). Se amplía según se añaden cosas al juego.
 
 ## Cómo usarlos (personajes)
 1. Abre un **chat nuevo** en Gemini por cada personaje.
@@ -532,7 +532,7 @@ node tools/comic.mjs --fondo=tienda_pared
 ```
 
 ### 9.1 Pared de la tienda
-Imagen ya generada, en `ref/personajes/pared_tienda.jpeg`
+Imagen ya generada, en `ref/fondos/pared_tienda.jpeg`
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
@@ -567,7 +567,7 @@ Wide image, 21:9 aspect ratio.
 En la pantalla solo se ve una **franja estrecha** de la pared (120 px de alto; 160 en hora punta), casi toda tapada por los clientes. Por eso lo importante va en la banda central y con formas grandes.
 
 ### 9.2 Mostrador
-Guardar como `tienda_mostrador.jpeg`
+Imagen ya generada, en `ref/fondos/tienda_mostrador.jpeg`
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
@@ -596,6 +596,448 @@ Lighting: soft warm morning light from the left, the right side falling into war
 No people, no animals, no characters, no text, no letters, no signs, no frame.
 Neutral white balance: no sepia tint, no film grain, no paper texture.
 Wide image, 21:9 aspect ratio.
+```
+
+---
+
+## 10. Microjuegos
+
+Son los dibujos grandes de cada microjuego. De momento se dibujan con formas simples, así que se pueden sustituir uno a uno, en el orden que quieras.
+
+1. Abre un **chat nuevo** y adjunta `ref/personajes/pansin.png`.
+2. Haz todos los de un microjuego en el mismo chat, para que compartan luz y color.
+3. Guarda las imágenes en `ref/objetos/` con el nombre indicado.
+
+**Las caras no van en la imagen.** Los ojos y la boca los dibuja el juego encima, porque cambian mientras juegas: la masa se queja, el pan se asusta. Por eso el frente de cada pieza tiene que quedar liso.
+
+**Antes de darla por buena:** sin cara, de frente, entera, sin sombra debajo y sin que el color se confunda con el fondo gris.
+
+**Microjuego: Amasar**
+
+### 10.1 Masa
+Guardar como `masa.jpeg` · barra y tarta; el juego la estira y la tiñe
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one big, soft, plump lump of raw bread dough, wide and low, like a sleepy pillow
+sagging under its own weight. Smooth, slightly bumpy rounded outline. Warm beige-cream
+dough, clearly more yellow than the background, with a light dusting of flour on top.
+The whole front is smooth and empty.
+
+Framing: one single object, seen straight from the front, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with toasted orange as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Horizontal image, 16:9 aspect ratio.
+```
+
+### 10.2 Puño del aprendiz
+Guardar como `mano_puno.jpeg` · una mano; la otra es la misma, en espejo
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one big, chubby cartoon fist pushing straight down, as if kneading dough, with a
+short piece of forearm coming from the top and a rolled-up cream shirt sleeve. Warm skin,
+thick clumsy fingers, flour on the knuckles. Exactly one hand, with four fingers and one
+thumb.
+
+Framing: one single object, seen from the front, knuckles pointing down, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with dusty blue as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no face, no body, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Square image, 1:1 aspect ratio.
+```
+
+**Microjuego: Cortar**
+
+### 10.3 Hogaza entera
+Guardar como `hogaza.jpeg` · el juego la corta en trozos
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one whole, uncut, very long and chubby loaf of rustic bread, with a flat bottom and a
+rounded top, almost a rounded rectangle, about twice as wide as tall. Golden brown toasted
+crust, darker at the bottom, with a soft highlight along the top. The front is smooth and
+even, with no cuts, no slices and no visible crumb.
+
+Framing: one single object, seen straight from the side, perfectly horizontal, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with toasted orange as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Horizontal image, 16:9 aspect ratio.
+```
+
+### 10.4 Cuchillo de sierra
+Guardar como `cuchillo.jpeg` · sigue al ratón o al dedo
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one absurdly big, old bread knife with a wide, slightly bent blade, big rounded
+serrated teeth and a fat dark wooden handle with two brass rivets. Dark bluish steel
+blade, clearly darker than the background.
+
+Framing: one single object, seen flat from the side, placed diagonally, tip at the lower left and handle at the upper right, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with brick red as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Square image, 1:1 aspect ratio.
+```
+
+### 10.5 Tabla de cortar
+Guardar como `tabla.jpeg` · va debajo de la hogaza
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one long, low, very thick old wooden cutting board with rounded corners, a few big
+knife marks and a hole at one end. Dark brown wood with a lighter front edge. Completely
+empty, with nothing on it.
+
+Framing: one single object, seen from the front and slightly from above, perfectly horizontal, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with mustard as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Horizontal image, 16:9 aspect ratio.
+```
+
+**Microjuego: Hornear**
+
+### 10.6 Boca del horno
+Guardar como `horno_boca.jpeg` · una sola; el juego la repite 2 o 3 veces
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one single opening of an old stone bakery oven: a wide rounded arch made of a few
+big, chunky, crooked grey-brown stones, with a flat stone ledge at the bottom. The inside
+is a very dark, empty hollow with a faint warm orange glow at the bottom. No bread, no
+flames and no door.
+
+Framing: one single object, seen straight from the front, with no perspective, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with toasted orange as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Square image, 1:1 aspect ratio.
+```
+
+### 10.7 Barra cruda
+Guardar como `barra_cruda.jpeg` · el juego la dora y la quema con color
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one short, very fat, raw and unbaked baguette of pale dough with three big diagonal
+cuts near the top. Warm beige-cream color, clearly more yellow than the background, with
+no toasted areas at all. The middle of the front is smooth and empty.
+
+Framing: one single object, seen straight from the front, perfectly horizontal, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with light mustard as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Horizontal image, 16:9 aspect ratio.
+```
+
+### 10.8 Magdalena cruda
+Guardar como `magdalena_cruda.jpeg` · el juego la dora y la quema con color
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one big, plain, unbaked cupcake with a low, rounded top of pale yellow batter in a
+wide, warm beige pleated paper cup. No frosting, no cherry and no toasted areas. The
+front is simple and empty.
+
+Framing: one single object, seen straight from the front, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with light mustard as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Square image, 1:1 aspect ratio.
+```
+
+### 10.9 Bizcocho crudo en su molde
+Guardar como `tarta_cruda.jpeg` · el juego lo dora y lo quema con color
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one round, low, dented metal cake tin full of pale yellow, unbaked batter that rises
+over the rim in a big soft dome. Warm bronze-colored tin. No frosting, no cherry and no
+toasted areas. The dome is smooth and empty.
+
+Framing: one single object, seen straight from the front, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with light mustard as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Square image, 1:1 aspect ratio.
+```
+
+**Microjuego: Decorar**
+
+### 10.10 Magdalena sin decorar
+Guardar como `magdalena_base.jpeg` · la crema la pinta el jugador
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one big baked cupcake with a wide, tall, smooth golden brown dome in a big, dusty blue
+pleated paper cup. No frosting, no cream and no cherry. The dome and the front of the cup
+are clean and empty.
+
+Framing: one single object, seen straight from the front, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with dusty blue as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Square image, 1:1 aspect ratio.
+```
+
+### 10.11 Tarta sin decorar
+Guardar como `tarta_base.jpeg` · la crema la pinta el jugador
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one wide, chunky two-tier cake, slightly crooked: a low, very wide bottom tier and a
+smaller top tier. Smooth, plain golden sponge covered with a thin, even layer of warm
+cream frosting, clearly more yellow than the background. No swirls, no drips, no candles
+and no cherry. The front of both tiers is clean and empty.
+
+Framing: one single object, seen straight from the front, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with toasted orange as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Horizontal image, 16:9 aspect ratio.
+```
+
+### 10.12 Manga pastelera
+Guardar como `manga.jpeg` · sigue al ratón o al dedo; la punta marca la crema
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one fat, overfilled cloth piping bag, twisted at the top like a candy wrapper, with a
+big brass star-shaped tip. Mustard-colored cloth with one flour stain and a little brick
+red cream showing at the tip.
+
+Framing: one single object, seen from the side, placed diagonally, metal tip at the lower left, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with brick red as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Square image, 1:1 aspect ratio.
+```
+
+### 10.13 Guinda
+Guardar como `guinda.jpeg` · cae al terminar
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, chunky proportions and warm colors. Draw only the object described below.
+Do not copy its character, face, clothes, sepia tint, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one single, huge, shiny brick red cherry, slightly lopsided, with a short, thick,
+curved dark brown stem and one big soft highlight.
+
+Framing: one single object, seen straight from the front, centered,
+whole object visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details. Rich, deep, warm
+earthy colors: dark browns, mustard, cream, with bright brick red as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no table, no plate, no hands, no face, no other props,
+no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Square image, 1:1 aspect ratio.
 ```
 
 ---
