@@ -139,3 +139,16 @@ describe('paciencia', () => {
     }
   });
 });
+
+describe('tiempo que queda', () => {
+  it('el tiempo que queda baja con el tiempo y con las penalizaciones', () => {
+    const patience = make();
+    expect(patience.remainingMs).toBe(DURATION);
+    patience.advance(DURATION / 4);
+    expect(patience.remainingMs).toBeCloseTo(DURATION * 0.75);
+    patience.penalize(0.25);
+    expect(patience.remainingMs).toBeCloseTo(DURATION * 0.5);
+    patience.advance(DURATION);
+    expect(patience.remainingMs).toBe(0);
+  });
+});
