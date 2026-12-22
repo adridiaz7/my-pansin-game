@@ -94,3 +94,45 @@ export const SHOP = {
   /** Espera entre una llegada y la siguiente. */
   arrivalIntervalMs: { min: 8_000, max: 14_000 },
 };
+
+/** La jornada (GDD §4). El objetivo es dinero ganado en el día. */
+export const DAY = {
+  /** Hora de cierre: a partir de aquí no entra nadie. */
+  durationMs: 300_000,
+  /** Monedas que hay que ganar para superar el día. */
+  goal: 300,
+  /** Las tres estrellas piden el objetivo multiplicado por esto. */
+  threeStarFactor: 1.5,
+  /** Fracción inicial del día en la que se castiga menos (GDD §7.3). */
+  warmupFraction: 0.2,
+};
+
+/** Reputación (GDD §7.1). Todo en puntos enteros. */
+export const REPUTATION = {
+  max: 100,
+  /** La del primer día, y el centro del arrastre entre días. */
+  start: 60,
+  served: 3,
+  /** Cada tantos pedidos perfectos seguidos hay un extra. */
+  streakLength: 3,
+  streakBonus: 3,
+  stepFailed: 2,
+  lost: 8,
+  /** Cuánto pesan los castigos durante el calentamiento. */
+  warmupPenaltyFactor: 0.5,
+  /** Parte de la diferencia con `start` que pasa al día siguiente. */
+  carryOver: 0.5,
+};
+
+/** Dinero (GDD §7.2). Todo en monedas enteras. */
+export const MONEY = {
+  /** Precio base de cada producto: más pasos, más valor. */
+  prices: { pan_rebanadas: 6, barra: 10, magdalena: 10, tarta: 16 },
+  /** Multiplicador con la reputación a 0 y al máximo; entre medias, proporcional. */
+  multiplier: { min: 0.5, max: 1.5 },
+  /** Propina por rapidez: si al servir queda más de esta fracción de paciencia. */
+  speedTipAbove: 0.6,
+  speedTipRatio: 0.25,
+  /** Propina por un pedido sin ningún fallo. */
+  perfectTipRatio: 0.25,
+};
