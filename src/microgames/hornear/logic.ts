@@ -20,6 +20,8 @@ export const VARIANTS = [
 ] as const;
 
 export const BASE_DURATION_MS = 4500;
+/** Mientras una pieza cruda protesta, otro toque en ella no cuenta: un doble clic es un solo error. */
+export const PROTEST_MS = 300;
 
 /**
  * `golden`: cuánto dura el dorado, y `gap`: separación entre el dorado de una pieza y el de la siguiente
@@ -53,9 +55,15 @@ const MIN_GOLDEN_MS = 350;
 const SMOKE_END = { min: 0.1, max: 0.45 };
 /**
  * `advance`: cuánto se adelanta el dorado, como fracción de la duración. `warnMs`: aviso antes de acelerar.
- * `leadMs`: lo que va desde que acelera hasta el nuevo punto.
+ * `leadMs`: lo que va desde que acelera hasta el nuevo punto. Los ms valen para partidas de `fullMs` o más
+ * (todas las de speed 1); en las más cortas se reducen en proporción, para que quepan antes del dorado.
  */
-const FLARE = { advance: 0.12, warnMs: 300, leadMs: { min: 150, max: 450 } };
+const FLARE = {
+  advance: 0.12,
+  warnMs: 300,
+  leadMs: { min: 150, max: 450 },
+  fullMs: BASE_DURATION_MS * 0.7,
+};
 const SCORE = { edge: 50, center: 100, mistake: 20 };
 
 export interface OvenOptions {
@@ -104,6 +112,9 @@ export function createOven({ difficulty, variant, durationMs, rng }: OvenOptions
   const goldenMs = Math.max(MIN_GOLDEN_MS, durationMs * level.golden);
   const between = ({ min, max }: { min: number; max: number }) => min + rng.next() * (max - min);
 
+  const flareScale = Math.min(1, durationMs / FLARE.fullMs);
+  const warnMs = FLARE.warnMs * flareScale;
+
   // Primero el horario, igual en todas las variantes con la misma semilla; después, los extras.
   const starts = [durationMs * between(FIRST)];
   while (starts.length < level.pieces) {
@@ -120,7 +131,7 @@ export function createOven({ difficulty, variant, durationMs, rng }: OvenOptions
       const plan = plans[i]!;
       const plannedStart = plan.start;
       plan.start -= durationMs * FLARE.advance;
-      const atMs = Math.max(1, plan.start - FLARE.warnMs - between(FLARE.leadMs));
+      const atMs = Math.max(1, plan.start - warnMs - between(FLARE.leadMs) * flareScale);
       plan.flare = { atMs, plannedStart };
     }
   }
@@ -144,7 +155,7 @@ export function createOven({ difficulty, variant, durationMs, rng }: OvenOptions
 
   const rawProgress = ({ start, flare: fire }: Plan): number => {
     if (!fire) return elapsedMs / start;
-    const boostAtMs = fire.atMs + FLARE.warnMs;
+    const boostAtMs = fire.atMs + warnMs;
     if (elapsedMs < boostAtMs) return elapsedMs / fire.plannedStart;
     // Acelera desde donde iba, sin saltos.
     const from = boostAtMs / fire.plannedStart;
@@ -161,7 +172,7 @@ export function createOven({ difficulty, variant, durationMs, rng }: OvenOptions
 
   const flareOf = ({ flare: fire }: Plan): FlareState => {
     if (!fire || elapsedMs < fire.atMs) return 'none';
-    return elapsedMs < fire.atMs + FLARE.warnMs ? 'warning' : 'burning';
+    return elapsedMs < fire.atMs + warnMs ? 'warning' : 'burning';
   };
 
   const pieces: Piece[] = plans.map((plan) => ({
@@ -210,6 +221,9 @@ export function createOven({ difficulty, variant, durationMs, rng }: OvenOptions
       if (result || !plan) return;
       const state = stateOf(plan);
       if (state === 'raw') {
+        // El toque ignorado no reinicia la protesta: tocar sin parar sigue perdiendo.
+        if (plan.complainedAtMs !== undefined && elapsedMs - plan.complainedAtMs < PROTEST_MS)
+          return;
         plan.complainedAtMs = elapsedMs;
         mistakes++;
         if (mistakes > level.mistakes) lose();

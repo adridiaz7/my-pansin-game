@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../core/rng';
 import type { Difficulty } from '../types';
-import { BASE_DURATION_MS, createOven, VARIANTS, type Oven } from './logic';
+import { BASE_DURATION_MS, createOven, PROTEST_MS, VARIANTS, type Oven } from './logic';
 
 const DURATION = BASE_DURATION_MS;
 const STEP = 10;
@@ -61,6 +61,30 @@ function goldenWindows(options: Options): { from: number; to: number }[] {
     }
     return { from: from!, to: time };
   });
+}
+
+/**
+ * Sigue una pieza milisegundo a milisegundo hasta que deja de estar cruda: cuándo pasa, qué fases de la
+ * llamarada se le ven antes y cuál es su mayor salto de tueste.
+ */
+function watchUntilGolden(options: Options, target: number) {
+  const game = oven(options);
+  const flares = new Set<string>();
+  let from = 0;
+  let last = 0;
+  let jump = 0;
+  while (game.pieces[target]!.state === 'raw') {
+    const piece = game.pieces[target]!;
+    flares.add(piece.flare);
+    jump = Math.max(jump, piece.progress - last);
+    last = piece.progress;
+    game.pieces.forEach((other, i) => {
+      if (i !== target && other.state === 'golden') game.takeOut(i);
+    });
+    game.update(1);
+    from++;
+  }
+  return { from, flares: [...flares], jump };
 }
 
 /** La primera pieza que se va a dorar. */
@@ -142,6 +166,32 @@ describe('Hornear', () => {
       game.takeOut(1);
       expect(game.result).toMatchObject({ success: false, score: 0 });
     }
+  });
+
+  it('un doble toque en la misma pieza cruda cuenta un solo error', () => {
+    const game = oven();
+    game.takeOut(0);
+    game.update(PROTEST_MS - 1);
+    game.takeOut(0);
+    expect(game.mistakes).toBe(1);
+    expect(game.result).toBeUndefined();
+    // El toque ignorado no alarga la protesta: pasado el rato, vuelve a contar.
+    game.update(1);
+    game.takeOut(0);
+    expect(game.mistakes).toBe(2);
+    expect(game.result).toMatchObject({ success: false });
+  });
+
+  it('si se dora mientras protesta, el toque la saca', () => {
+    const first = firstPiece({});
+    const { from } = goldenWindows({})[first]!;
+    const game = oven();
+    game.update(from - 1);
+    game.takeOut(first);
+    game.update(1);
+    game.takeOut(first);
+    expect(game.pieces[first]!.state).toBe('out');
+    expect(game.mistakes).toBe(1);
   });
 
   it('en dificultad 3 el primer toque en crudo pierde', () => {
@@ -321,31 +371,28 @@ describe('Hornear', () => {
     }
   });
 
-  it('la llamarada avisa antes de acelerar, sin saltos de tueste', () => {
-    for (let seed = 0; seed < 30; seed++) {
+  it('a speed 1, 2 y 3, la llamarada avisa antes del dorado y sin saltos de tueste', () => {
+    for (const speed of [1, 2, 3]) {
       for (const difficulty of DIFFICULTIES) {
-        const options = { difficulty, variant: 2, seed: `s${seed}` };
-        goldenWindows(options).forEach((_, target) => {
-          const game = oven(options);
-          const seen = new Set<string>();
-          let last = 0;
-          // Se comprueba una vez al final: un `expect` por milisegundo agota el tiempo del test.
-          let jump = 0;
-          while (game.pieces[target]!.state === 'raw') {
-            const piece = game.pieces[target]!;
-            seen.add(piece.flare);
-            jump = Math.max(jump, piece.progress - last);
-            last = piece.progress;
-            game.pieces.forEach((other, i) => {
-              if (i !== target && other.state === 'golden') game.takeOut(i);
-            });
-            game.update(1);
+        for (let seed = 0; seed < 30; seed++) {
+          const options = {
+            difficulty,
+            seed: `s${seed}`,
+            durationMs: DURATIONS[difficulty] / speed,
+          };
+          const count = oven(options).pieces.length;
+          let flared = 0;
+          for (let target = 0; target < count; target++) {
+            const calm = watchUntilGolden(options, target);
+            const fire = watchUntilGolden({ ...options, variant: 2 }, target);
+            const label = `speed ${speed}, dificultad ${difficulty}, semilla ${seed}`;
+            expect(fire.jump, label).toBeLessThan(0.03);
+            if (fire.from === calm.from) continue;
+            flared++;
+            expect(fire.flares, label).toEqual(['none', 'warning', 'burning']);
           }
-          expect(jump).toBeLessThan(0.05);
-          if (game.pieces[target]!.flare !== 'none') {
-            expect([...seen]).toEqual(['none', 'warning', 'burning']);
-          }
-        });
+          expect(flared).toBe(difficulty === 3 ? 2 : 1);
+        }
       }
     }
   });

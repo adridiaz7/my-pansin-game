@@ -11,7 +11,7 @@ carboniza si se pasa.
 | Acción | Efecto |
 |---|---|
 | Clic o toque en una boca con la pieza dorada | La saca. |
-| Clic o toque en una pieza cruda | La pieza protesta y cuenta un error. |
+| Clic o toque en una pieza cruda | La pieza protesta y cuenta un error. Otro toque en ella durante 300 ms no cuenta. |
 | Tocar entre bocas o una boca vacía | Nada. |
 
 No usa el botón de acción. Valen dos dedos.
@@ -36,7 +36,7 @@ El producto cambia **solo el aspecto**.
 |---|---|
 | 0 | Tueste constante. |
 | 1 | Humo: una nube tapa cada boca un momento. Se va, como tarde, antes de la mitad de su dorado. |
-| 2 | Llamarada: una boca avisa (300 ms) y su pieza se dora antes de lo que parecía (12 % de la duración). |
+| 2 | Llamarada: una boca avisa (300 ms) y su pieza se dora antes de lo que parecía (12 % de la duración). En partidas de menos de 3,15 s (speed alto), el aviso y la aceleración se acortan en proporción. |
 
 ## Dificultades
 

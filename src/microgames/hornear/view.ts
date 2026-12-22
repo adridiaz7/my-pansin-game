@@ -214,7 +214,8 @@ export class OvenView {
       y: SHELF.y,
       scale: SHELF.scale,
       duration: SHELF.durationMs,
-      ease: 'Back.easeOut',
+      // Sin rebote: al pasarse del destino, la pieza se saldría de la zona por arriba.
+      ease: 'Cubic.easeOut',
     });
   }
 
