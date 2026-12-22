@@ -36,8 +36,8 @@ export interface ResultStyle {
 type Phase = 'intro' | 'playing' | 'outcome' | 'closed';
 
 /** Capas de la mancha de harina, de fuera adentro: cada una suma un poco y el borde queda suave. */
-const FLOUR_LAYERS = [1, 0.94, 0.88, 0.81, 0.73, 0.64];
-const FLOUR_ALPHA = 0.035;
+const FLOUR_LAYERS = Array.from({ length: 14 }, (_, i) => 1 - i * 0.026);
+const FLOUR_ALPHA = 0.024;
 /** Distancia del rótulo de resultado al borde superior: así no tapa el dibujo. */
 const RESULT_TOP = 44;
 /** Barra de tiempo: en el hueco entre el borde del mostrador y la zona del microjuego. */
