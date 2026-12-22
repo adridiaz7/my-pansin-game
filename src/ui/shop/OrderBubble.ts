@@ -14,7 +14,7 @@ const DOT = { radius: 4, gap: 14 };
 export class OrderBubble {
   private readonly container: Phaser.GameObjects.Container;
   private readonly dots: Phaser.GameObjects.Graphics;
-  private icon: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics | undefined;
+  private icon: Phaser.GameObjects.Image | undefined;
   private product: ProductId | undefined;
 
   constructor(

@@ -388,35 +388,15 @@ Square image, 1:1 aspect ratio.
 ```
 
 ### 8.1 Pan en rebanadas
-Guardar como `pan_rebanadas.jpeg`
+Adjuntar `ref/objetos/barra_cocinada.jpeg` en lugar de Pansín, para que sea el mismo pan que en Cortar · guardar como `pan_rebanadas.jpeg`
 
 ```
-Use the attached image only as a style reference: painterly rendering, soft volume,
-side lighting, chunky proportions and warm colors. Draw only the object described below.
-Do not copy its character, face, clothes, sepia tint, background or cropping.
-
-Single game item illustration for a 2D video game sprite.
-Object: a short, chubby loaf of rustic bread, partly cut: three very thick slices
-leaning in front of the rest of the loaf. Dark toasted brown crust, warm golden-cream
-crumb with a few big holes.
-
-Framing: one single object, seen from the front and slightly from above, centered,
-whole object visible, filling about 80% of the image, nothing touching the edges.
-
-Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
-gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
-shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
-proportions. Few big bold shapes, clear silhouette, no tiny details: it must be
-recognizable at a very small size. Rich, deep, warm earthy colors: dark browns, mustard,
-cream, with toasted orange as a small accent.
-
-Lighting: soft warm light from the left, the right side falling into deep warm shadow.
-
-Background: completely flat, uniform light grey (#D8D8D8). The object floats on the
-plain background, absolutely no shadow under it. No gradient, no texture, no table,
-no plate, no hands, no face, no other props, no text, no frame.
-Neutral white balance: no sepia tint, no film grain, no paper texture.
-Square image, 1:1 aspect ratio.
+Using the attached bread, draw the same loaf with the same crust, colors, lighting and
+painterly style, now shorter and partly cut: three very thick slices leaning in front of
+the rest of the loaf, showing a warm cream crumb with a few big holes. Compact shape,
+almost as tall as wide. Clear silhouette, recognizable at a very small size. One single
+object, centered, filling about 85% of the image, nothing touching the edges. Completely
+flat, uniform light grey background (#D8D8D8), no shadow under it, no plate, no face, no text.
 ```
 
 ### 8.2 Barra de pan
@@ -452,67 +432,26 @@ Square image, 1:1 aspect ratio.
 ```
 
 ### 8.3 Magdalena
-Guardar como `magdalena.jpeg`
+Adjuntar `ref/objetos/magdalena_base.jpeg` en lugar de Pansín, para que sea la misma que en Decorar · guardar como `magdalena.jpeg`
 
 ```
-Use the attached image only as a style reference: painterly rendering, soft volume,
-side lighting, chunky proportions and warm colors. Draw only the object described below.
-Do not copy its character, face, clothes, sepia tint, background or cropping.
-
-Single game item illustration for a 2D video game sprite.
-Object: one big cupcake with a ridiculously tall swirl of warm golden-cream frosting,
-leaning slightly to one side, in a dark brown pleated paper cup, with a single big cherry
-on top.
-
-Framing: one single object, seen from the front and slightly from above, centered,
-whole object visible, filling about 80% of the image, nothing touching the edges.
-
-Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
-gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
-shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
-proportions. Few big bold shapes, clear silhouette, no tiny details: it must be
-recognizable at a very small size. Rich, deep, warm earthy colors: dark browns, mustard,
-cream, with brick red as a small accent.
-
-Lighting: soft warm light from the left, the right side falling into deep warm shadow.
-
-Background: completely flat, uniform light grey (#D8D8D8). The object floats on the
-plain background, absolutely no shadow under it. No gradient, no texture, no table,
-no plate, no hands, no face, no other props, no text, no frame.
-Neutral white balance: no sepia tint, no film grain, no paper texture.
-Square image, 1:1 aspect ratio.
+Keep exactly the same cupcake: same dome, same dusty blue paper cup, same lighting and
+painterly style. Add one thick, bold zigzag of brick red cream across the dome and one
+single big red cherry on top. Clear silhouette, recognizable at a very small size.
+Centered, whole object visible, nothing touching the edges. Completely
+flat, uniform light grey background (#D8D8D8), no shadow under it, no plate, no face, no text.
 ```
 
 ### 8.4 Tarta
-Guardar como `tarta.jpeg`
+Adjuntar `ref/objetos/tarta_base.jpeg` en lugar de Pansín, para que se parezca a la de Decorar · guardar como `tarta.jpeg`
 
 ```
-Use the attached image only as a style reference: painterly rendering, soft volume,
-side lighting, chunky proportions and warm colors. Draw only the object described below.
-Do not copy its character, face, clothes, sepia tint, background or cropping.
-
-Single game item illustration for a 2D video game sprite.
-Object: one tall, pompous three-tier cake, slightly crooked, as if about to fall over.
-Chocolate brown sponge, thick warm golden-cream frosting dripping down the sides, simple
-big frosting swirls, one big cherry on top. No candles.
-
-Framing: one single object, seen from the front and slightly from above, centered,
-whole object visible, filling about 80% of the image, nothing touching the edges.
-
-Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
-gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
-shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
-proportions. Few big bold shapes, clear silhouette, no tiny details: it must be
-recognizable at a very small size. Rich, deep, warm earthy colors: dark browns, mustard,
-cream, with brick red as a small accent.
-
-Lighting: soft warm light from the left, the right side falling into deep warm shadow.
-
-Background: completely flat, uniform light grey (#D8D8D8). The object floats on the
-plain background, absolutely no shadow under it. No gradient, no texture, no table,
-no plate, no hands, no face, no other props, no text, no frame.
-Neutral white balance: no sepia tint, no film grain, no paper texture.
-Square image, 1:1 aspect ratio.
+Keep exactly the same two-tier cake: same shape, same warm cream frosting, same lighting and
+painterly style. Add one thick, bold wavy garland of brick red cream around each tier, four
+short dusty blue candles and one single big red cherry on top. Clear silhouette,
+recognizable at a very small size. Centered, whole object visible, nothing touching the
+edges. Completely
+flat, uniform light grey background (#D8D8D8), no shadow under it, no plate, no face, no text.
 ```
 
 ---

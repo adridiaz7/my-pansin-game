@@ -12,17 +12,23 @@ import { SHOP_COUNTER, SHOP_WALL } from './ShopScene';
 
 const BAR = { width: 320, height: 16 };
 
-/** Sprites de la tienda: los de cada cliente y, cuando existan, los de cada producto. */
+/** Sprites de la tienda: los de cada cliente y los de cada producto. */
 const SPRITES = import.meta.glob<string>(
   [
     '../../assets/sprites/{abuela,monja,luchador}_*.png',
     '../../assets/sprites/pansin_tranquilo.png',
-    '../../assets/sprites/producto_*.png',
+    '../../assets/sprites/producto_*.webp',
   ],
   { eager: true, query: '?url', import: 'default' },
 );
 const URLS = new Map(
-  Object.entries(SPRITES).map(([path, url]) => [path.split('/').pop()!.replace('.png', ''), url]),
+  Object.entries(SPRITES).map(([path, url]) => [
+    path
+      .split('/')
+      .pop()!
+      .replace(/\.\w+$/, ''),
+    url,
+  ]),
 );
 
 /** Carga los assets comunes y muestra el progreso. */
