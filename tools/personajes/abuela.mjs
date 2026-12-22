@@ -1,4 +1,4 @@
-import { trazo } from '../comic-caras.mjs';
+import { bocaGritando, trazo } from '../comic-caras.mjs';
 
 const PARPADO = '#dd9c70';
 
@@ -24,18 +24,6 @@ const bocaAbajo =
   trazo('M298,494 Q299,501 304,505', 3) +
   trazo('M396,493 Q396,500 390,505', 3) +
   trazo('M322,511 Q346,503 370,511', 3, 0.45);
-
-const GRITO =
-  'M297,492 Q318,478 345,483 Q374,477 396,490 Q404,521 374,534 Q346,541 317,534 Q290,521 297,492 Z';
-const bocaGritando = `
-  <defs><clipPath id="boca"><path d="${GRITO}"/></clipPath></defs>
-  <path d="${GRITO}" fill="#3a120c"/>
-  <g clip-path="url(#boca)">
-    <path d="M300,482 L396,480 L392,499 Q346,506 302,500 Z" fill="#f3e4c8"/>
-    <path d="M302,500 Q346,506 392,499" stroke="#b79c7c" stroke-width="3" fill="none"/>
-    <ellipse cx="347" cy="537" rx="34" ry="15" fill="#c25a48"/>
-  </g>
-  ${trazo(GRITO, 4.5)}`;
 
 /** Las gafas no se tocan al borrar las cejas. */
 const gafas = [
@@ -100,7 +88,7 @@ export default {
         { giro: 58, escala: 1.42, dx: 4, dy: 10, brillo: 0.5 },
         { giro: -42, escala: 1.3, dx: -6, dy: 8, brillo: 0.5 },
       ],
-      encima: entrecejo + bocaGritando,
+      encima: entrecejo + bocaGritando({ x: 346, y: 509 }),
     },
   },
 };
