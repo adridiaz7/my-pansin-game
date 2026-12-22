@@ -256,9 +256,7 @@ describe('¡Corta!', () => {
       const [mark] = loaf({ variant: DIAGONAL, seed }).marks;
       return Math.sign(mark!.to.x - mark!.from.x);
     };
-    expect(new Set(Array.from({ length: 20 }, (_, i) => lean(`s${i}`)))).toEqual(
-      new Set([-1, 1]),
-    );
+    expect(new Set(Array.from({ length: 20 }, (_, i) => lean(`s${i}`)))).toEqual(new Set([-1, 1]));
   });
 
   it('el pan saltarín salta sin salirse de la zona y se lleva las marcas', () => {
