@@ -9,5 +9,6 @@ export const es = {
   microgames: {
     _plantilla: { name: '¡Dorado!', instruction: '¡DORADO!' },
     amasar: { name: 'Amasar', instruction: '¡AMASA!' },
+    cortar: { name: 'Cortar', instruction: '¡CORTA!' },
   },
 };
