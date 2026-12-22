@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
+import type { ProductId } from '../core/recipes';
 import { allMicrogames } from '../microgames/registry';
 import type { Difficulty } from '../microgames/types';
 import { openMicrogame } from '../scenes/MicrogameScene';
 
 /**
  * Página de prueba: `?microgame=<id>&difficulty=2` juega ese microjuego una y otra vez.
- * También admite `variant`, `speed`, `seed` y `rush=1`.
+ * También admite `product`, `variant`, `speed`, `seed` y `rush=1`.
  */
 export function playFromUrl(game: Phaser.Game): void {
   const params = new URLSearchParams(location.search);
@@ -16,12 +17,18 @@ export function playFromUrl(game: Phaser.Game): void {
     console.error(`No existe el microjuego "${id}"`);
     return;
   }
+  const product = (params.get('product') ?? definition.products[0]) as ProductId;
+  if (!definition.products.includes(product)) {
+    console.error(`El microjuego "${id}" no sabe preparar "${product}"`);
+    return;
+  }
   const difficulty = Phaser.Math.Clamp(Number(params.get('difficulty') ?? 1), 1, 3) as Difficulty;
   const variant = params.get('variant');
   let round = 0;
   const play = () =>
     openMicrogame(game, {
       definition,
+      product,
       difficulty,
       speed: Number(params.get('speed') ?? 1),
       rush: params.get('rush') === '1',

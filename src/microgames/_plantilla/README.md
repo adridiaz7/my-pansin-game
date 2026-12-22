@@ -3,8 +3,8 @@
 Un pan se tuesta y hay que tocarlo cuando está dorado: antes está crudo y después se quema.
 Es la **referencia que se copia** para crear un microjuego. No sale en la tienda.
 
-**Para jugarlo:** `npm run dev` y abre `?microgame=_plantilla&difficulty=1`. También admite `variant`, `speed`,
-`seed` y `rush=1`.
+**Para jugarlo:** `npm run dev` y abre `?microgame=_plantilla&difficulty=1`. También admite `product`,
+`variant`, `speed`, `seed` y `rush=1`.
 
 ## Controles
 
@@ -16,12 +16,23 @@ Es la **referencia que se copia** para crear un microjuego. No sale en la tienda
 
 No usa el botón de acción.
 
+## Productos
+
+El producto cambia **el aspecto**; las reglas son las mismas.
+
+| `product` | Pan |
+|---|---|
+| `pan_rebanadas` | De molde |
+| `barra` | Baguette, más ancha y con cortes |
+
 ## Variantes
 
-| `variant` | Pan | Diferencia |
-|---|---|---|
-| 0 | De molde | Se tuesta a ritmo constante. |
-| 1 | Baguette | Parece que no hace nada y se dora de golpe. |
+La variante cambia **el comportamiento** y se combina con cualquier producto.
+
+| `variant` | Diferencia |
+|---|---|
+| 0 | Se tuesta a ritmo constante. |
+| 1 | Parece que no hace nada y se dora de golpe. |
 
 ## Dificultades
 
@@ -52,7 +63,8 @@ Ninguno: todo se dibuja por código con la paleta.
 
 1. Copia esta carpeta y ponle el `id` del microjuego.
 2. Escribe los tests de `logic.test.ts` y después `logic.ts`.
-3. Cambia `view.ts` e `index.ts`. El `id` tiene que ser igual que el nombre de la carpeta.
+3. Cambia `view.ts` e `index.ts`. El `id` tiene que ser igual que el nombre de la carpeta, y `products`, los
+   productos que llevan ese paso en `src/core/recipes.ts`: el contrato comprueba que coinciden.
 4. Añade el nombre y la instrucción en `src/i18n/es.ts` y una línea en `microgames`, en `registry.ts`.
 5. Pasa `npm test` y `npx playwright test microgames`. El test de contrato lo encuentra solo.
 6. Reescribe este `README.md`.

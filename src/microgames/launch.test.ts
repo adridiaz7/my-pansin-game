@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { ACTION_BUTTON, COUNTER_TOP } from '../config';
 import { planMicrogame } from './launch';
 
-const definition = { usesActionButton: false, baseDurationMs: 6000, variants: 3 };
-const order = { difficulty: 1, speed: 1, rush: false, seed: 'a' } as const;
+const definition = {
+  id: 'falso',
+  usesActionButton: false,
+  baseDurationMs: 6000,
+  variants: 3,
+  products: ['barra', 'tarta'],
+} as const;
+const order = { product: 'barra', difficulty: 1, speed: 1, rush: false, seed: 'a' } as const;
 
 describe('preparar un microjuego', () => {
   it('la zona queda bajo el mostrador, también en hora punta', () => {
@@ -34,5 +40,19 @@ describe('preparar un microjuego', () => {
 
   it('se puede forzar una variante', () => {
     expect(planMicrogame(definition, { ...order, variant: 2 }).variant).toBe(2);
+  });
+
+  it('el producto no cambia el sorteo: misma semilla, misma variante', () => {
+    const variant = (product: 'barra' | 'tarta', seed: string) =>
+      planMicrogame(definition, { ...order, product, seed }).variant;
+    for (const seed of ['a', 'b', 'c', 'd']) {
+      expect(variant('tarta', seed)).toBe(variant('barra', seed));
+    }
+  });
+
+  it('se niega a preparar un producto que el microjuego no declara', () => {
+    expect(() => planMicrogame(definition, { ...order, product: 'magdalena' })).toThrow(
+      /falso.*magdalena/,
+    );
   });
 });

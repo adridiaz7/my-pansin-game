@@ -189,7 +189,7 @@ pansin-game/
 
 ## 6. Contrato de microjuego
 
-Todo microjuego cumple esta interfaz (`src/microgames/types.ts`). `products` y `product` se añaden al código en la tarea T1.1:
+Todo microjuego cumple esta interfaz (`src/microgames/types.ts`):
 
 ```ts
 export type MicrogameResult = { success: boolean; score: number; timeLeftMs: number };
@@ -247,7 +247,7 @@ export interface MicrogameInstance {
 11. **No conoce las recetas:** sabe qué producto prepara, pero no qué paso va antes o después.
 
 **Productos y recetas** (GDD §6.5):
-- Una receta es un **dato**, no código: la lista ordenada de microjuegos de un producto (`barra: ['amasar', 'hornear']`). Vive en `src/core`, junto al tipo `ProductId`.
+- Una receta es un **dato**, no código: la lista ordenada de microjuegos de un producto (`barra: ['amasar', 'hornear']`). Vive en `src/core/recipes.ts`, junto al tipo `ProductId`.
 - El core lleva la cuenta de por qué paso va el pedido y qué se repite al fallar. La tienda lanza el microjuego que toca.
 - Entre pasos de un mismo producto no se muestra la pantalla de resultado completa, para no cortar el ritmo.
 - Un test comprueba que cada paso de cada receta existe en el registro y declara ese producto en `products`.
@@ -261,7 +261,7 @@ Es deliberadamente sencillo. Su función es ser **la referencia que se copia**, 
 - Muestra **todas** las reglas del contrato funcionando:
   - lógica y vista separadas, con `logic.test.ts` escrito con TDD;
   - uso de `ctx.rng`, `ctx.input`, `ctx.area`, `ctx.product`, `ctx.variant` y `ctx.difficulty`;
-  - 2 variantes (por ejemplo, pan de molde y baguette) y 3 dificultades;
+  - 2 productos (pan de molde y baguette), 2 variantes (tueste constante o de golpe) y 3 dificultades;
   - `testHooks.playToWin`;
   - limpieza completa en `destroy()`;
   - un `README.md` modelo.

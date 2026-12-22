@@ -116,10 +116,10 @@ describe('¡Dorado!', () => {
     expect(new Set(['a', 'b', 'c', 'd'].map(moment)).size).toBeGreaterThan(1);
   });
 
-  it('la baguette engaña: se dora de golpe al final', () => {
-    const [sliced, baguette] = VARIANTS.map((_, variant) => toast({ variant }));
-    sliced!.update(DURATION * 0.2);
-    baguette!.update(DURATION * 0.2);
-    expect(baguette!.progress).toBeLessThan(sliced!.progress);
+  it('la segunda variante engaña: se dora de golpe al final', () => {
+    const [steady, sudden] = VARIANTS.map((_, variant) => toast({ variant }));
+    steady!.update(DURATION * 0.2);
+    sudden!.update(DURATION * 0.2);
+    expect(sudden!.progress).toBeLessThan(steady!.progress);
   });
 });

@@ -5,12 +5,12 @@ import type { Difficulty, MicrogameResult } from '../types';
 
 export type ToastState = 'raw' | 'golden' | 'burnt';
 
-/** Aspecto y comportamiento de cada variante; `ctx.variant` es la posición en la lista. */
+/** Comportamiento de cada variante; `ctx.variant` es la posición en la lista. */
 export const VARIANTS = [
   /** Se tuesta a ritmo constante. */
-  { shape: 'sliced', curve: 1 },
+  { curve: 1 },
   /** Parece que no hace nada y se dora de golpe. */
-  { shape: 'baguette', curve: 3 },
+  { curve: 3 },
 ] as const;
 
 /** Tiempos como fracción de la duración: valen para cualquier duración y velocidad. */

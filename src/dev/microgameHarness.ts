@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { RENDER_SCALE } from '../config';
 import type { Clock } from '../core/clock';
+import type { ProductId } from '../core/recipes';
 import { allMicrogames } from '../microgames/registry';
 import type { Difficulty, MicrogameDefinition } from '../microgames/types';
 import { MicrogameScene, openMicrogame } from '../scenes/MicrogameScene';
@@ -15,6 +16,7 @@ const PIXEL_TOLERANCE = 8;
 
 export interface HarnessOptions {
   id: string;
+  product: ProductId;
   difficulty: Difficulty;
   seed: string;
   variant?: number;
@@ -50,10 +52,11 @@ export function createMicrogameHarness(game: Phaser.Game) {
 
   return {
     list: () =>
-      allMicrogames.map(({ id, instruction, variants, usesActionButton }) => ({
+      allMicrogames.map(({ id, instruction, variants, products, usesActionButton }) => ({
         id,
         instruction,
         variants,
+        products,
         usesActionButton,
       })),
 

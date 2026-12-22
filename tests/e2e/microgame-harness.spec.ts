@@ -17,6 +17,7 @@ async function openFake(page: Page, defect: Defect) {
       instruction: '¡FALSO!',
       usesActionButton: true,
       variants: 2,
+      products: ['barra'],
       baseDurationMs: 1000,
       preload() {},
       create({ scene, area, input, durationMs }) {
@@ -51,7 +52,7 @@ async function openFake(page: Page, defect: Defect) {
       },
     };
     microgames.register(definition);
-    await microgames.open({ id: 'falso', difficulty: 1, seed: 'a' });
+    await microgames.open({ id: 'falso', product: 'barra', difficulty: 1, seed: 'a' });
   }, defect);
 }
 

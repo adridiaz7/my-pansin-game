@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { InputSource, SimulatedInput } from '../core/input';
+import type { ProductId } from '../core/recipes';
 import type { Rng } from '../core/rng';
 
 /** Contrato de microjuego (ESPECIFICACIONES §6). */
@@ -24,6 +25,8 @@ export interface MicrogameDefinition {
   usesActionButton: boolean;
   /** Cuántas variantes tiene (al menos 2); `ctx.variant` va de 0 a `variants - 1`. */
   variants: number;
+  /** Productos que sabe preparar; la tienda no le pedirá otros. */
+  products: readonly ProductId[];
   /** Duración a dificultad 1. */
   baseDurationMs: number;
   /** Pedido especial de fin de jornada (más largo). */
@@ -47,6 +50,8 @@ export interface MicrogameContext {
   input: InputSource;
   /** Única zona donde puede dibujar; el resto muestra la tienda. */
   area: Phaser.Geom.Rectangle;
+  /** Qué se está preparando: siempre uno de los declarados en `products`. */
+  product: ProductId;
   /** Variante sorteada (dirección, obstáculos, aspecto…). */
   variant: number;
   durationMs: number;

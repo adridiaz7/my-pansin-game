@@ -63,7 +63,7 @@ export class MicrogameScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { definition, difficulty, speed } = this.launch;
+    const { definition, product, difficulty, speed } = this.launch;
     const { area, durationMs, variant, rng } = this.plan;
     followSafeZone(this);
     this.add
@@ -109,6 +109,7 @@ export class MicrogameScene extends Phaser.Scene {
       difficulty,
       speed,
       rng,
+      product,
       variant,
       durationMs,
       input: this.scopedInput,

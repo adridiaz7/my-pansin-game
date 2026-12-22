@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
-import { VARIANTS, type Toast } from './logic';
+import type { ProductId } from '../../core/recipes';
+import type { Toast } from './logic';
 
 /** Dibujo de "¡Dorado!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
 
@@ -9,10 +10,21 @@ const TRAY = 0x444046;
 const SMOKE = 0xa09a92;
 const INK_WIDTH = 4;
 
-const SHAPES = {
-  sliced: { width: 210, height: 190, radius: 46, cuts: 0 },
-  baguette: { width: 420, height: 110, radius: 55, cuts: 5 },
+interface Shape {
+  width: number;
+  height: number;
+  radius: number;
+  cuts: number;
+}
+
+/** Aspecto de cada producto. Con darle forma a otro, el microjuego ya sabe prepararlo. */
+const SHAPES: Partial<Record<ProductId, Shape>> = {
+  pan_rebanadas: { width: 210, height: 190, radius: 46, cuts: 0 },
+  barra: { width: 420, height: 110, radius: 55, cuts: 5 },
 };
+
+/** Productos que sabe preparar: los que tienen forma. */
+export const PRODUCTS = Object.keys(SHAPES) as ProductId[];
 
 const POP = { rise: 26, durationMs: 160 };
 
@@ -22,15 +34,15 @@ export class ToastView {
   private readonly tray: Phaser.GameObjects.Graphics;
   private readonly bread: Phaser.GameObjects.Graphics;
   private readonly smoke: Phaser.GameObjects.Graphics;
-  private readonly shape: (typeof SHAPES)[keyof typeof SHAPES];
+  private readonly shape: Shape;
   private readonly center: { x: number; y: number };
 
   constructor(
     private readonly scene: Phaser.Scene,
     area: Phaser.Geom.Rectangle,
-    variant: number,
+    product: ProductId,
   ) {
-    this.shape = SHAPES[VARIANTS[variant]!.shape];
+    this.shape = SHAPES[product]!;
     const { width, height } = this.shape;
     this.center = { x: area.centerX, y: area.centerY + 20 };
     this.target = new Phaser.Geom.Rectangle(

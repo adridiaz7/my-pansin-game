@@ -68,6 +68,18 @@ test('con la pestaña oculta el microjuego se para', async ({ page }) => {
   expect(await played()).toBe(before);
 });
 
+test('se puede elegir el producto, y uno que no prepara avisa y deja la tienda en marcha', async ({
+  page,
+}) => {
+  const errors = await openGame(page, '/?microgame=_plantilla&product=barra');
+  await waitForPhase(page, 'playing');
+  expect(errors).toEqual([]);
+
+  const wrong = await openGame(page, '/?microgame=_plantilla&product=tarta');
+  expect(wrong.join()).toContain('no sabe preparar "tarta"');
+  expect(await phase(page)).toBe('closed');
+});
+
 test('un microjuego que no existe avisa y deja la tienda en marcha', async ({ page }) => {
   const errors = await openGame(page, '/?microgame=nada');
   expect(errors.join()).toContain('No existe el microjuego');

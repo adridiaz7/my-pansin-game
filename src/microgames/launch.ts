@@ -1,9 +1,12 @@
 import { MICROGAME, MICROGAME_AREA } from '../config';
+import type { ProductId } from '../core/recipes';
 import { createRng, randomInt, type Rng } from '../core/rng';
 import type { Difficulty, MicrogameDefinition } from './types';
 
 /** Lo que pide la tienda al lanzar un microjuego. */
 export interface MicrogameOrder {
+  /** Lo que ha pedido el cliente. */
+  product: ProductId;
   difficulty: Difficulty;
   /** Multiplicador global de tempo. */
   speed: number;
@@ -21,11 +24,20 @@ export interface MicrogamePlan {
   rng: Rng;
 }
 
-/** Decide zona, duración, variante y azar. Misma petición, mismo plan. */
+/**
+ * Decide zona, duración, variante y azar. Misma petición, mismo plan. Lanza un error si el microjuego
+ * no sabe preparar el producto: es un fallo de programación, no del jugador.
+ */
 export function planMicrogame(
-  definition: Pick<MicrogameDefinition, 'usesActionButton' | 'baseDurationMs' | 'variants'>,
-  { difficulty, speed, rush, seed, variant }: MicrogameOrder,
+  definition: Pick<
+    MicrogameDefinition,
+    'id' | 'usesActionButton' | 'baseDurationMs' | 'variants' | 'products'
+  >,
+  { product, difficulty, speed, rush, seed, variant }: MicrogameOrder,
 ): MicrogamePlan {
+  if (!definition.products.includes(product)) {
+    throw new Error(`El microjuego "${definition.id}" no sabe preparar "${product}"`);
+  }
   const areas = rush ? MICROGAME_AREA.rush : MICROGAME_AREA.normal;
   return {
     area: definition.usesActionButton ? areas.withButton : areas.full,
