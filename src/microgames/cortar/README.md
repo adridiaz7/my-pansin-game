@@ -32,4 +32,15 @@ La duración base es de 4 s (`MICROGAME.durationByDifficulty`: 4,0 / 3,4 / 2,8 s
 ## Archivos y assets
 - `logic.ts`: reglas y geometría, sin Phaser, en coordenadas de la zona. Tests en `logic.test.ts`.
 - `view.ts`: dibujo. `index.ts`: contrato y bot.
-- Assets: ninguno; todo por código con la paleta. Pendientes: hogaza, cuchillo de sierra, tabla y sonidos (cuchillazo, rebanada, error, saltito).
+- Imágenes en `assets/` (salen de `tools/objetos`, con `tools/comic.mjs`): `hogaza.webp`, `tabla.webp` y `cuchillo.webp`.
+- Pendientes: sonidos (cuchillazo, rebanada, error, saltito).
+
+## Cómo se dibuja
+- **Trozos:** cada uno es una textura propia, pintada en un lienzo al haber un corte: la hogaza recortada por
+  la línea del corte, con su miga y su tinta. Después solo se mueve y gira.
+- **Hogaza:** se achata a 0,87 para acercarse a los 210 px de alto de la lógica (sobresale unos 5 px por lado).
+- **Marcas:** rojas y desfilando, para no confundirse con los tajos claros del pan. Se recortan a la silueta;
+  se ve siempre al menos el 78 % de cada una y la lógica pide recorrer el 70 %. Si se regenera la imagen,
+  hay que comprobarlo de nuevo.
+- **Por código:** cara, patas, marcas, surcos, tajos, estela, migas y la miga de cada rebanada.
+- `destroy()` retira también las texturas.
