@@ -1,4 +1,4 @@
-import { GAME_HEIGHT, GAME_WIDTH, INTEGER_SCALE_MIN_FILL, MAX_GAME_WIDTH } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../config';
 
 export interface Viewport {
   /** Tamaño disponible en píxeles CSS. */
@@ -24,9 +24,8 @@ export interface Layout {
 export function computeLayout({ width, height, dpr }: Viewport): Layout {
   const physicalWidth = Math.max(1, Math.round(width * dpr));
   const physicalHeight = Math.max(1, Math.round(height * dpr));
-  const fit = Math.min(physicalWidth / GAME_WIDTH, physicalHeight / GAME_HEIGHT);
-  const whole = Math.floor(fit);
-  const scale = whole >= 1 && whole / fit >= INTEGER_SCALE_MIN_FILL ? whole : fit;
+  // Escalado suave: el lienzo llena todo lo posible, sin exigir factores enteros.
+  const scale = Math.min(physicalWidth / GAME_WIDTH, physicalHeight / GAME_HEIGHT);
 
   // Par, para que el margen a cada lado de la zona segura sea un número entero.
   const available = Math.floor(physicalWidth / scale / 2) * 2;

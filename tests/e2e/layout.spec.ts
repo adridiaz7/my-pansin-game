@@ -58,9 +58,33 @@ const screens = [
   { name: 'windows-125', width: 1536, height: 864, dpr: 1.25, game: 960, scale: 2 },
   { name: 'windows-150', width: 1280, height: 720, dpr: 1.5, game: 960, scale: 2 },
   { name: 'ultrapanoramica', width: 2560, height: 1080, dpr: 1, game: 1200, scale: 2 },
-  { name: 'movil-915x412', width: 915, height: 412, dpr: 2.625, game: 1200, scale: 2, touch: true },
-  { name: 'movil-844x390', width: 844, height: 390, dpr: 3, game: 1200, scale: 2, touch: true },
-  { name: 'tablet-1024x768', width: 1024, height: 768, dpr: 2, game: 1024, scale: 2, touch: true },
+  {
+    name: 'movil-915x412',
+    width: 915,
+    height: 412,
+    dpr: 2.625,
+    game: 1198,
+    scale: 1082 / 540,
+    touch: true,
+  },
+  {
+    name: 'movil-844x390',
+    width: 844,
+    height: 390,
+    dpr: 3,
+    game: 1168,
+    scale: 1170 / 540,
+    touch: true,
+  },
+  {
+    name: 'tablet-1024x768',
+    width: 1024,
+    height: 768,
+    dpr: 2,
+    game: 960,
+    scale: 2048 / 960,
+    touch: true,
+  },
 ];
 
 for (const screen of screens) {
@@ -72,7 +96,7 @@ for (const screen of screens) {
       isMobile: screen.touch ?? false,
     });
 
-    test('se ve nítido y centrado', async ({ page }) => {
+    test('llena la pantalla, centrado y con escalado suave', async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => {
@@ -82,6 +106,7 @@ for (const screen of screens) {
       await openShop(page);
       await expectLayout(page, screen.game, screen.scale);
       await expect(page.locator('#rotate-notice')).toBeHidden();
+      await expect(page.locator('canvas')).toHaveCSS('image-rendering', 'auto');
       await page.screenshot({ path: `tests/e2e/screenshots/${screen.name}.png` });
       expect(errors).toEqual([]);
     });
@@ -94,6 +119,10 @@ test('se reajusta en caliente al cambiar el tamaño de la ventana', async ({ pag
   await expectLayout(page, 960, 2);
   await page.setViewportSize({ width: 2400, height: 1080 });
   await expectLayout(page, 1200, 2);
+  // Un factor no entero también llena la ventana.
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expectLayout(page, 960, 900 / 540);
+  await page.setViewportSize({ width: 2400, height: 1080 });
   // La cámara muestra la zona segura centrada, con 120 px de juego de decorado a cada lado.
   const view = () =>
     page.evaluate(() => {
@@ -139,19 +168,21 @@ function fakeDpr() {
 
 test('se reajusta cada vez que cambia devicePixelRatio', async ({ page }) => {
   await page.addInitScript(fakeDpr);
-  await page.setViewportSize({ width: 1000, height: 600 });
   await openShop(page);
   const setDpr = (dpr: number) =>
     page.evaluate((next) => (window as unknown as { setDpr(dpr: number): void }).setDpr(next), dpr);
-  // El tamaño en CSS no cambia; el ancho interno sí, porque con factor fraccionario no hay extensión.
-  const internalWidth = async () => (await measure(page)).internal[0]! / 2;
+  const left = () => page.evaluate(() => document.querySelector('canvas')!.style.left);
+  // Con escalado suave el tamaño apenas depende del dpr: se descoloca el lienzo a propósito
+  // y se comprueba que el aviso de cambio lo devuelve a su sitio.
+  const moveAway = () =>
+    page.evaluate(() => (document.querySelector('canvas')!.style.left = '999px'));
 
-  await expect.poll(internalWidth).toBe(1000);
-  await setDpr(1.5);
-  await expect.poll(internalWidth).toBe(960);
   // El segundo cambio solo se detecta si la consulta se renovó tras el primero.
-  await setDpr(2);
-  await expect.poll(internalWidth).toBe(1000);
+  for (const dpr of [1.5, 2]) {
+    await moveAway();
+    await setDpr(dpr);
+    await expect.poll(left).toBe('0px');
+  }
 });
 
 test.describe('en un móvil', () => {
@@ -170,7 +201,7 @@ test.describe('en un móvil', () => {
 
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(notice).toBeHidden();
-    await expectLayout(page, 1200, 2);
+    await expectLayout(page, 1168, 1170 / 540);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(notice).toBeVisible();

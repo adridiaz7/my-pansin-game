@@ -4,14 +4,13 @@ import { computeLayout } from './layout';
 const at = (width: number, height: number, dpr = 1) => computeLayout({ width, height, dpr });
 
 describe('computeLayout', () => {
-  it('usa el factor entero cuando llena la pantalla', () => {
+  it('llena la pantalla con cualquier factor, entero o no', () => {
     expect(at(1920, 1080)).toMatchObject({ scale: 2, gameWidth: 960, left: 0, top: 0 });
     expect(at(3840, 2160).scale).toBe(4);
-  });
-
-  it('pasa a fraccionario si el entero llenaría menos del 90 %', () => {
     expect(at(1366, 768).scale).toBeCloseTo(768 / 540);
-    expect(at(1920, 960).scale).toBeCloseTo(960 / 540);
+    // Antes se quedaba en ×2: ahora no desaprovecha ni un 5 %.
+    expect(at(2048, 1152).scale).toBeCloseTo(1152 / 540);
+    expect(at(800, 450).scale).toBeCloseTo(800 / 960);
   });
 
   it('calcula sobre píxeles físicos con devicePixelRatio 1,25 y 1,5', () => {
@@ -19,11 +18,10 @@ describe('computeLayout', () => {
     expect(at(1280, 720, 1.5)).toMatchObject({ scale: 2, gameWidth: 960 });
   });
 
-  it('extiende el escenario por los lados hasta 1200 en móviles', () => {
+  it('extiende el escenario por los lados, en un número par de píxeles de juego', () => {
     const layout = at(844, 390, 3);
-    expect(layout).toMatchObject({ scale: 2, gameWidth: 1200 });
-    expect(layout.left * 3).toBe(66);
-    expect(layout.top * 3).toBe(45);
+    expect(layout.scale).toBeCloseTo(1170 / 540);
+    expect(layout).toMatchObject({ gameWidth: 1168, left: 0, top: 0 });
   });
 
   it('deja franjas laterales a partir de 1200', () => {
@@ -34,8 +32,8 @@ describe('computeLayout', () => {
 
   it('deja franjas arriba y abajo en pantallas 4:3', () => {
     const layout = at(1024, 768, 2);
-    expect(layout).toMatchObject({ scale: 2, gameWidth: 1024 });
-    expect(layout.top).toBe(114);
+    expect(layout.scale).toBeCloseTo(2048 / 960);
+    expect(layout).toMatchObject({ gameWidth: 960, left: 0, top: 96 });
   });
 
   it('coloca el lienzo siempre en un píxel físico entero', () => {

@@ -35,8 +35,9 @@ const game = new Phaser.Game({
   width: GAME_WIDTH * RENDER_SCALE,
   height: GAME_HEIGHT * RENDER_SCALE,
   backgroundColor: BACKGROUND_COLOR,
-  pixelArt: true,
-  roundPixels: true,
+  // Cómic retro: escalado suave y posiciones sin redondear (ESPECIFICACIONES §3).
+  pixelArt: false,
+  roundPixels: false,
   // El escalado lo calcula platform/screen.ts sobre píxeles físicos.
   scale: { mode: Phaser.Scale.NONE },
   // La entrada la gestiona ui/InputManager, no Phaser.

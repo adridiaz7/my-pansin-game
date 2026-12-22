@@ -6,8 +6,6 @@ export const RENDER_SCALE = 2;
 
 /** Ancho máximo del escenario en pantallas alargadas; más allá, franjas laterales. */
 export const MAX_GAME_WIDTH = 1200;
-/** Se usa un factor entero solo si llena al menos esta parte del tamaño máximo posible. */
-export const INTEGER_SCALE_MIN_FILL = 0.9;
 
 /** Distribución de la pantalla (ESPECIFICACIONES §3.2), en píxeles de la zona segura. */
 export const REPUTATION_BAR = { x: 0, y: 0, width: 960, height: 16 };
