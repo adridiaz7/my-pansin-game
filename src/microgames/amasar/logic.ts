@@ -55,10 +55,7 @@ export function createDough({ difficulty, variant, durationMs }: DoughOptions): 
   const { rebel } = VARIANTS[variant]!;
   const { rate, waitMs, shrinkPerSec } = LEVELS[difficulty];
   const seconds = durationMs / 1000;
-  const goal = Math.max(
-    1,
-    Math.min(Math.round(rate * seconds), Math.floor(MAX_RATE * seconds)),
-  );
+  const goal = Math.max(1, Math.min(Math.round(rate * seconds), Math.floor(MAX_RATE * seconds)));
 
   /** En golpes; con decimales cuando la masa encoge. */
   let shape = 0;
@@ -108,7 +105,9 @@ export function createDough({ difficulty, variant, durationMs }: DoughOptions): 
       shape = Math.min(goal, shape + 1);
       if (shape < goal) return;
       const timeLeftMs = durationMs - elapsedMs;
-      const score = Math.round(SCORE.last + (SCORE.instant - SCORE.last) * (timeLeftMs / durationMs));
+      const score = Math.round(
+        SCORE.last + (SCORE.instant - SCORE.last) * (timeLeftMs / durationMs),
+      );
       result = { success: true, score, timeLeftMs };
     },
   };
