@@ -31,7 +31,7 @@ const LEVELS = {
 
 /** Forma de cada trazo, en diseño: una onda de ancho `span` sobre un arco. */
 const TRACES = {
-  magdalena: { span: 280, base: 197, arch: 20, amplitude: 52 },
+  magdalena: { span: 280, base: 165, arch: 20, amplitude: 52 },
   tarta: { span: 640, base: 190, arch: 8, amplitude: 50 },
 } as const;
 

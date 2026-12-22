@@ -260,6 +260,17 @@ describe('¡Decora!', () => {
     }
   });
 
+  it('el trazo de la magdalena cae sobre el bizcocho, no sobre el papel', () => {
+    // Franja de diseño que ocupa el bizcocho de la imagen, entre la cúpula y el borde del papel.
+    for (const difficulty of DIFFICULTIES) {
+      for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
+        const ys = piping({ difficulty, seed }).path.map((point) => point.y);
+        expect(Math.min(...ys)).toBeGreaterThan(93);
+        expect(Math.max(...ys)).toBeLessThan(213);
+      }
+    }
+  });
+
   it('con cualquier semilla se puede ganar, y la misma semilla repite', () => {
     for (let i = 0; i < 30; i++) {
       const game = piping({ seed: `s${i}`, variant: WOBBLY, difficulty: 3, product: 'tarta' });
