@@ -392,3 +392,26 @@ describe('tienda: tiempo y azar', () => {
     expect(run('a')).not.toEqual(run('b'));
   });
 });
+
+describe('tienda: parada en seco', () => {
+  it('una tienda parada no avanza ni acepta resultados y devuelve el tique cancelado', () => {
+    const { shop, log } = setup();
+    fill(shop, 2);
+    const attempt = shop.startStep()!;
+    const before = shop.customers;
+    log.length = 0;
+    expect(shop.stop()).toBe(attempt.id);
+    expect(shop.attempt).toBeNull();
+    shop.advance(10 * SHOP.arrivalIntervalMs.max);
+    expect(shop.resolveStep(attempt.id, true)).toBe(false);
+    expect(shop.startStep()).toBeNull();
+    expect(shop.choose(before[1]!.id)).toBe(false);
+    expect(shop.customers).toEqual(before);
+    expect(log).toEqual([]);
+  });
+
+  it('parar sin ningún paso en juego no devuelve tique', () => {
+    const { shop } = setup();
+    expect(shop.stop()).toBeNull();
+  });
+});

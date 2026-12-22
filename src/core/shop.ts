@@ -60,6 +60,11 @@ export interface Shop {
   choose(customerId: number): boolean;
   /** Hora de cierre: no entra nadie más; la cola se puede terminar. */
   closeDoors(): void;
+  /**
+   * Para la tienda en seco: la cola se queda como está y ya no avanza ni admite pasos ni
+   * resultados. Devuelve el tique que estaba en juego, o `null`.
+   */
+  stop(): number | null;
 }
 
 export interface ShopOptions {
@@ -91,6 +96,7 @@ export function createShop({
   /** Lo que falta para que llegue el siguiente; a 0 y con la cola llena, espera fuera. */
   let waitMs = SHOP.firstArrivalMs;
   let closed = false;
+  let stopped = false;
   let attempt: Attempt | null = null;
   let nextCustomerId = 1;
   let nextAttemptId = 1;
@@ -212,7 +218,7 @@ export function createShop({
       return attempt;
     },
     advance(dtMs) {
-      if (!Number.isFinite(dtMs) || dtMs <= 0) return;
+      if (stopped || !Number.isFinite(dtMs) || dtMs <= 0) return;
       // Un salto grande se recorre de suceso en suceso: da lo mismo que muchos fotogramas.
       let leftMs = dtMs;
       while (leftMs > 0) {
@@ -224,7 +230,7 @@ export function createShop({
     },
     startStep() {
       const attended = queue[0];
-      if (!attended || attempt) return null;
+      if (stopped || !attended || attempt) return null;
       const { product, step } = attended.order;
       attempt = { id: nextAttemptId++, customerId: attended.id, product, step };
       return attempt;
@@ -242,7 +248,7 @@ export function createShop({
     },
     choose(customerId) {
       const index = queue.findIndex((entry) => entry.id === customerId);
-      if (!canChooseCustomer || attempt || index <= 0) return false;
+      if (stopped || !canChooseCustomer || attempt || index <= 0) return false;
       const [chosen] = queue.splice(index, 1) as [Entry];
       queue.unshift(chosen);
       post('customerAttended', { customer: snapshot(chosen) });
@@ -251,6 +257,12 @@ export function createShop({
     },
     closeDoors() {
       closed = true;
+    },
+    stop() {
+      const cancelledAttemptId = attempt?.id ?? null;
+      attempt = null;
+      stopped = true;
+      return cancelledAttemptId;
     },
   };
 }
