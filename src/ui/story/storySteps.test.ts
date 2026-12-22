@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { es } from '../../i18n/es';
+import { isInside } from '../coords';
+import { SKIP_BUTTON } from './storyLayout';
+import { STORY_STEPS } from './storySteps';
+
+const ids = STORY_STEPS.map(({ id }) => id);
+
+describe('el guion de la historia', () => {
+  it('sigue el orden del plan, del negro al último portazo', () => {
+    expect(ids).toEqual([
+      'toca',
+      'negro',
+      'tienda',
+      'bano-carta',
+      'bano-mira',
+      'portazo',
+      'mostrador',
+      'vineta-1',
+      'vineta-2',
+      'vineta-3',
+      'vuelta',
+      'oferta',
+      'a-currar',
+      'pedido',
+      'huida',
+      'portazo-final',
+    ]);
+  });
+
+  it('dice los textos del guion al pie de la letra', () => {
+    const texts = STORY_STEPS.flatMap((step) =>
+      step.kind !== 'guidedOrder' && step.text ? [step.text] : [],
+    );
+    expect(texts).toEqual([
+      '…Ocupado.',
+      '¡Han secuestrado a mi amada!',
+      'Fue anoche. Vinieron tres enanos cabezones.',
+      'Lo oí todo, pero me estaba cagando vivo.',
+      'Quieren una pasta. En siete días.',
+      'Joder, siete días… y yo cagándome vivo.',
+      '¡Eh, tú! ¿Te gustaría trabajar aquí?',
+      'Me la suda, a currar.',
+      'Pues ya sabes. ¡ME CAGO!',
+    ]);
+  });
+
+  it('ofrece las dos respuestas', () => {
+    const offer = STORY_STEPS.find((step) => step.kind === 'choice');
+    expect(offer).toMatchObject({ options: ['No, la verdad', 'Para nada'] });
+  });
+
+  it('el pedido guiado es la abuela pidiendo pan en rebanadas', () => {
+    expect(STORY_STEPS.filter((step) => step.kind === 'guidedOrder')).toEqual([
+      {
+        kind: 'guidedOrder',
+        id: 'pedido',
+        client: 'abuela',
+        product: 'pan_rebanadas',
+        hint: es.story.hint,
+      },
+    ]);
+  });
+
+  it('ningún ruido queda debajo del botón de saltar', () => {
+    for (const step of STORY_STEPS) {
+      if (step.kind !== 'show') continue;
+      for (const sound of step.sounds ?? []) expect(isInside(sound, SKIP_BUTTON)).toBe(false);
+    }
+  });
+});

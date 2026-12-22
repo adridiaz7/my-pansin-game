@@ -35,6 +35,47 @@ export const es = {
       week: 'Siete días. Sigo vivo. Más o menos.',
     },
   },
+  /** La historia del principio: el guion aprobado, al pie de la letra (PLAN, hito 1B). */
+  story: {
+    tap: 'Toca',
+    skip: 'SALTAR',
+    busy: '…Ocupado.',
+    kidnapped: '¡Han secuestrado a mi amada!',
+    dwarfs: 'Fue anoche. Vinieron tres enanos cabezones.',
+    heard: 'Lo oí todo, pero me estaba cagando vivo.',
+    ransom: 'Quieren una pasta. En siete días.',
+    sevenDays: 'Joder, siete días… y yo cagándome vivo.',
+    offer: '¡Eh, tú! ¿Te gustaría trabajar aquí?',
+    no: 'No, la verdad',
+    notAtAll: 'Para nada',
+    toWork: 'Me la suda, a currar.',
+    hint: '¡Toca el bocadillo, coño!',
+    run: 'Pues ya sabes. ¡ME CAGO!',
+    /** Los sonidos, escritos mientras no haya audio. */
+    sounds: {
+      steps: 'TOC, TOC',
+      bell: '¡TILÍN!',
+      cramp: 'GRRRUIC',
+      fart: 'PRRRT',
+      waterfall: 'CHOF CHOF',
+      plop: '¡PLOF!',
+      slam: '¡PLAM!',
+    },
+    /** Rótulos de los recuadros que esperan su dibujo. */
+    placeholders: {
+      emptyShop: 'La tienda, vacía. Al fondo, una puerta',
+      bathroom: 'El baño, con la puerta abierta',
+      reading: 'La carta: la está leyendo',
+      letter: 'La carta',
+      counter: 'El mostrador',
+      armsUp: '(brazos en alto)',
+      belly: '(manos en la barriga)',
+      running: '(sale corriendo al baño)',
+      taken: 'Viñeta 1: se la llevan',
+      toilet: 'Viñeta 2: él, en el váter',
+      note: 'Viñeta 3: la nota',
+    },
+  },
   /** Sustitutos de los microjuegos que faltan; solo en desarrollo (`?relleno=1`). */
   standIn: { instruction: '¡ELIGE!', success: 'ACERTAR', failure: 'FALLAR' },
   /** Nombre e instrucción (1–3 palabras) de cada microjuego, por `id`. */

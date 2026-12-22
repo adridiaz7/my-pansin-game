@@ -3,7 +3,8 @@ import type { Difficulty } from '../microgames/types';
 
 /**
  * Parámetros de desarrollo para probar y equilibrar un día: `?duracion=60&objetivo=60` (un día corto),
- * `dificultad=1..3`, `velocidad=1.2`, `dia=3` e `intro=0`.
+ * `dificultad=1..3`, `velocidad=1.2`, `dia=3`, `intro=0` (ni historia ni presentación del día) e
+ * `historia=0` (sin la historia del principio).
  */
 export interface DayParams {
   durationMs?: number;
@@ -12,6 +13,7 @@ export interface DayParams {
   speed?: number;
   day?: number;
   intro?: boolean;
+  story?: boolean;
 }
 
 export function parseDayParams(params: URLSearchParams): { values: DayParams; errors: string[] } {
@@ -52,6 +54,7 @@ export function parseDayParams(params: URLSearchParams): { values: DayParams; er
     (v) => (values.day = v),
   );
   if (params.get('intro') === '0') values.intro = false;
+  if (params.get('historia') === '0') values.story = false;
 
   return { values, errors };
 }

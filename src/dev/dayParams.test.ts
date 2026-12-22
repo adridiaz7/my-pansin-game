@@ -20,3 +20,9 @@ describe('parámetros de desarrollo del día', () => {
     expect(result.errors).toHaveLength(4);
   });
 });
+
+describe('la historia en desarrollo', () => {
+  it('`historia=0` la quita', () => {
+    expect(parse('historia=0').values).toEqual({ story: false });
+  });
+});

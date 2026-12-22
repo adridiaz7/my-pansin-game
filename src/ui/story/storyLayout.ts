@@ -1,0 +1,19 @@
+import type { Rect } from '../coords';
+
+/** Dónde va cada cosa de la historia, sin Phaser: así los tests saben dónde tocar. */
+
+/** Siempre visible, arriba a la derecha: fuera de la zona de los microjuegos. */
+export const SKIP_BUTTON: Rect = { x: 856, y: 24, width: 88, height: 80 };
+
+/** El texto de un paso. */
+export const TEXT_BOX: Rect = { x: 120, y: 410, width: 720, height: 100 };
+
+/** La pregunta y sus dos respuestas. */
+export const QUESTION_BOX: Rect = { x: 390, y: 180, width: 500, height: 130 };
+export const OPTION_BUTTONS: readonly [Rect, Rect] = [
+  { x: 150, y: 420, width: 300, height: 80 },
+  { x: 510, y: 420, width: 300, height: 80 },
+];
+
+/** El grito de Pansín durante el pedido guiado: a la derecha del bocadillo. */
+export const HINT_BOX: Rect = { x: 370, y: 28, width: 340, height: 64 };

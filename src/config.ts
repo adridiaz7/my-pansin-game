@@ -156,3 +156,13 @@ export const MONEY = {
   /** Propina por un pedido sin ningún fallo. */
   perfectTipRatio: 0.25,
 };
+
+/** La historia del principio (ajustable: es el ritmo de los chistes). */
+export const STORY = {
+  /** Tras cada paso, cuánto se ignoran los toques: se llega tocando deprisa. */
+  tapGuardMs: 350,
+  /** Entre una onomatopeya y la siguiente. */
+  soundStaggerMs: 500,
+  /** Con la abuela servida, cuánto se la ve marcharse antes de seguir. */
+  servedPauseMs: 900,
+};
