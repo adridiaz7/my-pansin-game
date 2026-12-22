@@ -1,17 +1,24 @@
 import * as Phaser from 'phaser';
+import shopCounterUrl from '../../assets/backgrounds/tienda_mostrador.webp';
 import shopWallUrl from '../../assets/backgrounds/tienda_pared.webp';
-import abuelaUpsetUrl from '../../assets/sprites/abuela_alterado.png';
-import abuelaAngryUrl from '../../assets/sprites/abuela_enfadado.png';
-import abuelaCalmUrl from '../../assets/sprites/abuela_tranquilo.png';
 import type { PreviewClient } from '../dev/clientFromUrl';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { es } from '../i18n/es';
-import { abuela } from '../ui/client/clients/abuela';
+import { CLIENT_ART } from '../ui/client/clients';
 import { followSafeZone } from '../ui/safeZone';
 import { addText } from '../ui/text';
-import { SHOP_WALL } from './ShopScene';
+import { SHOP_COUNTER, SHOP_WALL } from './ShopScene';
 
 const BAR = { width: 320, height: 16 };
+
+/** Sprites de la tienda: los de cada cliente y, cuando existan, los de cada producto. */
+const SPRITES = import.meta.glob<string>(
+  ['../../assets/sprites/{abuela,monja,luchador}_*.png', '../../assets/sprites/producto_*.png'],
+  { eager: true, query: '?url', import: 'default' },
+);
+const URLS = new Map(
+  Object.entries(SPRITES).map(([path, url]) => [path.split('/').pop()!.replace('.png', ''), url]),
+);
 
 /** Carga los assets comunes y muestra el progreso. */
 export class PreloadScene extends Phaser.Scene {
@@ -36,9 +43,10 @@ export class PreloadScene extends Phaser.Scene {
         .fillRect(x, y, BAR.width * progress, BAR.height);
     });
     this.load.image(SHOP_WALL, shopWallUrl);
-    this.load.image(abuela.sprites.calm, abuelaCalmUrl);
-    this.load.image(abuela.sprites.upset, abuelaUpsetUrl);
-    this.load.image(abuela.sprites.angry, abuelaAngryUrl);
+    this.load.image(SHOP_COUNTER, shopCounterUrl);
+    const clients = Object.values(CLIENT_ART).flatMap(({ sprites }) => Object.values(sprites));
+    const products = [...URLS.keys()].filter((key) => key.startsWith('producto_'));
+    for (const key of [...clients, ...products]) this.load.image(key, URLS.get(key)!);
     const preview = this.registry.get('previewClient') as PreviewClient | undefined;
     for (const { key, url } of preview?.images ?? []) this.load.image(key, url);
   }

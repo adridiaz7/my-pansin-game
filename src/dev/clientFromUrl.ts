@@ -1,3 +1,4 @@
+import { CLIENT_TYPE_IDS, type ClientTypeId } from '../core/clients';
 import type { MoodState } from '../core/patience';
 import type { ClientArt } from '../ui/client/clientArt';
 
@@ -18,19 +19,24 @@ const SUFFIX: Record<MoodState, string> = {
 };
 
 export interface PreviewClient {
-  art: ClientArt;
+  /** Todos los clientes de la tienda son de este tipo. */
+  clientType: ClientTypeId;
+  /** Dibujo que sustituye al suyo, si el personaje pedido no es un cliente del juego. */
+  art?: ClientArt;
   /** Imágenes que hay que cargar: clave de la textura y dirección. */
   images: { key: string; url: string }[];
 }
 
 /**
- * Página de prueba: `?client=monja` pone a ese personaje en la tienda en lugar de la abuela. El estado
- * que aún no tenga dibujo usa el tranquilo. Sin ficha no se sabe dónde van el sudor ni el humo, y no salen.
+ * Página de prueba: `?client=monja` hace que todos los clientes sean monjas. Con un personaje que aún no
+ * es un cliente (`?client=gallina`), ocupa el sitio de la abuela: el estado sin dibujo usa el tranquilo y,
+ * sin ficha, no salen el sudor ni el humo.
  */
 export function clientFromUrl(): PreviewClient | undefined {
   const name = new URLSearchParams(location.search).get('client');
-  // La abuela ya es la de siempre, con su ficha completa.
-  if (!name || name === 'abuela') return undefined;
+  if (!name) return undefined;
+  const clientType = CLIENT_TYPE_IDS.find((id) => id === name);
+  if (clientType) return { clientType, images: [] };
 
   const calm = `${name}_${SUFFIX.calm}`;
   if (!URLS.has(calm)) {
@@ -46,6 +52,7 @@ export function clientFromUrl(): PreviewClient | undefined {
   };
   const sprites = { calm, upset: spriteFor('upset'), angry: spriteFor('angry') };
   return {
+    clientType: 'abuela',
     art: { sprites },
     images: [...new Set(Object.values(sprites))].map((key) => ({ key, url: URLS.get(key)! })),
   };

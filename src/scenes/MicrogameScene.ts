@@ -13,13 +13,33 @@ export interface MicrogameLaunch extends MicrogameOrder {
   definition: MicrogameDefinition;
   /** Se llama una vez, cuando ya se ha limpiado todo. */
   onResult?(result: MicrogameResult): void;
+  /** Cuánto se ve la instrucción; por defecto, `MICROGAME.introMs`. */
+  introMs?: number;
+  /**
+   * Se llama en cuanto se decide el resultado, sin esperar a que se vea: quien lleva la cuenta no
+   * puede arriesgarse a que la paciencia se agote con el "¡BIEN!" en pantalla. Si la pantalla se cierra
+   * sin resultado, se llama con `false`. Puede decir cómo enseñar el resultado.
+   */
+  settle?(success: boolean): ResultStyle | void;
+  /** La pantalla ya está cerrada, haya habido resultado o no. */
+  onClosed?(): void;
   /** Solo para el test de contrato: la escena se queda abierta al acabar, para poder revisarla. */
   hold?: boolean;
 }
 
+export interface ResultStyle {
+  outcomeMs: number;
+  /** Rótulo pequeño, para los pasos intermedios. */
+  compact: boolean;
+}
+
 type Phase = 'intro' | 'playing' | 'outcome' | 'closed';
 
-const PANEL_BORDER = 3;
+/** Capas de la mancha de harina, de fuera adentro: cada una suma un poco y el borde queda suave. */
+const FLOUR_LAYERS = [1, 0.94, 0.88, 0.81, 0.73, 0.64];
+const FLOUR_ALPHA = 0.035;
+/** Distancia del rótulo de resultado al borde superior: así no tapa el dibujo. */
+const RESULT_TOP = 44;
 /** Barra de tiempo: en el hueco entre el borde del mostrador y la zona del microjuego. */
 const TIMER_HEIGHT = 4;
 /** Por encima de lo que dibuje el microjuego. */
@@ -40,6 +60,8 @@ export class MicrogameScene extends Phaser.Scene {
   private inputManager!: InputManager;
   private lastMs = 0;
   private phaseMs = 0;
+  private settled = false;
+  private outcomeMs = MICROGAME.outcomeMs;
   private timer!: Phaser.GameObjects.Graphics;
   private label!: Phaser.GameObjects.Text;
 
@@ -56,6 +78,13 @@ export class MicrogameScene extends Phaser.Scene {
     this.instance = undefined;
     this.playedMs = 0;
     this.phase = 'closed';
+    this.settled = false;
+    this.outcomeMs = MICROGAME.outcomeMs;
+    // Aquí y no en create(): la pantalla se puede cerrar mientras aún carga.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.cleanUp();
+      launch.onClosed?.();
+    });
   }
 
   preload(): void {
@@ -66,17 +95,7 @@ export class MicrogameScene extends Phaser.Scene {
     const { definition, product, difficulty, speed } = this.launch;
     const { area, durationMs, variant, rng } = this.plan;
     followSafeZone(this);
-    this.add
-      .graphics()
-      .fillStyle(COLORS.ink)
-      .fillRect(area.x, area.y, area.width, area.height)
-      .fillStyle(COLORS.microgamePanel)
-      .fillRect(
-        area.x + PANEL_BORDER,
-        area.y + PANEL_BORDER,
-        area.width - PANEL_BORDER * 2,
-        area.height - PANEL_BORDER * 2,
-      );
+    this.drawFlour(area);
     this.timer = this.add.graphics();
     this.label = addText(
       this,
@@ -97,25 +116,34 @@ export class MicrogameScene extends Phaser.Scene {
 
     this.inputManager.setActionButtonDeclared(definition.usesActionButton);
     this.scopedInput = createScopedInput(this.inputManager, area);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanUp());
 
     this.lastMs = this.clock.nowMs;
     this.setPhase('intro');
     this.drawTimer();
     // Avisa a quien quiera mirar la escena antes de que exista el microjuego (test de contrato).
     this.events.emit('before-microgame');
-    this.instance = definition.create({
-      scene: this,
-      difficulty,
-      speed,
-      rng,
-      product,
-      variant,
-      durationMs,
-      input: this.scopedInput,
-      area: new Phaser.Geom.Rectangle(area.x, area.y, area.width, area.height),
+    try {
+      this.instance = definition.create({
+        scene: this,
+        difficulty,
+        speed,
+        rng,
+        product,
+        variant,
+        durationMs,
+        input: this.scopedInput,
+        area: new Phaser.Geom.Rectangle(area.x, area.y, area.width, area.height),
+      });
+    } catch (error) {
+      console.error(`El microjuego ${definition.id} no se ha podido crear`, error);
+      this.scene.stop();
+      return;
+    }
+    const instance = this.instance;
+    // La escena se reutiliza: el resultado de una partida ya destruida no puede cerrar la siguiente.
+    void instance.result.then((result) => {
+      if (this.instance === instance) this.finish(result);
     });
-    void this.instance.result.then((result) => this.finish(result));
   }
 
   update(): void {
@@ -133,11 +161,11 @@ export class MicrogameScene extends Phaser.Scene {
     const timeScale = this.clock.paused ? 0 : this.clock.timeScale;
     this.tweens.timeScale = timeScale;
     this.time.timeScale = timeScale;
-    if (dtMs <= 0 || this.phase === 'closed') return;
+    if (dtMs <= 0 || this.phase === 'closed' || !this.instance) return;
 
     this.phaseMs += dtMs;
     if (this.phase === 'intro') {
-      if (this.phaseMs < MICROGAME.introMs) return;
+      if (this.phaseMs < (this.launch.introMs ?? MICROGAME.introMs)) return;
       this.setPhase('playing');
       this.label.setVisible(false);
       this.instance!.start();
@@ -149,7 +177,7 @@ export class MicrogameScene extends Phaser.Scene {
         console.error(`El microjuego ${this.launch.definition.id} no se resuelve a tiempo`);
         this.finish({ success: false, score: 0, timeLeftMs: 0 });
       }
-    } else if (this.phaseMs >= MICROGAME.outcomeMs && !this.launch.hold) {
+    } else if (this.phaseMs >= this.outcomeMs && !this.launch.hold) {
       this.close();
     }
   }
@@ -158,16 +186,27 @@ export class MicrogameScene extends Phaser.Scene {
   cleanUp(): void {
     this.instance?.destroy();
     this.instance = undefined;
-    this.scopedInput.close();
+    this.scopedInput?.close();
     this.inputManager.setActionButtonDeclared(false);
     this.phase = 'closed';
+    if (!this.settled) {
+      this.settled = true;
+      this.launch.settle?.(false);
+    }
   }
 
   private finish(result: MicrogameResult): void {
     if (this.phase !== 'playing') return;
     this.result = result;
     this.setPhase('outcome');
-    this.label.setText(result.success ? es.microgameSuccess : es.microgameFailure).setVisible(true);
+    this.settled = true;
+    const style = this.launch.settle?.(result.success);
+    this.outcomeMs = style?.outcomeMs ?? MICROGAME.outcomeMs;
+    this.label
+      .setText(result.success ? es.microgameSuccess : es.microgameFailure)
+      .setFontSize(style?.compact ? 36 : 48)
+      .setY(this.plan.area.y + RESULT_TOP)
+      .setVisible(true);
   }
 
   private close(): void {
@@ -181,6 +220,15 @@ export class MicrogameScene extends Phaser.Scene {
   private setPhase(phase: Phase): void {
     this.phase = phase;
     this.phaseMs = 0;
+  }
+
+  /** Superficie común bajo cualquier microjuego, directamente sobre la madera del mostrador. */
+  private drawFlour({ x, y, width, height }: MicrogamePlan['area']): void {
+    const g = this.add.graphics().fillStyle(COLORS.flour, FLOUR_ALPHA);
+    for (const size of FLOUR_LAYERS) {
+      const [w, h] = [width * size, height * size];
+      g.fillRoundedRect(x + (width - w) / 2, y + (height - h) / 2, w, h, h * 0.45);
+    }
   }
 
   private drawTimer(): void {

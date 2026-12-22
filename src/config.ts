@@ -26,14 +26,13 @@ export const ACTION_BUTTON = { x: 848, y: 428, width: 96, height: 96 };
 export const COLORS = {
   outline: 0x140c0a,
   bar: 0x24150f,
-  counter: 0x8c5a32,
-  counterPlank: 0x6e4528,
   counterEdge: 0xddb66c,
   button: 0xb04a34,
   buttonPressed: 0x7a2a20,
   text: '#f7dcc0',
-  /** Fondo de la zona del microjuego y su barra de tiempo. */
-  microgamePanel: 0x54321f,
+  /** Harina esparcida bajo el microjuego, bocadillo del pedido y barra de tiempo. */
+  flour: 0xf7dcc0,
+  bubble: 0xf7dcc0,
   timer: 0xe0c060,
   timerLow: 0xb04a34,
   /** Tinta de los contornos del cómic y colores de los efectos de enfado. */
@@ -52,9 +51,6 @@ export const CLOCK_MAX_STEP_MS = 100;
 /** Umbrales de paciencia por defecto, como fracción de la barra (GDD §5.1). */
 export const PATIENCE_THRESHOLDS = { calmAbove: 0.6, angryBelow: 0.3 };
 
-/** Paciencia del cliente de prueba de la tienda (T0.7). */
-export const TEST_CLIENT_PATIENCE_MS = 20_000;
-
 /** Microjuegos: tiempos comunes a todos (ajustables). */
 export const MICROGAME = {
   /** Fracción de la duración base en cada dificultad. */
@@ -65,6 +61,16 @@ export const MICROGAME = {
   outcomeMs: 900,
   /** Margen tras agotar el tiempo; si el microjuego sigue sin resolverse, se da por fallado. */
   overtimeMs: 500,
+  /** Entre pasos de un mismo pedido se acorta todo, para no cortar el ritmo (§6). */
+  chain: { nextIntroMs: 500, retryIntroMs: 400, nextOutcomeMs: 300, retryOutcomeMs: 600 },
+};
+
+/** La tienda en pantalla. */
+export const SHOP_UI = {
+  /** Cola elegible (GDD §4): en el día completo se desbloqueará al avanzar la semana. */
+  canChooseCustomer: true,
+  /** Tras acabar un pedido, cuánto se ignora el toque que empezaría el siguiente. */
+  startGuardMs: 300,
 };
 
 /** Días del modo historia. */
