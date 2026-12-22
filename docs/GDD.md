@@ -75,7 +75,9 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
    - Durante el servicio pueden ocurrir **eventos**.
 3. **Cierre.**
    - El día tiene **objetivo + hora de cierre**.
-   - Se cumple el objetivo antes del cierre: día superado. Llega la hora de cierre sin cumplirlo: día fallido.
+   - A la hora de cierre no entra nadie más, pero se termina de atender la cola y **lo cobrado cuenta para el objetivo**.
+   - Cumplir el objetivo no corta el día. El día termina cuando no queda nadie, o en el acto si la reputación llega a 0.
+   - Objetivo cumplido al terminar: día superado. Sin cumplirlo, o con la reputación a 0: día fallido.
    - En ambos casos se juega el **pedido especial**, que da dinero extra.
 4. **Evaluación.** Pansín puntúa el día (de 1 a 3 estrellas, o una nota absurda) y anota el dinero aportado al rescate.
 5. **Mejora.** Se ofrecen **3 mejoras al azar** y se compra una con el dinero ganado (ver §8.1).

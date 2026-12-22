@@ -41,7 +41,7 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.7  →  T0.9  →  T0.5  →  T0.6  �
 |---|---|---|---|---|---|---|
 | T1.1 | **Producto en el contrato:** `ProductId` y recetas como datos en el core; `products` y `ctx.product` en el contrato; plantilla, lanzador y test de contrato adaptados | Sesión principal (explicándolo) | `setup/productos` | — | La plantilla pasa el contrato con cada producto que declara; tests en verde | ✅ |
 | T1.2 | **Pedido y cola:** fichas de los 3 clientes, llegada, cola elegible y avance del pedido por los pasos de la receta, repitiendo solo el paso fallado | core-dev | `agente/core/pedido-cola` | T1.1 | Tests en verde | ✅ |
-| T1.3 | **Reputación, bote y día:** precios y propinas, objetivo, hora de cierre y nota del día | core-dev | `agente/core/dia` | T1.2 | Tests en verde | 🔄 |
+| T1.3 | **Reputación, bote y día:** precios y propinas, objetivo, hora de cierre y nota del día | core-dev | `agente/core/dia` | T1.2 | Tests en verde | ✅ |
 | T1.4 | **Enfados del luchador y la monja:** ya dibujados; falta verificarlos y fusionarlos | qa-tester | `agente/art/enfados` | — | Los 3 estados de los 3 clientes están en `main` | ✅ |
 | T1.5 | **Microjuego Amasar** (barra y tarta) | microgame-dev | `agente/microgame/amasar` | T1.1 | Pasa el contrato y el bot; README | ✅ |
 | T1.6 | **Microjuego Cortar** (pan en rebanadas) | microgame-dev | `agente/microgame/cortar` | T1.1 | Pasa el contrato y el bot; README | ✅ |
