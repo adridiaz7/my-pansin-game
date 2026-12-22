@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { createLoaf, VARIANTS, type Point } from './logic';
-import { LoafView } from './view';
+import { LoafView, preloadLoaf } from './view';
 
 /** El bot no empieza un corte si el pan va a saltar antes de acabarlo. */
 const BOT_CUT_MS = 200;
@@ -16,8 +16,7 @@ export const cortar: MicrogameDefinition = {
   products: ['pan_rebanadas'],
   baseDurationMs: 4000,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadLoaf,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area }) {
     const { width, height } = area;
