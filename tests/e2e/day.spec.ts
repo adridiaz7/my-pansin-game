@@ -172,10 +172,27 @@ test('con la reputación a cero a media faena se cierra el microjuego y se eval�
   expect(errors).toEqual([]);
 });
 
+test('al cobrar suben las monedas y se avisa al cumplir el objetivo', async ({ page }) => {
+  const errors = await openGame(page, '/?duracion=60&objetivo=5&intro=0&relleno=todo&seed=cobro');
+  await advance(page, SHOP.firstArrivalMs + 2000);
+  await expect.poll(async () => (await state(page)).bubble).toBe(true);
+  await tap(page, center(BUBBLE));
+  // Cada paso es un sustituto: se toca su botón de acertar hasta servir el pedido.
+  await expect
+    .poll(async () => {
+      await tap(page, { x: 320, y: 330 });
+      return (await state(page)).earned;
+    })
+    .toBeGreaterThan(0);
+  await expect.poll(async () => (await state(page)).hud!.notice).toBe(es.day.goalReached);
+  await shot(page, '07-cobro');
+  expect(errors).toEqual([]);
+});
+
 test('a la hora de cierre se avisa y el reloj lo dice', async ({ page }) => {
   const errors = await openGame(page, `${SHORT}&intro=0`);
   await advance(page, 60_000);
-  expect((await state(page)).hud).toMatchObject({ time: es.day.closed, notice: es.day.closed });
+  expect((await state(page)).hud).toMatchObject({ time: '17:00', notice: es.day.closed });
   await shot(page, '05-cerrado');
   expect(errors).toEqual([]);
 });

@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { COLORS, DAY_UI, REPUTATION, REPUTATION_BAR } from '../../config';
+import { es } from '../../i18n/es';
 import { canvasView } from '../coords';
 import { addText } from '../text';
 import { drawBox, inkText } from './panelParts';
@@ -14,8 +15,9 @@ export interface HudState {
   reputation: number;
   earned: number;
   goal: number;
-  /** La hora, o el cartel de cerrado. */
   time: string;
+  /** Pasada la hora de cierre: queda el cartel puesto. */
+  closed: boolean;
 }
 
 /**
@@ -81,10 +83,12 @@ export class Hud {
     this.floats.push({ text, y, ageMs: 0 });
   }
 
-  update({ reputation, earned, goal, time }: HudState, dtMs: number): void {
+  update({ reputation, earned, goal, time, closed }: HudState, dtMs: number): void {
     this.flashMs = Math.max(0, this.flashMs - dtMs);
     this.noticeMs = Math.max(0, this.noticeMs - dtMs);
-    this.banner.setVisible(this.noticeMs > 0);
+    // Un aviso pasajero tiene preferencia; después vuelve el cartel de cerrado.
+    if (this.noticeMs === 0 && closed) this.banner.setText(es.day.closed);
+    this.banner.setVisible(this.noticeMs > 0 || closed);
     this.money.setText(`${earned} / ${goal}`);
     this.time.setText(time);
 
@@ -127,7 +131,7 @@ export class Hud {
     return {
       money: this.money.text,
       time: this.time.text,
-      notice: this.noticeMs > 0 ? this.banner.text : null,
+      notice: this.banner.visible ? this.banner.text : null,
     };
   }
 }

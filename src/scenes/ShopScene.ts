@@ -153,11 +153,10 @@ export class ShopScene extends Phaser.Scene {
     }
 
     if (day) {
-      const time = day.phase === 'open' ? clockText(day.elapsedMs, day.durationMs) : es.day.closed;
-      this.hud!.update(
-        { reputation: day.reputation, earned: day.earned, goal: day.goal, time },
-        gameMs,
-      );
+      const { reputation, earned, goal, elapsedMs, durationMs } = day;
+      const time = clockText(elapsedMs, durationMs);
+      const closed = day.phase !== 'open';
+      this.hud!.update({ reputation, earned, goal, time, closed }, gameMs);
     }
     if (flow?.phase === 'results' && !this.resultsShown) this.showResults();
   }
@@ -262,7 +261,6 @@ export class ShopScene extends Phaser.Scene {
     });
     bus.on('reputationChanged', ({ from, to }) => hud.flash(to > from));
     bus.on('goalReached', () => hud.notice(es.day.goalReached));
-    bus.on('doorsClosed', () => hud.notice(es.day.closed));
     bus.on('dayEnded', ({ cancelledAttemptId }) => {
       // Con `?microgame=` se está probando uno suelto: no se le pone la evaluación encima.
       if (freePlay) return;
