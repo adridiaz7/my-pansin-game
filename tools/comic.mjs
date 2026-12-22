@@ -1,8 +1,9 @@
-// Convierte las imágenes de los personajes al estilo cómic retro (GUIA-ARTE §4).
+// Convierte las imágenes de personajes y fondos al estilo cómic retro (GUIA-ARTE §4).
 // Uso: node tools/comic.mjs <personaje|todos> [carpeta-salida=assets/sprites] [--hoja=<ruta.png>]
-// Cada personaje tiene su ficha en tools/personajes/<personaje>.mjs.
+//      node tools/comic.mjs --fondo=<fondo> [carpeta-salida=assets/backgrounds]
+// Cada personaje tiene su ficha en tools/personajes/<personaje>.mjs, y cada fondo, en tools/fondos/.
 import sharp from 'sharp';
-import { mkdirSync, readdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   borrar,
@@ -23,6 +24,15 @@ const ORIGINAL = { ancho: 832, alto: 1248 };
 export const SPRITE = { ancho: 264, alto: 216, margen: 8 };
 
 const TINTA = [30, 19, 15];
+
+/** Fuerza del estilo. Los fondos van más apagados, para que los personajes destaquen (GUIA-ARTE §1). */
+const ESTILO = {
+  personaje: { saturacion: 0.86, contraste: 1.1, brillo: 126, papel: 0.42, tinta: 1, radio: 9 },
+  fondo: { saturacion: 1, contraste: 0.82, brillo: 116, papel: 0.24, tinta: 0.72, radio: 16 },
+};
+/** Píxeles de trabajo por cada píxel del archivo: el mismo en todo, para que la trama sea igual. */
+const ESCALA_TRABAJO =
+  (ORIGINAL.alto * (RECORTE.hasta - RECORTE.desde)) / (SPRITE.alto - SPRITE.margen);
 
 // ---------------- Color ----------------
 function rgb2lab([r, g, b]) {
@@ -146,7 +156,7 @@ async function aplicarEstado(base, ficha, estado) {
 
 // ---------------- 3) Estilo ----------------
 /** Reparte los colores en `n` tonos planos propios del personaje. */
-function paletaPropia(lab, plano, alfa, n) {
+function paletaPropia(lab, plano, alfa, n, estilo) {
   const muestra = [];
   for (let i = 0; i < alfa.length; i += 37) if (alfa[i]) muestra.push(i);
   const distancia = (i, q) =>
@@ -193,7 +203,9 @@ function paletaPropia(lab, plano, alfa, n) {
   // Tonos algo apagados y con más contraste, como tinta sobre papel viejo.
   colores = colores.map((q) => {
     const l = luz(...q);
-    return q.map((v) => acotar((l + (v - l) * 0.86 - 128) * 1.1 + 126, 0, 255));
+    return q.map((v) =>
+      acotar((l + (v - l) * estilo.saturacion - 128) * estilo.contraste + estilo.brillo, 0, 255),
+    );
   });
   return { colores, masCercano };
 }
@@ -239,6 +251,16 @@ async function estiloComic(img, tonos) {
     }
   }
 
+  const out = await entintar({ rgb, alfa, tono, w, h }, tonos, ESTILO.personaje);
+  return sharp(out, { raw: { width: w, height: h, channels: 4 } })
+    .resize(SPRITE.ancho, SPRITE.alto, { fit: 'fill' })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+}
+
+/** Colores planos, tinta, trama y grano: lo que comparten personajes y fondos. */
+async function entintar({ rgb, alfa, tono, w, h }, tonos, estilo) {
+  const n = w * h;
   // Colores planos.
   const plano = await sharp(rgb, { raw: { width: w, height: h, channels: 3 } })
     .median(13)
@@ -249,12 +271,12 @@ async function estiloComic(img, tonos) {
   for (let i = 0; i < n; i++) {
     if (alfa[i]) lab.set(rgb2lab([plano[i * 3], plano[i * 3 + 1], plano[i * 3 + 2]]), i * 3);
   }
-  const { colores, masCercano } = paletaPropia(lab, plano, alfa, tonos);
+  const { colores, masCercano } = paletaPropia(lab, plano, alfa, tonos, estilo);
 
   // Tinta: donde el dibujo es más oscuro que sus alrededores.
   const [fino, amplio, borde, bordeFino, ruido] = await Promise.all([
     suavizar(tono, w, h, 1.3),
-    suavizar(tono, w, h, 9),
+    suavizar(tono, w, h, estilo.radio),
     suavizar(alfa, w, h, 5.5),
     suavizar(alfa, w, h, 3),
     suavizar(grano(n), w, h, 1.4),
@@ -278,17 +300,51 @@ async function estiloComic(img, tonos) {
       const v = ((x - y) / 9) * Math.SQRT1_2;
       const punto = Math.hypot(u - Math.round(u), v - Math.round(v)) < 0.27;
       const trama = l > 45 && l < 135 && punto ? 0.87 : 1;
-      const papel = 1 + ((ruido[i] - 127) / 127) * 0.42;
-      const k = Math.max(acotar(tinta[i] / 105), 1 - acotar((bordeFino[i] - 150) / 40));
+      const papel = 1 + ((ruido[i] - 127) / 127) * estilo.papel;
+      const k = Math.max(
+        acotar(tinta[i] / 105) * estilo.tinta,
+        1 - acotar((bordeFino[i] - 150) / 40),
+      );
       for (let c = 0; c < 3; c++) {
         out[i * 4 + c] = acotar(color[c] * trama * papel * (1 - k) + TINTA[c] * k, 0, 255);
       }
       out[i * 4 + 3] = opacidad * 255;
     }
   }
+  return out;
+}
+
+/** Un fondo: la franja que pide su ficha, al doble de su tamaño en el juego y sin transparencia. */
+export async function generarFondo(ficha) {
+  const [ancho, alto] = [ficha.ancho * 2, ficha.alto * 2];
+  const original = await sharp(ficha.imagen).metadata();
+  const franja = Math.round((original.width * alto) / ancho);
+  const w = Math.round(ancho * ESCALA_TRABAJO);
+  const h = Math.round(alto * ESCALA_TRABAJO);
+  const rgb = await sharp(ficha.imagen)
+    .extract({
+      left: 0,
+      top: Math.round(original.height * ficha.desde),
+      width: original.width,
+      height: franja,
+    })
+    .resize(w, h, { fit: 'fill' })
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+  const tono = Buffer.alloc(w * h);
+  for (let i = 0; i < tono.length; i++) {
+    tono[i] = luz(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
+  }
+  const out = await entintar(
+    { rgb, alfa: Buffer.alloc(w * h, 255), tono, w, h },
+    ficha.tonos,
+    ESTILO.fondo,
+  );
   return sharp(out, { raw: { width: w, height: h, channels: 4 } })
-    .resize(SPRITE.ancho, SPRITE.alto, { fit: 'fill' })
-    .png({ compressionLevel: 9 })
+    .resize(ancho, alto, { fit: 'fill' })
+    .removeAlpha()
+    .webp({ quality: 90 })
     .toBuffer();
 }
 
@@ -328,8 +384,22 @@ async function hojaContacto(filas, destino) {
 }
 
 const args = process.argv.slice(2);
-const [quien, salida = 'assets/sprites'] = args.filter((a) => !a.startsWith('--'));
-const hoja = args.find((a) => a.startsWith('--hoja='))?.slice('--hoja='.length);
+const opcion = (nombre) => args.find((a) => a.startsWith(`--${nombre}=`))?.split('=')[1];
+const sueltos = args.filter((a) => !a.startsWith('--'));
+
+const fondo = opcion('fondo');
+if (fondo) {
+  const { default: ficha } = await import(new URL(`./fondos/${fondo}.mjs`, import.meta.url));
+  const [destino = 'assets/backgrounds'] = sueltos;
+  mkdirSync(destino, { recursive: true });
+  const imagen = await generarFondo(ficha);
+  writeFileSync(join(destino, `${fondo}.webp`), imagen);
+  console.log('·', `${fondo}.webp`, `${Math.round(imagen.length / 1024)} kB`);
+  process.exit(0);
+}
+
+const [quien, salida = 'assets/sprites'] = sueltos;
+const hoja = opcion('hoja');
 const carpeta = new URL('./personajes/', import.meta.url);
 const todos = readdirSync(carpeta).map((f) => f.replace(/\.mjs$/, ''));
 if (quien !== 'todos' && !todos.includes(quien)) {

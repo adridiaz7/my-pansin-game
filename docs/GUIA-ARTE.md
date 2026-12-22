@@ -61,7 +61,8 @@ limitan a estos colores: el script reduce cada uno a unos pocos tonos propios, q
 
 ### 3.3 Composición
 - La zona jugable y la interfaz van en la **zona segura de 960×540**.
-- El fondo se produce **más ancho (1200×540)** para cubrir los móviles alargados: los 120 px de cada lado son decorado sin nada jugable.
+- El fondo son **dos imágenes**, porque los clientes van entre ellas: la **pared**, detrás (1200×160, lo que asoma en hora punta), y el **mostrador**, delante.
+- Las dos se producen **más anchas (1200 px)** para cubrir los móviles alargados: los 120 px de cada lado son decorado sin nada jugable.
 - **Distribución:** cola arriba y microjuego sobre el mostrador (GDD §11; medidas en ESPECIFICACIONES §3.2).
 - Los personajes se usan **de cintura para arriba**: el mostrador tapa el resto, y así la cara es un 45 % más grande en el mismo hueco. Cuando un cliente se marcha, se resuelve por código sin enseñar las piernas *(cómo, por decidir)*.
 
@@ -81,7 +82,8 @@ node tools/comic.mjs todos
 ```
 - **Ficha de cada personaje** (`tools/personajes/<nombre>.mjs`): la imagen de origen, el número de tonos y, si ya tiene enfados, dónde están las cejas, la boca y la piel y qué gesto pone en cada estado.
 - **El mismo resultado siempre:** el grano lleva semilla, así que volver a generar no cambia los archivos.
-- **Objetos y fondos:** usarán el mismo filtro. El script todavía no los admite *(pendiente)*.
+- **Fondos:** mismo filtro, más apagado y con la tinta más suave: `node tools/comic.mjs --fondo=<nombre>`. Su ficha va en `tools/fondos/` y el resultado, en `assets/backgrounds/`.
+- **Objetos:** usarán el mismo filtro. El script todavía no los admite *(pendiente)*.
 - **Herramientas:** Leonardo AI (gratis, admite imágenes de referencia) o Fooocus local. Para los retoques, Krita o GIMP.
 - **Coherencia:** el mismo prompt (§4.3.1) y la **misma imagen de referencia de estilo** en cada personaje nuevo.
 - **Nombres:** `snake_case`, sin tildes ni espacios: `<nombre>_<estado>.png`, como `abuela_enfadado.png`. Los estados son `tranquilo`, `alterado` y `enfadado`.
@@ -185,7 +187,8 @@ Lighting: soft morning light from a window on the left.
 No text, no frame, no characters. Neutral white balance, no sepia.
 Wide image, 21:9 aspect ratio.
 ```
-- Los fondos **no se recortan** y llevan contorno solo en los objetos importantes. Necesitan el **modo fondo** del script *(pendiente)*: 2400×1080 (1200×540 de juego) y menos saturación.
+- **La pared y el mostrador se generan por separado** (§3.3). Sus prompts concretos están en `docs/PROMPTS.md` §9.
+- De los fondos no se borra nada: el **modo fondo** del script toma la franja que indica su ficha y la guarda al doble de su tamaño en el juego.
 - Para el decorado absurdo de cada día, se usa la plantilla de **objetos** y se coloca como capa.
 
 #### 4.3.4 Prompt negativo (solo Stable Diffusion / Fooocus)
@@ -262,7 +265,8 @@ Todos **por código** (partículas y tweens de Phaser), con los colores de la pa
 |---|---|
 | Regenerar a Pansín de cuerpo entero como personaje maestro | Hecho |
 | Sprites de enfado de los personajes (§4.2) | Hecha la abuela; los demás, por tandas |
-| Objetos y fondos en `comic.mjs` | Pendiente |
+| Fondos en `comic.mjs` | Hecho; puesta la pared, falta el mostrador |
+| Objetos en `comic.mjs` | Pendiente |
 | Muestra visual de fuentes | Pendiente |
 | Colores de acento fríos en la paleta | Decidido: tres azules (§2) |
 | Primer tema musical con capas | Pendiente |

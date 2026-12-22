@@ -5,6 +5,7 @@ import {
   GAME_HEIGHT,
   GAME_WIDTH,
   MAX_GAME_WIDTH,
+  RENDER_SCALE,
   REPUTATION_BAR,
   TEST_CLIENT_PATIENCE_MS,
 } from '../config';
@@ -16,7 +17,9 @@ import { ClientView } from '../ui/client/ClientView';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
 
-const STRIPE_SPACING = 48;
+/** Textura de la pared (GUIA-ARTE §3.3). */
+export const SHOP_WALL = 'shop-wall';
+
 const PLANK_HEIGHT = 48;
 
 /** El cliente atendido va a la izquierda (ESPECIFICACIONES §3.2). */
@@ -65,18 +68,16 @@ export class ShopScene extends Phaser.Scene {
     return { phase, mood, ratio, drop, texture: this.clientView.texture };
   }
 
-  /** Decorado provisional, pintado hasta el ancho máximo para cubrir las extensiones laterales. */
+  /** Llega hasta el ancho máximo, para cubrir las extensiones laterales. El mostrador tapa lo que sobra. */
   private drawWall(): void {
-    const left = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
-    const right = left + MAX_GAME_WIDTH;
-    const counterTop = COUNTER_TOP.normal;
-    const g = this.add.graphics().setDepth(DEPTH.wall);
-
-    g.fillStyle(COLORS.wall).fillRect(left, 0, MAX_GAME_WIDTH, counterTop);
-    g.fillStyle(COLORS.wallStripe);
-    for (let x = left; x < right; x += STRIPE_SPACING) g.fillRect(x, 0, 16, counterTop);
+    this.add
+      .image(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, SHOP_WALL)
+      .setOrigin(0)
+      .setScale(1 / RENDER_SCALE)
+      .setDepth(DEPTH.wall);
   }
 
+  /** Mostrador provisional, hasta que llegue su imagen. */
   private drawCounter(): void {
     const left = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
     const counterTop = COUNTER_TOP.normal;

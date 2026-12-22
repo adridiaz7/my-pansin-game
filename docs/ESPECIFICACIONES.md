@@ -282,7 +282,8 @@ Detalle y prompts en `docs/GUIA-ARTE.md`. Resumen técnico:
 |---|---|---|
 | Personajes | 104 px de alto, de cintura para arriba (el hueco entre la reputación y el mostrador, §3.2), más 4 px de margen para el contorno | 264×216, con 8 px de margen arriba y a los lados |
 | Objetos | 32–64 px | El doble (pendiente de implementar) |
-| Fondos | 960×540, más extensiones laterales hasta 1200×540 | 2400×1080 (pendiente de implementar) |
+| Pared de la tienda | 1200×160, con las extensiones laterales | 2400×320, en `.webp` |
+| Mostrador | 1200×420, con las extensiones laterales | 2400×840, en `.webp` (pendiente de generar) |
 
 - **Estados de los clientes:** `tranquilo`, `alterado` y `enfadado`, a partir de **una sola imagen** de IA por cliente (la tranquila).
   - El script dibuja cejas, boca y enrojecimiento y guarda un sprite por estado. El juego cambia de sprite y añade sudor, temblor y humo (GUIA-ARTE §4.2).

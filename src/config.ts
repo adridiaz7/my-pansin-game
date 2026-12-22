@@ -25,8 +25,6 @@ export const ACTION_BUTTON = { x: 848, y: 428, width: 96, height: 96 };
 /** Colores de la tienda provisional y de la interfaz (paleta cálida, GUIA-ARTE §2). */
 export const COLORS = {
   outline: 0x140c0a,
-  wall: 0x3a2219,
-  wallStripe: 0x54321f,
   bar: 0x24150f,
   counter: 0x8c5a32,
   counterPlank: 0x6e4528,

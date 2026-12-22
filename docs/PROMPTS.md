@@ -525,10 +525,14 @@ Son **dos imágenes**, porque los clientes se colocan entre ellas: detrás, la p
 2. Genera primero la pared. En el mismo chat, pide el mostrador, para que compartan madera y luz.
 3. Guarda las dos en `ref/fondos/`.
 
-La conversión de fondos en `tools/comic.mjs` está pendiente; las imágenes se pueden ir generando ya.
+4. Crea su ficha en `tools/fondos/` y conviértela:
+
+```bash
+node tools/comic.mjs --fondo=tienda_pared
+```
 
 ### 9.1 Pared de la tienda
-Guardar como `tienda_pared.jpeg`
+Imagen ya generada, en `ref/personajes/pared_tienda.jpeg`
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,

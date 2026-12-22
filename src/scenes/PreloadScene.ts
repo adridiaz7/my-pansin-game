@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import shopWallUrl from '../../assets/backgrounds/tienda_pared.webp';
 import abuelaUpsetUrl from '../../assets/sprites/abuela_alterado.png';
 import abuelaAngryUrl from '../../assets/sprites/abuela_enfadado.png';
 import abuelaCalmUrl from '../../assets/sprites/abuela_tranquilo.png';
@@ -7,6 +8,7 @@ import { es } from '../i18n/es';
 import { abuela } from '../ui/client/clients/abuela';
 import { followSafeZone } from '../ui/safeZone';
 import { addText } from '../ui/text';
+import { SHOP_WALL } from './ShopScene';
 
 const BAR = { width: 320, height: 16 };
 
@@ -32,6 +34,7 @@ export class PreloadScene extends Phaser.Scene {
         .fillStyle(COLORS.counterEdge)
         .fillRect(x, y, BAR.width * progress, BAR.height);
     });
+    this.load.image(SHOP_WALL, shopWallUrl);
     this.load.image(abuela.sprites.calm, abuelaCalmUrl);
     this.load.image(abuela.sprites.upset, abuelaUpsetUrl);
     this.load.image(abuela.sprites.angry, abuelaAngryUrl);
