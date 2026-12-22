@@ -232,6 +232,32 @@ describe('Hornear', () => {
     }
   });
 
+  it('a speed muy alta, si falta una pieza, se falla al agotarse el tiempo y no después', () => {
+    for (const speed of [3, 4, 8]) {
+      for (const difficulty of DIFFICULTIES) {
+        const durationMs = DURATIONS[difficulty] / speed;
+        for (let seed = 0; seed < 10; seed++) {
+          const game = oven({ difficulty, durationMs, seed: `s${seed}` });
+          // Saca las demás y deja sin tocar la última que se dora.
+          const out = new Set<number>();
+          for (let time = 0; time < durationMs; time += STEP) {
+            game.update(STEP);
+            game.pieces.forEach((piece, i) => {
+              if (piece.state !== 'golden' || out.size === game.pieces.length - 1) return;
+              game.takeOut(i);
+              out.add(i);
+            });
+          }
+          expect(
+            game.result,
+            `speed ${speed}, dificultad ${difficulty}, semilla ${seed}`,
+          ).toMatchObject({ success: false });
+          expect(game.elapsedMs).toBeLessThanOrEqual(durationMs);
+        }
+      }
+    }
+  });
+
   it('una vez resuelto, nada cambia', () => {
     const game = oven({ difficulty: 3 });
     game.takeOut(0);

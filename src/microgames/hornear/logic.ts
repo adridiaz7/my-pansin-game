@@ -213,8 +213,9 @@ export function createOven({ difficulty, variant, durationMs, rng }: OvenOptions
     update(dtMs) {
       if (result) return;
       elapsedMs = Math.min(elapsedMs + dtMs, durationMs);
-      // El horario acaba antes que la duración: quemarse cubre también el quedarse sin tiempo.
-      if (plans.some((plan) => stateOf(plan) === 'burnt')) lose();
+      // A speed muy alta, el dorado mínimo puede acabar después de la duración: el tiempo manda.
+      const timeUp = elapsedMs === durationMs;
+      if (timeUp || plans.some((plan) => stateOf(plan) === 'burnt')) lose();
     },
     takeOut(index) {
       const plan = plans[index];
