@@ -10,5 +10,6 @@ export const es = {
     _plantilla: { name: '¡Dorado!', instruction: '¡DORADO!' },
     amasar: { name: 'Amasar', instruction: '¡AMASA!' },
     cortar: { name: 'Cortar', instruction: '¡CORTA!' },
+    decorar: { name: 'Decorar', instruction: '¡DECORA!' },
   },
 };
