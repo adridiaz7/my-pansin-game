@@ -3,6 +3,8 @@ export default {
   imagen: 'ref/fondos/intro_vineta_1.jpeg',
   tonos: 18,
   estilo: 'personaje',
+  /** Es de noche: algo más de luz y color, para igualarla con las otras dos. */
+  ajustes: { saturacion: 1.08, brillo: 146 },
   /** Tamaño en píxeles de juego. */
   ancho: 640,
   alto: 360,
