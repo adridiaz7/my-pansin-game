@@ -8,5 +8,6 @@ export const es = {
   /** Nombre e instrucción (1–3 palabras) de cada microjuego, por `id`. */
   microgames: {
     _plantilla: { name: '¡Dorado!', instruction: '¡DORADO!' },
+    amasar: { name: 'Amasar', instruction: '¡AMASA!' },
   },
 };
