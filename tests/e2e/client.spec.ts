@@ -26,13 +26,13 @@ type PansinWindow = Window & {
 
 const PATIENCE = 20_000;
 
-async function openShop(page: Page) {
+async function openShop(page: Page, url = '/') {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto('/');
+  await page.goto(url);
   await page.waitForFunction(() =>
     (window as unknown as PansinWindow).__pansin?.game.scene.isActive('shop'),
   );
@@ -122,6 +122,23 @@ test('la abuela pasa por los tres estados en orden', async ({ page }) => {
   });
   await shot(page, 'enfadada');
   expect(errors).toEqual([]);
+});
+
+test('?client pone a otro personaje, y lo que le falte por dibujar usa el tranquilo', async ({
+  page,
+}) => {
+  const errors = await openShop(page, '/?client=gallina');
+  expect((await client(page)).texture).toBe('gallina_tranquilo');
+  await advance(page, PATIENCE * 0.8);
+  expect(await client(page)).toMatchObject({ mood: 'angry', texture: 'gallina_tranquilo' });
+  await shot(page, 'cliente-gallina');
+  expect(errors).toEqual([]);
+});
+
+test('?client con un nombre que no existe avisa y deja a la abuela', async ({ page }) => {
+  const errors = await openShop(page, '/?client=nadie');
+  expect(errors.join()).toContain('No existe el cliente "nadie"');
+  expect((await client(page)).texture).toBe('abuela_tranquilo');
 });
 
 test('al agotarse la paciencia se hunde tras el mostrador y vuelve a empezar', async ({ page }) => {

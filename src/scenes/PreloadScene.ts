@@ -3,6 +3,7 @@ import shopWallUrl from '../../assets/backgrounds/tienda_pared.webp';
 import abuelaUpsetUrl from '../../assets/sprites/abuela_alterado.png';
 import abuelaAngryUrl from '../../assets/sprites/abuela_enfadado.png';
 import abuelaCalmUrl from '../../assets/sprites/abuela_tranquilo.png';
+import type { PreviewClient } from '../dev/clientFromUrl';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { es } from '../i18n/es';
 import { abuela } from '../ui/client/clients/abuela';
@@ -38,6 +39,8 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image(abuela.sprites.calm, abuelaCalmUrl);
     this.load.image(abuela.sprites.upset, abuelaUpsetUrl);
     this.load.image(abuela.sprites.angry, abuelaAngryUrl);
+    const preview = this.registry.get('previewClient') as PreviewClient | undefined;
+    for (const { key, url } of preview?.images ?? []) this.load.image(key, url);
   }
 
   create(): void {

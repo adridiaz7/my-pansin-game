@@ -30,6 +30,11 @@ const input = new InputManager();
 const clock = createClock();
 watchVisibility((hidden) => (hidden ? clock.pause('hidden') : clock.resume('hidden')));
 
+// Solo en desarrollo: `?client=<nombre>` cambia el cliente de prueba.
+const previewClient = import.meta.env.DEV
+  ? (await import('./dev/clientFromUrl')).clientFromUrl()
+  : undefined;
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: container,
@@ -48,6 +53,7 @@ const game = new Phaser.Game({
 });
 game.registry.set('input', input);
 game.registry.set('clock', clock);
+game.registry.set('previewClient', previewClient);
 
 game.events.once(Phaser.Core.Events.READY, () => {
   input.attach(game.canvas);

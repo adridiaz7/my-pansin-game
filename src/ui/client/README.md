@@ -30,6 +30,12 @@ Todo salvo `ClientView.ts` es lógica sin Phaser y tiene tests.
 El sudor y el humo se pintan con `Graphics`, con relleno plano de la paleta y contorno de tinta. El cliente
 nunca se mueve hacia arriba, así su base no asoma por encima del mostrador.
 
+## Ver un personaje sin programar nada
+
+Con `npm run dev`, abre `?client=monja`: ese personaje ocupa el sitio de la abuela. Vale cualquiera que tenga su
+`<nombre>_tranquilo.png` en `assets/sprites`. El estado que aún no esté dibujado usa el tranquilo, y sin ficha no
+salen el sudor ni el humo. Se combina con los microjuegos: `?client=monja&microgame=_plantilla`.
+
 ## Añadir un cliente
 
 1. Genera sus sprites con `node tools/comic.mjs <nombre>` (GUIA-ARTE §4.1).

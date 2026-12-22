@@ -10,6 +10,7 @@ import {
   TEST_CLIENT_PATIENCE_MS,
 } from '../config';
 import type { Clock } from '../core/clock';
+import type { PreviewClient } from '../dev/clientFromUrl';
 import { addActionButton } from '../ui/ActionButton';
 import { createClientCycle, type ClientCycle } from '../ui/client/clientCycle';
 import { abuela } from '../ui/client/clients/abuela';
@@ -44,9 +45,13 @@ export class ShopScene extends Phaser.Scene {
     this.drawCounter();
     this.clock = this.registry.get('clock') as Clock;
     this.client = createClientCycle(TEST_CLIENT_PATIENCE_MS);
-    this.clientView = new ClientView(this, abuela, CLIENT_X, COUNTER_TOP.normal).setDepth(
-      DEPTH.client,
-    );
+    const preview = this.registry.get('previewClient') as PreviewClient | undefined;
+    this.clientView = new ClientView(
+      this,
+      preview?.art ?? abuela,
+      CLIENT_X,
+      COUNTER_TOP.normal,
+    ).setDepth(DEPTH.client);
     this.tick(0);
     addActionButton(this, this.registry.get('input') as InputManager);
   }
