@@ -2,5 +2,5 @@
 export default {
   imagen: 'ref/objetos/tarta_cruda.jpeg',
   /** Ancho en píxeles de juego. */
-  ancho: 190,
+  ancho: 170,
 };
