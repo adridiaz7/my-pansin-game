@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { RENDER_SCALE } from '../config';
+import type { Clock } from '../core/clock';
 import { allMicrogames } from '../microgames/registry';
 import type { Difficulty, MicrogameDefinition } from '../microgames/types';
 import { MicrogameScene, openMicrogame } from '../scenes/MicrogameScene';
@@ -7,7 +8,8 @@ import type { ShopScene } from '../scenes/ShopScene';
 import { canvasView } from '../ui/coords';
 import type { InputManager } from '../ui/InputManager';
 
-const STEP_MS = 1000 / 60;
+/** Un fotograma. Entero: con decimales, el redondeo haría distintas dos partidas idénticas. */
+const STEP_MS = 16;
 /** Diferencia de color a partir de la cual un píxel cuenta como cambiado. */
 const PIXEL_TOLERANCE = 8;
 
@@ -65,7 +67,10 @@ export function createMicrogameHarness(game: Phaser.Game) {
       const definition = definitions.get(id);
       if (!definition) throw new Error(`No existe el microjuego "${id}"`);
       // La tienda mueve el reloj: parada, solo lo mueve `step`.
-      game.scene.pause('shop');
+      if (game.scene.isActive('shop')) game.scene.pause('shop');
+      // Los fotogramas reales de la carga dejan decimales en el reloj: se sigue desde un entero.
+      const { nowMs } = game.registry.get('clock') as Clock;
+      shop().tick(Math.ceil(nowMs) - nowMs);
       await new Promise<void>((done) => {
         scene().events.once('before-microgame', () => {
           before = { objects: new Set(scene().children.list), resources: count(scene) };
