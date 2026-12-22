@@ -2,5 +2,5 @@
 export default {
   imagen: 'ref/objetos/manga.jpeg',
   /** Ancho en píxeles de juego. */
-  ancho: 150,
+  ancho: 90,
 };
