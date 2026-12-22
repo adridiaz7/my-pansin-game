@@ -1,14 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { CLIENT_PATIENCE_MS, SHOP } from '../../src/config';
 import type { Clock } from '../../src/core/clock';
+import type { ShopScene } from '../../src/scenes/ShopScene';
 
-interface Snapshot {
-  phase: string;
-  mood: string;
-  ratio: number;
-  drop: number;
-  texture: string;
-}
-
+/** La cara y la paciencia de los clientes de la tienda, con el tiempo en la mano. */
 type PansinWindow = Window & {
   __pansin?: {
     game: {
@@ -19,14 +14,14 @@ type PansinWindow = Window & {
       };
     };
     clock: Clock;
-    client(): Snapshot;
+    shop(): ReturnType<ShopScene['snapshot']>;
     advance(ms: number): void;
   };
 };
 
-const PATIENCE = 20_000;
+const PATIENCE = CLIENT_PATIENCE_MS.abuela;
 
-async function openShop(page: Page, url = '/') {
+async function openShop(page: Page, url = '/?client=abuela&seed=cara') {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -37,6 +32,8 @@ async function openShop(page: Page, url = '/') {
     (window as unknown as PansinWindow).__pansin?.game.scene.isActive('shop'),
   );
   await setRealTime(page, false);
+  // Llega el primero y camina hasta el mostrador.
+  await advance(page, SHOP.firstArrivalMs + 2000);
   return errors;
 }
 
@@ -51,8 +48,11 @@ const setRealTime = (page: Page, running: boolean) =>
     else scene.pause('shop');
   }, running);
 
-const client = (page: Page) =>
-  page.evaluate(() => (window as unknown as PansinWindow).__pansin!.client());
+const shop = (page: Page) =>
+  page.evaluate(() => (window as unknown as PansinWindow).__pansin!.shop());
+
+/** El atendido. */
+const client = async (page: Page) => (await shop(page)).customers[0]!;
 
 const advance = (page: Page, ms: number) =>
   page.evaluate((time) => (window as unknown as PansinWindow).__pansin!.advance(time), ms);
@@ -83,51 +83,54 @@ const setHidden = (page: Page, hidden: boolean) =>
 
 /** Ni con fotogramas reales ni adelantando el tiempo baja la paciencia. */
 async function expectStopped(page: Page) {
-  const before = (await client(page)).ratio;
+  const before = (await client(page)).patienceRatio;
   await runRealFrames(page);
   await advance(page, PATIENCE);
-  expect((await client(page)).ratio).toBe(before);
+  expect((await client(page)).patienceRatio).toBe(before);
 }
 
 async function expectRunning(page: Page) {
-  const before = (await client(page)).ratio;
+  const before = (await client(page)).patienceRatio;
   await advance(page, 1000);
-  expect((await client(page)).ratio).toBeLessThan(before);
+  expect((await client(page)).patienceRatio).toBeLessThan(before);
 }
 
 test.use({ viewport: { width: 1920, height: 1080 } });
 
 test('la abuela pasa por los tres estados en orden', async ({ page }) => {
   const errors = await openShop(page);
-  expect(await client(page)).toMatchObject({
-    phase: 'waiting',
-    mood: 'calm',
-    texture: 'abuela_tranquilo',
-  });
+  expect(await client(page)).toMatchObject({ mood: 'calm', texture: 'abuela_tranquilo' });
   await shot(page, 'tranquila');
 
   await advance(page, PATIENCE * 0.5);
-  expect(await client(page)).toMatchObject({
-    phase: 'waiting',
-    mood: 'upset',
-    texture: 'abuela_alterado',
-  });
+  expect(await client(page)).toMatchObject({ mood: 'upset', texture: 'abuela_alterado' });
   await shot(page, 'alterada');
 
   await advance(page, PATIENCE * 0.3);
-  expect(await client(page)).toMatchObject({
-    phase: 'waiting',
-    mood: 'angry',
-    texture: 'abuela_enfadado',
-  });
+  expect(await client(page)).toMatchObject({ mood: 'angry', texture: 'abuela_enfadado' });
   await shot(page, 'enfadada');
   expect(errors).toEqual([]);
 });
 
+for (const name of ['monja', 'luchador'] as const) {
+  test(`${name}: los tres estados con su sudor y su humo`, async ({ page }) => {
+    const errors = await openShop(page, `/?client=${name}&seed=cara`);
+    const patience = CLIENT_PATIENCE_MS[name];
+    expect((await client(page)).texture).toBe(`${name}_tranquilo`);
+    await advance(page, patience * 0.5);
+    expect((await client(page)).texture).toBe(`${name}_alterado`);
+    await shot(page, `${name}-alterado`);
+    await advance(page, patience * 0.3);
+    expect((await client(page)).texture).toBe(`${name}_enfadado`);
+    await shot(page, `${name}-enfadado`);
+    expect(errors).toEqual([]);
+  });
+}
+
 test('?client pone a otro personaje, y lo que le falte por dibujar usa el tranquilo', async ({
   page,
 }) => {
-  const errors = await openShop(page, '/?client=gallina');
+  const errors = await openShop(page, '/?client=gallina&seed=cara');
   expect((await client(page)).texture).toBe('gallina_tranquilo');
   await advance(page, PATIENCE * 0.8);
   expect(await client(page)).toMatchObject({ mood: 'angry', texture: 'gallina_tranquilo' });
@@ -135,39 +138,37 @@ test('?client pone a otro personaje, y lo que le falte por dibujar usa el tranqu
   expect(errors).toEqual([]);
 });
 
-test('?client con un nombre que no existe avisa y deja a la abuela', async ({ page }) => {
-  const errors = await openShop(page, '/?client=nadie');
+test('?client con un nombre que no existe avisa y deja los clientes normales', async ({ page }) => {
+  const errors = await openShop(page, '/?client=nadie&seed=cara');
   expect(errors.join()).toContain('No existe el cliente "nadie"');
-  expect((await client(page)).texture).toBe('abuela_tranquilo');
+  expect((await client(page)).texture).toMatch(/^(abuela|monja|luchador)_tranquilo$/);
 });
 
-test('al agotarse la paciencia se hunde tras el mostrador y vuelve a empezar', async ({ page }) => {
+test('al agotarse la paciencia se hunde tras el mostrador y avanza el siguiente', async ({
+  page,
+}) => {
   const errors = await openShop(page);
-  // Justo lo que queda: el hundimiento empieza en su instante cero.
-  await advance(page, (await client(page)).ratio * PATIENCE);
-  expect((await client(page)).phase).toBe('leaving');
+  const first = await client(page);
+  await advance(page, first.patienceRatio * PATIENCE);
+  const state = await shop(page);
+  expect(state.customers[0]!.id).not.toBe(first.id);
+  expect(state.visible).toBe(state.customers.length + 1);
 
-  await advance(page, 650);
-  const sinking = await client(page);
-  expect(sinking.drop).toBeGreaterThan(0.1);
-  expect(sinking.drop).toBeLessThan(1);
+  await advance(page, 600);
   await shot(page, 'hundiendose');
 
-  await advance(page, 500);
-  expect(await client(page)).toMatchObject({ phase: 'gone', drop: 1 });
-
-  await advance(page, 1500);
-  const back = await client(page);
-  expect(back).toMatchObject({ phase: 'waiting', mood: 'calm', drop: 0 });
-  expect(back.ratio).toBeGreaterThan(0.9);
+  await advance(page, 2000);
+  const after = await shop(page);
+  expect(after.visible).toBe(after.customers.length);
+  expect(after.customers[0]).toMatchObject({ arrived: true, drop: 0 });
   expect(errors).toEqual([]);
 });
 
 test('con fotogramas reales la paciencia baja sola', async ({ page }) => {
   await openShop(page);
-  const before = (await client(page)).ratio;
+  const before = (await client(page)).patienceRatio;
   await runRealFrames(page);
-  expect((await client(page)).ratio).toBeLessThan(before);
+  expect((await client(page)).patienceRatio).toBeLessThan(before);
 });
 
 test('con la pestaña oculta la paciencia no baja', async ({ page }) => {

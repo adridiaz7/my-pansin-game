@@ -1,0 +1,278 @@
+import { expect, test, type Page } from '@playwright/test';
+import { CLIENT_PATIENCE_MS, SHOP, SHOP_UI } from '../../src/config';
+import { createArrivals } from '../../src/core/arrivals';
+import { PRODUCT_IDS, type ProductId } from '../../src/core/recipes';
+import { createRng } from '../../src/core/rng';
+import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
+import type { ShopScene } from '../../src/scenes/ShopScene';
+import type { InputManager } from '../../src/ui/InputManager';
+import { BUBBLE, SLOT_X } from '../../src/ui/shop/queueLayout';
+import { openGame } from './harness';
+
+/** La tienda jugada con fotogramas y ratón reales. Los pasos sin microjuego usan los de `?relleno=1`. */
+type ShopWindow = Window & {
+  __pansin: {
+    game: { scene: { getScene(key: string): MicrogameScene; isActive(key: string): boolean } };
+    input: InputManager;
+    shop(): ReturnType<ShopScene['snapshot']>;
+    advance(ms: number): void;
+  };
+};
+
+/** Busca una semilla cuyo primer cliente pida ese producto. */
+function seedFor(product: ProductId): string {
+  for (let i = 0; ; i++) {
+    const seed = `tienda-${i}`;
+    const arrivals = createArrivals({
+      rng: createRng(seed),
+      clientTypes: ['abuela'],
+      products: PRODUCT_IDS,
+    });
+    if (arrivals.next([]).product === product) return seed;
+  }
+}
+
+/** Centro de la zona sin botón y de los dos botones del sustituto, en píxeles de juego. */
+const STAND_IN = { success: { x: 320, y: 330 }, failure: { x: 640, y: 330 } };
+
+const shop = (page: Page) => page.evaluate(() => (window as unknown as ShopWindow).__pansin.shop());
+
+const advance = (page: Page, ms: number) =>
+  page.evaluate((time) => (window as unknown as ShopWindow).__pansin.advance(time), ms);
+
+const microgame = (page: Page) =>
+  page.evaluate(() => {
+    const { game } = (window as unknown as ShopWindow).__pansin;
+    if (!game.scene.isActive('microgame')) return null;
+    const scene = game.scene.getScene('microgame');
+    return { phase: scene.phase, area: scene.plan.area };
+  });
+
+/** Toca un punto de la zona segura, esté donde esté el lienzo. */
+async function tap(page: Page, { x, y }: { x: number; y: number }) {
+  const canvas = page.locator('canvas');
+  const box = (await canvas.boundingBox())!;
+  const width = (await canvas.evaluate((el: HTMLCanvasElement) => el.width)) / 2;
+  const zoom = box.width / width;
+  const point = [box.x + (x + (width - 960) / 2) * zoom, box.y + y * zoom] as const;
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    await page.touchscreen.tap(...point);
+  } else {
+    await page.mouse.click(...point);
+  }
+}
+
+const slot = (index: number) => ({ x: SLOT_X[index]!, y: 70 });
+const bubble = { x: BUBBLE.x + BUBBLE.width / 2, y: BUBBLE.y + BUBBLE.height / 2 };
+
+async function shot(page: Page, name: string) {
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await page.screenshot({ path: `tests/e2e/screenshots/tienda-${name}.png` });
+}
+
+/** Abre la tienda y espera a que el primer cliente esté en el mostrador. */
+async function openShop(page: Page, url: string) {
+  const errors = await openGame(page, url);
+  await advance(page, SHOP.firstArrivalMs);
+  await expect.poll(async () => (await shop(page)).bubble).toBe(true);
+  return errors;
+}
+
+const openWith = (page: Page, product: ProductId) =>
+  openShop(page, `/?relleno=1&client=abuela&seed=${seedFor(product)}`);
+
+const waitForStep = async (page: Page, step: string) => {
+  await expect.poll(async () => (await shop(page)).attempt?.step).toBe(step);
+  await expect.poll(async () => (await microgame(page))?.phase).toBe('playing');
+};
+
+/**
+ * Juega el microjuego en marcha con su propio bot, por la misma entrada que el jugador y, como pide el
+ * contrato, una vez por fotograma y antes de `update`.
+ */
+const botWins = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const { game, input } = (window as unknown as ShopWindow).__pansin;
+        const scene = game.scene.getScene('microgame');
+        const step = () => {
+          if (scene.phase === 'playing') {
+            scene.instance!.testHooks.playToWin(input);
+          } else {
+            scene.events.off('preupdate', step);
+            done();
+          }
+        };
+        scene.events.on('preupdate', step);
+      }),
+  );
+
+test.use({ viewport: { width: 960, height: 540 } });
+
+test('el pedido espera a que se toque, y una tarta se prepara en tres pasos seguidos', async ({
+  page,
+}) => {
+  const errors = await openWith(page, 'tarta');
+  await page.waitForTimeout(400);
+  expect((await shop(page)).attempt).toBeNull();
+  await shot(page, '01-esperando');
+
+  await tap(page, bubble);
+  for (const [index, step] of ['amasar', 'hornear', 'decorar'].entries()) {
+    await waitForStep(page, step);
+    expect((await shop(page)).customers[0]!.stepIndex).toBe(index);
+    await shot(page, `02-paso-${index + 1}-${step}`);
+    await botWins(page);
+    await shot(page, `03-paso-${index + 1}-resultado`);
+  }
+  await expect.poll(async () => (await shop(page)).customers).toEqual([]);
+  await expect.poll(async () => (await shop(page)).visible).toBe(0);
+  expect((await shop(page)).ordering).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('al fallar se repite el mismo paso, con menos paciencia y un reintento menos', async ({
+  page,
+}) => {
+  const errors = await openWith(page, 'magdalena');
+  await tap(page, slot(0));
+  await waitForStep(page, 'hornear');
+  const before = (await shop(page)).customers[0]!;
+  const first = (await shop(page)).attempt!.id;
+
+  await tap(page, STAND_IN.failure);
+  await shot(page, '04-fallo');
+  await expect.poll(async () => (await shop(page)).attempt?.id).toBeGreaterThan(first);
+  await waitForStep(page, 'hornear');
+  const after = (await shop(page)).customers[0]!;
+  expect(after).toMatchObject({ stepIndex: 0, retriesLeft: before.retriesLeft - 1 });
+  expect(after.patienceRatio).toBeLessThan(before.patienceRatio - SHOP.failurePenalty / 2);
+  expect(errors).toEqual([]);
+});
+
+test('sin reintentos se va enfadado y la tienda sigue', async ({ page }) => {
+  const errors = await openWith(page, 'magdalena');
+  await tap(page, slot(0));
+  for (let i = 0; i <= SHOP.retriesPerOrder; i++) {
+    await waitForStep(page, 'hornear');
+    const id = (await shop(page)).attempt!.id;
+    await tap(page, STAND_IN.failure);
+    await expect.poll(async () => (await shop(page)).attempt?.id).not.toBe(id);
+  }
+  expect(await shop(page)).toMatchObject({ customers: [], ordering: null });
+  await expect.poll(async () => await microgame(page)).toBeNull();
+  await advance(page, SHOP.arrivalIntervalMs.max);
+  await expect.poll(async () => (await shop(page)).bubble).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('si la paciencia se agota a media faena, el microjuego se cierra y se puede seguir', async ({
+  page,
+}) => {
+  const errors = await openWith(page, 'magdalena');
+  const first = (await shop(page)).customers[0]!.id;
+  await tap(page, slot(0));
+  await waitForStep(page, 'hornear');
+
+  await advance(page, CLIENT_PATIENCE_MS.abuela);
+  await expect.poll(async () => await microgame(page)).toBeNull();
+  const state = await shop(page);
+  expect(state).toMatchObject({ attempt: null, ordering: null });
+  expect(state.customers[0]!.id).not.toBe(first);
+
+  await expect.poll(async () => (await shop(page)).bubble).toBe(true);
+  await page.waitForTimeout(SHOP_UI.startGuardMs);
+  await tap(page, bubble);
+  await expect.poll(async () => (await shop(page)).attempt).not.toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('hasta cuatro en la cola; se elige entre pedidos, pero no con uno a medias', async ({
+  page,
+}) => {
+  const errors = await openWith(page, 'magdalena');
+  await advance(page, SHOP.arrivalIntervalMs.max * 3);
+  await expect
+    .poll(async () => (await shop(page)).customers.filter(({ arrived }) => arrived).length)
+    .toBe(SHOP.queueSize);
+  await shot(page, '05-cola');
+  const ids = async () => (await shop(page)).customers.map(({ id }) => id);
+  const [first, second, third, fourth] = await ids();
+
+  await tap(page, slot(2));
+  await expect.poll(ids).toEqual([third, first, second, fourth]);
+  // El elegido camina hasta el mostrador antes de poder atenderlo.
+  await expect.poll(async () => (await shop(page)).customers[0]!.x).toBe(SLOT_X[0]);
+
+  await tap(page, slot(0));
+  await expect.poll(async () => (await shop(page)).attempt).not.toBeNull();
+  await tap(page, slot(1));
+  expect(await ids()).toEqual([third, first, second, fourth]);
+  expect(errors).toEqual([]);
+});
+
+test('sin ?relleno solo se piden los productos que se pueden preparar', async ({ page }) => {
+  const errors = await openShop(page, '/?client=abuela&seed=sin-relleno');
+  await advance(page, SHOP.arrivalIntervalMs.max * 3);
+  const { customers } = await shop(page);
+  expect(customers.map(({ product }) => product)).toEqual(
+    Array(SHOP.queueSize).fill('pan_rebanadas'),
+  );
+  await tap(page, slot(0));
+  await waitForStep(page, 'cortar');
+  await shot(page, '06-cortar');
+  await botWins(page);
+  await expect.poll(async () => (await shop(page)).customers.length).toBe(SHOP.queueSize - 1);
+  await shot(page, '07-servido');
+  expect(errors).toEqual([]);
+});
+
+test('con ?microgame= la tienda no lanza pedidos', async ({ page }) => {
+  await openGame(page, '/?microgame=amasar&client=abuela');
+  await advance(page, SHOP.firstArrivalMs);
+  await expect.poll(async () => (await shop(page)).bubble).toBe(true);
+  await shot(page, '08-amasar-suelto');
+  await tap(page, slot(0));
+  expect((await shop(page)).attempt).toBeNull();
+});
+
+test.describe('en un móvil', () => {
+  test.use({
+    viewport: { width: 844, height: 390 },
+    deviceScaleFactor: 3,
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test('la cola se ve entera y un pedido de dos pasos se juega tocando', async ({ page }) => {
+    const errors = await openWith(page, 'magdalena');
+    await advance(page, SHOP.arrivalIntervalMs.max * 2);
+    await expect
+      .poll(async () => (await shop(page)).customers.filter(({ arrived }) => arrived).length)
+      .toBeGreaterThanOrEqual(3);
+    await shot(page, 'movil-cola');
+    const first = (await shop(page)).customers[0]!.id;
+
+    await tap(page, bubble);
+    for (const step of ['hornear', 'decorar']) {
+      await waitForStep(page, step);
+      await shot(page, `movil-relleno-${step}`);
+      await tap(page, STAND_IN.success);
+    }
+    await expect
+      .poll(async () => (await shop(page)).customers.map(({ id }) => id))
+      .not.toContain(first);
+    expect(errors).toEqual([]);
+  });
+
+  test('en un paso con botón, el botón táctil aparece junto al mostrador', async ({ page }) => {
+    const errors = await openWith(page, 'tarta');
+    await tap(page, bubble);
+    await waitForStep(page, 'amasar');
+    await shot(page, 'movil-amasar');
+    expect(errors).toEqual([]);
+  });
+});

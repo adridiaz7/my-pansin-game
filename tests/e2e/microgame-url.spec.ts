@@ -6,7 +6,8 @@ import { openGame } from './harness';
 type GameWindow = Window & {
   __pansin: {
     game: { scene: { getScene(key: string): MicrogameScene } };
-    client(): { ratio: number };
+    shop(): { customers: { patienceRatio: number }[] };
+    advance(ms: number): void;
   };
 };
 
@@ -44,7 +45,11 @@ test('se juega con el ratón, muestra el resultado y empieza otra ronda', async 
 test('la paciencia del cliente sigue bajando mientras se juega', async ({ page }) => {
   await openGame(page, '/?microgame=_plantilla');
   const ratio = () =>
-    page.evaluate(() => (window as unknown as GameWindow).__pansin.client().ratio);
+    page.evaluate(
+      () => (window as unknown as GameWindow).__pansin.shop().customers[0]!.patienceRatio,
+    );
+  // El primer cliente tarda un segundo en llegar.
+  await page.evaluate(() => (window as unknown as GameWindow).__pansin.advance(1000));
   await waitForPhase(page, 'playing');
   const before = await ratio();
   await page.waitForTimeout(300);
