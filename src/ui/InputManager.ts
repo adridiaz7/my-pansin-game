@@ -1,5 +1,5 @@
-import { ACTION_BUTTON, GAME_WIDTH } from '../config';
-import { clampToSafeZone, clientToGame, isInside, type Point } from './coords';
+import { ACTION_BUTTON } from '../config';
+import { canvasView, clampToSafeZone, clientToGame, isInside, type Point } from './coords';
 import { InputHub } from './InputHub';
 
 /** Entrada real: traduce los eventos del navegador a acciones abstractas (ESPECIFICACIONES §3.1). */
@@ -95,11 +95,8 @@ export class InputManager extends InputHub {
   }
 
   private toGame(canvas: HTMLCanvasElement, event: PointerEvent): Point {
-    return clientToGame(event.clientX, event.clientY, canvas.getBoundingClientRect(), {
-      canvasWidth: canvas.width,
-      canvasHeight: canvas.height,
-      margin: (canvas.width - GAME_WIDTH) / 2,
-    });
+    const view = canvasView(canvas.width, canvas.height);
+    return clientToGame(event.clientX, event.clientY, canvas.getBoundingClientRect(), view);
   }
 
   private inSafeZone(point: Point): boolean {

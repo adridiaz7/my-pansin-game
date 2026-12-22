@@ -42,7 +42,8 @@ const buttonVisible = (page: Page) =>
 async function toScreen(page: Page, x: number, y: number) {
   const canvas = page.locator('canvas');
   const box = (await canvas.boundingBox())!;
-  const width = await canvas.evaluate((el: HTMLCanvasElement) => el.width);
+  // El lienzo se dibuja al doble: su ancho en píxeles de juego es la mitad.
+  const width = (await canvas.evaluate((el: HTMLCanvasElement) => el.width)) / 2;
   const zoom = box.width / width;
   return { x: box.x + (x + (width - 960) / 2) * zoom, y: box.y + y * zoom };
 }

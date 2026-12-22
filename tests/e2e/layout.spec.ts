@@ -16,7 +16,8 @@ function measure(page: Page) {
 
 /** Comprueba que cada píxel de juego ocupa `scale` píxeles físicos y que el lienzo no queda a medias. */
 async function expectLayout(page: Page, gameWidth: number, scale: number) {
-  await expect.poll(async () => (await measure(page)).internal).toEqual([gameWidth, 540]);
+  // Por dentro el lienzo se dibuja al doble que las medidas de juego.
+  await expect.poll(async () => (await measure(page)).internal).toEqual([gameWidth * 2, 1080]);
   await expect
     .poll(async () => Math.abs((await measure(page)).size[0]! - gameWidth * scale))
     .toBeLessThan(0.1);
@@ -32,12 +33,19 @@ async function openShop(page: Page) {
   );
 }
 
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 interface PansinWindow {
   __pansin?: {
     game: {
       scene: {
         isActive(key: string): boolean;
-        getScene(key: string): { cameras: { main: { scrollX: number } } };
+        getScene(key: string): { cameras: { main: { worldView: Rect } } };
       };
     };
   };
@@ -86,16 +94,17 @@ test('se reajusta en caliente al cambiar el tamaño de la ventana', async ({ pag
   await expectLayout(page, 960, 2);
   await page.setViewportSize({ width: 2400, height: 1080 });
   await expectLayout(page, 1200, 2);
-  // La cámara se desplaza para que (0, 0) siga siendo la esquina de la zona segura.
-  const scrollX = () =>
-    page.evaluate(
-      () =>
-        (window as unknown as PansinWindow).__pansin!.game.scene.getScene('shop').cameras.main
-          .scrollX,
-    );
-  await expect.poll(scrollX).toBe(-120);
+  // La cámara muestra la zona segura centrada, con 120 px de juego de decorado a cada lado.
+  const view = () =>
+    page.evaluate(() => {
+      const { game } = (window as unknown as PansinWindow).__pansin!;
+      const { x, y, width, height } = game.scene.getScene('shop').cameras.main.worldView;
+      return [x, y, width, height].map(Math.round);
+    });
+  await expect.poll(view).toEqual([-120, 0, 1200, 540]);
   await page.setViewportSize({ width: 960, height: 540 });
   await expectLayout(page, 960, 1);
+  await expect.poll(view).toEqual([0, 0, 960, 540]);
 });
 
 /**
@@ -135,7 +144,7 @@ test('se reajusta cada vez que cambia devicePixelRatio', async ({ page }) => {
   const setDpr = (dpr: number) =>
     page.evaluate((next) => (window as unknown as { setDpr(dpr: number): void }).setDpr(next), dpr);
   // El tamaño en CSS no cambia; el ancho interno sí, porque con factor fraccionario no hay extensión.
-  const internalWidth = async () => (await measure(page)).internal[0];
+  const internalWidth = async () => (await measure(page)).internal[0]! / 2;
 
   await expect.poll(internalWidth).toBe(1000);
   await setDpr(1.5);

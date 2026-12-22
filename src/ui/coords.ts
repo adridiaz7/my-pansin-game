@@ -1,4 +1,4 @@
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../config';
 
 export interface Point {
   x: number;
@@ -15,6 +15,16 @@ export interface CanvasView {
   canvasHeight: number;
   /** Ancho de la extensión lateral izquierda, en píxeles de juego. */
   margin: number;
+}
+
+/** Las medidas del lienzo en píxeles de juego: se dibuja a `RENDER_SCALE` veces su tamaño. */
+export function canvasView(width: number, height: number): CanvasView {
+  const canvasWidth = width / RENDER_SCALE;
+  return {
+    canvasWidth,
+    canvasHeight: height / RENDER_SCALE,
+    margin: (canvasWidth - GAME_WIDTH) / 2,
+  };
 }
 
 /** De coordenadas de la ventana (CSS) a coordenadas de la zona segura. */

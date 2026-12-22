@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { GAME_HEIGHT } from '../config';
+import { GAME_HEIGHT, RENDER_SCALE } from '../config';
 import { computeLayout } from './layout';
 
 export interface ScreenOptions {
@@ -25,11 +25,13 @@ export function attachScreen(game: Phaser.Game, options: ScreenOptions): () => v
     const height = container.clientHeight;
     const layout = computeLayout({ width, height, dpr: window.devicePixelRatio });
 
-    if (game.scale.width !== layout.gameWidth) {
-      game.scale.resize(layout.gameWidth, GAME_HEIGHT);
+    // El lienzo se dibuja al doble que las medidas de juego del layout.
+    const canvasWidth = layout.gameWidth * RENDER_SCALE;
+    if (game.scale.width !== canvasWidth) {
+      game.scale.resize(canvasWidth, GAME_HEIGHT * RENDER_SCALE);
     }
     // En modo NONE, Phaser solo reescribe el tamaño CSS del lienzo al fijar el zoom.
-    game.scale.setZoom(layout.zoom);
+    game.scale.setZoom(layout.zoom / RENDER_SCALE);
     game.canvas.style.left = `${layout.left}px`;
     game.canvas.style.top = `${layout.top}px`;
     // Actualiza la posición que usa Phaser tras mover el lienzo.

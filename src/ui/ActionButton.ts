@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { ACTION_BUTTON, COLORS } from '../config';
 import { es } from '../i18n/es';
 import type { InputManager } from './InputManager';
+import { addText } from './text';
 
 const PRESSED_MS = 100;
 
@@ -9,13 +10,11 @@ const PRESSED_MS = 100;
 export function addActionButton(scene: Phaser.Scene, input: InputManager): void {
   const { x, y, width, height } = ACTION_BUTTON;
   const background = scene.add.graphics();
-  const label = scene.add
-    .text(x + width / 2, y + height / 2, es.actionButton, {
-      fontFamily: 'monospace',
-      fontSize: '28px',
-      color: COLORS.text,
-    })
-    .setOrigin(0.5);
+  const label = addText(scene, x + width / 2, y + height / 2, es.actionButton, {
+    fontFamily: 'monospace',
+    fontSize: '28px',
+    color: COLORS.text,
+  }).setOrigin(0.5);
   const button = scene.add.container(0, 0, [background, label]).setDepth(1000);
 
   const draw = (color: number) => {

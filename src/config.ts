@@ -1,6 +1,8 @@
 /** Resolución interna del juego en píxeles (ESPECIFICACIONES §3). */
 export const GAME_WIDTH = 960;
 export const GAME_HEIGHT = 540;
+/** Píxeles del lienzo por cada píxel de juego: se dibuja al doble, a 1920×1080. */
+export const RENDER_SCALE = 2;
 
 /** Ancho máximo del escenario en pantallas alargadas; más allá, franjas laterales. */
 export const MAX_GAME_WIDTH = 1200;

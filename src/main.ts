@@ -1,5 +1,11 @@
 import * as Phaser from 'phaser';
-import { BACKGROUND_COLOR, CLOCK_MAX_STEP_MS, GAME_HEIGHT, GAME_WIDTH } from './config';
+import {
+  BACKGROUND_COLOR,
+  CLOCK_MAX_STEP_MS,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  RENDER_SCALE,
+} from './config';
 import { createClock } from './core/clock';
 import { es } from './i18n/es';
 import { attachScreen } from './platform/screen';
@@ -26,8 +32,8 @@ watchVisibility((hidden) => (hidden ? clock.pause('hidden') : clock.resume('hidd
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: container,
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
+  width: GAME_WIDTH * RENDER_SCALE,
+  height: GAME_HEIGHT * RENDER_SCALE,
   backgroundColor: BACKGROUND_COLOR,
   pixelArt: true,
   roundPixels: true,

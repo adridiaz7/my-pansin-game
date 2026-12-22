@@ -4,6 +4,7 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { es } from '../i18n/es';
 import { abuela } from '../ui/client/clients/abuela';
 import { followSafeZone } from '../ui/safeZone';
+import { addText } from '../ui/text';
 
 const BAR = { width: 320, height: 16 };
 
@@ -17,13 +18,11 @@ export class PreloadScene extends Phaser.Scene {
     followSafeZone(this);
     const x = (GAME_WIDTH - BAR.width) / 2;
     const y = GAME_HEIGHT / 2;
-    this.add
-      .text(GAME_WIDTH / 2, y - 24, es.loading, {
-        fontFamily: 'monospace',
-        fontSize: '20px',
-        color: COLORS.text,
-      })
-      .setOrigin(0.5);
+    addText(this, GAME_WIDTH / 2, y - 24, es.loading, {
+      fontFamily: 'monospace',
+      fontSize: '20px',
+      color: COLORS.text,
+    }).setOrigin(0.5);
     const bar = this.add.graphics();
     this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => {
       bar
