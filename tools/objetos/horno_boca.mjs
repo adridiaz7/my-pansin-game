@@ -2,5 +2,5 @@
 export default {
   imagen: 'ref/objetos/horno_boca.jpeg',
   /** Ancho en píxeles de juego. */
-  ancho: 290,
+  ancho: 360,
 };

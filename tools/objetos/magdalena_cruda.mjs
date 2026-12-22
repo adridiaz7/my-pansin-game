@@ -2,5 +2,5 @@
 export default {
   imagen: 'ref/objetos/magdalena_cruda.jpeg',
   /** Ancho en píxeles de juego. */
-  ancho: 160,
+  ancho: 136,
 };
