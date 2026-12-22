@@ -96,7 +96,11 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'bano-mira',
-    layers: [backdrop(placeholders.bathroom), pansin(), box(placeholders.letter, 340, 260, 280, 120)],
+    layers: [
+      backdrop(placeholders.bathroom),
+      pansin(),
+      box(placeholders.letter, 340, 260, 280, 120),
+    ],
     text: story.busy,
   },
   { kind: 'show', id: 'portazo', layers: [], sounds: [slam] },

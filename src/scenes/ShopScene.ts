@@ -8,6 +8,7 @@ import {
   MAX_GAME_WIDTH,
   RENDER_SCALE,
   SHOP_UI,
+  STORY,
 } from '../config';
 import type { ClientTypeId } from '../core/clients';
 import type { Clock } from '../core/clock';
@@ -47,8 +48,11 @@ import { createOrderRunner, type OrderRunner } from '../ui/shop/orderRunner';
 import { BUBBLE, SLOT_X, slotRect } from '../ui/shop/queueLayout';
 import { createQueueModel, type QueueModel } from '../ui/shop/queueModel';
 import { QueueView } from '../ui/shop/QueueView';
+import { createGuidedOrder } from '../ui/story/guidedOrder';
+import { SKIP_BUTTON } from '../ui/story/storyLayout';
 import { MicrogameScene, openMicrogame } from './MicrogameScene';
 import type { ResultsData } from './ResultsScene';
+import { StoryScene, type GuidedStep, type StoryData } from './StoryScene';
 
 /** Texturas de la pared y del mostrador (GUIA-ARTE §3.3). */
 export const SHOP_WALL = 'shop-wall';
@@ -92,6 +96,12 @@ export class ShopScene extends Phaser.Scene {
   private hud: Hud | undefined;
   private closePanel: (() => void) | undefined;
   private resultsShown = false;
+  /** La historia está en pantalla: aún no hay día. */
+  private inStory = false;
+  /** Tiempo que lleva servida la abuela del pedido guiado; `null` mientras no lo está. */
+  private servedMs: number | null = null;
+  /** Tras la historia, cuánto se ignoran los toques sobre la presentación del día. */
+  private panelGuardMs = 0;
 
   constructor() {
     super('shop');
@@ -102,6 +112,9 @@ export class ShopScene extends Phaser.Scene {
     this.shop = this.runner = this.day = this.flow = undefined;
     this.launcher = this.log = this.hud = this.closePanel = undefined;
     this.resultsShown = false;
+    this.inStory = false;
+    this.servedMs = null;
+    this.panelGuardMs = 0;
 
     followSafeZone(this);
     this.drawBackground();
@@ -116,6 +129,7 @@ export class ShopScene extends Phaser.Scene {
     this.bubble = new OrderBubble(this, DEPTH.bubble);
 
     if (isWeekOver(this.campaign)) this.showWeekOver();
+    else if (this.registry.get('storyPending')) this.openStory();
     else this.openDay();
 
     if (!this.setup.freePlay) {
@@ -141,12 +155,15 @@ export class ShopScene extends Phaser.Scene {
       runner!.tick(gameMs);
     }
     flow?.advance(gameMs, this.launcher!.busy);
+    if (this.inStory) this.tickGuided(gameMs);
+    this.panelGuardMs = Math.max(0, this.panelGuardMs - gameMs);
     this.queue.sync(this.shop?.customers ?? []);
     this.queue.advance(gameMs);
     this.queueView.update(this.queue.actors, this.clock.nowMs);
 
     const attended = this.shop?.customers[0];
-    if (flow?.phase === 'service' && attended && this.queue.hasArrived(attended.id)) {
+    const serving = flow?.phase === 'service' || (this.inStory && this.servedMs === null);
+    if (serving && attended && this.queue.hasArrived(attended.id)) {
       const waiting = runner!.activeCustomerId === null;
       this.bubble.show(attended.product, attended.stepIndex, waiting, this.clock.nowMs);
     } else {
@@ -166,7 +183,7 @@ export class ShopScene extends Phaser.Scene {
   snapshot() {
     const { day } = this;
     return {
-      phase: this.flow?.phase ?? 'weekOver',
+      phase: this.flow?.phase ?? (this.inStory ? 'story' : 'weekOver'),
       day: this.campaign.day,
       pot: this.campaign.pot,
       startReputation: this.campaign.reputation,
@@ -194,6 +211,71 @@ export class ShopScene extends Phaser.Scene {
 
   private get setup(): ShopSetup {
     return this.registry.get('shop') as ShopSetup;
+  }
+
+  /** La historia va en su escena; la tienda solo pone el pedido guiado cuando se lo piden. */
+  private openStory(): void {
+    this.inStory = true;
+    const data: StoryData = {
+      onGuidedOrder: (step) => this.openGuidedOrder(step),
+      isOrdering: () => this.runner?.activeCustomerId != null || this.servedMs !== null,
+      onFinished: (skipped) => this.closeStory(skipped),
+    };
+    this.scene.launch(StoryScene.KEY, data);
+  }
+
+  private openGuidedOrder({ client, product }: GuidedStep): void {
+    const { microgames } = this.setup;
+    // Sin el microjuego que lo resuelve no hay pedido que guiar: la historia sigue.
+    if (!availableProducts(microgames).includes(product)) {
+      this.servedMs = STORY.servedPauseMs;
+      return;
+    }
+    const seed = `${this.campaign.seed}/historia`;
+    const bus = createEventBus<ShopEvents>();
+    const shop = createShop({
+      bus,
+      rng: createRng(seed),
+      canChooseCustomer: false,
+      clientTypes: [client],
+      products: [product],
+    });
+    const launcher = createMicrogameLauncher({
+      microgames,
+      seed,
+      difficulty: 1,
+      speed: 1,
+      open: (launch) => openMicrogame(this.game, launch),
+      stop: () => this.game.scene.stop(MicrogameScene.KEY),
+    });
+    const guided = createGuidedOrder(shop, bus);
+    const runner = createOrderRunner({ ...guided, bus, launcher, guardMs: SHOP_UI.startGuardMs });
+    Object.assign(this, { shop, launcher, runner });
+    bus.on('customerServed', ({ customer }) => {
+      this.servedMs = 0;
+      this.queue.leave(customer.id, 'served');
+    });
+  }
+
+  /** El pedido guiado no es un día: solo se mueve el camarero y, ya servido, se avisa a la historia. */
+  private tickGuided(gameMs: number): void {
+    this.runner?.tick(gameMs);
+    if (this.servedMs === null || this.launcher?.busy) return;
+    this.servedMs += gameMs;
+    if (this.servedMs < STORY.servedPauseMs) return;
+    this.servedMs = null;
+    this.shop = this.runner = this.launcher = undefined;
+    (this.scene.get(StoryScene.KEY) as StoryScene).finishGuidedOrder();
+  }
+
+  private closeStory(skipped: boolean): void {
+    this.runner?.abort();
+    this.registry.set('storyPending', false);
+    // Solo quien ha visto la huida de Pansín se ahorra volver a verlo en la presentación.
+    this.registry.set('fromStory', !skipped);
+    this.registry.set('panelGuard', true);
+    this.scene.stop(StoryScene.KEY);
+    this.scene.restart();
   }
 
   /** Monta la jornada: la tienda del core, el día que la gobierna y quien lanza los microjuegos. */
@@ -270,11 +352,18 @@ export class ShopScene extends Phaser.Scene {
       flow.end();
     });
 
+    // Los dos avisos de la historia valen solo para la primera presentación que la sigue.
+    const fromStory = this.registry.get('fromStory') === true;
+    if (this.registry.get('panelGuard') === true) this.panelGuardMs = STORY.tapGuardMs;
+    this.registry.set('fromStory', false);
+    this.registry.set('panelGuard', false);
     if (flow.phase === 'intro') {
       this.closePanel = showPansinPanel(this, DEPTH.panel, {
         title: es.day.title(number),
-        lines: [es.day.goal(goal), es.day.bathroom],
+        // Pansín acaba de salir corriendo: ni aparece ni hace falta que diga dónde está.
+        lines: fromStory ? [es.day.goal(goal)] : [es.day.goal(goal), es.day.bathroom],
         action: 'open',
+        portrait: !fromStory,
       });
     }
   }
@@ -311,11 +400,20 @@ export class ShopScene extends Phaser.Scene {
 
   /** Tocar al atendido (o su bocadillo) empieza el pedido; tocar a otro lo pasa delante. */
   private tap(position: PointerPosition): void {
+    if (this.inStory) {
+      // En el pedido guiado solo vale empezar el pedido; lo demás es de la historia.
+      const attended = this.shop?.customers[0];
+      if (!attended || isInside(position, SKIP_BUTTON) || !this.queue.hasArrived(attended.id))
+        return;
+      if (isInside(position, slotRect(0)) || isInside(position, BUBBLE)) this.runner!.start();
+      return;
+    }
     if (isWeekOver(this.campaign)) {
       if (isInside(position, RESTART_BUTTON)) this.startDay(restartCampaign(this.campaign));
       return;
     }
     if (this.flow?.phase === 'intro') {
+      if (this.panelGuardMs > 0) return;
       this.flow.open();
       this.closePanel?.();
       return;
