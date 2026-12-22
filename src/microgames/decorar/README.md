@@ -28,8 +28,8 @@ El producto cambia el aspecto y el largo del trazo.
 
 | `product` | Pastel | Trazo |
 |---|---|---|
-| `magdalena` | Cápsula azul con copete | Zigzag corto |
-| `tarta` | Dos pisos y cuatro velas | Guirnalda larga |
+| `magdalena` | Bizcocho en cápsula azul | Zigzag corto, sobre el bizcocho |
+| `tarta` | Dos pisos y cuatro velas | Guirnalda larga, cruzando de un piso al otro |
 
 ## Variantes
 
@@ -55,5 +55,13 @@ ondas y, si hace falta, ancho. En hora punta se dibuja al 90 %.
 
 - `logic.ts`: reglas y geometría del trazo, sin Phaser. Tests en `logic.test.ts`.
 - `view.ts`: dibujo. `index.ts`: contrato y bot.
-- Assets: ninguno; todo por código con la paleta. Pendientes: pasteles, manga y sonidos (crema, pegote, guinda
-  y remate).
+- `assets/`: `magdalena_base.webp`, `tarta_ancha.webp` y `manga.webp`, al doble de su tamaño en el juego.
+  Siguen por código la cara, la crema, la guía, los pegotes, el aro, la guinda, las velas, los destellos,
+  el goteo y el plato.
+- Pendientes: sonidos (crema, pegote, guinda y remate).
+
+Si se cambia una imagen, hay que revisar en `view.ts` su altura (`PASTRIES`), la punta de la manga
+(`BAG`) y la cara (`FACES`), y en `logic.ts` la posición del trazo (`TRACES`).
+
+El vaivén de la imagen es una cizalla hecha con dos contenedores girados (`leanPastry`), porque Phaser no
+inclina imágenes.
