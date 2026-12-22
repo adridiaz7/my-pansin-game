@@ -178,8 +178,9 @@ pansin-game/
 │  ├─ ui/                 Componentes reutilizables (barra de paciencia, temporizador, bocadillos)
 │  └─ audio/              Gestor de audio y sonidos ZzFX
 ├─ tests/
-│  └─ e2e/                Tests de Playwright (contrato de microjuegos, bot, humo)
-├─ tools/                 Scripts de pipeline (pixelado, comprobaciones)
+│  ├─ e2e/                Tests de Playwright (contrato de microjuegos, bot, humo)
+│  └─ unit/               Tests de Vitest que leen archivos del disco (p. ej., los sprites reales)
+├─ tools/                 Scripts de imágenes (comic.mjs) y fichas de los personajes
 ├─ CREDITOS.md            Autor y licencia de cada asset externo
 └─ package.json
 ```
