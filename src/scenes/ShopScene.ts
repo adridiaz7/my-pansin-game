@@ -6,39 +6,81 @@ import {
   GAME_WIDTH,
   MAX_GAME_WIDTH,
   REPUTATION_BAR,
+  TEST_CLIENT_PATIENCE_MS,
 } from '../config';
-import { es } from '../i18n/es';
+import type { Clock } from '../core/clock';
 import { addActionButton } from '../ui/ActionButton';
+import { createClientCycle, type ClientCycle } from '../ui/client/clientCycle';
+import { abuela } from '../ui/client/clients/abuela';
+import { ClientView } from '../ui/client/ClientView';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
 
 const STRIPE_SPACING = 48;
 const PLANK_HEIGHT = 48;
 
-/** La tienda: cola arriba y mostrador abajo (ESPECIFICACIONES §3.2). Clientes y lógica llegan en T0.7. */
+/** El cliente atendido va a la izquierda (ESPECIFICACIONES §3.2). */
+const CLIENT_X = 160;
+
+/** De atrás hacia delante: el mostrador y la reputación tapan al cliente. */
+const DEPTH = { wall: 0, client: 10, counter: 20 };
+
+/** La tienda: cola arriba y mostrador abajo (ESPECIFICACIONES §3.2). De momento, un cliente de prueba. */
 export class ShopScene extends Phaser.Scene {
+  private clock!: Clock;
+  private client!: ClientCycle;
+  private clientView!: ClientView;
+
   constructor() {
     super('shop');
   }
 
   create(): void {
     followSafeZone(this);
-    this.drawBackground();
-    this.addLabel(COUNTER_TOP.normal - 20, es.queue);
-    this.addLabel((COUNTER_TOP.normal + GAME_HEIGHT) / 2, es.counter);
+    this.drawWall();
+    this.drawCounter();
+    this.clock = this.registry.get('clock') as Clock;
+    this.client = createClientCycle(TEST_CLIENT_PATIENCE_MS);
+    this.clientView = new ClientView(this, abuela, CLIENT_X, COUNTER_TOP.normal).setDepth(
+      DEPTH.client,
+    );
+    this.tick(0);
     addActionButton(this, this.registry.get('input') as InputManager);
   }
 
+  update(_time: number, delta: number): void {
+    this.tick(delta);
+  }
+
+  /** Pasa tiempo real; el reloj decide cuánto es tiempo de juego (nada si está en pausa). */
+  tick(dtMs: number): void {
+    this.client.advance(this.clock.advance(dtMs));
+    const { mood, drop, swayX } = this.client;
+    this.clientView.update({ mood, drop, swayX, timeMs: this.clock.nowMs });
+  }
+
+  /** Estado del cliente, para los tests en navegador. */
+  clientSnapshot() {
+    const { phase, mood, ratio, drop } = this.client;
+    return { phase, mood, ratio, drop };
+  }
+
   /** Decorado provisional, pintado hasta el ancho máximo para cubrir las extensiones laterales. */
-  private drawBackground(): void {
+  private drawWall(): void {
     const left = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
     const right = left + MAX_GAME_WIDTH;
     const counterTop = COUNTER_TOP.normal;
-    const g = this.add.graphics();
+    const g = this.add.graphics().setDepth(DEPTH.wall);
 
     g.fillStyle(COLORS.wall).fillRect(left, 0, MAX_GAME_WIDTH, counterTop);
     g.fillStyle(COLORS.wallStripe);
     for (let x = left; x < right; x += STRIPE_SPACING) g.fillRect(x, 0, 16, counterTop);
+  }
+
+  private drawCounter(): void {
+    const left = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
+    const counterTop = COUNTER_TOP.normal;
+    const g = this.add.graphics().setDepth(DEPTH.counter);
 
     g.fillStyle(COLORS.counter).fillRect(
       left,
@@ -55,15 +97,5 @@ export class ShopScene extends Phaser.Scene {
 
     const { x, y, width, height } = REPUTATION_BAR;
     g.fillStyle(COLORS.bar).fillRect(x, y, width, height);
-  }
-
-  private addLabel(y: number, text: string): void {
-    this.add
-      .text(GAME_WIDTH / 2, y, text, {
-        fontFamily: 'monospace',
-        fontSize: '20px',
-        color: COLORS.text,
-      })
-      .setOrigin(0.5);
   }
 }

@@ -45,6 +45,9 @@ export const CLOCK_MAX_STEP_MS = 100;
 /** Umbrales de paciencia por defecto, como fracción de la barra (GDD §5.1). */
 export const PATIENCE_THRESHOLDS = { calmAbove: 0.6, angryBelow: 0.3 };
 
+/** Paciencia del cliente de prueba de la tienda (T0.7). */
+export const TEST_CLIENT_PATIENCE_MS = 20_000;
+
 /** Días del modo historia. */
 export const STORY_DAYS = 7;
 

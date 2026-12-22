@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
+import abuelaUrl from '../../assets/sprites/abuela_cola.png';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { es } from '../i18n/es';
+import { abuela } from '../ui/client/clients/abuela';
 import { followSafeZone } from '../ui/safeZone';
 
 const BAR = { width: 320, height: 16 };
@@ -29,7 +31,7 @@ export class PreloadScene extends Phaser.Scene {
         .fillStyle(COLORS.counterEdge)
         .fillRect(x, y, BAR.width * progress, BAR.height);
     });
-    // Aquí irán los assets comunes.
+    this.load.image(abuela.texture, abuelaUrl);
   }
 
   create(): void {

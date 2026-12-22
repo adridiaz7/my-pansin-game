@@ -1,0 +1,202 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { Clock } from '../../src/core/clock';
+
+interface Snapshot {
+  phase: string;
+  mood: string;
+  ratio: number;
+  drop: number;
+}
+
+type PansinWindow = Window & {
+  __pansin?: {
+    game: {
+      scene: {
+        isActive(key: string): boolean;
+        pause(key: string): void;
+        resume(key: string): void;
+      };
+    };
+    clock: Clock;
+    client(): Snapshot;
+    advance(ms: number): void;
+  };
+};
+
+const PATIENCE = 20_000;
+
+async function openShop(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/');
+  await page.waitForFunction(() =>
+    (window as unknown as PansinWindow).__pansin?.game.scene.isActive('shop'),
+  );
+  await setRealTime(page, false);
+  return errors;
+}
+
+/**
+ * Parada, la escena se sigue pintando pero los fotogramas reales ya no mueven su reloj:
+ * el tiempo solo pasa cuando el test llama a `advance`.
+ */
+const setRealTime = (page: Page, running: boolean) =>
+  page.evaluate((run) => {
+    const { scene } = (window as unknown as PansinWindow).__pansin!.game;
+    if (run) scene.resume('shop');
+    else scene.pause('shop');
+  }, running);
+
+const client = (page: Page) =>
+  page.evaluate(() => (window as unknown as PansinWindow).__pansin!.client());
+
+const advance = (page: Page, ms: number) =>
+  page.evaluate((time) => (window as unknown as PansinWindow).__pansin!.advance(time), ms);
+
+async function shot(page: Page, name: string) {
+  await twoFrames(page);
+  await page.screenshot({ path: `tests/e2e/screenshots/${name}.png` });
+}
+
+/** Deja pasar dos fotogramas, para que lo último dibujado llegue a la pantalla. */
+const twoFrames = (page: Page) =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+
+/** Deja correr la escena con fotogramas reales un rato y la vuelve a parar. */
+async function runRealFrames(page: Page) {
+  await setRealTime(page, true);
+  await page.waitForTimeout(300);
+  await setRealTime(page, false);
+}
+
+const setHidden = (page: Page, hidden: boolean) =>
+  page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+
+/** Ni con fotogramas reales ni adelantando el tiempo baja la paciencia. */
+async function expectStopped(page: Page) {
+  const before = (await client(page)).ratio;
+  await runRealFrames(page);
+  await advance(page, PATIENCE);
+  expect((await client(page)).ratio).toBe(before);
+}
+
+async function expectRunning(page: Page) {
+  const before = (await client(page)).ratio;
+  await advance(page, 1000);
+  expect((await client(page)).ratio).toBeLessThan(before);
+}
+
+test.use({ viewport: { width: 1920, height: 1080 } });
+
+test('la abuela pasa por los tres estados en orden', async ({ page }) => {
+  const errors = await openShop(page);
+  expect(await client(page)).toMatchObject({ phase: 'waiting', mood: 'calm' });
+  await shot(page, 'tranquila');
+
+  await advance(page, PATIENCE * 0.5);
+  expect(await client(page)).toMatchObject({ phase: 'waiting', mood: 'upset' });
+  await shot(page, 'alterada');
+
+  await advance(page, PATIENCE * 0.3);
+  expect(await client(page)).toMatchObject({ phase: 'waiting', mood: 'angry' });
+  await shot(page, 'enfadada');
+  expect(errors).toEqual([]);
+});
+
+test('al agotarse la paciencia se hunde tras el mostrador y vuelve a empezar', async ({ page }) => {
+  const errors = await openShop(page);
+  // Justo lo que queda: el hundimiento empieza en su instante cero.
+  await advance(page, (await client(page)).ratio * PATIENCE);
+  expect((await client(page)).phase).toBe('leaving');
+
+  await advance(page, 650);
+  const sinking = await client(page);
+  expect(sinking.drop).toBeGreaterThan(0.1);
+  expect(sinking.drop).toBeLessThan(1);
+  await shot(page, 'hundiendose');
+
+  await advance(page, 500);
+  expect(await client(page)).toMatchObject({ phase: 'gone', drop: 1 });
+
+  await advance(page, 1500);
+  const back = await client(page);
+  expect(back).toMatchObject({ phase: 'waiting', mood: 'calm', drop: 0 });
+  expect(back.ratio).toBeGreaterThan(0.9);
+  expect(errors).toEqual([]);
+});
+
+test('con fotogramas reales la paciencia baja sola', async ({ page }) => {
+  await openShop(page);
+  const before = (await client(page)).ratio;
+  await runRealFrames(page);
+  expect((await client(page)).ratio).toBeLessThan(before);
+});
+
+test('con la pestaña oculta la paciencia no baja', async ({ page }) => {
+  await openShop(page);
+  await setHidden(page, true);
+  await expectStopped(page);
+
+  await setHidden(page, false);
+  await expectRunning(page);
+});
+
+test.describe('en un móvil', () => {
+  test.use({
+    viewport: { width: 844, height: 390 },
+    deviceScaleFactor: 3,
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  const rotate = async (page: Page, portrait: boolean) => {
+    await page.setViewportSize(
+      portrait ? { width: 390, height: 844 } : { width: 844, height: 390 },
+    );
+    const notice = page.locator('#rotate-notice');
+    if (portrait) await expect(notice).toBeVisible();
+    else await expect(notice).toBeHidden();
+  };
+
+  test('con el aviso de girar la paciencia no baja', async ({ page }) => {
+    await openShop(page);
+    await rotate(page, true);
+    await expectStopped(page);
+
+    await rotate(page, false);
+    await advance(page, PATIENCE * 0.8);
+    expect((await client(page)).mood).toBe('angry');
+    await shot(page, 'movil-enfadada');
+  });
+
+  test('girado y oculto a la vez: quitar una causa no reanuda, en los dos órdenes', async ({
+    page,
+  }) => {
+    await openShop(page);
+    const bothCauses = async () => {
+      await rotate(page, true);
+      await setHidden(page, true);
+      await expectStopped(page);
+    };
+
+    await bothCauses();
+    await rotate(page, false);
+    await expectStopped(page);
+    await setHidden(page, false);
+    await expectRunning(page);
+
+    await bothCauses();
+    await setHidden(page, false);
+    await expectStopped(page);
+    await rotate(page, false);
+    await expectRunning(page);
+  });
+});

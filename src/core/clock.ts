@@ -1,7 +1,7 @@
 import { CLOCK_MAX_STEP_MS } from '../config';
 
 /** Por qué está parado el juego. Cada motivo se quita por separado. */
-export type PauseReason = 'menu' | 'hidden';
+export type PauseReason = 'menu' | 'hidden' | 'rotate';
 
 /** Reloj simulado: el tiempo solo avanza cuando la presentación se lo da (ESPECIFICACIONES §4.3). */
 export interface Clock {
