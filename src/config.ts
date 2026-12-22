@@ -77,3 +77,20 @@ export const DEFAULT_SETTINGS = {
   voiceVolume: 0.8,
   language: 'es',
 } as const;
+
+/** Paciencia de cada cliente normal (GDD §5.4). */
+export const CLIENT_PATIENCE_MS = { abuela: 60_000, monja: 45_000, luchador: 30_000 };
+
+/** Mostrador y cola (GDD §4 y §5.3). */
+export const SHOP = {
+  /** Clientes a la vez, contando al atendido. */
+  queueSize: 4,
+  /** Reintentos por pedido, compartidos entre todos sus pasos. */
+  retriesPerOrder: 2,
+  /** Fracción de la barra de paciencia que quita un fallo. */
+  failurePenalty: 0.15,
+  /** Espera hasta el primer cliente del día. */
+  firstArrivalMs: 1_000,
+  /** Espera entre una llegada y la siguiente. */
+  arrivalIntervalMs: { min: 8_000, max: 14_000 },
+};

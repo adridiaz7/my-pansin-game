@@ -16,6 +16,8 @@ export type PatienceChange =
 export interface Patience {
   /** Cuánta barra queda, de 0 a 1. */
   readonly ratio: number;
+  /** Tiempo que falta para que se agote. */
+  readonly remainingMs: number;
   readonly state: MoodState;
   readonly depleted: boolean;
   /** Pasa tiempo simulado. Un valor cero, negativo o no finito se ignora. */
@@ -74,6 +76,9 @@ export function createPatience({
   return {
     get ratio() {
       return remainingMs / durationMs;
+    },
+    get remainingMs() {
+      return remainingMs;
     },
     get state() {
       return state;
