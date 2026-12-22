@@ -240,3 +240,155 @@ describe('tienda: pedido', () => {
     expect(names()).toEqual(['customerServed', 'customerAttended', 'customerServed']);
   });
 });
+
+describe('tienda: paciencia agotada', () => {
+  it('el atendido que se queda sin paciencia en pleno microjuego se va y cancela el tique', () => {
+    const { shop, events } = setup();
+    fill(shop, 2);
+    const [first, second] = ids(shop);
+    const attempt = shop.startStep()!;
+    advanceUntil(shop, () => !ids(shop).includes(first!));
+    expect(events('customerLost')[0]).toMatchObject({
+      customer: { id: first, patienceRatio: 0 },
+      reason: 'patience',
+      cancelledAttemptId: attempt.id,
+    });
+    expect(shop.attempt).toBeNull();
+    expect(events('customerAttended').at(-1)!.customer.id).toBe(second);
+  });
+
+  it('el resultado de un cliente que ya se fue no afecta al siguiente', () => {
+    const { shop, log } = setup();
+    fill(shop, 2);
+    const [first] = ids(shop);
+    const stale = shop.startStep()!;
+    advanceUntil(shop, () => !ids(shop).includes(first!));
+    const fresh = shop.startStep()!;
+    const count = log.length;
+    const before = shop.customers;
+    expect(shop.resolveStep(stale.id, false)).toBe(false);
+    expect(shop.customers).toEqual(before);
+    expect(log).toHaveLength(count);
+    expect(shop.attempt).toEqual(fresh);
+  });
+
+  it('si se va uno de la cola, el paso en juego sigue', () => {
+    // Abuelas y luchadores: el de detrás puede agotarse antes que el atendido.
+    const { shop, events } = setup({
+      clientTypes: ['abuela', 'luchador'],
+      canChooseCustomer: true,
+    });
+    fill(shop, 2);
+    const abuela = shop.customers.find((customer) => customer.type === 'abuela')!;
+    shop.choose(abuela.id);
+    const attempt = shop.startStep()!;
+    advanceUntil(shop, () => events('customerLost').length > 0);
+    expect(events('customerLost')[0]).toMatchObject({
+      customer: { type: 'luchador' },
+      cancelledAttemptId: null,
+    });
+    expect(shop.attempt).toEqual(attempt);
+    expect(shop.resolveStep(attempt.id, true)).toBe(true);
+  });
+});
+
+describe('tienda: cola elegible', () => {
+  it('con la regla apagada no se puede colar a nadie', () => {
+    const { shop } = setup({ canChooseCustomer: false });
+    fill(shop, 2);
+    const before = ids(shop);
+    expect(shop.choose(before[1]!)).toBe(false);
+    expect(ids(shop)).toEqual(before);
+  });
+
+  it('el elegido pasa al mostrador y el anterior queda segundo', () => {
+    const { shop, events } = setup();
+    fill(shop, 3);
+    const [first, second, third] = ids(shop);
+    expect(shop.choose(third!)).toBe(true);
+    expect(ids(shop)).toEqual([third, first, second]);
+    expect(events('customerAttended').at(-1)!.customer.id).toBe(third);
+  });
+
+  it('al volver a un cliente, su pedido sigue donde estaba', () => {
+    const { shop } = setup();
+    fill(shop, 2);
+    const [first, second] = ids(shop);
+    play(shop, true);
+    play(shop, false);
+    shop.choose(second!);
+    expect(shop.startStep()!.step).toBe('amasar');
+    shop.resolveStep(shop.attempt!.id, true);
+    shop.choose(first!);
+    expect(shop.customers[0]).toMatchObject({
+      id: first,
+      stepIndex: 1,
+      retriesLeft: SHOP.retriesPerOrder - 1,
+    });
+  });
+
+  it('no se puede cambiar de cliente con un paso en juego', () => {
+    const { shop } = setup();
+    fill(shop, 2);
+    const before = ids(shop);
+    shop.startStep();
+    expect(shop.choose(before[1]!)).toBe(false);
+    expect(ids(shop)).toEqual(before);
+  });
+
+  it('elegir a alguien que no está o que ya es el atendido no hace nada', () => {
+    const { shop, log } = setup();
+    fill(shop, 2);
+    const before = ids(shop);
+    const count = log.length;
+    expect(shop.choose(999)).toBe(false);
+    expect(shop.choose(before[0]!)).toBe(false);
+    expect(ids(shop)).toEqual(before);
+    expect(log).toHaveLength(count);
+  });
+});
+
+describe('tienda: tiempo y azar', () => {
+  /** Lo bastante para que entren varios, se vayan algunos y entren otros. */
+  const LONG_MS = 200_000;
+  const mixed = { clientTypes: ['abuela', 'monja', 'luchador'] as const };
+
+  const inSmallSteps = (shop: Shop, totalMs: number) => {
+    for (let t = 0; t < totalMs; t += STEP_MS) shop.advance(STEP_MS);
+  };
+
+  it('un avance grande da el mismo resultado que muchos pequeños', () => {
+    const big = setup(mixed);
+    const small = setup(mixed);
+    big.shop.advance(LONG_MS);
+    inSmallSteps(small.shop, LONG_MS);
+    expect(big.events('customerLost').length).toBeGreaterThan(1);
+    expect(big.names()).toEqual(small.names());
+    const summary = (shop: Shop) => shop.customers.map(({ id, type }) => ({ id, type }));
+    expect(summary(big.shop)).toEqual(summary(small.shop));
+    big.shop.customers.forEach((customer, i) => {
+      expect(customer.patienceRatio).toBeCloseTo(small.shop.customers[i]!.patienceRatio);
+    });
+  });
+
+  it('un dt cero, negativo o no finito se ignora', () => {
+    const { shop, log } = setup();
+    for (const dt of [0, -100, Number.NaN, Infinity]) shop.advance(dt);
+    expect(log).toEqual([]);
+    shop.advance(SHOP.firstArrivalMs);
+    expect(shop.customers).toHaveLength(1);
+  });
+
+  it('la misma semilla y las mismas acciones producen los mismos eventos', () => {
+    const run = (seed: string) => {
+      const game = setup({ ...mixed, seed, products: ['barra', 'tarta'] });
+      for (let i = 0; i < 10; i++) {
+        inSmallSteps(game.shop, 10_000);
+        if (game.shop.customers.length > 0) play(game.shop, i % 3 !== 0);
+      }
+      return game.log;
+    };
+    expect(run('a')).toEqual(run('a'));
+    expect(run('a')).not.toEqual(run('b'));
+  });
+});

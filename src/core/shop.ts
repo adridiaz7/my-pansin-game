@@ -82,6 +82,7 @@ interface Entry {
 export function createShop({
   bus,
   rng,
+  canChooseCustomer,
   clientTypes = CLIENT_TYPE_IDS,
   products = PRODUCT_IDS,
 }: ShopOptions): Shop {
@@ -159,7 +160,11 @@ export function createShop({
     remove(entry);
   };
 
-  const lose = (entry: Entry, reason: 'patience' | 'retries', cancelledAttemptId: number | null) => {
+  const lose = (
+    entry: Entry,
+    reason: 'patience' | 'retries',
+    cancelledAttemptId: number | null,
+  ) => {
     post('customerLost', { customer: snapshot(entry), reason, cancelledAttemptId });
     remove(entry);
   };
@@ -177,9 +182,26 @@ export function createShop({
     else if (entry.patience.depleted) lose(entry, 'patience', null);
   };
 
+  /** Lo que falta para el próximo suceso: una llegada o una paciencia agotada. */
+  const untilNextEvent = () => {
+    const arrival = !closed && waitMs > 0 ? waitMs : Infinity;
+    return Math.min(arrival, ...queue.map((entry) => entry.patience.remainingMs));
+  };
+
+  /** Pasa tiempo sin saltarse ningún suceso; en un empate, primero salen y luego entran. */
   const elapse = (ms: number) => {
     for (const entry of queue) notifyMoods(entry, entry.patience.advance(ms));
     waitMs = Math.max(0, waitMs - ms);
+
+    for (const entry of queue.filter((candidate) => candidate.patience.depleted)) {
+      let cancelledAttemptId: number | null = null;
+      if (attempt?.customerId === entry.id) {
+        cancelledAttemptId = attempt.id;
+        attempt = null;
+      }
+      lose(entry, 'patience', cancelledAttemptId);
+    }
+    admit();
   };
 
   return {
@@ -191,8 +213,13 @@ export function createShop({
     },
     advance(dtMs) {
       if (!Number.isFinite(dtMs) || dtMs <= 0) return;
-      elapse(dtMs);
-      admit();
+      // Un salto grande se recorre de suceso en suceso: da lo mismo que muchos fotogramas.
+      let leftMs = dtMs;
+      while (leftMs > 0) {
+        const stepMs = Math.min(leftMs, untilNextEvent());
+        elapse(stepMs);
+        leftMs -= stepMs;
+      }
       flush();
     },
     startStep() {
@@ -213,7 +240,15 @@ export function createShop({
       flush();
       return true;
     },
-    choose: () => false,
+    choose(customerId) {
+      const index = queue.findIndex((entry) => entry.id === customerId);
+      if (!canChooseCustomer || attempt || index <= 0) return false;
+      const [chosen] = queue.splice(index, 1) as [Entry];
+      queue.unshift(chosen);
+      post('customerAttended', { customer: snapshot(chosen) });
+      flush();
+      return true;
+    },
     closeDoors() {
       closed = true;
     },
