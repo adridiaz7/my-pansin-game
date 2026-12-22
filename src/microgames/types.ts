@@ -22,6 +22,8 @@ export interface MicrogameDefinition {
   instruction: string;
   /** true si usa la acción de pulsar o machacar (Espacio o botón táctil). */
   usesActionButton: boolean;
+  /** Cuántas variantes tiene (al menos 2); `ctx.variant` va de 0 a `variants - 1`. */
+  variants: number;
   /** Duración a dificultad 1. */
   baseDurationMs: number;
   /** Pedido especial de fin de jornada (más largo). */
@@ -58,7 +60,10 @@ export interface MicrogameInstance {
   result: Promise<MicrogameResult>;
   /** Limpia todo lo que creó: objetos, tweens, sonidos y eventos. */
   destroy(): void;
-  /** Solo para tests: el bot gana usando la misma entrada abstracta que el jugador. */
+  /**
+   * Solo para tests: el bot gana usando la misma entrada abstracta que el jugador.
+   * Se llama una vez por fotograma, antes de `update`: mira el estado y decide si actúa ahora.
+   */
   testHooks: {
     playToWin(input: SimulatedInput): void;
   };

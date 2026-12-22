@@ -34,6 +34,10 @@ export const COLORS = {
   button: 0xb04a34,
   buttonPressed: 0x7a2a20,
   text: '#f7dcc0',
+  /** Fondo de la zona del microjuego y su barra de tiempo. */
+  microgamePanel: 0x54321f,
+  timer: 0xe0c060,
+  timerLow: 0xb04a34,
   /** Tinta de los contornos del cómic y colores de los efectos de enfado. */
   ink: 0x1e130f,
   smoke: 0xf7dcc0,
@@ -52,6 +56,18 @@ export const PATIENCE_THRESHOLDS = { calmAbove: 0.6, angryBelow: 0.3 };
 
 /** Paciencia del cliente de prueba de la tienda (T0.7). */
 export const TEST_CLIENT_PATIENCE_MS = 20_000;
+
+/** Microjuegos: tiempos comunes a todos (ajustables). */
+export const MICROGAME = {
+  /** Fracción de la duración base en cada dificultad. */
+  durationByDifficulty: { 1: 1, 2: 0.85, 3: 0.7 },
+  /** Cuánto se ve la instrucción antes de empezar. */
+  introMs: 700,
+  /** Cuánto se ve el resultado antes de volver a la tienda. */
+  outcomeMs: 900,
+  /** Margen tras agotar el tiempo; si el microjuego sigue sin resolverse, se da por fallado. */
+  overtimeMs: 500,
+};
 
 /** Días del modo historia. */
 export const STORY_DAYS = 7;

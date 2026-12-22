@@ -11,6 +11,7 @@ import { es } from './i18n/es';
 import { attachScreen } from './platform/screen';
 import { watchVisibility } from './platform/visibility';
 import { BootScene } from './scenes/BootScene';
+import { MicrogameScene } from './scenes/MicrogameScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { ShopScene } from './scenes/ShopScene';
 import { InputManager } from './ui/InputManager';
@@ -42,7 +43,8 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.NONE },
   // La entrada la gestiona ui/InputManager, no Phaser.
   input: { keyboard: false, mouse: false, touch: false, gamepad: false },
-  scene: [BootScene, PreloadScene, ShopScene],
+  // El orden es el de pintado: el microjuego va encima de la tienda.
+  scene: [BootScene, PreloadScene, ShopScene, MicrogameScene],
 });
 game.registry.set('input', input);
 game.registry.set('clock', clock);
@@ -60,14 +62,18 @@ game.events.once(Phaser.Core.Events.READY, () => {
   });
 });
 
-// Gancho para los tests en navegador; Vite lo elimina del build final.
+// Ganchos para desarrollo y tests en navegador; Vite los elimina del build final.
 if (import.meta.env.DEV) {
+  const { createMicrogameHarness } = await import('./dev/microgameHarness');
+  const { playFromUrl } = await import('./dev/playFromUrl');
+  playFromUrl(game);
   const shop = () => game.scene.getScene('shop') as ShopScene;
   Object.assign(window, {
     __pansin: {
       game,
       input,
       clock,
+      microgames: createMicrogameHarness(game),
       client: () => shop().clientSnapshot(),
       /** Adelanta el tiempo simulado sin esperar; respeta la pausa y el paso máximo del reloj. */
       advance(ms: number) {

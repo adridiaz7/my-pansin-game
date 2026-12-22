@@ -3,4 +3,6 @@ export const es = {
   loading: 'Cargando…',
   rotateDevice: 'Gira el dispositivo para jugar',
   actionButton: '¡YA!',
+  microgameSuccess: '¡BIEN!',
+  microgameFailure: '¡PUAJ!',
 };

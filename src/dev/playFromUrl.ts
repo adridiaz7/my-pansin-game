@@ -1,0 +1,40 @@
+import * as Phaser from 'phaser';
+import { allMicrogames } from '../microgames/registry';
+import type { Difficulty } from '../microgames/types';
+import { openMicrogame } from '../scenes/MicrogameScene';
+
+/**
+ * Página de prueba: `?microgame=<id>&difficulty=2` juega ese microjuego una y otra vez.
+ * También admite `variant`, `speed`, `seed` y `rush=1`.
+ */
+export function playFromUrl(game: Phaser.Game): void {
+  const params = new URLSearchParams(location.search);
+  const id = params.get('microgame');
+  if (!id) return;
+  const definition = allMicrogames.find((item) => item.id === id);
+  if (!definition) {
+    console.error(`No existe el microjuego "${id}"`);
+    return;
+  }
+  const difficulty = Phaser.Math.Clamp(Number(params.get('difficulty') ?? 1), 1, 3) as Difficulty;
+  const variant = params.get('variant');
+  let round = 0;
+  const play = () =>
+    openMicrogame(game, {
+      definition,
+      difficulty,
+      speed: Number(params.get('speed') ?? 1),
+      rush: params.get('rush') === '1',
+      // Cada ronda cambia de semilla, siempre en el mismo orden.
+      seed: `${params.get('seed') ?? 'prueba'}-${round++}`,
+      ...(variant !== null && { variant: Number(variant) }),
+      // En el siguiente fotograma: la escena todavía se está cerrando.
+      onResult: () => game.events.once(Phaser.Core.Events.POST_STEP, play),
+    });
+  const waitForShop = () => {
+    if (!game.scene.isActive('shop')) return;
+    game.events.off(Phaser.Core.Events.POST_STEP, waitForShop);
+    play();
+  };
+  game.events.on(Phaser.Core.Events.POST_STEP, waitForShop);
+}
