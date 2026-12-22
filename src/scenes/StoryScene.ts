@@ -1,0 +1,269 @@
+import * as Phaser from 'phaser';
+import {
+  COLORS,
+  COUNTER_TOP,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  MAX_GAME_WIDTH,
+  RENDER_SCALE,
+} from '../config';
+import type { Clock } from '../core/clock';
+import type { PointerPosition } from '../core/input';
+import { es } from '../i18n/es';
+import { isInside, type Rect } from '../ui/coords';
+import { drawBox, inkText } from '../ui/day/panelParts';
+import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
+import type { InputManager } from '../ui/InputManager';
+import { followSafeZone } from '../ui/safeZone';
+import {
+  HINT_BOX,
+  NEXT_CUE,
+  OPTION_BUTTONS,
+  QUESTION_BOX,
+  SKIP_BUTTON,
+  TEXT_BOX,
+} from '../ui/story/storyLayout';
+import { createStoryPlayer, type StoryPlayer } from '../ui/story/storyPlayer';
+import { STORY_STEPS, type Layer, type StoryStep } from '../ui/story/storySteps';
+import { addText } from '../ui/text';
+
+export type GuidedStep = Extract<StoryStep, { kind: 'guidedOrder' }>;
+
+/** Lo que la historia le pide a la tienda, que es quien la abre. */
+export interface StoryData {
+  onGuidedOrder(step: GuidedStep): void;
+  /** true mientras el bocadillo espera a que lo toquen: solo entonces grita Pansín. */
+  isWaitingForTap(): boolean;
+  onFinished(skipped: boolean): void;
+}
+
+/** Donde Pansín grita durante el pedido guiado: sobre el mostrador, como un cliente más. */
+const SHOUTING_PANSIN_X = 790;
+
+/** Borde claro de las viñetas, como el papel de un cómic: la tinta no se vería sobre el negro. */
+const PANEL_FRAME = 5;
+
+/**
+ * La historia del principio, paso a paso, por encima de la tienda. Durante el pedido guiado se hace
+ * transparente y solo deja el grito de Pansín y el botón de saltar.
+ */
+export class StoryScene extends Phaser.Scene {
+  static readonly KEY = 'story';
+
+  private player!: StoryPlayer;
+  private story!: StoryData;
+  private clock!: Clock;
+  private lastMs = 0;
+  private drawn = '';
+  private objects: Phaser.GameObjects.GameObject[] = [];
+  private hint: Phaser.GameObjects.GameObject[] = [];
+  private cue: Phaser.GameObjects.Graphics | undefined;
+  private finished = false;
+
+  constructor() {
+    super(StoryScene.KEY);
+  }
+
+  create(data: StoryData): void {
+    followSafeZone(this);
+    this.story = data;
+    this.player = createStoryPlayer(STORY_STEPS);
+    this.clock = this.registry.get('clock') as Clock;
+    this.lastMs = this.clock.nowMs;
+    this.drawn = '';
+    this.objects = [];
+    this.hint = [];
+    this.cue = undefined;
+    this.finished = false;
+
+    const input = this.registry.get('input') as InputManager;
+    const off = input.on('pointerDown', (position) => this.tap(position));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
+    this.refresh();
+  }
+
+  update(): void {
+    this.player.advance(this.clock.nowMs - this.lastMs);
+    this.lastMs = this.clock.nowMs;
+    this.refresh();
+    this.cue?.setY(NEXT_CUE.y + Math.sin(this.clock.nowMs / 180) * 3);
+  }
+
+  /** La abuela ya está servida: sigue la historia. */
+  finishGuidedOrder(): void {
+    this.player.finishGuidedOrder();
+    this.refresh();
+  }
+
+  /** Lo que se ve ahora, para los tests en navegador. */
+  snapshot() {
+    const { step } = this.player;
+    return step && { id: step.id, kind: step.kind, sounds: this.player.visibleSounds };
+  }
+
+  private tap(position: PointerPosition): void {
+    if (this.finished) return;
+    if (isInside(position, SKIP_BUTTON)) this.player.skip();
+    else {
+      const option = OPTION_BUTTONS.findIndex((button) => isInside(position, button));
+      this.player.tap(option === -1 ? undefined : (option as 0 | 1));
+    }
+    this.refresh();
+  }
+
+  /** Redibuja al cambiar de paso o al salir otra onomatopeya. */
+  private refresh(): void {
+    if (this.finished) return;
+    const { step } = this.player;
+    if (!step) {
+      this.finished = true;
+      this.story.onFinished(this.player.skipped);
+      return;
+    }
+    for (const object of this.hint) {
+      (object as Phaser.GameObjects.Image).setVisible(this.story.isWaitingForTap());
+    }
+    const signature = `${step.id}/${this.player.visibleSounds}`;
+    if (signature === this.drawn) return;
+    this.drawn = signature;
+
+    for (const object of [...this.objects, ...this.hint]) object.destroy();
+    this.objects = [];
+    this.hint = [];
+    this.cue = undefined;
+    if (step.kind === 'guidedOrder') {
+      this.drawHint(step.hint);
+      this.drawSkip();
+      this.story.onGuidedOrder(step);
+    } else {
+      this.drawStep(step);
+      this.drawSkip();
+    }
+  }
+
+  private drawStep(step: Exclude<StoryStep, GuidedStep>): void {
+    this.graphics()
+      .fillStyle(COLORS.outline)
+      .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
+    for (const layer of step.layers) this.drawLayer(layer);
+
+    if (step.kind === 'choice') {
+      this.drawBubble(QUESTION_BOX, step.text, 28);
+      step.options.forEach((label, i) => {
+        const rect = OPTION_BUTTONS[i]!;
+        this.drawBubble(rect, label, 24, COLORS.timer);
+      });
+      return;
+    }
+    for (const sound of step.sounds?.slice(0, this.player.visibleSounds) ?? []) {
+      this.drawSound(sound.text, sound.x, sound.y);
+    }
+    if (step.text) this.drawBubble(TEXT_BOX, step.text, 26);
+    if (step.prompt) {
+      this.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, step.prompt, 20, COLORS.text);
+      return;
+    }
+    // Con ruidos por salir, el toque los enseña: aún no se puede seguir.
+    if (this.player.visibleSounds === (step.sounds?.length ?? 0)) this.drawCue(!!step.text);
+  }
+
+  /** El triangulito de "sigue": en tinta sobre la caja de texto, y claro sobre el negro. */
+  private drawCue(onBubble: boolean): void {
+    this.cue = this.graphics()
+      .fillStyle(onBubble ? COLORS.ink : COLORS.bubble)
+      .fillTriangle(-10, -7, 10, -7, 0, 8)
+      .setPosition(NEXT_CUE.x, NEXT_CUE.y);
+  }
+
+  private drawLayer(layer: Layer): void {
+    if (layer.kind === 'backdrop') {
+      this.objects.push(
+        this.add
+          .image(GAME_WIDTH / 2, layer.y, layer.texture)
+          .setOrigin(0.5, 0)
+          .setScale(1 / RENDER_SCALE),
+      );
+      return;
+    }
+    if (layer.kind === 'panel') {
+      const { x, y, width, height } = layer.rect;
+      this.graphics()
+        .fillStyle(COLORS.bubble)
+        .fillRect(
+          x - PANEL_FRAME,
+          y - PANEL_FRAME,
+          width + PANEL_FRAME * 2,
+          height + PANEL_FRAME * 2,
+        );
+      this.objects.push(
+        this.add.image(x, y, layer.texture).setOrigin(0).setDisplaySize(width, height),
+      );
+      return;
+    }
+    if (layer.kind === 'sprite') {
+      this.objects.push(
+        this.add
+          .image(layer.x, layer.y, layer.texture)
+          .setOrigin(0.5, 1)
+          .setScale(1 / RENDER_SCALE),
+      );
+      return;
+    }
+    const { x, y, width, height } = layer.rect;
+    drawBox(this.graphics(), layer.rect, COLORS.counterEdge);
+    // El rótulo va arriba, para que no lo tape lo que se ponga encima.
+    this.objects.push(
+      inkText(this, x + width / 2, y + Math.min(24, height / 2), layer.label, 18, width - 20),
+    );
+  }
+
+  private drawBubble(rect: Rect, content: string, size: number, color = COLORS.bubble): void {
+    drawBox(this.graphics(), rect, color);
+    const { x, y, width, height } = rect;
+    this.objects.push(inkText(this, x + width / 2, y + height / 2, content, size, width - 40));
+  }
+
+  /** Una onomatopeya de cómic: grande, torcida y con borde de tinta. */
+  private drawSound(content: string, x: number, y: number): void {
+    const tilt = (Math.round(x + y) % 2 ? 1 : -1) * 0.12;
+    this.text(x, y, content, 52, '#e0c060').setRotation(tilt);
+  }
+
+  private drawHint(content: string): void {
+    const pansin = this.add
+      .image(SHOUTING_PANSIN_X, COUNTER_TOP.normal, PANSIN_TEXTURE)
+      .setOrigin(0.5, 1)
+      .setScale(1 / RENDER_SCALE);
+    const back = this.add.graphics();
+    drawBox(back, HINT_BOX, COLORS.bubble);
+    const { x, y, width, height } = HINT_BOX;
+    const label = inkText(this, x + width / 2, y + height / 2, content, 19, width - 24);
+    this.hint = [pansin, back, label];
+    for (const object of this.hint) {
+      (object as Phaser.GameObjects.Image).setVisible(this.story.isWaitingForTap());
+    }
+  }
+
+  private drawSkip(): void {
+    this.drawBubble(SKIP_BUTTON, es.story.skip, 17, COLORS.button);
+  }
+
+  private graphics(): Phaser.GameObjects.Graphics {
+    const g = this.add.graphics();
+    this.objects.push(g);
+    return g;
+  }
+
+  private text(x: number, y: number, content: string, size: number, color: string) {
+    const text = addText(this, x, y, content, {
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+      fontSize: `${size}px`,
+      color,
+      stroke: '#1e130f',
+      strokeThickness: Math.round(size / 5),
+    }).setOrigin(0.5);
+    this.objects.push(text);
+    return text;
+  }
+}

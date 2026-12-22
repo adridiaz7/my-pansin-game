@@ -321,18 +321,24 @@ async function entintar({ rgb, alfa, tono, w, h }, tonos, estilo) {
   return out;
 }
 
-/** Un fondo: la franja que pide su ficha, al doble de su tamaño en el juego y sin transparencia. */
+/**
+ * Un fondo: la franja que pide su ficha, al doble de su tamaño en el juego y sin transparencia.
+ * Opcional en la ficha: `lados` recorta esa parte del ancho por cada lado, `estilo` usa otra fuerza y
+ * `ajustes` cambia alguno de sus valores solo en esa imagen.
+ */
 export async function generarFondo(ficha) {
   const [ancho, alto] = [ficha.ancho * 2, ficha.alto * 2];
   const original = await sharp(ficha.imagen).metadata();
-  const franja = Math.round((original.width * alto) / ancho);
+  const left = Math.round(original.width * (ficha.lados ?? 0));
+  const width = original.width - left * 2;
+  const franja = Math.round((width * alto) / ancho);
   const w = Math.round(ancho * ESCALA_TRABAJO);
   const h = Math.round(alto * ESCALA_TRABAJO);
   const rgb = await sharp(ficha.imagen)
     .extract({
-      left: 0,
+      left,
       top: Math.round(original.height * ficha.desde),
-      width: original.width,
+      width,
       height: franja,
     })
     .resize(w, h, { fit: 'fill' })
@@ -343,11 +349,10 @@ export async function generarFondo(ficha) {
   for (let i = 0; i < tono.length; i++) {
     tono[i] = luz(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
   }
-  const out = await entintar(
-    { rgb, alfa: Buffer.alloc(w * h, 255), tono, w, h },
-    ficha.tonos,
-    ESTILO.fondo,
-  );
+  const out = await entintar({ rgb, alfa: Buffer.alloc(w * h, 255), tono, w, h }, ficha.tonos, {
+    ...ESTILO[ficha.estilo ?? 'fondo'],
+    ...ficha.ajustes,
+  });
   return sharp(out, { raw: { width: w, height: h, channels: 4 } })
     .resize(ancho, alto, { fit: 'fill' })
     .removeAlpha()

@@ -13,24 +13,33 @@ const TEXT_X = 550;
 export function showPansinPanel(
   scene: Phaser.Scene,
   depth: number,
-  content: { title: string; lines: string[]; action: 'open' | 'restart' },
+  content: {
+    title: string;
+    lines: string[];
+    action: 'open' | 'restart';
+    /** false: sin Pansín, con el texto centrado. */
+    portrait?: boolean;
+  },
 ): () => void {
   const back = scene.add.graphics();
   back
     .fillStyle(COLORS.ink, 0.55)
     .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
   drawBox(back, PANEL, COLORS.bubble);
-  const pansin = scene.add
-    .image(PANEL.x + 90, PANEL.y + 150, PANSIN_TEXTURE)
-    .setScale(1 / RENDER_SCALE);
-  const objects: Phaser.GameObjects.GameObject[] = [
-    back,
-    pansin,
-    inkText(scene, TEXT_X, PANEL.y + 46, content.title, 30, 360),
-    inkText(scene, TEXT_X, PANEL.y + 135, content.lines.join('\n\n'), 18, 340),
-  ];
+  const { portrait = true } = content;
+  const textX = portrait ? TEXT_X : PANEL.x + PANEL.width / 2;
+  const objects: Phaser.GameObjects.GameObject[] = [back];
+  if (portrait) {
+    objects.push(
+      scene.add.image(PANEL.x + 90, PANEL.y + 150, PANSIN_TEXTURE).setScale(1 / RENDER_SCALE),
+    );
+  }
+  objects.push(
+    inkText(scene, textX, PANEL.y + 46, content.title, 30, 360),
+    inkText(scene, textX, PANEL.y + 135, content.lines.join('\n\n'), 18, 340),
+  );
   if (content.action === 'open') {
-    objects.push(inkText(scene, TEXT_X, PANEL.y + 250, es.day.open, 20));
+    objects.push(inkText(scene, textX, PANEL.y + 250, es.day.open, 20));
   } else {
     const { back: box, text } = button(scene, RESTART_BUTTON, es.day.restart);
     objects.push(box, text);

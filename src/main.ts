@@ -17,8 +17,10 @@ import { MicrogameScene } from './scenes/MicrogameScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { ResultsScene } from './scenes/ResultsScene';
 import { ShopScene, type ShopSetup } from './scenes/ShopScene';
+import { StoryScene } from './scenes/StoryScene';
 import { startCampaign } from './ui/day/campaign';
 import { InputManager } from './ui/InputManager';
+import { shouldPlayStory } from './ui/story/storyPlayer';
 
 const container = document.getElementById('game');
 const rotateNotice = document.getElementById('rotate-notice');
@@ -70,13 +72,18 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.NONE },
   // La entrada la gestiona ui/InputManager, no Phaser.
   input: { keyboard: false, mouse: false, touch: false, gamepad: false },
-  // El orden es el de pintado: el microjuego va encima de la tienda.
-  scene: [BootScene, PreloadScene, ShopScene, MicrogameScene, ResultsScene],
+  // El orden es el de pintado: el microjuego va encima de la tienda, y la historia, de los dos.
+  scene: [BootScene, PreloadScene, ShopScene, MicrogameScene, StoryScene, ResultsScene],
 });
 game.registry.set('input', input);
 game.registry.set('clock', clock);
 game.registry.set('previewClient', previewClient);
 const { day: firstDay, durationMs, goal, difficulty = 1, speed = 1, intro = true } = dayParams;
+const freePlay = import.meta.env.DEV && params.has('microgame');
+game.registry.set(
+  'storyPending',
+  shouldPlayStory({ wanted: dayParams.story ?? true, intro, day: firstDay ?? 1, freePlay }),
+);
 // La semana vive en memoria. La hora solo elige la semilla: con `?seed=` la partida es repetible.
 game.registry.set('campaign', startCampaign(params.get('seed') ?? String(Date.now()), firstDay));
 const shopSetup: ShopSetup = {
@@ -86,7 +93,7 @@ const shopSetup: ShopSetup = {
   speed,
   intro,
   microgames: steps,
-  freePlay: import.meta.env.DEV && params.has('microgame'),
+  freePlay,
   ...(previewClient && {
     clientType: previewClient.clientType,
     ...(previewClient.art && { art: previewClient.art }),
@@ -121,6 +128,10 @@ if (import.meta.env.DEV) {
       clock,
       microgames: createMicrogameHarness(game),
       shop: () => shop().snapshot(),
+      story: () =>
+        game.scene.isActive(StoryScene.KEY)
+          ? (game.scene.getScene(StoryScene.KEY) as StoryScene).snapshot()
+          : null,
       playDay: () => playDay(game),
       /** Adelanta el tiempo simulado sin esperar; respeta la pausa y el paso máximo del reloj. */
       advance(ms: number) {

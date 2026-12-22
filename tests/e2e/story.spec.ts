@@ -1,0 +1,266 @@
+import { expect, test, type Page } from '@playwright/test';
+import { DAY_UI, SHOP, STORY } from '../../src/config';
+import { es } from '../../src/i18n/es';
+import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
+import type { ShopScene } from '../../src/scenes/ShopScene';
+import type { StoryScene } from '../../src/scenes/StoryScene';
+import type { InputManager } from '../../src/ui/InputManager';
+import type { Rect } from '../../src/ui/coords';
+import { resultButtons } from '../../src/ui/day/panelLayout';
+import { BUBBLE } from '../../src/ui/shop/queueLayout';
+import { OPTION_BUTTONS, SKIP_BUTTON } from '../../src/ui/story/storyLayout';
+import { STORY_STEPS } from '../../src/ui/story/storySteps';
+import { openGame } from './harness';
+
+/** La historia del principio, tocando como un jugador, hasta el día 1. */
+type StoryWindow = Window & {
+  __pansin: {
+    game: {
+      scene: {
+        isActive(key: string): boolean;
+        getScene(key: string): MicrogameScene;
+      };
+    };
+    input: InputManager;
+    shop(): ReturnType<ShopScene['snapshot']>;
+    story(): ReturnType<StoryScene['snapshot']>;
+    advance(ms: number): void;
+  };
+};
+
+/** Con `?relleno=todo`: los botones de acertar y fallar del sustituto. */
+const STAND_IN = { success: { x: 320, y: 330 }, failure: { x: 640, y: 330 } };
+
+const center = ({ x, y, width, height }: Rect) => ({ x: x + width / 2, y: y + height / 2 });
+const ANYWHERE = { x: 480, y: 270 };
+
+const story = (page: Page) =>
+  page.evaluate(() => (window as unknown as StoryWindow).__pansin.story());
+const shop = (page: Page) =>
+  page.evaluate(() => (window as unknown as StoryWindow).__pansin.shop());
+const stepId = async (page: Page) => (await story(page))?.id ?? null;
+const microgamePhase = (page: Page) =>
+  page.evaluate(() => {
+    const { game } = (window as unknown as StoryWindow).__pansin;
+    return game.scene.isActive('microgame') ? game.scene.getScene('microgame').phase : null;
+  });
+/** Lo que hay escrito en la tienda, para leer la presentación del día. */
+const shopTexts = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as StoryWindow).__pansin.game.scene
+      .getScene('shop')
+      .children.list.map((child) => (child as { text?: string }).text ?? ''),
+  );
+
+const frames = (page: Page) =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+
+/** Adelanta el tiempo y deja que la pantalla se entere. */
+async function advance(page: Page, ms: number) {
+  await page.evaluate((time) => (window as unknown as StoryWindow).__pansin.advance(time), ms);
+  await frames(page);
+}
+
+async function tap(page: Page, { x, y }: { x: number; y: number }) {
+  const canvas = page.locator('canvas');
+  const box = (await canvas.boundingBox())!;
+  const width = (await canvas.evaluate((el: HTMLCanvasElement) => el.width)) / 2;
+  const zoom = box.width / width;
+  const point = [box.x + (x + (width - 960) / 2) * zoom, box.y + y * zoom] as const;
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    await page.touchscreen.tap(...point);
+  } else {
+    await page.mouse.click(...point);
+  }
+}
+
+async function shot(page: Page, name: string) {
+  await frames(page);
+  await page.screenshot({ path: `tests/e2e/screenshots/historia-${name}.png` });
+}
+
+async function open(page: Page, url = '/?relleno=todo&seed=historia') {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto(url);
+  await expect.poll(() => page.evaluate(() => '__pansin' in window)).toBe(true);
+  await expect.poll(() => stepId(page)).toBe('toca');
+  return errors;
+}
+
+/** Tiempo de sobra para que salgan todos los ruidos y se atiendan los toques. */
+const SETTLE_MS = STORY.tapGuardMs + STORY.soundStaggerMs * 6;
+
+/** Toca hasta llegar a un paso, guardando una captura de cada uno. */
+async function playUntil(page: Page, target: string, prefix?: string) {
+  for (let i = STORY_STEPS.findIndex(({ id }) => id === 'toca'); ; i++) {
+    const current = (await stepId(page))!;
+    if (current === target) return;
+    await advance(page, SETTLE_MS);
+    if (prefix !== undefined)
+      await shot(page, `${prefix}${String(i + 1).padStart(2, '0')}-${current}`);
+    const step = STORY_STEPS.find(({ id }) => id === current)!;
+    await tap(page, step.kind === 'choice' ? center(OPTION_BUTTONS[1]) : ANYWHERE);
+    await expect.poll(() => stepId(page)).not.toBe(current);
+  }
+}
+
+async function startGuidedOrder(page: Page) {
+  await advance(page, SHOP.firstArrivalMs + 3000);
+  await expect.poll(async () => (await shop(page)).bubble).toBe(true);
+  await tap(page, center(BUBBLE));
+  await expect.poll(() => microgamePhase(page)).toBe('playing');
+}
+
+test.use({ viewport: { width: 960, height: 540 } });
+
+test('la historia entera: se falla tres veces el pedido, se sirve y empieza el día 1', async ({
+  page,
+}) => {
+  test.slow();
+  const errors = await open(page);
+  await playUntil(page, 'pedido', '');
+
+  await advance(page, 5 * 60_000);
+  expect(await shop(page)).toMatchObject({
+    phase: 'story',
+    customers: [{ type: 'abuela', product: 'pan_rebanadas', patienceRatio: 1 }],
+  });
+  await shot(page, '14-pedido');
+  await startGuidedOrder(page);
+  await shot(page, '14-pedido-microjuego');
+
+  const attempt = (await shop(page)).attempt;
+  for (let i = 0; i < SHOP.retriesPerOrder + 1; i++) {
+    await expect.poll(() => microgamePhase(page)).toBe('playing');
+    await tap(page, STAND_IN.failure);
+    await expect.poll(() => microgamePhase(page)).not.toBe('playing');
+  }
+  await expect.poll(() => microgamePhase(page)).toBe('playing');
+  expect(await shop(page)).toMatchObject({
+    attempt,
+    customers: [{ patienceRatio: 1, retriesLeft: SHOP.retriesPerOrder }],
+  });
+  await tap(page, STAND_IN.success);
+
+  await expect.poll(() => stepId(page)).toBe('huida');
+  await advance(page, SETTLE_MS);
+  await shot(page, '15-huida');
+  await tap(page, ANYWHERE);
+  await expect.poll(() => stepId(page)).toBe('portazo-final');
+  await advance(page, SETTLE_MS);
+  await shot(page, '16-portazo-final');
+  await tap(page, ANYWHERE);
+
+  await expect.poll(async () => (await shop(page)).phase).toBe('intro');
+  expect(await story(page)).toBeNull();
+  expect(await shop(page)).toMatchObject({ day: 1, pot: 0, earned: 0, customers: [] });
+  // Pansín acaba de huir: solo el título y el objetivo.
+  expect(await shopTexts(page)).not.toContain(es.day.bathroom);
+  expect((await shopTexts(page)).join('|')).toContain(es.day.title(1));
+  await shot(page, '17-panel-dia-1');
+
+  await advance(page, STORY.tapGuardMs);
+  await tap(page, ANYWHERE);
+  await expect.poll(async () => (await shop(page)).phase).toBe('service');
+
+  // Repetir el día no repite la historia, y el panel vuelve a ser el de siempre.
+  await expect
+    .poll(async () => {
+      await advance(page, 60_000);
+      return (await shop(page)).phase;
+    })
+    .toBe('results');
+  await page.waitForTimeout(DAY_UI.pressGuardMs + 200);
+  await tap(page, center(resultButtons(true).repeat));
+  await expect.poll(async () => (await shop(page)).phase).toBe('intro');
+  expect(await story(page)).toBeNull();
+  expect((await shopTexts(page)).join('|')).toContain(es.day.bathroom);
+  expect(errors).toEqual([]);
+});
+
+test('el pedido guiado se puede servir con el microjuego de verdad', async ({ page }) => {
+  const errors = await open(page, '/?seed=historia');
+  await playUntil(page, 'pedido');
+  await startGuidedOrder(page);
+  await shot(page, '14-pedido-cortar');
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const { game, input } = (window as unknown as StoryWindow).__pansin;
+        const play = () => {
+          const scene = game.scene.getScene('microgame');
+          if (scene.phase !== 'playing') return done();
+          scene.instance!.testHooks.playToWin(input);
+          requestAnimationFrame(play);
+        };
+        play();
+      }),
+  );
+  await expect.poll(() => stepId(page)).toBe('huida');
+  expect(errors).toEqual([]);
+});
+
+for (const target of ['toca', 'oferta', 'pedido']) {
+  test(`saltar en "${target}" lleva a la presentación completa del día 1`, async ({ page }) => {
+    const errors = await open(page);
+    await playUntil(page, target);
+    await tap(page, center(SKIP_BUTTON));
+    await expect.poll(async () => (await shop(page)).phase).toBe('intro');
+    expect(await story(page)).toBeNull();
+    expect(await shopTexts(page)).toContain(`${es.day.goal(300)}\n\n${es.day.bathroom}`);
+    if (target === 'toca') await shot(page, '18-saltada');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('saltar a mitad del microjuego lo cierra', async ({ page }) => {
+  const errors = await open(page);
+  await playUntil(page, 'pedido');
+  await startGuidedOrder(page);
+  await tap(page, center(SKIP_BUTTON));
+  await expect.poll(async () => (await shop(page)).phase).toBe('intro');
+  expect(await microgamePhase(page)).toBeNull();
+  await advance(page, STORY.tapGuardMs);
+  await tap(page, ANYWHERE);
+  await expect.poll(async () => (await shop(page)).phase).toBe('service');
+  expect(errors).toEqual([]);
+});
+
+test('con `historia=0` se abre directamente la presentación del día', async ({ page }) => {
+  await openGame(page, '/');
+  expect((await shop(page)).phase).toBe('intro');
+  expect(await story(page)).toBeNull();
+});
+
+test.describe('en un móvil', () => {
+  test.use({
+    viewport: { width: 844, height: 390 },
+    deviceScaleFactor: 3,
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test('la historia se ve y se toca', async ({ page }) => {
+    test.slow();
+    const errors = await open(page);
+    await playUntil(page, 'pedido', 'movil-');
+    await advance(page, SHOP.firstArrivalMs + 3000);
+    await shot(page, 'movil-14-pedido');
+    await startGuidedOrder(page);
+    await shot(page, 'movil-14-pedido-microjuego');
+    await tap(page, STAND_IN.success);
+    await expect.poll(() => stepId(page)).toBe('huida');
+    await playUntil(page, 'portazo-final');
+    await advance(page, SETTLE_MS);
+    await tap(page, ANYWHERE);
+    await expect.poll(async () => (await shop(page)).phase).toBe('intro');
+    await shot(page, 'movil-17-panel-dia-1');
+    expect(errors).toEqual([]);
+  });
+});

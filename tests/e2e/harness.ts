@@ -15,7 +15,8 @@ export async function openGame(page: Page, url = '/'): Promise<string[]> {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto(url);
+  // La historia del principio tiene su propio test; aquí se abre la tienda directamente.
+  await page.goto(`${url}${url.includes('?') ? '&' : '?'}historia=0`);
   await page.waitForFunction(() =>
     (window as unknown as PansinWindow).__pansin?.game.scene.isActive('shop'),
   );
