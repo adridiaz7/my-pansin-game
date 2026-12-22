@@ -218,7 +218,7 @@ export class ShopScene extends Phaser.Scene {
     this.inStory = true;
     const data: StoryData = {
       onGuidedOrder: (step) => this.openGuidedOrder(step),
-      isOrdering: () => this.runner?.activeCustomerId != null || this.servedMs !== null,
+      isWaitingForTap: () => this.bubble.visible && this.runner?.activeCustomerId === null,
       onFinished: (skipped) => this.closeStory(skipped),
     };
     this.scene.launch(StoryScene.KEY, data);

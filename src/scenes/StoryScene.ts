@@ -31,8 +31,8 @@ export type GuidedStep = Extract<StoryStep, { kind: 'guidedOrder' }>;
 /** Lo que la historia le pide a la tienda, que es quien la abre. */
 export interface StoryData {
   onGuidedOrder(step: GuidedStep): void;
-  /** true desde que se toca el bocadillo: el grito de Pansín sobra. */
-  isOrdering(): boolean;
+  /** true mientras el bocadillo espera a que lo toquen: solo entonces grita Pansín. */
+  isWaitingForTap(): boolean;
   onFinished(skipped: boolean): void;
 }
 
@@ -114,7 +114,7 @@ export class StoryScene extends Phaser.Scene {
       return;
     }
     for (const object of this.hint) {
-      (object as Phaser.GameObjects.Image).setVisible(!this.story.isOrdering());
+      (object as Phaser.GameObjects.Image).setVisible(this.story.isWaitingForTap());
     }
     const signature = `${step.id}/${this.player.visibleSounds}`;
     if (signature === this.drawn) return;
@@ -197,7 +197,7 @@ export class StoryScene extends Phaser.Scene {
     const label = inkText(this, x + width / 2, y + height / 2, content, 19, width - 24);
     this.hint = [pansin, back, label];
     for (const object of this.hint) {
-      (object as Phaser.GameObjects.Image).setVisible(!this.story.isOrdering());
+      (object as Phaser.GameObjects.Image).setVisible(this.story.isWaitingForTap());
     }
   }
 
