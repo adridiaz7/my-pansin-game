@@ -5,7 +5,6 @@ import type { ProductId } from '../core/recipes';
 import { allMicrogames } from '../microgames/registry';
 import type { Difficulty, MicrogameDefinition } from '../microgames/types';
 import { MicrogameScene, openMicrogame } from '../scenes/MicrogameScene';
-import type { ShopScene } from '../scenes/ShopScene';
 import { canvasView } from '../ui/coords';
 import type { InputManager } from '../ui/InputManager';
 
@@ -30,7 +29,11 @@ export interface HarnessOptions {
 export function createMicrogameHarness(game: Phaser.Game) {
   const definitions = new Map(allMicrogames.map((item) => [item.id, item]));
   const scene = () => game.scene.getScene('microgame') as MicrogameScene;
-  const shop = () => game.scene.getScene('shop') as ShopScene;
+  /**
+   * Solo el reloj, sin la tienda: con cientos de partidas seguidas, la jornada llegaría a su hora de
+   * cierre y abriría la evaluación encima del microjuego que se está probando.
+   */
+  const passTime = (ms: number) => (game.registry.get('clock') as Clock).advance(ms);
   let before = { objects: new Set<Phaser.GameObjects.GameObject>(), resources: count(scene) };
 
   /** Un fotograma simulado. */
@@ -38,7 +41,7 @@ export function createMicrogameHarness(game: Phaser.Game) {
     if (bot && scene().phase === 'playing') {
       scene().instance!.testHooks.playToWin(game.registry.get('input') as InputManager);
     }
-    shop().tick(STEP_MS);
+    passTime(STEP_MS);
     scene().tick();
     // El resultado es una promesa: se atiende antes del siguiente fotograma.
     await Promise.resolve();
@@ -73,7 +76,7 @@ export function createMicrogameHarness(game: Phaser.Game) {
       if (game.scene.isActive('shop')) game.scene.pause('shop');
       // Los fotogramas reales de la carga dejan decimales en el reloj: se sigue desde un entero.
       const { nowMs } = game.registry.get('clock') as Clock;
-      shop().tick(Math.ceil(nowMs) - nowMs);
+      passTime(Math.ceil(nowMs) - nowMs);
       await new Promise<void>((done) => {
         scene().events.once('before-microgame', () => {
           before = { objects: new Set(scene().children.list), resources: count(scene) };
