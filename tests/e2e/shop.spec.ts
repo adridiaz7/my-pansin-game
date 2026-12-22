@@ -3,6 +3,7 @@ import { CLIENT_PATIENCE_MS, SHOP, SHOP_UI } from '../../src/config';
 import { createArrivals } from '../../src/core/arrivals';
 import { PRODUCT_IDS, type ProductId } from '../../src/core/recipes';
 import { createRng } from '../../src/core/rng';
+import { daySeed, startCampaign } from '../../src/ui/day/campaign';
 import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import type { InputManager } from '../../src/ui/InputManager';
@@ -25,7 +26,7 @@ function seedFor(product: ProductId, products: readonly ProductId[] = PRODUCT_ID
   for (let i = 0; ; i++) {
     const seed = `tienda-${i}`;
     const arrivals = createArrivals({
-      rng: createRng(seed),
+      rng: createRng(daySeed(startCampaign(seed))),
       clientTypes: ['abuela'],
       products,
     });
@@ -82,8 +83,8 @@ async function openShop(page: Page, url: string) {
   return errors;
 }
 
-const openWith = (page: Page, product: ProductId, filling = 'todo') =>
-  openShop(page, `/?relleno=${filling}&client=abuela&seed=${seedFor(product)}`);
+const openWith = (page: Page, product: ProductId, filling = 'todo', extra = '') =>
+  openShop(page, `/?relleno=${filling}&client=abuela&intro=0&seed=${seedFor(product)}${extra}`);
 
 const waitForStep = async (page: Page, step: string) => {
   await expect.poll(async () => (await shop(page)).attempt?.step).toBe(step);
@@ -192,10 +193,20 @@ test('si la paciencia se agota a media faena, el microjuego se cierra y se puede
   expect(errors).toEqual([]);
 });
 
-test('hasta cuatro en la cola; se elige entre pedidos, pero no con uno a medias', async ({
-  page,
-}) => {
+test('el día 1 la cola es estricta', async ({ page }) => {
   const errors = await openWith(page, 'magdalena');
+  await advance(page, SHOP.arrivalIntervalMs.max * 3);
+  const ids = async () => (await shop(page)).customers.map(({ id }) => id);
+  const before = await ids();
+  await tap(page, slot(1));
+  await page.waitForTimeout(300);
+  expect(await ids()).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test('desde el día 3 se elige entre pedidos, pero no con uno a medias', async ({ page }) => {
+  // Aquí da igual lo que pidan.
+  const errors = await openShop(page, '/?relleno=todo&client=abuela&intro=0&dia=3&seed=elegir');
   await advance(page, SHOP.arrivalIntervalMs.max * 3);
   await expect
     .poll(async () => (await shop(page)).customers.filter(({ arrived }) => arrived).length)
@@ -221,7 +232,7 @@ test('sin ?relleno solo se piden los productos que se pueden preparar', async ({
   // Lo que se puede preparar depende de los microjuegos que ya estén registrados.
   const available = availableProducts(await listMicrogames(page));
   const seed = seedFor('pan_rebanadas', available);
-  const errors = await openShop(page, `/?client=abuela&seed=${seed}`);
+  const errors = await openShop(page, `/?client=abuela&intro=0&seed=${seed}`);
   await advance(page, SHOP.arrivalIntervalMs.max * 3);
   const { customers } = await shop(page);
   expect(customers).toHaveLength(SHOP.queueSize);

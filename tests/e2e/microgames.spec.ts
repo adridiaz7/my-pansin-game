@@ -61,8 +61,8 @@ test('los microjuegos de las recetas declaran justo los productos que llevan ese
   }
 });
 
-// Se activa cuando estén los 4 microjuegos (T1.9 del PLAN): sin ellos, la tienda no puede preparar todo.
-test.fixme('todos los pasos de las recetas tienen su microjuego', () => {
+// Sin los cuatro, la tienda no podría preparar todos los productos.
+test('todos los pasos de las recetas tienen su microjuego', () => {
   expect(ids).toEqual(expect.arrayContaining(STEPS));
 });
 

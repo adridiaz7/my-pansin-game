@@ -1,0 +1,239 @@
+import { expect, test, type Page } from '@playwright/test';
+import { CLIENT_PATIENCE_MS, DAY_UI, REPUTATION, SHOP } from '../../src/config';
+import type { ShopScene } from '../../src/scenes/ShopScene';
+import { nextDayReputation } from '../../src/core/reputation';
+import { es } from '../../src/i18n/es';
+import { RESTART_BUTTON, resultButtons } from '../../src/ui/day/panelLayout';
+import { BUBBLE } from '../../src/ui/shop/queueLayout';
+import { openGame } from './harness';
+
+/** Un día entero en el navegador: presentación, servicio, cierre y evaluación. */
+type DayWindow = Window & {
+  __pansin: {
+    game: { scene: { isActive(key: string): boolean } };
+    shop(): ReturnType<ShopScene['snapshot']>;
+    advance(ms: number): void;
+    playDay(): Promise<void>;
+  };
+};
+
+const SHORT = '/?duracion=60&objetivo=60&seed=dia-corto';
+
+const state = (page: Page) => page.evaluate(() => (window as unknown as DayWindow).__pansin.shop());
+const advance = (page: Page, ms: number) =>
+  page.evaluate((time) => (window as unknown as DayWindow).__pansin.advance(time), ms);
+const active = (page: Page, key: string) =>
+  page.evaluate((k) => (window as unknown as DayWindow).__pansin.game.scene.isActive(k), key);
+const playDay = (page: Page) =>
+  page.evaluate(() => (window as unknown as DayWindow).__pansin.playDay());
+
+async function tap(page: Page, { x, y }: { x: number; y: number }) {
+  const canvas = page.locator('canvas');
+  const box = (await canvas.boundingBox())!;
+  const width = (await canvas.evaluate((el: HTMLCanvasElement) => el.width)) / 2;
+  const zoom = box.width / width;
+  const point = [box.x + (x + (width - 960) / 2) * zoom, box.y + y * zoom] as const;
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    await page.touchscreen.tap(...point);
+  } else {
+    await page.mouse.click(...point);
+  }
+}
+
+const center = ({
+  x,
+  y,
+  width,
+  height,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}) => ({
+  x: x + width / 2,
+  y: y + height / 2,
+});
+
+async function shot(page: Page, name: string) {
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await page.screenshot({ path: `tests/e2e/screenshots/dia-${name}.png` });
+}
+
+/** Espera a que la evaluación atienda a los toques y pulsa un botón. */
+async function press(page: Page, button: 'repeat' | 'next' | 'copy') {
+  await expect.poll(() => active(page, 'results')).toBe(true);
+  await page.waitForTimeout(DAY_UI.pressGuardMs + 200);
+  await tap(page, center(resultButtons(true)[button]!));
+}
+
+/** Deja el día sin atender a nadie hasta que se acabe. */
+async function letItEnd(page: Page) {
+  await expect
+    .poll(async () => {
+      await advance(page, 30_000);
+      return (await state(page)).phase;
+    })
+    .toBe('results');
+}
+
+test.use({ viewport: { width: 960, height: 540 } });
+
+test('Pansín presenta el día y nada avanza hasta que se abre', async ({ page }) => {
+  const errors = await openGame(page, SHORT);
+  await advance(page, 30_000);
+  expect(await state(page)).toMatchObject({ phase: 'intro', customers: [], earned: 0 });
+  await shot(page, '01-inicio');
+
+  await tap(page, { x: 480, y: 270 });
+  await expect.poll(async () => (await state(page)).phase).toBe('service');
+  await advance(page, SHOP.firstArrivalMs + 2000);
+  await expect.poll(async () => (await state(page)).bubble).toBe(true);
+  expect((await state(page)).hud).toMatchObject({ money: '0 / 60' });
+  expect(errors).toEqual([]);
+});
+
+test('el bot juega un día corto de principio a fin, y se puede pasar al siguiente', async ({
+  page,
+}) => {
+  const errors = await openGame(page, SHORT);
+  await playDay(page);
+  const end = await state(page);
+  expect(end.summary).toMatchObject({
+    outcome: 'passed',
+    lostByPatience: 0,
+    lostByRetries: 0,
+    failedSteps: 0,
+  });
+  expect(end.summary!.served).toBeGreaterThanOrEqual(3);
+  expect(end.summary!.earned).toBeGreaterThanOrEqual(60);
+  await shot(page, '02-evaluacion');
+
+  await press(page, 'next');
+  await expect.poll(async () => (await state(page)).day).toBe(2);
+  expect(await state(page)).toMatchObject({
+    phase: 'intro',
+    pot: end.summary!.potEnd,
+    startReputation: nextDayReputation(end.summary!.reputationEnd),
+    earned: 0,
+    customers: [],
+  });
+  expect(await active(page, 'results')).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('el último pedido deja ver su resultado antes de la evaluación; repetir trae lo mismo', async ({
+  page,
+}) => {
+  const errors = await openGame(page, `${SHORT}&intro=0`);
+  await advance(page, SHOP.firstArrivalMs);
+  const first = (await state(page)).customers[0]!;
+  await letItEnd(page);
+  expect((await state(page)).summary).toMatchObject({ reason: 'goalMissed', stars: 1 });
+  await shot(page, '03-suspendido');
+
+  await press(page, 'repeat');
+  await expect.poll(async () => (await state(page)).phase).toBe('service');
+  expect(await state(page)).toMatchObject({ day: 1, pot: 0, startReputation: REPUTATION.start });
+  await advance(page, SHOP.firstArrivalMs);
+  const again = (await state(page)).customers[0]!;
+  expect([again.type, again.product]).toEqual([first.type, first.product]);
+  expect(errors).toEqual([]);
+});
+
+test('con la reputación a cero a media faena se cierra el microjuego y se evalúa', async ({
+  page,
+}) => {
+  // Luchadores, que aguantan poco, y un día largo: al final se hunde la reputación jugando.
+  const errors = await openGame(page, '/?client=luchador&intro=0&seed=hundido&duracion=900');
+  await advance(page, SHOP.firstArrivalMs + 2000);
+  // Se pierde gente hasta que queda para una sola marcha más.
+  await page.evaluate((lost) => {
+    const game = (window as unknown as DayWindow).__pansin;
+    for (let i = 0; i < 300 && game.shop().reputation! > lost; i++) game.advance(1000);
+  }, REPUTATION.lost);
+  expect((await state(page)).reputation).toBeLessThanOrEqual(REPUTATION.lost);
+  await expect.poll(async () => (await state(page)).bubble).toBe(true);
+  await tap(page, center(BUBBLE));
+  await expect.poll(() => active(page, 'microgame')).toBe(true);
+
+  await advance(page, CLIENT_PATIENCE_MS.luchador);
+  await expect.poll(() => active(page, 'results')).toBe(true);
+  expect(await active(page, 'microgame')).toBe(false);
+  expect(await state(page)).toMatchObject({
+    phase: 'results',
+    reputation: 0,
+    attempt: null,
+    summary: { reason: 'reputation' },
+  });
+  await shot(page, '04-reputacion-cero');
+  expect(errors).toEqual([]);
+});
+
+test('a la hora de cierre se avisa y el reloj lo dice', async ({ page }) => {
+  const errors = await openGame(page, `${SHORT}&intro=0`);
+  await advance(page, 60_000);
+  expect((await state(page)).hud).toMatchObject({ time: es.day.closed, notice: es.day.closed });
+  await shot(page, '05-cerrado');
+  expect(errors).toEqual([]);
+});
+
+test('el resumen se puede copiar', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const errors = await openGame(page, `${SHORT}&intro=0`);
+  await playDay(page);
+  await press(page, 'copy');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('semilla dia-corto/dia-1');
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('Por microjuego:');
+  expect(text).toContain('acierto');
+  expect(errors).toEqual([]);
+});
+
+test('sin portapapeles, el resumen sale en un cuadro para copiarlo a mano', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }),
+  );
+  await openGame(page, `${SHORT}&intro=0`);
+  await letItEnd(page);
+  await press(page, 'copy');
+  await expect(page.locator('#pansin-text-box textarea')).toHaveValue(/Pansín, día 1/);
+  await page.getByRole('button', { name: es.day.closeBox }).click();
+  await expect(page.locator('#pansin-text-box')).toHaveCount(0);
+});
+
+test('tras el día 7 se acaba la semana y se puede empezar de nuevo', async ({ page }) => {
+  const errors = await openGame(page, `${SHORT}&intro=0&dia=7`);
+  await letItEnd(page);
+  await press(page, 'next');
+  await expect.poll(async () => (await state(page)).phase).toBe('weekOver');
+  await shot(page, '06-fin-de-semana');
+  await tap(page, center(RESTART_BUTTON));
+  await expect.poll(async () => (await state(page)).day).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test.describe('en un móvil', () => {
+  test.use({
+    viewport: { width: 844, height: 390 },
+    deviceScaleFactor: 3,
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test('presentación, servicio y evaluación', async ({ page }) => {
+    const errors = await openGame(page, SHORT);
+    await shot(page, 'movil-inicio');
+    await tap(page, { x: 480, y: 270 });
+    await advance(page, SHOP.firstArrivalMs + SHOP.arrivalIntervalMs.max * 2);
+    await expect.poll(async () => (await state(page)).bubble).toBe(true);
+    await shot(page, 'movil-servicio');
+    await letItEnd(page);
+    await shot(page, 'movil-evaluacion');
+    expect(errors).toEqual([]);
+  });
+});

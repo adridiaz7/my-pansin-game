@@ -21,7 +21,7 @@ type PansinWindow = Window & {
 
 const PATIENCE = CLIENT_PATIENCE_MS.abuela;
 
-async function openShop(page: Page, url = '/?client=abuela&seed=cara') {
+async function openShop(page: Page, url = '/?client=abuela&seed=cara&intro=0') {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -114,7 +114,7 @@ test('la abuela pasa por los tres estados en orden', async ({ page }) => {
 
 for (const name of ['monja', 'luchador'] as const) {
   test(`${name}: los tres estados con su sudor y su humo`, async ({ page }) => {
-    const errors = await openShop(page, `/?client=${name}&seed=cara`);
+    const errors = await openShop(page, `/?client=${name}&seed=cara&intro=0`);
     const patience = CLIENT_PATIENCE_MS[name];
     expect((await client(page)).texture).toBe(`${name}_tranquilo`);
     await advance(page, patience * 0.5);
@@ -130,7 +130,7 @@ for (const name of ['monja', 'luchador'] as const) {
 test('?client pone a otro personaje, y lo que le falte por dibujar usa el tranquilo', async ({
   page,
 }) => {
-  const errors = await openShop(page, '/?client=gallina&seed=cara');
+  const errors = await openShop(page, '/?client=gallina&seed=cara&intro=0');
   expect((await client(page)).texture).toBe('gallina_tranquilo');
   await advance(page, PATIENCE * 0.8);
   expect(await client(page)).toMatchObject({ mood: 'angry', texture: 'gallina_tranquilo' });
@@ -139,7 +139,7 @@ test('?client pone a otro personaje, y lo que le falte por dibujar usa el tranqu
 });
 
 test('?client con un nombre que no existe avisa y deja los clientes normales', async ({ page }) => {
-  const errors = await openShop(page, '/?client=nadie&seed=cara');
+  const errors = await openShop(page, '/?client=nadie&seed=cara&intro=0');
   expect(errors.join()).toContain('No existe el cliente "nadie"');
   expect((await client(page)).texture).toMatch(/^(abuela|monja|luchador)_tranquilo$/);
 });
