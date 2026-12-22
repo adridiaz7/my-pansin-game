@@ -8,7 +8,7 @@ type PansinWindow = Window & {
 
 /** Abre la tienda y anota todas las acciones que emite el InputManager. */
 async function openShop(page: Page) {
-  await page.goto('/');
+  await page.goto('/?historia=0');
   await page.waitForFunction(() =>
     (window as unknown as PansinWindow).__pansin?.game.scene.isActive('shop'),
   );
