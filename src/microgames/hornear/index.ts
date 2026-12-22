@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createOven, VARIANTS } from './logic';
-import { OvenView, PRODUCTS } from './view';
+import { OvenView, preloadOven, PRODUCTS } from './view';
 
 /** Une la lógica y la vista de "¡Sácalo!" y cumple el contrato. */
 export const hornear: MicrogameDefinition = {
@@ -12,8 +12,7 @@ export const hornear: MicrogameDefinition = {
   products: PRODUCTS,
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadOven,
 
   create({ scene, difficulty, product, variant, durationMs, rng, input, area }) {
     const oven = createOven({ difficulty, variant, durationMs, rng });

@@ -51,4 +51,21 @@ La primera se dora entre el 28 y el 36 % del tiempo y el orden de las bocas se s
 
 ## Assets
 
-Ninguno: todo se dibuja por código con la paleta. Sin sonidos todavía.
+En `assets/`, generados con `tools/comic.mjs` desde `ref/objetos` (imágenes de IA del autor). Cada uno se
+regenera con `node tools/comic.mjs --objeto=<nombre> src/microgames/hornear/assets`.
+
+| Archivo | Qué es |
+|---|---|
+| `horno_boca.webp` | Una boca. Se repite 2 o 3 veces, solapando los sillares. |
+| `barra_cruda.webp` | La barra hasta que se dora. |
+| `barra_dorada.webp` | La barra desde que se dora (sale de `barra_cocinada.jpeg`, al tamaño de la cruda). |
+| `magdalena_cruda.webp` | La magdalena. |
+| `tarta_cruda.webp` | El bizcocho en su molde. |
+
+**Cómo se dora:** con color sobre la imagen. En la magdalena y la tarta solo cambia la masa: `view.ts` recorta
+su contorno (`LOOKS`) y tiñe esa copia, así que el papel y el molde se quedan como están. Si se regenera una de
+esas dos imágenes con otra forma, hay que volver a marcar su contorno y el sitio de la cara. Las medidas del
+hueco de la boca (`OPENING`) salen también de la imagen.
+
+Por código: la pared y la repisa que unen las bocas, las caras, las llamas y el resplandor, la sombra, los
+destellos, las "z", el aviso de llamarada y el humo. `destroy()` retira también las texturas. Sin sonidos todavía.

@@ -2,6 +2,11 @@ import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import type { ProductId } from '../../core/recipes';
 import type { Oven, Piece } from './logic';
+import breadUrl from './assets/barra_cruda.webp';
+import bakedUrl from './assets/barra_dorada.webp';
+import mouthUrl from './assets/horno_boca.webp';
+import muffinUrl from './assets/magdalena_cruda.webp';
+import cakeUrl from './assets/tarta_cruda.webp';
 
 /**
  * Dibujo de "Hornear": un horno de piedra con una pieza con cara en cada boca. Lee la lógica y la pinta:
@@ -13,20 +18,14 @@ type Graphics = Phaser.GameObjects.Graphics;
 type Mood = 'asleep' | 'ready' | 'angry' | 'burnt' | 'happy' | 'startled';
 
 const PALETTE = {
-  stone: 0x7c7876,
-  stoneLight: 0xa09a92,
-  stoneDark: 0x5e5a5e,
-  inside: 0x2c2a2c,
-  ember: 0x7a2a20,
+  mortar: 0x3f2e24,
+  stones: [0x6e5542, 0x7a604a, 0x64503f],
+  shelf: 0x9a7c5c,
+  ember: 0x8a3418,
+  glow: 0xe0782c,
   flame: 0xb04a34,
   flameCore: 0xe0c060,
   dough: 0xf7dcc0,
-  almost: 0xecb891,
-  golden: 0xc4924f,
-  toasted: 0xa8743e,
-  burnt: 0x3a2219,
-  paper: 0x7c9cb0,
-  paperDark: 0x547088,
   smoke: 0xa09a92,
   smokeDark: 0x5e5a5e,
   tongue: 0xb04a34,
@@ -34,77 +33,104 @@ const PALETTE = {
 
 const DESIGN_HEIGHT = 388;
 const INK = 5;
-const MOUTH = { spacing: 266, radius: 118, bottom: 148, archY: 18, frame: 14 };
-const BODY = { top: -186, bottom: 188, side: 140 };
-/** Donde reposa cada pieza, y a dónde va al sacarla: encima de su boca. */
-const REST_Y = 72;
-const SHELF = { y: -148, scale: 0.44, durationMs: 220 };
+const TEXTURES = {
+  mouth: ['hornear-boca', mouthUrl],
+  bread: ['hornear-barra', breadUrl],
+  baked: ['hornear-barra-hecha', bakedUrl],
+  muffin: ['hornear-magdalena', muffinUrl],
+  cake: ['hornear-tarta', cakeUrl],
+} as const;
+/** Recorte de la masa de la magdalena y de la tarta: lo único que se dora. */
+const DOUGH_CUT = 'hornear-masa';
+
+/** La imagen de la boca, que se repite: se solapan los sillares para que parezca un solo horno. */
+const MOUTH = { width: 360, top: -120, spacing: 270, halfSeen: 174, bottom: 192 };
+/** El hueco de la boca, medido sobre la imagen y respecto al centro de cada una. */
+const OPENING = { x: -3, springY: 34, halfWidth: 90, rise: 74, floor: 124 };
+/** Borde de abajo de la pieza: apoyada en la solera, un poco por delante. */
+const REST_BOTTOM = 143;
+/** La repisa de arriba, donde acaban las piezas sacadas. */
+const SHELF = { y: -122, scale: 0.44, durationMs: 220 };
 const COMPLAINT_MS = 450;
 
-/** Forma de cada producto, alrededor del centro de la pieza, y altura de su cara. */
-const LOOKS: Partial<Record<ProductId, { faceY: number; draw(g: Graphics, color: number): void }>> =
-  {
-    barra: {
-      faceY: 14,
-      draw(g, color) {
-        blob(g, color, -104, -4, 208, 74, 37);
-        g.lineStyle(INK, COLORS.ink);
-        for (const x of [-82, -60, 60, 82]) g.lineBetween(x - 9, 46, x + 9, 16);
-      },
-    },
-    magdalena: {
-      faceY: -16,
-      draw(g, color) {
-        const cup = points([
-          [-60, 10],
-          [60, 10],
-          [44, 70],
-          [-44, 70],
-        ]);
-        g.fillStyle(PALETTE.paper).fillPoints(cup, true);
-        g.lineStyle(4, PALETTE.paperDark);
-        for (let i = -2; i <= 2; i++) g.lineBetween(i * 22, 14, i * 16, 68);
-        g.lineStyle(INK, COLORS.ink).strokePoints(cup, true, true);
-        g.fillStyle(color).fillEllipse(0, -16, 164, 100);
-        g.fillStyle(0xffffff, 0.2).fillEllipse(-34, -48, 46, 12);
-        g.lineStyle(INK, COLORS.ink).strokeEllipse(0, -16, 164, 100);
-      },
-    },
-    tarta: {
-      faceY: -4,
-      draw(g, color) {
-        blob(g, color, -92, -36, 184, 92, 24);
-        // La miga del borde, para que se vea que es un piso de la tarta.
-        g.lineStyle(3, COLORS.ink, 0.45).lineBetween(-84, 38, 84, 38);
-        const tin = points([
-          [-106, 36],
-          [106, 36],
-          [90, 70],
-          [-90, 70],
-        ]);
-        g.fillStyle(PALETTE.paperDark).fillPoints(tin, true);
-        g.lineStyle(4, COLORS.ink, 0.5);
-        for (let i = -3; i <= 3; i++) g.lineBetween(i * 27, 42, i * 24, 66);
-        g.lineStyle(INK, COLORS.ink).strokePoints(tin, true, true);
-      },
-    },
-  };
+interface Look {
+  texture: keyof typeof TEXTURES;
+  /** Segunda imagen ya hecha, que sustituye a la cruda al llegar al dorado. */
+  baked?: keyof typeof TEXTURES;
+  /** Contorno de la masa en tanto por ciento de la imagen; el molde y el papel no se tiñen. */
+  dough?: string;
+  /** Altura de los ojos respecto al centro de la pieza, y tamaño de la cara. */
+  face: { y: number; scale: number };
+}
 
-/** Productos que sabe preparar: los que tienen forma. */
+const LOOKS: Partial<Record<ProductId, Look>> = {
+  // La cara va por debajo de los tres cortes.
+  barra: { texture: 'bread', baked: 'baked', face: { y: 11, scale: 0.66 } },
+  // En la cúpula, por encima del papel.
+  magdalena: {
+    texture: 'muffin',
+    dough:
+      '5,36 12,43 22,48 35,52 50,53.5 65,52 78,48 88,43 95,36 89,32 89,22 82,13 70,6 57,2 ' +
+      '43,2 30,6 19,12 11,22 10,32',
+    face: { y: -36, scale: 0.8 },
+  },
+  // En la masa, por encima del borde del molde.
+  tarta: {
+    texture: 'cake',
+    dough:
+      '8,35 11,25 19,16 29,9 40,4 52,3 65,6 78,13 86,21 91,31 91,40 84,46 84,56 78,62 72,57 ' +
+      '70,51 60,54 45,55 30,53 22,53 18,48 16,44 10,41',
+    face: { y: -36, scale: 0.85 },
+  },
+};
+
+/** Productos que sabe preparar: los que tienen aspecto. */
 export const PRODUCTS = Object.keys(LOOKS) as ProductId[];
+
+export function preloadOven(scene: Phaser.Scene): void {
+  for (const [key, url] of Object.values(TEXTURES)) scene.load.image(key, url);
+}
+
+/** Copia de la imagen que solo conserva la masa: teñida encima de la entera, el molde no cambia. */
+function cutDough(scene: Phaser.Scene, source: string, outline: string): void {
+  const image = scene.textures.get(source).getSourceImage() as HTMLImageElement;
+  const canvas = scene.textures.createCanvas(DOUGH_CUT, image.width, image.height)!;
+  const context = canvas.getContext();
+  context.beginPath();
+  for (const point of outline.split(' ')) {
+    const [x, y] = point.split(',').map(Number) as [number, number];
+    context.lineTo((x * image.width) / 100, (y * image.height) / 100);
+  }
+  context.clip();
+  context.drawImage(image, 0, 0);
+  canvas.refresh();
+}
+
+interface Bread {
+  body: Phaser.GameObjects.Container;
+  /** La imagen cruda entera. */
+  raw: Phaser.GameObjects.Image;
+  /** Lo que se dora: la barra hecha o el recorte de la masa. */
+  toast: Phaser.GameObjects.Image;
+  face: Graphics;
+}
 
 export class OvenView {
   /** La boca de cada pieza, en píxeles de juego: lo que se puede tocar. */
   readonly targets: Phaser.Geom.Rectangle[];
   private readonly root: Phaser.GameObjects.Container;
   private readonly fires: Graphics[];
-  private readonly breads: Graphics[];
+  private readonly breads: Bread[];
+  private readonly front: Graphics;
   private readonly effects: Graphics;
   private readonly smoke: Graphics;
   private readonly xs: number[];
   private readonly taken: boolean[];
-  private readonly look: NonNullable<(typeof LOOKS)[ProductId]>;
+  private readonly look: Look;
+  /** Tamaño de la pieza en el diseño y altura de su centro dentro del horno. */
+  private readonly size: { width: number; height: number; y: number };
   private finished = false;
+  private destroyed = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -113,31 +139,47 @@ export class OvenView {
     count: number,
   ) {
     this.look = LOOKS[product]!;
+    const key = TEXTURES[this.look.texture][0];
+    if (this.look.dough) cutDough(scene, key, this.look.dough);
+    // Los archivos se guardan al doble de su tamaño en el juego.
+    const image = scene.textures.get(key).getSourceImage();
+    this.size = {
+      width: image.width / 2,
+      height: image.height / 2,
+      y: REST_BOTTOM - image.height / 4,
+    };
+
     const scale = Math.min(1, area.height / DESIGN_HEIGHT);
     this.xs = Array.from({ length: count }, (_, i) => (i - (count - 1) / 2) * MOUTH.spacing);
     this.taken = this.xs.map(() => false);
-    this.targets = this.xs.map((x) => {
-      const half = MOUTH.radius + MOUTH.frame;
-      const top = MOUTH.archY - half;
+    this.targets = this.xs.map((x, i) => {
+      const left = x - (i === 0 ? MOUTH.halfSeen : MOUTH.spacing / 2);
+      const right = x + (i === count - 1 ? MOUTH.halfSeen : MOUTH.spacing / 2);
       return new Phaser.Geom.Rectangle(
-        area.centerX + (x - half) * scale,
-        area.centerY + top * scale,
-        half * 2 * scale,
-        (BODY.bottom - top) * scale,
+        area.centerX + left * scale,
+        area.centerY + MOUTH.top * scale,
+        (right - left) * scale,
+        (MOUTH.bottom - MOUTH.top) * scale,
       );
     });
 
-    const body = scene.add.graphics();
-    this.drawOven(body);
+    const wall = scene.add.graphics();
+    this.drawWall(wall);
+    const mouths = this.xs.map((x) =>
+      scene.add.image(x, MOUTH.top, TEXTURES.mouth[0]).setOrigin(0.5, 0).setScale(0.5),
+    );
     this.fires = this.xs.map(() => scene.add.graphics());
-    this.breads = this.xs.map((x) => scene.add.graphics().setPosition(x, REST_Y));
+    this.breads = this.xs.map((x) => this.addBread(x));
+    this.front = scene.add.graphics();
     this.effects = scene.add.graphics();
     this.smoke = scene.add.graphics();
     this.root = scene.add
       .container(area.centerX, area.centerY, [
-        body,
+        wall,
+        ...mouths,
         ...this.fires,
-        ...this.breads,
+        ...this.breads.map((bread) => bread.body),
+        this.front,
         this.effects,
         this.smoke,
       ])
@@ -149,13 +191,17 @@ export class OvenView {
     if (this.finished) return;
     const effects = this.effects.clear();
     const smoke = this.smoke.clear();
+    const front = this.front.clear();
+    const { width, height, y } = this.size;
+    const top = y - height / 2;
     oven.pieces.forEach((piece, i) => {
       const x = this.xs[i]!;
       this.drawFire(this.fires[i]!, x, piece, timeMs + i * 137);
       if (piece.state === 'out') this.takeOut(i);
+      else if (piece.flare !== 'none') licks(front, x, piece.flare === 'burning', width, timeMs);
       this.drawBread(i, piece, this.moodOf(piece), timeMs);
-      if (piece.state === 'golden') sparkle(effects, x, timeMs);
-      if (piece.state === 'raw') snore(effects, x, timeMs + i * 400);
+      if (piece.state === 'golden') sparkle(effects, x, y, width, top, timeMs);
+      if (piece.state === 'raw') snore(effects, x + width * 0.28, top + 8, timeMs + i * 400);
       if (piece.flare === 'warning') alarm(effects, x, timeMs);
       if (piece.smoked && piece.state !== 'out') cloud(smoke, x, timeMs);
     });
@@ -167,13 +213,14 @@ export class OvenView {
     this.finished = true;
     this.effects.clear();
     this.smoke.clear();
+    this.front.clear();
     oven.pieces.forEach((piece, i) => {
-      const bread = this.breads[i]!;
+      const { body } = this.breads[i]!;
       if (success) {
         this.drawBread(i, piece, 'happy', 0);
         this.scene.tweens.add({
-          targets: bread,
-          y: SHELF.y - 12,
+          targets: body,
+          y: this.shelfY - 8,
           delay: SHELF.durationMs + i * 60,
           duration: 110,
           yoyo: true,
@@ -181,7 +228,8 @@ export class OvenView {
         });
         return;
       }
-      if (piece.state === 'burnt') puffs(this.effects, this.xs[i]!);
+      if (piece.state === 'burnt')
+        puffs(this.effects, this.xs[i]!, this.size.y - this.size.height / 2);
       const guilty = piece.state === 'burnt' || piece.complaintMs === 0;
       this.drawBread(
         i,
@@ -191,8 +239,8 @@ export class OvenView {
       );
       if (guilty) {
         this.scene.tweens.add({
-          targets: bread,
-          x: bread.x + 9,
+          targets: body,
+          x: body.x + 9,
           duration: 50,
           yoyo: true,
           repeat: 4,
@@ -201,17 +249,40 @@ export class OvenView {
     });
   }
 
+  /** Se puede llamar más de una vez. Las texturas no se quedan cargadas. */
   destroy(): void {
-    for (const bread of this.breads) this.scene.tweens.killTweensOf(bread);
+    if (this.destroyed) return;
+    this.destroyed = true;
+    for (const { body } of this.breads) this.scene.tweens.killTweensOf(body);
     this.root.destroy();
+    for (const key of [...Object.values(TEXTURES).map(([name]) => name), DOUGH_CUT]) {
+      if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    }
+  }
+
+  /** Centro de una pieza posada en la repisa. */
+  private get shelfY(): number {
+    return SHELF.y - (this.size.height * SHELF.scale) / 2;
+  }
+
+  private addBread(x: number): Bread {
+    const image = (key: string) => this.scene.add.image(0, 0, key).setScale(0.5);
+    const { texture, baked, face } = this.look;
+    const raw = image(TEXTURES[texture][0]);
+    const toast = image(baked ? TEXTURES[baked][0] : DOUGH_CUT);
+    // La barra hecha es un pelo más baja que la cruda: se estira a su mismo tamaño.
+    toast.setDisplaySize(raw.displayWidth, raw.displayHeight);
+    const graphics = this.scene.add.graphics().setPosition(0, face.y).setScale(face.scale);
+    const body = this.scene.add.container(x, this.size.y, [raw, toast, graphics]);
+    return { body, raw, toast, face: graphics };
   }
 
   private takeOut(index: number): void {
     if (this.taken[index]) return;
     this.taken[index] = true;
     this.scene.tweens.add({
-      targets: this.breads[index]!,
-      y: SHELF.y,
+      targets: this.breads[index]!.body,
+      y: this.shelfY,
       scale: SHELF.scale,
       duration: SHELF.durationMs,
       // Sin rebote: al pasarse del destino, la pieza se saldría de la zona por arriba.
@@ -226,81 +297,83 @@ export class OvenView {
     return piece.state === 'golden' ? 'ready' : 'asleep';
   }
 
-  private drawOven(g: Graphics): void {
-    const count = this.xs.length;
-    const half = ((count - 1) * MOUTH.spacing) / 2 + BODY.side + 12;
-    const corners = { tl: 90, tr: 90, bl: 14, br: 14 };
-    const height = BODY.bottom - BODY.top;
-    g.fillStyle(PALETTE.stone).fillRoundedRect(-half, BODY.top, half * 2, height, corners);
-    // Juntas de la piedra.
-    g.lineStyle(4, PALETTE.stoneDark);
-    for (let row = 0; row < 6; row++) {
-      const y = BODY.top + 62 + row * 48;
-      g.lineBetween(-half + 6, y, half - 6, y);
-      for (let x = -half + 50 + (row % 2) * 45; x < half - 20; x += 90) {
-        g.lineBetween(x, y, x, y + 44);
+  /** El cuerpo del horno: sillares detrás de las bocas y la repisa de arriba. */
+  private drawWall(g: Graphics): void {
+    const half = ((this.xs.length - 1) * MOUTH.spacing) / 2 + MOUTH.halfSeen + 8;
+    const [top, height] = [-190, 362];
+    const corners = { tl: 96, tr: 96, bl: 14, br: 14 };
+    g.fillStyle(PALETTE.mortar).fillRoundedRect(-half, top, half * 2, height, corners);
+    for (let row = 0; row < 8; row++) {
+      const y = top + 8 + row * 44;
+      // Las filas de arriba se meten hacia dentro, siguiendo la curva de las esquinas.
+      const inset = row === 0 ? 62 : row === 1 ? 18 : 7;
+      let x = -half + inset;
+      for (let i = 0; x < half - inset - 4; i++) {
+        const wanted = 62 + ((row * 37 + i * 53) % 40);
+        const rest = half - inset - x;
+        const width = rest - wanted < 36 ? rest : wanted;
+        g.fillStyle(PALETTE.stones[(row + i * 2) % 3]!).fillRoundedRect(x, y, width - 5, 39, 11);
+        g.lineStyle(2, COLORS.ink).strokeRoundedRect(x, y, width - 5, 39, 11);
+        x += width;
       }
     }
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(-half, BODY.top, half * 2, height, corners);
-    for (const x of this.xs) {
-      const outer = arch(x, MOUTH.radius + MOUTH.frame);
-      g.fillStyle(PALETTE.stoneLight).fillPoints(outer, true);
-      g.lineStyle(INK, COLORS.ink).strokePoints(outer, true, true);
-      for (let i = 1; i < 8; i++) {
-        const angle = Math.PI + (Math.PI * i) / 8;
-        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-        g.lineStyle(3, COLORS.ink).lineBetween(
-          x + cos * MOUTH.radius,
-          MOUTH.archY + sin * MOUTH.radius,
-          x + cos * (MOUTH.radius + MOUTH.frame),
-          MOUTH.archY + sin * (MOUTH.radius + MOUTH.frame),
-        );
-      }
-      const inner = arch(x, MOUTH.radius);
-      g.fillStyle(PALETTE.inside).fillPoints(inner, true);
-      g.lineStyle(INK, COLORS.ink).strokePoints(inner, true, true);
-    }
-    const ledge = [-half, MOUTH.bottom, half * 2, BODY.bottom - MOUTH.bottom, 10] as const;
-    g.fillStyle(PALETTE.stoneLight).fillRoundedRect(...ledge);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(...ledge);
+    g.lineStyle(INK + 1, COLORS.ink).strokeRoundedRect(-half, top, half * 2, height, corners);
+    const shelf = [-half - 2, SHELF.y - 4, half * 2 + 4, 15, 6] as const;
+    g.fillStyle(PALETTE.shelf).fillRoundedRect(...shelf);
+    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(...shelf);
   }
 
+  /** Lo que arde detrás de la pieza, sin salirse del hueco, y la sombra donde apoya. */
   private drawFire(g: Graphics, x: number, piece: Piece, timeMs: number): void {
     g.clear();
-    g.fillStyle(PALETTE.ember).fillRect(x - 108, MOUTH.bottom - 14, 216, 11);
+    const center = x + OPENING.x;
+    const { floor } = OPENING;
     const gone = piece.state === 'out';
-    const base = gone ? 16 : 30;
-    const height =
-      piece.flare === 'none' || gone
-        ? base
-        : piece.flare === 'warning'
-          ? 100 + 55 * Math.abs(Math.sin(timeMs / 40))
-          : 145;
-    for (let i = 0; i < 6; i++) {
-      const cx = x - 90 + i * 36;
-      const h = height * (0.65 + 0.35 * Math.abs(Math.sin(timeMs / 110 + i * 1.7)));
-      const y = MOUTH.bottom - 4;
-      g.fillStyle(PALETTE.flame).fillTriangle(cx - 17, y, cx + 17, y, cx, y - h);
-      g.fillStyle(PALETTE.flameCore).fillTriangle(cx - 8, y, cx + 8, y, cx, y - h * 0.55);
+    const flare = gone ? 'none' : piece.flare;
+    const flicker = Math.abs(Math.sin(timeMs / 140));
+    const glow = flare === 'none' ? 0.16 + flicker * 0.1 : 0.45 + flicker * 0.25;
+    g.fillStyle(PALETTE.glow, glow * 0.6).fillEllipse(center, floor - 24, 168, 100);
+    g.fillStyle(PALETTE.glow, glow).fillEllipse(center, floor - 10, 126, 52);
+    g.fillStyle(PALETTE.ember).fillEllipse(center, floor - 2, 158, 16);
+    const base = gone ? 24 : 46;
+    const height = flare === 'none' ? base : flare === 'warning' ? 100 + 55 * flicker : 175;
+    for (let i = -3; i <= 3; i++) {
+      const dx = i * 23;
+      // La altura del arco en este punto: la llama no llega a pisar la piedra.
+      const arc = OPENING.rise * Math.sqrt(1 - (dx / OPENING.halfWidth) ** 2);
+      const room = floor - (OPENING.springY - arc) - 4;
+      const wave = 0.65 + 0.35 * Math.abs(Math.sin(timeMs / 110 + i * 1.7));
+      const side = 0.75 + Math.abs(i) * 0.17;
+      const sway = Math.sin(timeMs / 90 + i * 2.3) * 6;
+      const tall = Math.min(room, height * wave * side);
+      flame(g, center + dx, floor, 28 + tall * 0.1, tall, sway);
     }
+    if (!gone)
+      g.fillStyle(COLORS.ink, 0.45).fillEllipse(x, REST_BOTTOM - 8, this.size.width * 0.9, 18);
   }
 
   private drawBread(index: number, piece: Piece, mood: Mood, timeMs: number): void {
-    const g = this.breads[index]!.clear();
-    this.look.draw(g, toneOf(piece.progress));
-    drawFace(g, this.look.faceY, mood, timeMs);
+    const { raw, toast, face } = this.breads[index]!;
+    const { progress } = piece;
+    // El salto de tono al llegar a 1 es parte de la señal de "ya". La barra además cambia de imagen: fundir
+    // las dos dejaba los cortes dobles, porque no caen en el mismo sitio.
+    const baked = this.look.baked !== undefined;
+    const done = progress >= 1;
+    raw.setVisible(!baked || !done).setTint(baked ? mix(0xffffff, 0xecc492, progress) : 0xffffff);
+    toast.setVisible(!baked || done);
+    if (progress >= 2) toast.setTint(baked ? 0x4a3630 : 0x503224);
+    else if (done) {
+      const over = (progress - 1) / 0.3;
+      toast.setTint(baked ? mix(0xffffff, 0xc09878, over) : mix(0xe29c50, 0xb87436, over));
+    } else toast.setTint(mix(0xffffff, 0xf0c890, progress));
+    drawFace(face.clear(), this.look.face.scale, mood, timeMs);
   }
 }
 
-function toneOf(progress: number): number {
-  if (progress >= 2) return PALETTE.burnt;
-  // El salto de tono al llegar a 1 es parte de la señal de "ya".
-  if (progress < 1) return mix(PALETTE.dough, PALETTE.almost, progress);
-  return mix(PALETTE.golden, PALETTE.toasted, (progress - 1) / 0.3);
-}
-
-function drawFace(g: Graphics, y: number, mood: Mood, timeMs: number): void {
-  g.lineStyle(INK, COLORS.ink);
+/** Con los ojos en y = 0. La tinta no adelgaza aunque la cara se encoja. */
+function drawFace(g: Graphics, scale: number, mood: Mood, timeMs: number): void {
+  const y = 0;
+  g.lineStyle(Math.max(INK * 0.8, INK * scale) / scale, COLORS.ink);
   for (const side of [-1, 1]) {
     const x = side * 24;
     if (mood === 'asleep' || mood === 'happy') {
@@ -339,22 +412,82 @@ function drawFace(g: Graphics, y: number, mood: Mood, timeMs: number): void {
   }
 }
 
+/** Silueta de una llama: ancho de -0,5 a 0,5 en la base y altura de 0 a 1. */
+const FLAME = [
+  [-0.4, 0],
+  [-0.55, 0.18],
+  [-0.48, 0.38],
+  [-0.22, 0.56],
+  [-0.26, 0.76],
+  [0.06, 1],
+  [0.08, 0.76],
+  [0.2, 0.6],
+  [0.42, 0.72],
+  [0.4, 0.52],
+  [0.56, 0.24],
+  [0.4, 0],
+] as const;
+
+/** Una lengua de fuego con su corazón amarillo. `sway` ladea la punta. */
+function flame(
+  g: Graphics,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  sway: number,
+): void {
+  const shape = (size: number) =>
+    FLAME.map(
+      ([px, py]) =>
+        new Phaser.Math.Vector2(
+          x + px * width * size + sway * py * py * size,
+          y - py * height * size,
+        ),
+    );
+  g.fillStyle(PALETTE.flame).fillPoints(shape(1), true);
+  g.lineStyle(2, COLORS.ink, 0.6).strokePoints(shape(1), true, true);
+  g.fillStyle(PALETTE.flameCore).fillPoints(shape(0.55), true);
+}
+
+/** Llamarada: lenguas que salen por delante, a los lados de la pieza, sin tapar la cara. */
+function licks(g: Graphics, x: number, full: boolean, width: number, timeMs: number): void {
+  const edge = Math.min(width / 2, OPENING.halfWidth);
+  for (const [dx, height] of [
+    [-edge - 6, 96],
+    [-edge + 18, 56],
+    [edge - 18, 56],
+    [edge + 6, 96],
+  ] as const) {
+    const wave = 0.7 + 0.3 * Math.abs(Math.sin(timeMs / 70 + dx));
+    const sway = Math.sin(timeMs / 80 + dx) * 6;
+    flame(g, x + dx, REST_BOTTOM, 36, height * wave * (full ? 1 : 0.6), sway);
+  }
+}
+
 /** Estrellas que botan alrededor de una pieza en su punto. */
-function sparkle(g: Graphics, x: number, timeMs: number): void {
+function sparkle(
+  g: Graphics,
+  x: number,
+  y: number,
+  width: number,
+  top: number,
+  timeMs: number,
+): void {
   const spots = [
-    [-86, -28],
-    [86, -28],
-    [-48, -62],
-    [48, -62],
+    [-width / 2 - 8, y - 16],
+    [width / 2 + 8, y - 16],
+    [-width * 0.34, top - 10],
+    [width * 0.34, top - 10],
   ] as const;
-  spots.forEach(([dx, dy], i) => {
-    const size = 11 + Math.abs(Math.sin(timeMs / 110 + i)) * 7;
+  spots.forEach(([dx, cy], i) => {
+    const size = 13 + Math.abs(Math.sin(timeMs / 110 + i)) * 8;
     const star = Array.from({ length: 8 }, (_, k) => {
       const angle = (k / 8) * Math.PI * 2;
       const radius = k % 2 ? size * 0.38 : size;
       return new Phaser.Math.Vector2(
         x + dx + Math.cos(angle) * radius,
-        REST_Y + dy + Math.sin(angle) * radius,
+        cy + Math.sin(angle) * radius,
       );
     });
     g.fillStyle(PALETTE.flameCore).fillPoints(star, true);
@@ -363,11 +496,11 @@ function sparkle(g: Graphics, x: number, timeMs: number): void {
 }
 
 /** Las "z" de una pieza que aún duerme. */
-function snore(g: Graphics, x: number, timeMs: number): void {
+function snore(g: Graphics, x: number, y: number, timeMs: number): void {
   for (let i = 0; i < 2; i++) {
     const rise = (timeMs / 1100 + i / 2) % 1;
     const size = 7 + rise * 8;
-    const [zx, zy] = [x + 46 + rise * 30, REST_Y - 46 - rise * 50];
+    const [zx, zy] = [x + rise * 30, y - rise * 50];
     g.lineStyle(4, PALETTE.dough, 1 - rise);
     g.lineBetween(zx, zy, zx + size, zy);
     g.lineBetween(zx + size, zy, zx, zy + size);
@@ -375,9 +508,9 @@ function snore(g: Graphics, x: number, timeMs: number): void {
   }
 }
 
-/** Aviso de llamarada: un triángulo con una exclamación. */
+/** Aviso de llamarada: un triángulo con una exclamación, en lo alto del hueco. */
 function alarm(g: Graphics, x: number, timeMs: number): void {
-  const y = -52 + Math.sin(timeMs / 40) * 4;
+  const y = -38 + Math.sin(timeMs / 40) * 4;
   const triangle = [x, y - 34, x - 34, y + 24, x + 34, y + 24] as const;
   g.fillStyle(PALETTE.flameCore).fillTriangle(...triangle);
   g.lineStyle(INK, COLORS.ink).strokeTriangle(...triangle);
@@ -418,51 +551,17 @@ function cloud(g: Graphics, x: number, timeMs: number): void {
 }
 
 /** Humo negro sobre una pieza quemada. */
-function puffs(g: Graphics, x: number): void {
+function puffs(g: Graphics, x: number, top: number): void {
   for (const [dx, dy, radius] of [
-    [-58, -26, 20],
-    [-30, -56, 26],
-    [46, -34, 22],
-    [62, -72, 16],
+    [-58, 4, 20],
+    [-30, -26, 26],
+    [46, -4, 22],
+    [62, -42, 16],
   ] as const) {
-    g.fillStyle(PALETTE.smokeDark).fillCircle(x + dx, REST_Y + dy - 20, radius);
-    g.lineStyle(4, COLORS.ink).strokeCircle(x + dx, REST_Y + dy - 20, radius);
+    g.fillStyle(PALETTE.smokeDark).fillCircle(x + dx, top + dy, radius);
+    g.lineStyle(4, COLORS.ink).strokeCircle(x + dx, top + dy, radius);
   }
 }
-
-/** Rectángulo redondeado con relleno, brillo arriba a la izquierda y contorno de tinta. */
-function blob(
-  g: Graphics,
-  color: number,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-): void {
-  g.fillStyle(color).fillRoundedRect(x, y, width, height, radius);
-  g.fillStyle(0xffffff, 0.2).fillRoundedRect(x + radius * 0.6, y + 7, width * 0.4, 9, 4);
-  g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x, y, width, height, radius);
-}
-
-/** Boca de horno: medio círculo sobre dos paredes rectas. */
-function arch(x: number, radius: number): Phaser.Math.Vector2[] {
-  const curve = Array.from({ length: 25 }, (_, i) => {
-    const angle = Math.PI + (Math.PI * i) / 24;
-    return new Phaser.Math.Vector2(
-      x + Math.cos(angle) * radius,
-      MOUTH.archY + Math.sin(angle) * radius,
-    );
-  });
-  return [
-    new Phaser.Math.Vector2(x - radius, MOUTH.bottom),
-    ...curve,
-    new Phaser.Math.Vector2(x + radius, MOUTH.bottom),
-  ];
-}
-
-const points = (list: readonly (readonly [number, number])[]) =>
-  list.map(([x, y]) => new Phaser.Math.Vector2(x, y));
 
 function mix(from: number, to: number, amount: number): number {
   const { r, g, b } = Phaser.Display.Color.Interpolate.ColorWithColor(
