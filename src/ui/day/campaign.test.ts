@@ -1,13 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { REPUTATION, STORY_DAYS } from '../../config';
 import { nextDayReputation } from '../../core/reputation';
-import { canChooseCustomer, daySeed, isWeekOver, nextDay, startCampaign } from './campaign';
+import {
+  canChooseCustomer,
+  daySeed,
+  isWeekOver,
+  nextDay,
+  repeatDay,
+  restartCampaign,
+  startCampaign,
+} from './campaign';
 
 const summary = { potEnd: 120, reputationEnd: 90 };
 
 describe('la semana en memoria', () => {
   it('empieza el día 1, sin bote y con la reputación inicial', () => {
-    expect(startCampaign('a')).toEqual({ day: 1, pot: 0, reputation: REPUTATION.start, seed: 'a' });
+    expect(startCampaign('a')).toEqual({
+      day: 1,
+      pot: 0,
+      reputation: REPUTATION.start,
+      seed: 'a',
+      attempt: 1,
+    });
   });
 
   it('el día siguiente suma el bote y arrastra parte de la reputación', () => {
@@ -16,13 +30,31 @@ describe('la semana en memoria', () => {
       pot: 120,
       reputation: nextDayReputation(90),
       seed: 'a',
+      attempt: 1,
     });
   });
 
-  it('repetir es volver a usar el mismo estado: mismo bote, reputación y semilla', () => {
-    const today = startCampaign('a');
-    nextDay(today, summary);
-    expect(today).toEqual(startCampaign('a'));
+  it('repetir conserva el día, el bote y la reputación, pero trae otros clientes', () => {
+    const today = nextDay(startCampaign('a'), summary);
+    const again = repeatDay(today);
+    expect(again).toEqual({ ...today, attempt: 2 });
+    const seeds = [today, again, repeatDay(again)].map(daySeed);
+    expect(new Set(seeds).size).toBe(3);
+  });
+
+  it('el día siguiente vuelve a contar los intentos desde el primero', () => {
+    expect(nextDay(repeatDay(startCampaign('a')), summary).attempt).toBe(1);
+  });
+
+  it('empezar de nuevo es otra semana, con otros clientes', () => {
+    const again = restartCampaign(nextDay(startCampaign('a'), summary));
+    expect(again).toEqual(startCampaign(again.seed));
+    expect(daySeed(again)).not.toBe(daySeed(startCampaign('a')));
+  });
+
+  it('con la misma semilla inicial, las repeticiones también son reproducibles', () => {
+    const play = () => daySeed(repeatDay(restartCampaign(startCampaign('a'))));
+    expect(play()).toBe(play());
   });
 
   it('cada día tiene su semilla y el mismo día, la misma', () => {

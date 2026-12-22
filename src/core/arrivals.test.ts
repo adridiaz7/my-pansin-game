@@ -38,6 +38,47 @@ describe('llegadas', () => {
     }
   });
 
+  it('reparte los productos en bolsas: cada cuatro pedidos salen los cuatro', () => {
+    for (const seed of ['a', 'b', 'c']) {
+      const products = sequence(seed).map(({ product }) => product);
+      for (let i = 0; i + PRODUCT_IDS.length <= products.length; i += PRODUCT_IDS.length) {
+        const bag = products.slice(i, i + PRODUCT_IDS.length);
+        expect([...bag].sort()).toEqual([...PRODUCT_IDS].sort());
+      }
+    }
+  });
+
+  it('nunca salen dos pedidos iguales seguidos, tampoco al cambiar de bolsa', () => {
+    for (const seed of ['a', 'b', 'c', 'd', 'e']) {
+      const products = sequence(seed).map(({ product }) => product);
+      products.slice(1).forEach((product, i) => expect(product).not.toBe(products[i]));
+    }
+  });
+
+  it('un cliente que vuelve pide otra cosa mientras la bolsa lo permita', () => {
+    let repeated = 0;
+    let visits = 0;
+    for (let day = 0; day < 200; day++) {
+      const last = new Map<string, string>();
+      for (const { type, product } of sequence(`dia-${day}`)) {
+        if (last.has(type)) visits++;
+        if (last.get(type) === product) repeated++;
+        last.set(type, product);
+      }
+    }
+    // Con un sorteo puro sería el 25 %.
+    expect(repeated / visits).toBeLessThan(0.12);
+  });
+
+  it('con un solo producto, sale siempre ese', () => {
+    const arrivals = createArrivals({
+      rng: createRng('a'),
+      clientTypes: CLIENT_TYPE_IDS,
+      products: ['barra'],
+    });
+    for (let i = 0; i < 5; i++) expect(arrivals.next([]).product).toBe('barra');
+  });
+
   it('la espera entre llegadas queda dentro del rango configurado', () => {
     const { min, max } = SHOP.arrivalIntervalMs;
     for (const { delayMs } of sequence('a')) {

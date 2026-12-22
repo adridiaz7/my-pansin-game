@@ -4,7 +4,7 @@ import { nextDayReputation } from '../../core/reputation';
 
 /**
  * La semana, de momento solo en memoria: con qué se abre cada día. No se guarda (todavía): al cerrar
- * la página se empieza de nuevo. Repetir un día es volver a usar el mismo estado.
+ * la página se empieza de nuevo.
  */
 export interface Campaign {
   /** De 1 a `STORY_DAYS`; uno más cuando la semana ha terminado. */
@@ -14,6 +14,8 @@ export interface Campaign {
   reputation: number;
   /** Semilla de la semana. */
   seed: string;
+  /** Las veces que se ha jugado este día, contando la actual. */
+  attempt: number;
 }
 
 export const startCampaign = (seed: string, day = 1): Campaign => ({
@@ -21,7 +23,17 @@ export const startCampaign = (seed: string, day = 1): Campaign => ({
   pot: 0,
   reputation: REPUTATION.start,
   seed,
+  attempt: 1,
 });
+
+/** El mismo día con el mismo bote y la misma reputación, pero con otros clientes. */
+export const repeatDay = (campaign: Campaign): Campaign => ({
+  ...campaign,
+  attempt: campaign.attempt + 1,
+});
+
+/** Otra semana desde el principio. La semilla sale de la anterior, para que siga siendo reproducible. */
+export const restartCampaign = ({ seed }: Campaign): Campaign => startCampaign(`${seed}+`);
 
 export const nextDay = (
   campaign: Campaign,
@@ -31,12 +43,14 @@ export const nextDay = (
   pot: potEnd,
   reputation: nextDayReputation(reputationEnd),
   seed: campaign.seed,
+  attempt: 1,
 });
 
 export const isWeekOver = ({ day }: Campaign): boolean => day > STORY_DAYS;
 
-/** Cada día tiene sus clientes; repetirlo trae los mismos. */
-export const daySeed = ({ seed, day }: Campaign): string => `${seed}/dia-${day}`;
+/** Cada día y cada intento tienen sus clientes. */
+export const daySeed = ({ seed, day, attempt }: Campaign): string =>
+  `${seed}/dia-${day}${attempt > 1 ? `/intento-${attempt}` : ''}`;
 
 /** La cola elegible se desbloquea durante la semana (GDD §8.3). */
 export const canChooseCustomer = (day: number): boolean => day >= DAY_UI.chooseFromDay;

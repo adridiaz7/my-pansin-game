@@ -27,7 +27,8 @@ import {
   daySeed,
   isWeekOver,
   nextDay,
-  startCampaign,
+  repeatDay,
+  restartCampaign,
   type Campaign,
 } from '../ui/day/campaign';
 import { createDayFlow, type DayFlow } from '../ui/day/dayFlow';
@@ -295,7 +296,7 @@ export class ShopScene extends Phaser.Scene {
       summary,
       ...(import.meta.env.DEV && { report: log!.text(summary) }),
       canPress: () => flow!.canPress,
-      onRepeat: () => this.startDay(campaign),
+      onRepeat: () => this.startDay(repeatDay(campaign)),
       onNext: () => this.startDay(nextDay(campaign, summary)),
     };
     if (data.report) console.log(data.report);
@@ -311,7 +312,7 @@ export class ShopScene extends Phaser.Scene {
   /** Tocar al atendido (o su bocadillo) empieza el pedido; tocar a otro lo pasa delante. */
   private tap(position: PointerPosition): void {
     if (isWeekOver(this.campaign)) {
-      if (isInside(position, RESTART_BUTTON)) this.startDay(startCampaign(this.campaign.seed));
+      if (isInside(position, RESTART_BUTTON)) this.startDay(restartCampaign(this.campaign));
       return;
     }
     if (this.flow?.phase === 'intro') {

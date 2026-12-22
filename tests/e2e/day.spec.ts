@@ -1,8 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CLIENT_PATIENCE_MS, DAY_UI, REPUTATION, SHOP } from '../../src/config';
 import type { ShopScene } from '../../src/scenes/ShopScene';
+import { createArrivals } from '../../src/core/arrivals';
+import { CLIENT_TYPE_IDS } from '../../src/core/clients';
+import { PRODUCT_IDS } from '../../src/core/recipes';
 import { nextDayReputation } from '../../src/core/reputation';
+import { createRng } from '../../src/core/rng';
 import { es } from '../../src/i18n/es';
+import { daySeed, repeatDay, startCampaign, type Campaign } from '../../src/ui/day/campaign';
 import { RESTART_BUTTON, resultButtons } from '../../src/ui/day/panelLayout';
 import { BUBBLE } from '../../src/ui/shop/queueLayout';
 import { openGame } from './harness';
@@ -18,6 +23,14 @@ type DayWindow = Window & {
 };
 
 const SHORT = '/?duracion=60&objetivo=60&seed=dia-corto';
+
+/** El primer cliente que debe entrar en ese día. */
+const firstArrival = (campaign: Campaign) =>
+  createArrivals({
+    rng: createRng(daySeed(campaign)),
+    clientTypes: CLIENT_TYPE_IDS,
+    products: PRODUCT_IDS,
+  }).next([]);
 
 const state = (page: Page) => page.evaluate(() => (window as unknown as DayWindow).__pansin.shop());
 const advance = (page: Page, ms: number) =>
@@ -124,12 +137,13 @@ test('el bot juega un día corto de principio a fin, y se puede pasar al siguien
   expect(errors).toEqual([]);
 });
 
-test('el último pedido deja ver su resultado antes de la evaluación; repetir trae lo mismo', async ({
+test('el último pedido deja ver su resultado antes de la evaluación; repetir trae otros clientes', async ({
   page,
 }) => {
   const errors = await openGame(page, `${SHORT}&intro=0`);
+  const today = startCampaign('dia-corto');
   await advance(page, SHOP.firstArrivalMs);
-  const first = (await state(page)).customers[0]!;
+  expect((await state(page)).customers[0]).toMatchObject({ ...firstArrival(today) });
   await letItEnd(page);
   expect((await state(page)).summary).toMatchObject({ reason: 'goalMissed', stars: 1 });
   await shot(page, '03-suspendido');
@@ -138,8 +152,7 @@ test('el último pedido deja ver su resultado antes de la evaluación; repetir t
   await expect.poll(async () => (await state(page)).phase).toBe('service');
   expect(await state(page)).toMatchObject({ day: 1, pot: 0, startReputation: REPUTATION.start });
   await advance(page, SHOP.firstArrivalMs);
-  const again = (await state(page)).customers[0]!;
-  expect([again.type, again.product]).toEqual([first.type, first.product]);
+  expect((await state(page)).customers[0]).toMatchObject({ ...firstArrival(repeatDay(today)) });
   expect(errors).toEqual([]);
 });
 
