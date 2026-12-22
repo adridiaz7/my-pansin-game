@@ -33,18 +33,33 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.7  →  T0.9  →  T0.5  →  T0.6  �
 
 ---
 
-## Hito 1 — Un día jugable  *(a grandes rasgos)*
+## Hito 1 — Un día jugable  *(actual)*
 
-- ✅ Bocetos de pantalla: distribución de la tienda, la cola y la zona del microjuego (adelantado; ver ESPECIFICACIONES §3.2).
-- Tienda real: mostrador con un cliente y cola elegible.
-- 2–3 tipos de cliente con sus reglas.
-- Reputación y bote.
-- Día con objetivo y hora de cierre; evaluación sencilla de Pansín.
-- 3–4 microjuegos.
-- Primer arte real: Pansín y 3 clientes de cintura para arriba y el fondo de la tienda.
-- **Pulido final de personajes**, cuando estén todos: verlos juntos en la cola e igualar el tamaño de las cabezas, los contornos y el contraste, los tonos de piel, el nivel de detalle y la lectura de ojos y bocas.
-- Sonidos básicos (ZzFX).
-- **Cierre:** partida de prueba y detalle del hito 2 con lo aprendido.
+**Objetivo:** jugar un día completo, de la apertura a la evaluación de Pansín, para comprobar si el juego divierte. Clientes: abuela, monja y luchador, skins con su propio límite de paciencia (GDD §5.4). Productos y microjuegos: los 4 y 4 de GDD §6.5.
+
+| ID | Tarea | Quién | Rama | Depende de | Terminado cuando… | Estado |
+|---|---|---|---|---|---|---|
+| T1.1 | **Producto en el contrato:** `ProductId` y recetas como datos en el core; `products` y `ctx.product` en el contrato; plantilla, lanzador y test de contrato adaptados | Sesión principal (explicándolo) | `setup/productos` | — | La plantilla pasa el contrato con cada producto que declara; tests en verde | ⬜ |
+| T1.2 | **Pedido y cola:** fichas de los 3 clientes, llegada, cola elegible y avance del pedido por los pasos de la receta, repitiendo solo el paso fallado | core-dev | `agente/core/pedido-cola` | T1.1 | Tests en verde | ⬜ |
+| T1.3 | **Reputación, bote y día:** precios y propinas, objetivo, hora de cierre y nota del día | core-dev | `agente/core/dia` | T1.2 | Tests en verde | ⬜ |
+| T1.4 | **Enfados del luchador y la monja:** ya dibujados; falta verificarlos y fusionarlos | qa-tester | `agente/art/enfados` | — | Los 3 estados de los 3 clientes están en `main` | 👀 |
+| T1.5 | **Microjuego Amasar** (barra y tarta) | microgame-dev | `agente/microgame/amasar` | T1.1 | Pasa el contrato y el bot; README | ⬜ |
+| T1.6 | **Microjuego Cortar** (pan en rebanadas) | microgame-dev | `agente/microgame/cortar` | T1.1 | Pasa el contrato y el bot; README | ⬜ |
+| T1.7 | **Microjuego Hornear** (barra, magdalena y tarta) | microgame-dev | `agente/microgame/hornear` | T1.5, T1.6 | Pasa el contrato y el bot; README | ⬜ |
+| T1.8 | **Microjuego Decorar** (magdalena y tarta) | microgame-dev | `agente/microgame/decorar` | T1.5, T1.6 | Pasa el contrato y el bot; README | ⬜ |
+| T1.9 | **Tienda real:** cola con los 3 clientes, bocadillo con el producto y pasos encadenados | presentation-dev | `agente/presentation/tienda` | T1.2, T1.4 | Se atiende un pedido de varios pasos; capturas | ⬜ |
+| T1.10 | **Día completo:** objetivo, reputación, dinero, cierre y evaluación sencilla de Pansín | presentation-dev | `agente/presentation/dia` | T1.3, T1.9 | Se juega un día de principio a fin; el bot completa una jornada corta | ⬜ |
+| T1.11 | **Arte de la tienda:** fondo y dibujos de los 4 productos | Autor (imágenes) y art-pipeline | `agente/art/tienda` | — | Se ven en el juego y están en `CREDITOS.md` si son externos | ⬜ |
+| T1.12 | **Pulido de personajes:** verlos juntos en la cola e igualar el tamaño de las cabezas, los contornos y el contraste, los tonos de piel, el nivel de detalle y la lectura de ojos y bocas | art-pipeline | `agente/art/pulido` | T1.9 | El autor da el visto bueno | ⬜ |
+| T1.13 | **Sonidos básicos** (ZzFX) | sound-designer | `agente/sound/basicos` | T1.10 | Aciertos, fallos, dinero y microjuegos suenan | ⬜ |
+| T1.14 | **Verificación del hito** en `main` | qa-tester | — | Todas | Informe ✅ apto | ⬜ |
+| T1.15 | **Partida de prueba:** ¿divierte?, ¿se repite?, ¿qué productos o microjuegos cambian? Detalle del hito 2 con lo aprendido | Autor y sesión principal | — | T1.14 | Hito 2 detallado | ⬜ |
+
+**Oleadas (qué puede ir en paralelo):**
+```
+T1.1  →  T1.2 ∥ T1.4 ∥ T1.5 ∥ T1.6  →  T1.3 ∥ T1.7 ∥ T1.8 ∥ T1.9  →  T1.10 ∥ T1.12  →  T1.13  →  T1.14  →  T1.15
+```
+T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor tenga las imágenes.
 
 ---
 
@@ -52,7 +67,7 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.7  →  T0.9  →  T0.5  →  T0.6  �
 
 | Hito | Contenido |
 |---|---|
-| 2 | Semana completa: mejoras roguelite, bote del rescate y 3 finales |
+| 2 | Semana completa: mejoras roguelite, bote del rescate, 3 finales y recetario (colección de productos desbloqueados) |
 | 3 | Eventos (sabotajes, positivos, hora punta) y resto de clientes |
 | 4 | Música por capas, voces sintéticas y "jugo" completo |
 | 5 | 10 o más microjuegos en paralelo |
@@ -70,3 +85,5 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.7  →  T0.9  →  T0.5  →  T0.6  �
 | 2026-12-21 | Distribución de pantalla decidida: cola arriba y microjuego sobre el mostrador. Pansín interviene como termómetro del día. |
 | 2026-12-22 | Estilo visual decidido: cómic retro en lugar de pixel art. Se cambia antes de la T0.5 para que los microjuegos nazcan ya con él. |
 | 2026-12-22 | Hito 0 terminado: verificación en `main` apta (129 tests unitarios y 47 de navegador, versión final y lint). |
+| 2026-12-22 | Clientes simplificados: los normales son skins con su paciencia; las reglas especiales quedan para los clientes estrella. Hito 1 con abuela, monja y luchador. |
+| 2026-12-22 | Los pedidos son productos con receta: de 1 a 3 microjuegos encadenados automáticamente. 4 productos y 4 microjuegos de prueba. Hito 1 detallado. |

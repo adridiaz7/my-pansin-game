@@ -10,8 +10,8 @@
 ## 1. Resumen
 
 Juego de navegador 2D con estilo de cómic retro, para ordenador y móvil en horizontal. El jugador atiende una panadería
-sin moverse: gestiona una cola de clientes con paciencia limitada y cumple cada pedido superando
-microjuegos cortos, de duración variable según el pedido.
+sin moverse: gestiona una cola de clientes con paciencia limitada y prepara cada producto superando
+uno o varios microjuegos cortos encadenados.
 Objetivos técnicos: carga rápida, 60 fps y código modular para que varios agentes trabajen en paralelo
 sin pisarse.
 
@@ -189,7 +189,7 @@ pansin-game/
 
 ## 6. Contrato de microjuego
 
-Todo microjuego cumple esta interfaz (borrador; se fija al crear el esqueleto):
+Todo microjuego cumple esta interfaz (`src/microgames/types.ts`). `products` y `product` se añaden al código en la tarea T1.1:
 
 ```ts
 export type MicrogameResult = { success: boolean; score: number; timeLeftMs: number };
@@ -199,7 +199,9 @@ export interface MicrogameDefinition {
   name: string;                  // nombre visible
   instruction: string;           // 1–3 palabras en pantalla: "¡SÁCALO!", "¡AMASA!"
   usesActionButton: boolean;     // true = usa la acción "pulsar/machacar" (Espacio o botón táctil)
-  baseDurationMs: number;        // duración a dificultad 1; varía según el pedido (ver GDD)
+  variants: number;              // cuántas variantes tiene (al menos 2)
+  products: readonly ProductId[]; // productos que sabe preparar: 'barra', 'tarta'…
+  baseDurationMs: number;        // duración a dificultad 1
   isBoss?: boolean;              // microjuego de pedido especial de fin de jornada (más largo)
   bpm?: number;                  // si va al ritmo de la música
   preload(scene: Phaser.Scene): void;      // carga sus propios assets
@@ -213,6 +215,7 @@ export interface MicrogameContext {
   rng: Rng;                      // RNG con semilla: nada de Math.random()
   input: InputSource;            // acciones abstractas: pointerDown/Move/Up y action
   area: Phaser.Geom.Rectangle;   // zona de pantalla asignada al microjuego (el resto muestra la tienda)
+  product: ProductId;            // qué se está preparando; siempre uno de los declarados en `products`
   variant: number;               // variante sorteada (dirección, obstáculos, aspecto…)
   durationMs: number;
 }
@@ -240,7 +243,14 @@ export interface MicrogameInstance {
 7. Se juega por completo con puntero; si además usa la acción de botón, se declara `usesActionButton: true`.
 8. Tiene al menos 2 variantes y 3 niveles de dificultad, descritos en su `README.md`.
 9. Separa **lógica** (`logic.ts`, sin Phaser y escrita con TDD) y **vista** (`view.ts`). Toda regla con números ("el pan se quema a los 4 s") vive en la lógica.
-10. Implementa `testHooks.playToWin` y pasa el test de contrato (§10.3) en las 3 dificultades.
+10. Implementa `testHooks.playToWin` y pasa el test de contrato (§10.3) en las 3 dificultades y con todos sus productos.
+11. **No conoce las recetas:** sabe qué producto prepara, pero no qué paso va antes o después.
+
+**Productos y recetas** (GDD §6.5):
+- Una receta es un **dato**, no código: la lista ordenada de microjuegos de un producto (`barra: ['amasar', 'hornear']`). Vive en `src/core`, junto al tipo `ProductId`.
+- El core lleva la cuenta de por qué paso va el pedido y qué se repite al fallar. La tienda lanza el microjuego que toca.
+- Entre pasos de un mismo producto no se muestra la pantalla de resultado completa, para no cortar el ritmo.
+- Un test comprueba que cada paso de cada receta existe en el registro y declara ese producto en `products`.
 
 ### 6.1 Microjuego plantilla
 
@@ -250,7 +260,7 @@ Es deliberadamente sencillo. Su función es ser **la referencia que se copia**, 
 - Vive en `src/microgames/_plantilla/` y está registrado solo en el modo de desarrollo, no en el sorteo de la tienda.
 - Muestra **todas** las reglas del contrato funcionando:
   - lógica y vista separadas, con `logic.test.ts` escrito con TDD;
-  - uso de `ctx.rng`, `ctx.input`, `ctx.area`, `ctx.variant` y `ctx.difficulty`;
+  - uso de `ctx.rng`, `ctx.input`, `ctx.area`, `ctx.product`, `ctx.variant` y `ctx.difficulty`;
   - 2 variantes (por ejemplo, pan de molde y baguette) y 3 dificultades;
   - `testHooks.playToWin`;
   - limpieza completa en `destroy()`;
@@ -332,7 +342,7 @@ Los tests son además el mecanismo para **verificar el trabajo de los agentes** 
 - Si una regla solo se puede probar abriendo el navegador, probablemente está en el sitio equivocado.
 
 ### 10.3 Test de contrato (todos los microjuegos)
-Se ejecuta sobre **cada microjuego del registro** y en **cada dificultad (1, 2 y 3)**, con varias semillas. Comprueba que:
+Se ejecuta sobre **cada microjuego del registro** y en **cada dificultad (1, 2 y 3)** y con **cada producto que declara**, con varias semillas. Comprueba que:
 1. Carga sus assets y se crea sin errores en la consola.
 2. `result` se resuelve **exactamente una vez**:
    - sin entrada, acaba en fallo por tiempo;
@@ -416,7 +426,7 @@ Encargo → PLAN (el agente investiga y propone, sin escribir) → ok del autor
 | Pansín: ¿jefe o jugador? | **Decidido:** jefe (ver GDD) |
 | Versión exacta de Phaser | **Decidido:** 4.3.0 |
 | Fuente | Pendiente |
-| Lista de microjuegos | Pendiente (GDD) |
+| Lista de microjuegos | **Decidido para la fase 1:** amasar, hornear, cortar y decorar (GDD §6.5) |
 | Distribución de la pantalla (tienda, cola, zona del microjuego) | **Decidido:** cola arriba y microjuego sobre el mostrador (§3.2) |
 | Idioma de los identificadores de código | **Decidido:** inglés |
 | Herramienta de atlas | Pendiente |

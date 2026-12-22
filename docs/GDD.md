@@ -71,7 +71,7 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
    - Llegan clientes, cada uno con su **pedido** y su **paciencia**.
    - En el mostrador hay **un único cliente**, el que se atiende. El resto espera en una **cola visible** que muestra su paciencia en la cara.
    - A partir del día 3, el jugador puede **tocar a un cliente de la cola para que pase antes** (*idea:* el que estaba primero se mosquea y pierde paciencia más rápido).
-   - El pedido se resuelve con su microjuego.
+   - El pedido es un **producto** que se prepara al momento, encadenando los microjuegos de su receta (§6.5).
    - Durante el servicio pueden ocurrir **eventos**.
 3. **Cierre.**
    - El día tiene **objetivo + hora de cierre**.
@@ -90,7 +90,7 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
 
 ### 5.1 Paciencia y expresión
 - Cada cliente tiene una **barra de paciencia** que baja con el tiempo, **también mientras se juega el microjuego de otro cliente**.
-- La paciencia se lee en su **cara**, que cambia por código sobre una única imagen (GUIA-ARTE §4.2), con tres estados **(umbrales ajustables por tipo)**:
+- La paciencia se lee en su **cara**, que cambia por código sobre una única imagen (GUIA-ARTE §4.2), con tres estados **(umbrales ajustables)**:
 
 | Estado | Paciencia | Cara | Refuerzo por código |
 |---|---|---|---|
@@ -107,37 +107,46 @@ Tres capas, para que se entienda al instante y tenga gracia:
 3. **Una frase corta** absurda o graciosa (opcional, sin texto largo).
 
 ### 5.3 Fallar un pedido
-- Al fallar el microjuego, el cliente pierde paciencia y, según su tipo, permite **reintentos**:
-  - Clientes **pacientes**: hasta **3 intentos**.
-  - Clientes **impacientes**: **ningún reintento**. Fallar significa que se va.
-  - Los intermedios, según su tipo (de 0 a 3).
-- Cada reintento resta paciencia **(ajustable)**.
+- Al fallar un paso, **se repite solo ese paso**, no el producto entero. El cliente pierde paciencia y permite un número limitado de **reintentos**, **igual para todos los clientes normales (ajustable)**.
+- Si se agotan los reintentos o la paciencia, el cliente se va enfadado.
 
-### 5.4 Tipos de cliente
-Lista cerrada de **9 tipos**. Cada uno altera una parte distinta del juego. La paciencia y los reintentos son **ajustables**.
+### 5.4 Clientes normales
+Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz**, sus **frases** y su **límite de paciencia (ajustable)**. No tienen reglas especiales; esas se reservan para los clientes estrella (§5.5), para que destaquen.
 
-| Tipo | Paciencia | Reintentos | Regla especial | Qué altera |
-|---|---|---|---|---|
-| **Abuela** | Alta | 3 | Cambia de pedido a mitad de la espera. | Pedido |
-| **Niño** | Muy baja | 0 | Si se va, la reputación cae el doble; si sale contento, da propina extra. | Reputación |
-| **Obrero con prisa** | Baja | 1 | Hace un pedido compuesto, pero paga más. | Pedido y dinero |
-| **Pirata** | Media | 1 | Si se enfada no baja la reputación: **roba monedas del bote**. | Dinero |
-| **Caballero con armadura** | Alta | 2 | Tarda mucho en decir qué quiere (el bocadillo aparece despacio), pero **paga en oro (×2)**. | Dinero y tiempo |
-| **Payaso** | Media | 2 | Mientras haces su pedido, **hace bromas que distraen en pantalla**: confeti, bocina, una tarta que vuela. | Microjuego |
-| **Baguette con patas** | Media | 1 | Viene a comprar baguettes (¿?). Es muy dramática: si fallas, llora migas y **la reputación cae mucho**. | Reputación |
-| **3 niños en una gabardina** | Media | 1 | Se hacen pasar por un señor. Si se enfada, **se desmonta en 3 niños impacientes** que vuelven a la cola. | Cola |
-| **Viajero del tiempo** | Baja (llega ya enfadado) | 0 | Viene enfadado "porque en el futuro tardaste". Si se le atiende **muy rápido**, se calma y deja una **propina enorme**. | Dinero y tiempo |
+| Cliente | Paciencia | Hito |
+|---|---|---|
+| **Abuela** | Alta | 1 |
+| **Monja culturista** | Media | 1 |
+| **Luchador mexicano jubilado** | Baja | 1 |
+| **Bailarina, gallina, hámster, rana y váter** | Por definir | 3 |
+| **Caballero con armadura** | Alta | 3 |
+| **Pirata** | Media | 3 |
+| **Payaso** | Media | 3 |
+| **Baguette con patas** | Media | 3 |
+| **3 niños en una gabardina** | Media | 3 |
+| **Obrero con prisa** | Baja | 3 |
+| **Viajero del tiempo** | Baja | 3 |
+| **Niño** | Muy baja | 3 |
 
-**Desbloqueo:** los tipos van apareciendo a lo largo de la semana, uno o dos nuevos por día (orden por definir con la curva de §8.3).
+**Desbloqueo:** los clientes van apareciendo a lo largo de la semana, uno o dos nuevos por día (orden por definir con la curva de §8.3).
 
 ### 5.5 Clientes estrella
 - **Concepto fusionado:** los clientes estrella son **personajes con nombre** que vuelven a lo largo de la semana y que, al aparecer, **activan un efecto especial** (lo que antes se llamaba "visita especial"). Cada aparición puede hacer avanzar la historia.
-- **Estarán inspirados en amigos y conocidos del autor.** Se diseñarán al final del proyecto.
-- Ideas de efectos reutilizables para entonces:
+- **Los diseña el autor**, inspirados en la apariencia de sus amigos y conocidos: adaptará el prompt general de personaje (GUIA-ARTE) a cada uno y decidirá sus reglas especiales. Se hará al final del proyecto.
+- **Son los únicos clientes con reglas propias**, para que destaquen sobre los normales (§5.4).
+- Ideas de efectos por si le sirven al autor (ninguna decidida):
   - **Vigilancia:** cada fallo cuenta doble, pero hay un bonus si no fallas nada.
   - **Pedido único sin reintentos:** si lo bordas, la reputación se dispara.
   - **Cobro de adelanto:** si el pedido no es perfecto, se lleva monedas.
   - **Bonus de moral.**
+  - **Revancha:** si fallas, exige repetir el microjuego con más dificultad; si ganas, paga el doble.
+  - **Cambio de opinión:** cambia de pedido a mitad de la espera.
+  - **Ladrón:** si se enfada no baja la reputación, pero roba monedas del bote.
+  - **Pago en oro:** tarda mucho en decir qué quiere, pero paga el doble.
+  - **Bromista:** distrae en pantalla mientras haces su pedido (confeti, bocina, una tarta que vuela).
+  - **Dramático:** si fallas, la reputación cae mucho.
+  - **Se desmonta:** si se enfada, se divide en 3 clientes impacientes que vuelven a la cola.
+  - **Viajero del tiempo:** llega ya enfadado; si se le atiende muy rápido, deja una propina enorme.
 
 ---
 
@@ -145,15 +154,16 @@ Lista cerrada de **9 tipos**. Cada uno altera una parte distinta del juego. La p
 
 ### 6.1 Principios
 - **Una instrucción** de 1 a 3 palabras ("¡AMASA!", "¡CÓBRALE!").
-- **Cada pedido tiene su microjuego**, con **variantes** en cada aparición (dirección, obstáculos, aspecto, cantidad). Así el jugador lo domina sin que se repita.
-- **Duración variable según el pedido:** pedidos sencillos de 3–5 s, elaborados de 6–10 s y el especial de 15–30 s **(ajustable)**.
+- **Cada pedido es un producto, y cada producto tiene su receta:** de 1 a 3 microjuegos encadenados, siempre los mismos y en el mismo orden (§6.5).
+- Cada microjuego tiene **variantes** en cada aparición (dirección, obstáculos, aspecto, cantidad) y **se nota qué producto se prepara**. Así el jugador lo domina sin que se repita.
+- **Duración variable según el pedido:** unos 3–4 s por paso y 15–30 s el especial **(ajustable)**.
 - **Temática:** panadería, más **absurdos** traídos por clientes y eventos.
 - **Controles:** todo se juega con puntero (ratón o toque). Algunos usan además la acción de machacar (Espacio, o el botón táctil fijo en móvil).
 - **Ritmo sutil:** la música y las animaciones van al compás. Solo algunos microjuegos piden pulsar a ritmo.
 - **Pantalla:** el microjuego se juega **sobre el mostrador** y ocupa la mayor parte. **El cliente atendido y la cola siguen visibles** arriba, sin moverse (ver §11).
 
 ### 6.2 Dificultad
-Tres niveles por microjuego: más velocidad, menos margen y más distracciones. El nivel sube según el día, la velocidad de la jornada, el tipo de cliente y los eventos.
+Tres niveles por microjuego: más velocidad, menos margen y más distracciones. El nivel sube según el día, la velocidad de la jornada y los eventos.
 
 ### 6.3 Pedido especial (microjuego jefe)
 - Al cierre de cada día, un pedido grande y elaborado; por ejemplo, la tarta de boda.
@@ -182,9 +192,30 @@ Tres niveles por microjuego: más velocidad, menos margen y más distracciones. 
 | Aguantar la puerta del baño | Machacar mientras Pansín grita dentro | Sí |
 | Rellenar la mula | Darle croissants a un cliente que es un caballo | No |
 
-### 6.5 Fases
-- **Fase 1:** bucle completo con **3–4 microjuegos** pulidos para validar que es divertido.
-- **Fase 2:** ampliar a **10 o más** en paralelo con agentes, usando el contrato ya probado.
+### 6.5 Productos y recetas (fase 1)
+Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario: cada producto se prepara cuando un cliente lo pide.
+
+| Producto | Pasos |
+|---|---|
+| **Pan en rebanadas** | Cortar |
+| **Barra de pan** | Amasar → Hornear |
+| **Magdalena** | Hornear → Decorar |
+| **Tarta** | Amasar → Hornear → Decorar |
+
+| Microjuego | Instrucción | Mecánica | Ideas de variantes |
+|---|---|---|---|
+| **Amasar** | ¡AMASA! | Machacar el botón hasta dar forma a la masa | La masa de la tarta es enorme; otra se resiste y se encoge si paras |
+| **Hornear** | ¡SÁCALO! | Tocar el horno cuando está en su punto | Tamaño y velocidad de tostado; humo que tapa la vista |
+| **Cortar** | ¡CORTA! | Trazar cortes siguiendo las marcas | Número y dirección de los cortes; un pan que se mueve |
+| **Decorar** | ¡DECORA! | Seguir un trazo con la manga pastelera | Magdalena, trazo corto; tarta, dibujo más largo |
+
+Es una selección de prueba: tras jugar el hito 1 se pueden cambiar o añadir productos y microjuegos.
+
+**Recetario (más adelante):** colección que se puede consultar con los productos desbloqueados. Cada uno se añade al prepararlo por primera vez. No influye en la partida.
+
+### 6.6 Fases
+- **Fase 1:** bucle completo con los **4 microjuegos y 4 productos** de §6.5, para validar que es divertido.
+- **Fase 2:** ampliar a **10 o más** microjuegos en paralelo con agentes, usando el contrato ya probado.
 
 ---
 
@@ -197,16 +228,16 @@ Tres niveles por microjuego: más velocidad, menos margen y más distracciones. 
 - Se arrastra parcialmente entre días **(ajustable)**.
 
 ### 7.2 Dinero
-- Cada pedido tiene un precio base.
+- Cada producto tiene un precio base; los que llevan más pasos valen más **(ajustable)**.
 - **Multiplicador por reputación:** con reputación alta se cobra más, y con baja, menos (por ejemplo, de ×0,5 a ×1,5, **ajustable**).
-- **Propinas** por rapidez, por hacerlo perfecto o por el tipo de cliente.
+- **Propinas** por rapidez, por hacerlo perfecto o por el efecto de un cliente estrella.
 - **Un único bote:** el dinero de las mejoras sale del mismo bote que el del rescate. Gestionarlo es tarea del jugador: invertir en mejoras le ayuda a ganar más en los días siguientes, pero cada moneda gastada deja de contar para el rescate.
 - Al final del día 7 se suma lo que quede en el bote y eso decide el final (§2.1).
 
 ### 7.3 Castigos justos
 Un castigo debe sentirse **merecido**. La pérdida de reputación se modula según:
 - **El momento de la jornada:** se castiga menos al principio, mientras el jugador entra en calor.
-- **El cliente:** la ira de un niño pesa más; la de alguien que ya llegó enfadado, menos.
+- **El cliente:** todos los normales pesan igual; los clientes estrella pueden pesar más o menos.
 - **El evento:** durante un apagón o un sabotaje absurdo, los fallos castigan menos.
 
 ---
@@ -229,11 +260,11 @@ A lo largo de los 7 días se desbloquean **microjuegos**, **clientes**, **receta
 
 | Día | Novedades |
 |---|---|
-| 1 | Cola estricta (por orden de llegada), 3 microjuegos básicos y clientes sencillos. Sirve de tutorial jugando, sin textos. |
-| 2 | Nuevos tipos de cliente con reglas. Primer evento positivo. |
+| 1 | Cola estricta (por orden de llegada), productos de 1 y 2 pasos y pocos clientes. Sirve de tutorial jugando, sin textos. |
+| 2 | Nuevos clientes. Primer evento positivo. |
 | 3 | **Cola elegible:** se puede hacer pasar antes a un cliente de la cola. Hora punta. |
 | 4 | **Tareas en segundo plano** (el horno, que se quema si te olvidas). Primer sabotaje absurdo. |
-| 5 | **Pedidos compuestos.** Primer cliente "estrella" ligado a la historia. |
+| 5 | **Pedidos compuestos** (dos productos). Primer cliente "estrella" ligado a la historia. |
 | 6 | **Colas más largas y clientes que se cuelan solos.** Aparición importante de un cliente estrella. |
 | 7 | Día final: todo mezclado, velocidad alta y el pedido especial más grande. Se paga el rescate. |
 
@@ -337,8 +368,8 @@ Pansín **no está siempre en pantalla**. Sus intervenciones dan vida a la tiend
 | Duración | Duración exacta del día (5–8 min) y cifra del rescate: se ajustan probando. |
 | Reputación | ¿Cuánta se arrastra de un día al siguiente? |
 | Finales | Contenido concreto de cada final. ¿Rescate parcial cómico? |
-| Clientes | Orden de desbloqueo de los 9 tipos a lo largo de la semana. |
+| Clientes | Orden de desbloqueo a lo largo de la semana y paciencia de los que aún no la tienen. |
 | Clientes estrella | Diseño de los personajes inspirados en amigos y conocidos (al final del proyecto). |
-| Microjuegos | Selección de los 3–4 de la fase 1. |
+| Microjuegos | ¿Funcionan los 4 microjuegos y productos de la fase 1 o hay que cambiar alguno? Se decide tras jugar el hito 1. |
 | Pansín | Resto de dolencias. |
 | Aprendiz | ¿Se ve al jugador? ¿Tiene nombre o aspecto? |
