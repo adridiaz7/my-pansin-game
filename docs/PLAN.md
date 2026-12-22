@@ -45,10 +45,10 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.7  →  T0.9  →  T0.5  →  T0.6  �
 | T1.4 | **Enfados del luchador y la monja:** ya dibujados; falta verificarlos y fusionarlos | qa-tester | `agente/art/enfados` | — | Los 3 estados de los 3 clientes están en `main` | ✅ |
 | T1.5 | **Microjuego Amasar** (barra y tarta) | microgame-dev | `agente/microgame/amasar` | T1.1 | Pasa el contrato y el bot; README | ✅ |
 | T1.6 | **Microjuego Cortar** (pan en rebanadas) | microgame-dev | `agente/microgame/cortar` | T1.1 | Pasa el contrato y el bot; README | ✅ |
-| T1.7 | **Microjuego Hornear** (barra, magdalena y tarta) | microgame-dev | `agente/microgame/hornear` | T1.5, T1.6 | Pasa el contrato y el bot; README | 🔄 |
-| T1.8 | **Microjuego Decorar** (magdalena y tarta) | microgame-dev | `agente/microgame/decorar` | T1.5, T1.6 | Pasa el contrato y el bot; README | 🔄 |
-| T1.9 | **Tienda real:** cola con los 3 clientes, bocadillo con el producto y pasos encadenados | presentation-dev | `agente/presentation/tienda` | T1.2, T1.4 | Se atiende un pedido de varios pasos; capturas | 🔄 |
-| T1.10 | **Día completo:** objetivo, reputación, dinero, cierre y evaluación sencilla de Pansín | presentation-dev | `agente/presentation/dia` | T1.3, T1.9 | Se juega un día de principio a fin; el bot completa una jornada corta | ⬜ |
+| T1.7 | **Microjuego Hornear** (barra, magdalena y tarta) | microgame-dev | `agente/microgame/hornear` | T1.5, T1.6 | Pasa el contrato y el bot; README | ✅ |
+| T1.8 | **Microjuego Decorar** (magdalena y tarta) | microgame-dev | `agente/microgame/decorar` | T1.5, T1.6 | Pasa el contrato y el bot; README | ✅ |
+| T1.9 | **Tienda real:** cola con los 3 clientes, bocadillo con el producto y pasos encadenados | presentation-dev | `agente/presentation/tienda` | T1.2, T1.4 | Se atiende un pedido de varios pasos; capturas | ✅ |
+| T1.10 | **Día completo:** objetivo, reputación, dinero, cierre y evaluación sencilla de Pansín | presentation-dev | `agente/presentation/dia` | T1.3, T1.9 | Se juega un día de principio a fin; el bot completa una jornada corta | 🔄 |
 | T1.11 | **Arte de la tienda:** fondo y dibujos de los 4 productos | Autor (imágenes) y art-pipeline | `agente/art/tienda` | — | Se ven en el juego y están en `CREDITOS.md` si son externos | 🔄 |
 | T1.12 | **Pulido de personajes:** verlos juntos en la cola e igualar el tamaño de las cabezas, los contornos y el contraste, los tonos de piel, el nivel de detalle y la lectura de ojos y bocas | art-pipeline | `agente/art/pulido` | T1.9 | El autor da el visto bueno | ⬜ |
 | T1.13 | **Sonidos básicos** (ZzFX) | sound-designer | `agente/sound/basicos` | T1.10 | Aciertos, fallos, dinero y microjuegos suenan | ⬜ |
