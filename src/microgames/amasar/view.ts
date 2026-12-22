@@ -3,17 +3,17 @@ import { COLORS } from '../../config';
 import type { ProductId } from '../../core/recipes';
 import type { Rng } from '../../core/rng';
 import type { Dough } from './logic';
+import doughUrl from './assets/masa.webp';
+import fistUrl from './assets/mano_puno.webp';
 
-/** Dibujo de "¡Amasa!": una masa con cara y dos manos. Lee la lógica y la pinta: aquí no se decide nada. */
+/** Dibujo de "¡Amasa!": una masa con cara y dos puños. Lee la lógica y la pinta: aquí no se decide nada. */
 
 interface Look {
-  color: number;
-  shade: number;
+  /** Color que multiplica a la imagen de la masa; blanco la deja como es. */
+  tint: number;
   /** Medio ancho y medio alto como fracción de la zona, ya terminada. */
   width: number;
   height: number;
-  /** Cuánto se acerca a un rectángulo: 2 es una elipse. */
-  boxiness: number;
   /** Tamaño del pegote inicial respecto al final. */
   start: { width: number; height: number };
   /** Altura del centro de la masa, como fracción de la zona. */
@@ -21,34 +21,31 @@ interface Look {
   /** Cuánto baja la cara desde el centro, en medios altos: deja sitio al rótulo central. */
   faceDrop: number;
   eye: number;
+  /** Tamaño de los puños; 1 es el de la imagen, que no se amplía. */
   handScale: number;
 }
 
 const LOOKS: Partial<Record<ProductId, Look>> = {
   barra: {
-    color: 0xf7dcc0,
-    shade: 0xecb891,
+    tint: 0xffffff,
     width: 0.39,
     height: 0.17,
-    boxiness: 3.4,
     start: { width: 0.38, height: 1.3 },
     centerY: 0.69,
     faceDrop: 0.05,
     eye: 14,
-    handScale: 1.15,
+    handScale: 0.9,
   },
   /** Enorme: casi llena la zona y las manos se quedan pequeñas. */
   tarta: {
-    color: 0xe0c060,
-    shade: 0xc49c34,
+    tint: 0xffdc7a,
     width: 0.38,
     height: 0.36,
-    boxiness: 2.3,
     start: { width: 0.62, height: 0.75 },
     centerY: 0.58,
     faceDrop: 0.42,
     eye: 22,
-    handScale: 0.7,
+    handScale: 0.68,
   },
 };
 
@@ -57,19 +54,78 @@ export const PRODUCTS = Object.keys(LOOKS) as ProductId[];
 
 type Mood = 'calm' | 'hit' | 'mocking' | 'happy' | 'flat';
 
-const SKIN = 0xd38f6a;
-const SKIN_SHADE = 0xb46a4c;
-const CUFF = 0xf7dcc0;
+const DOUGH = 'amasar-masa';
+const FIST = 'amasar-puno';
+/** Aire alrededor del dibujo en los dos archivos, en sus píxeles (tools/comic.mjs). */
+const MARGIN = 8;
+/** Manga que prolonga el puño hasta arriba, en píxeles del archivo del puño. */
+const SLEEVE = { join: 56, halfWidth: 82, topHalfWidth: 96, lean: 70, offsetX: -3 };
+const SLEEVE_COLOR = 0xeedfc4;
+const SLEEVE_SHADE = 0xcdb999;
 const FLOUR = 0xf7dcc0;
 const TONGUE = 0xb04a34;
 const STAR = 0xe0c060;
 const INK_WIDTH = 5;
-const POINTS = 56;
+/** Puntos del contorno de la masa, sacados de la propia imagen. */
+const POINTS = 144;
 /** Lo que dura el aplastón de cada golpe. */
 const HIT_MS = 170;
 const FLOUR_MS = 300;
-const LUMPS = 0.2;
-const HAND_HEIGHT = 112;
+const DASH = 16;
+const GAP = 14;
+
+export function preloadDough(scene: Phaser.Scene): void {
+  scene.load.image(DOUGH, doughUrl);
+  scene.load.image(FIST, fistUrl);
+}
+
+/**
+ * Borde de la masa en la imagen, visto desde su centro: cada punto va de -1 a 1 en los dos ejes. Así
+ * la tinta y la silueta a trazos siguen al dibujo aunque se estire o se regenere el archivo.
+ */
+function traceContour(scene: Phaser.Scene): Phaser.Math.Vector2[] {
+  const image = scene.textures.get(DOUGH).getSourceImage() as HTMLImageElement;
+  const { width, height } = image;
+  const context = new OffscreenCanvas(width, height).getContext('2d', {
+    willReadFrequently: true,
+  })!;
+  context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, width, height);
+  const [halfW, halfH] = [width / 2 - MARGIN, height / 2 - MARGIN];
+  const opaque = (u: number, v: number) => {
+    const x = Math.round(width / 2 + u * halfW);
+    const y = Math.round(height / 2 + v * halfH);
+    return x >= 0 && x < width && y >= 0 && y < height && data[(y * width + x) * 4 + 3]! > 127;
+  };
+  return Array.from({ length: POINTS }, (_, i) => {
+    const t = (i / POINTS) * Math.PI * 2;
+    const [cos, sin] = [Math.cos(t), Math.sin(t)];
+    let r = 1.5;
+    while (r > 0 && !opaque(cos * r, sin * r)) r -= 0.004;
+    return new Phaser.Math.Vector2(cos * r, sin * r);
+  });
+}
+
+/** Trazos del mismo largo a lo largo de todo el contorno, por muy estirado que esté. */
+function strokeDashed(g: Phaser.GameObjects.Graphics, points: Phaser.Math.Vector2[]): void {
+  let done = 0;
+  points.forEach((from, i) => {
+    const to = points[(i + 1) % points.length]!;
+    const length = from.distance(to);
+    for (let at = 0; at < length;) {
+      const phase = (done + at) % (DASH + GAP);
+      const drawing = phase < DASH;
+      const step = Math.min(length - at, (drawing ? DASH : DASH + GAP) - phase + 0.01);
+      if (drawing) {
+        const a = from.clone().lerp(to, at / length);
+        const b = from.clone().lerp(to, (at + step) / length);
+        g.lineBetween(a.x, a.y, b.x, b.y);
+      }
+      at += step;
+    }
+    done += length;
+  });
+}
 
 export class DoughView {
   /** Donde toca el bot: el centro de la masa. */
@@ -77,12 +133,15 @@ export class DoughView {
   private readonly look: Look;
   private readonly size: { a: number; b: number };
   private readonly ghost: Phaser.GameObjects.Graphics;
-  private readonly body: Phaser.GameObjects.Graphics;
+  /** La masa entera, con el origen en su base: imagen, tinta y cara se deforman a la vez. */
+  private readonly body: Phaser.GameObjects.Container;
+  private readonly dough: Phaser.GameObjects.Image;
+  private readonly face: Phaser.GameObjects.Graphics;
   private readonly arms: Phaser.GameObjects.Graphics;
-  private readonly hands: Phaser.GameObjects.Graphics[];
+  private readonly hands: Phaser.GameObjects.Image[];
   private readonly flour: Phaser.GameObjects.Graphics;
   private readonly stars: Phaser.GameObjects.Graphics[] = [];
-  private readonly lumps: number[];
+  private readonly contour: Phaser.Math.Vector2[];
   private readonly specks: { dx: number; dy: number; r: number }[];
 
   constructor(
@@ -95,20 +154,25 @@ export class DoughView {
     this.look = LOOKS[product]!;
     this.size = { a: area.width * this.look.width, b: area.height * this.look.height };
     this.target = { x: area.centerX, y: area.y + area.height * this.look.centerY };
-    const [p1, p2] = [rng.next() * 6.3, rng.next() * 6.3];
-    this.lumps = Array.from({ length: POINTS }, (_, i) => {
-      const t = (i / POINTS) * Math.PI * 2;
-      return LUMPS * (0.6 * Math.sin(3 * t + p1) + 0.4 * Math.sin(5 * t + p2));
-    });
+    this.contour = traceContour(scene);
     this.specks = Array.from({ length: 18 }, (_, i) => ({
       dx: (i % 2 ? 1 : -1) * (20 + rng.next() * 70),
       dy: -rng.next() * 55 + 10,
       r: 7 + rng.next() * 11,
     }));
     this.ghost = scene.add.graphics();
-    this.body = scene.add.graphics();
+    this.dough = scene.add.image(0, 0, DOUGH).setOrigin(0.5).setTint(this.look.tint);
+    this.face = scene.add.graphics();
+    this.body = scene.add.container(0, 0, [this.dough, this.face]);
     this.arms = scene.add.graphics();
-    this.hands = [-1, 1].map((side) => this.makeHand(side));
+    // El segundo puño es el mismo, en espejo: los pulgares miran hacia el centro.
+    this.hands = [-1, 1].map((side) =>
+      scene.add
+        .image(0, 0, FIST)
+        .setOrigin(0.5, 1)
+        .setScale(this.fistScale)
+        .setFlipX(side > 0),
+    );
     this.flour = scene.add.graphics();
     this.drawGhost();
   }
@@ -166,56 +230,49 @@ export class DoughView {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
     }
+    for (const key of [DOUGH, FIST]) this.scene.textures.remove(key);
   }
 
-  /** Contorno de la masa: `amount` va del pegote lleno de bultos a la forma final. */
-  private outline(amount: number): { points: Phaser.Math.Vector2[]; a: number; b: number } {
-    const { start, boxiness } = this.look;
-    const a = this.size.a * (start.width + (1 - start.width) * amount);
-    const b = this.size.b * (start.height + (1 - start.height) * amount);
-    const power = 2 / (2 + (boxiness - 2) * amount);
-    const curve = (v: number) => Math.sign(v) * Math.abs(v) ** power;
-    const points = this.lumps.map((lump, i) => {
-      const t = (i / POINTS) * Math.PI * 2;
-      const bump = 1 + lump * (1 - amount);
-      return new Phaser.Math.Vector2(a * curve(Math.cos(t)) * bump, b * curve(Math.sin(t)) * bump);
-    });
-    return { points, a, b };
+  /** Medidas de la masa: `amount` va del pegote a la forma final. */
+  private measure(amount: number): { a: number; b: number } {
+    const { start } = this.look;
+    return {
+      a: this.size.a * (start.width + (1 - start.width) * amount),
+      b: this.size.b * (start.height + (1 - start.height) * amount),
+    };
   }
 
-  /** La silueta a la que hay que llegar, a trazos. */
+  /** La silueta a la que hay que llegar, a trazos: el contorno de la masa terminada. */
   private drawGhost(): void {
-    const { points } = this.outline(1);
-    this.ghost.lineStyle(4, FLOUR, 0.6);
-    for (let i = 0; i < POINTS; i += 2) {
-      const [from, to] = [points[i]!, points[(i + 1) % POINTS]!];
-      this.ghost.lineBetween(
-        this.target.x + from.x * 1.04,
-        this.target.y + from.y * 1.07,
-        this.target.x + to.x * 1.04,
-        this.target.y + to.y * 1.07,
-      );
-    }
+    const { a, b } = this.measure(1);
+    this.ghost.lineStyle(4, FLOUR, 0.75);
+    const { x, y } = this.target;
+    strokeDashed(
+      this.ghost,
+      this.contour.map((p) => new Phaser.Math.Vector2(x + p.x * a, y + p.y * b)),
+    );
   }
 
-  /** Se dibuja con el origen en la base, para que al aplastarse no despegue de la mesa. */
+  /** El origen está en la base, para que al aplastarse no despegue de la mesa. */
   private drawBody(amount: number, mood: Mood): { a: number; b: number } {
-    const { points, a, b } = this.outline(amount);
-    for (const point of points) point.y -= b;
-    const g = this.body.clear();
-    g.fillStyle(this.look.shade).fillPoints(points, true);
-    const lit = points.map(
-      ({ x, y }) => new Phaser.Math.Vector2(x * 0.92 - 4, y * 0.88 - b * 0.18),
-    );
-    g.fillStyle(this.look.color).fillPoints(lit, true);
-    g.fillStyle(0xffffff, 0.35).fillEllipse(-a * 0.42, -b * 1.55, a * 0.5, b * 0.2);
-    g.lineStyle(INK_WIDTH, COLORS.ink).strokePoints(points, true, true);
-    this.drawFace(-b + b * this.look.faceDrop, mood);
+    const { a, b } = this.measure(amount);
+    const { width, height } = this.dough.frame;
+    this.dough
+      .setPosition(0, -b)
+      .setDisplaySize(
+        (2 * a * width) / (width - 2 * MARGIN),
+        (2 * b * height) / (height - 2 * MARGIN),
+      );
+    // La tinta se repasa aquí para que no adelgace al estirar la imagen.
+    const points = this.contour.map((p) => new Phaser.Math.Vector2(p.x * a, p.y * b - b));
+    this.face.clear().lineStyle(INK_WIDTH, COLORS.ink).strokePoints(points, true, true);
+    // Con la masa baja, la cara sube lo justo para que la boca no se salga por abajo.
+    this.drawFace(Math.min(-b + b * this.look.faceDrop, -this.look.eye * 3.8), mood);
     return { a, b };
   }
 
   private drawFace(y: number, mood: Mood): void {
-    const g = this.body;
+    const g = this.face;
     const r = this.look.eye;
     const gap = r * 2.1;
     g.lineStyle(INK_WIDTH, COLORS.ink);
@@ -272,46 +329,72 @@ export class DoughView {
     }
   }
 
-  /** Una mano de panadero apuntando hacia abajo; su origen son las puntas de los dedos. */
-  private makeHand(side: number): Phaser.GameObjects.Graphics {
-    const g = this.scene.add.graphics().setScale(this.look.handScale);
-    const part = (color: number, x: number, y: number, w: number, h: number, radius: number) => {
-      g.fillStyle(color).fillRoundedRect(x, y, w, h, radius);
-      g.lineStyle(INK_WIDTH, COLORS.ink).strokeRoundedRect(x, y, w, h, radius);
-    };
-    // El pulgar mira hacia el centro.
-    part(SKIN_SHADE, side < 0 ? 20 : -44, -72, 24, 46, 12);
-    for (let i = 0; i < 4; i++) part(SKIN, -34 + i * 17, -40, 17, i % 3 ? 40 : 33, 8);
-    part(SKIN, -36, -82, 72, 52, 16);
-    part(CUFF, -30, -HAND_HEIGHT, 60, 34, 8);
-    return g;
+  /** Píxeles de juego por píxel del archivo del puño: se guarda al doble. */
+  private get fistScale(): number {
+    return this.look.handScale / 2;
   }
 
-  /** Las manos esperan arriba y golpean por turnos. */
+  /** Los puños esperan arriba y golpean por turnos. */
   private placeHands(
     { a, b }: { a: number; b: number },
     hit: number,
     turn: number,
     timeMs: number,
   ) {
-    const highest = this.area.y + HAND_HEIGHT * this.look.handScale + 8;
+    const scale = this.fistScale;
+    const { top } = this.area;
     const contact = this.target.y - b * 0.3;
-    const rest = Math.max(highest, this.target.y - b - 46);
     const arms = this.arms.clear();
     this.hands.forEach((hand, i) => {
+      const side = i ? 1 : -1;
+      const height = hand.frame.height;
+      // En reposo, encima de la masa; en las muy altas asoma al menos medio puño largo.
+      const rest = Math.max(top + height * scale * 0.6, this.target.y - b - 30);
       const slam = i === turn ? hit : 0;
       const bob = Math.sin(timeMs / 180 + i * 3) * 4 * (1 - slam);
-      hand.setPosition(
-        this.target.x + (i ? 1 : -1) * a * 0.62,
-        Math.max(highest, rest + (contact - rest) * slam + bob),
-      );
-      // La manga llega desde el borde de arriba: así la mano no flota.
-      const width = 44 * this.look.handScale;
-      const top = this.area.y + 4;
-      const height = hand.y - (HAND_HEIGHT - 6) * this.look.handScale - top;
-      arms.fillStyle(CUFF).fillRect(hand.x - width / 2, top, width, height);
-      arms.lineStyle(INK_WIDTH, COLORS.ink).strokeRect(hand.x - width / 2, top, width, height);
+      hand.setPosition(this.target.x + side * a * 0.62, rest + (contact - rest) * slam + bob);
+      const handTop = hand.y - height * scale;
+      // Lo que pasa del borde de la zona se corta: el brazo entra desde arriba.
+      const cut = Math.max(0, (top - handTop) / scale);
+      hand.setCrop(0, cut, hand.frame.width, height - cut);
+      this.drawSleeve(arms, hand.x, handTop, side);
     });
+  }
+
+  /** La manga sigue desde el puño de la camisa hasta el borde de arriba, abriéndose hacia fuera. */
+  private drawSleeve(g: Phaser.GameObjects.Graphics, x: number, handTop: number, side: number) {
+    const scale = this.fistScale;
+    const top = this.area.y;
+    const bottom = handTop + SLEEVE.join * scale;
+    if (handTop <= top) return;
+    // El espejo también voltea el pequeño descentrado de la manga en la imagen.
+    const center = x - side * SLEEVE.offsetX * scale;
+    const half = SLEEVE.halfWidth * scale;
+    const far = center + side * SLEEVE.lean * scale * Math.min(1, (bottom - top) / 120);
+    const topHalf = SLEEVE.topHalfWidth * scale;
+    const corner = (cx: number, cy: number) => new Phaser.Math.Vector2(cx, cy);
+    const left = [corner(center - half, bottom), corner(far - topHalf, top)];
+    const right = [corner(far + topHalf, top), corner(center + half, bottom)];
+    g.fillStyle(SLEEVE_COLOR).fillPoints([...left, ...right], true);
+    g.fillStyle(SLEEVE_SHADE).fillPoints(
+      [
+        corner(center + half * 0.45, bottom),
+        corner(far + topHalf * 0.45, top),
+        right[0]!,
+        right[1]!,
+      ],
+      true,
+    );
+    g.lineStyle(INK_WIDTH * 0.8, COLORS.ink);
+    g.lineBetween(left[0]!.x, left[0]!.y, left[1]!.x, left[1]!.y);
+    g.lineBetween(right[0]!.x, right[0]!.y, right[1]!.x, right[1]!.y);
+    // Dos arrugas, para que no parezca una tira de papel.
+    for (const up of [22, 52]) {
+      const y = bottom - up;
+      if (y - 8 <= top) continue;
+      const middle = center + ((far - center) * up) / (bottom - top);
+      g.lineStyle(3, SLEEVE_SHADE).lineBetween(middle - half * 0.7, y - 8, middle + half * 0.2, y);
+    }
   }
 
   private drawFlour({ a, b }: { a: number; b: number }, dough: Dough, side: number): void {

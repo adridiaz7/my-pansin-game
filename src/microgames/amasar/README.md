@@ -44,4 +44,15 @@ tiempo y menos golpes. **Puntos:** de 50 a 100 según el tiempo que sobre.
 
 ## Assets
 
-Ninguno: todo se dibuja por código con la paleta. Sin sonidos todavía.
+En `assets/`, generados con `tools/comic.mjs` desde `ref/objetos` (imágenes de IA del autor):
+
+| Archivo | Qué es | Cómo regenerarlo |
+|---|---|---|
+| `masa.webp` | La masa. La tarta usa la misma, teñida de amarillo. | `node tools/comic.mjs --objeto=masa src/microgames/amasar/assets` |
+| `mano_puno.webp` | Un puño; el otro es el mismo en espejo. | `node tools/comic.mjs --objeto=mano_puno src/microgames/amasar/assets` |
+
+Por código: la cara, el contorno de tinta de la masa (se repasa para que no adelgace al estirarla) y la
+silueta a trazos (ambos calcados del borde de `masa.webp`), las mangas que llegan hasta arriba, la harina y
+las estrellas. `destroy()` retira también las dos texturas. Sin sonidos todavía.
+
+La imagen original de la masa es pequeña: el archivo sale ampliado ×1,73.

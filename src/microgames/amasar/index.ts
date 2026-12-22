@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createDough, VARIANTS } from './logic';
-import { DoughView, PRODUCTS } from './view';
+import { DoughView, preloadDough, PRODUCTS } from './view';
 
 /** Ritmo del bot: unos 6 golpes por segundo, al alcance de una persona. */
 const BOT_WAIT_MS = 170;
@@ -15,8 +15,7 @@ export const amasar: MicrogameDefinition = {
   products: PRODUCTS,
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadDough,
 
   create({ scene, difficulty, product, variant, durationMs, rng, input, area }) {
     const dough = createDough({ difficulty, variant, durationMs });
