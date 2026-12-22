@@ -8,6 +8,9 @@ export const SKIP_BUTTON: Rect = { x: 856, y: 24, width: 88, height: 80 };
 /** El texto de un paso. */
 export const TEXT_BOX: Rect = { x: 120, y: 410, width: 720, height: 100 };
 
+/** El triangulito de "toca para seguir": en la esquina del texto, haya o no texto. */
+export const NEXT_CUE = { x: 812, y: 484 };
+
 /** La pregunta y sus dos respuestas. */
 export const QUESTION_BOX: Rect = { x: 390, y: 180, width: 500, height: 130 };
 export const OPTION_BUTTONS: readonly [Rect, Rect] = [

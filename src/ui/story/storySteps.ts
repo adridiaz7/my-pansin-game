@@ -13,7 +13,9 @@ export type Layer =
   /** Un recuadro provisional con su rótulo. */
   | { kind: 'placeholder'; label: string; rect: Rect }
   /** `x`, `y`: el centro de su base. */
-  | { kind: 'sprite'; texture: string; x: number; y: number };
+  | { kind: 'sprite'; texture: string; x: number; y: number }
+  /** Un fondo de lado a lado; `y` es su borde superior. */
+  | { kind: 'backdrop'; texture: string; y: number };
 
 export interface Sound {
   /** La onomatopeya. */
@@ -29,6 +31,11 @@ export type StoryStep =
   | { kind: 'guidedOrder'; id: string; client: ClientTypeId; product: ProductId; hint: string };
 
 export const PANSIN_STORY_TEXTURE = 'pansin_historia';
+/** La pared de la tienda con más alto, y el mostrador de siempre. */
+export const STORY_WALL_TEXTURE = 'historia-pared';
+export const SHOP_COUNTER_TEXTURE = 'shop-counter';
+/** Más abajo que en el juego: así Pansín habla de medio cuerpo. */
+const COUNTER_Y = 310;
 
 const { story } = es;
 const { sounds, placeholders } = story;
@@ -49,8 +56,12 @@ const box = (label: string, x: number, y: number, width: number, height: number)
 /** El decorado de un sitio: deja libres el botón de saltar y el texto. */
 const backdrop = (label: string): Layer => box(label, 40, 20, 800, 380);
 
-/** Le tapa las piernas. */
-const counter = box(placeholders.counter, 120, 310, 720, 90);
+/** Pansín en la tienda: el mostrador va delante y le tapa las piernas. */
+const inShop = (x?: number): Layer[] => [
+  { kind: 'backdrop', texture: STORY_WALL_TEXTURE, y: 0 },
+  pansin(x),
+  { kind: 'backdrop', texture: SHOP_COUNTER_TEXTURE, y: COUNTER_Y },
+];
 
 const slam: Sound = { text: sounds.slam, x: 480, y: 270 };
 
@@ -68,7 +79,7 @@ export const STORY_STEPS: readonly StoryStep[] = [
     id: 'negro',
     layers: [],
     sounds: [
-      { text: sounds.steps, x: 190, y: 120 },
+      { text: sounds.steps, x: 240, y: 120 },
       { text: sounds.bell, x: 660, y: 150 },
       { text: sounds.cramp, x: 300, y: 270 },
       { text: sounds.fart, x: 640, y: 330 },
@@ -107,7 +118,7 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'mostrador',
-    layers: [pansin(), counter, box(placeholders.armsUp, 600, 140, 240, 70)],
+    layers: [...inShop(), box(placeholders.armsUp, 600, 140, 240, 70)],
     text: story.kidnapped,
   },
   panel('vineta-1', placeholders.taken, story.dwarfs),
@@ -116,18 +127,18 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'vuelta',
-    layers: [pansin(), counter, box(placeholders.belly, 600, 200, 240, 70)],
+    layers: [...inShop(), box(placeholders.belly, 600, 200, 240, 70)],
     sounds: [{ text: sounds.cramp, x: 230, y: 220 }],
     text: story.sevenDays,
   },
   {
     kind: 'choice',
     id: 'oferta',
-    layers: [pansin(230, 400)],
+    layers: inShop(230),
     text: story.offer,
     options: [story.no, story.notAtAll],
   },
-  { kind: 'show', id: 'a-currar', layers: [pansin(), counter], text: story.toWork },
+  { kind: 'show', id: 'a-currar', layers: inShop(), text: story.toWork },
   {
     kind: 'guidedOrder',
     id: 'pedido',
@@ -138,7 +149,7 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'huida',
-    layers: [pansin(), box(placeholders.running, 600, 200, 260, 70)],
+    layers: [...inShop(), box(placeholders.running, 600, 200, 260, 70)],
     text: story.run,
   },
   { kind: 'show', id: 'portazo-final', layers: [], sounds: [slam] },

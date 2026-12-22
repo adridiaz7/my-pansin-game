@@ -44,7 +44,7 @@ export const es = {
     dwarfs: 'Fue anoche. Vinieron tres enanos cabezones.',
     heard: 'Lo oí todo, pero me estaba cagando vivo.',
     ransom: 'Quieren una pasta. En siete días.',
-    sevenDays: 'Joder, siete días… y yo cagándome vivo.',
+    sevenDays: 'Joder, siete días… y yo sin poder salir del váter.',
     offer: '¡Eh, tú! ¿Te gustaría trabajar aquí?',
     no: 'No, la verdad',
     notAtAll: 'Para nada',
@@ -53,7 +53,7 @@ export const es = {
     run: 'Pues ya sabes. ¡ME CAGO!',
     /** Los sonidos, escritos mientras no haya audio. */
     sounds: {
-      steps: 'TOC, TOC',
+      steps: 'TAP, TAP, TAP',
       bell: '¡TILÍN!',
       cramp: 'GRRRUIC',
       fart: 'PRRRT',
@@ -67,7 +67,6 @@ export const es = {
       bathroom: 'El baño, con la puerta abierta',
       reading: 'La carta: la está leyendo',
       letter: 'La carta',
-      counter: 'El mostrador',
       armsUp: '(brazos en alto)',
       belly: '(manos en la barriga)',
       running: '(sale corriendo al baño)',

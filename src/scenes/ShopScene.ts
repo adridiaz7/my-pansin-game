@@ -50,13 +50,14 @@ import { createQueueModel, type QueueModel } from '../ui/shop/queueModel';
 import { QueueView } from '../ui/shop/QueueView';
 import { createGuidedOrder } from '../ui/story/guidedOrder';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
+import { SHOP_COUNTER_TEXTURE } from '../ui/story/storySteps';
 import { MicrogameScene, openMicrogame } from './MicrogameScene';
 import type { ResultsData } from './ResultsScene';
 import { StoryScene, type GuidedStep, type StoryData } from './StoryScene';
 
 /** Texturas de la pared y del mostrador (GUIA-ARTE §3.3). */
 export const SHOP_WALL = 'shop-wall';
-export const SHOP_COUNTER = 'shop-counter';
+export const SHOP_COUNTER = SHOP_COUNTER_TEXTURE;
 
 /** Con qué se monta la tienda; lo prepara `main.ts`. */
 export interface ShopSetup {

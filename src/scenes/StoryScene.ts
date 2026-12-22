@@ -17,6 +17,7 @@ import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
 import {
   HINT_BOX,
+  NEXT_CUE,
   OPTION_BUTTONS,
   QUESTION_BOX,
   SKIP_BUTTON,
@@ -53,6 +54,7 @@ export class StoryScene extends Phaser.Scene {
   private drawn = '';
   private objects: Phaser.GameObjects.GameObject[] = [];
   private hint: Phaser.GameObjects.GameObject[] = [];
+  private cue: Phaser.GameObjects.Graphics | undefined;
   private finished = false;
 
   constructor() {
@@ -68,6 +70,7 @@ export class StoryScene extends Phaser.Scene {
     this.drawn = '';
     this.objects = [];
     this.hint = [];
+    this.cue = undefined;
     this.finished = false;
 
     const input = this.registry.get('input') as InputManager;
@@ -80,6 +83,7 @@ export class StoryScene extends Phaser.Scene {
     this.player.advance(this.clock.nowMs - this.lastMs);
     this.lastMs = this.clock.nowMs;
     this.refresh();
+    this.cue?.setY(NEXT_CUE.y + Math.sin(this.clock.nowMs / 180) * 3);
   }
 
   /** La abuela ya está servida: sigue la historia. */
@@ -123,6 +127,7 @@ export class StoryScene extends Phaser.Scene {
     for (const object of [...this.objects, ...this.hint]) object.destroy();
     this.objects = [];
     this.hint = [];
+    this.cue = undefined;
     if (step.kind === 'guidedOrder') {
       this.drawHint(step.hint);
       this.drawSkip();
@@ -153,10 +158,30 @@ export class StoryScene extends Phaser.Scene {
     if (step.text) this.drawBubble(TEXT_BOX, step.text, 26);
     if (step.prompt) {
       this.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, step.prompt, 20, COLORS.text);
+      return;
     }
+    // Con ruidos por salir, el toque los enseña: aún no se puede seguir.
+    if (this.player.visibleSounds === (step.sounds?.length ?? 0)) this.drawCue(!!step.text);
+  }
+
+  /** El triangulito de "sigue": en tinta sobre la caja de texto, y claro sobre el negro. */
+  private drawCue(onBubble: boolean): void {
+    this.cue = this.graphics()
+      .fillStyle(onBubble ? COLORS.ink : COLORS.bubble)
+      .fillTriangle(-10, -7, 10, -7, 0, 8)
+      .setPosition(NEXT_CUE.x, NEXT_CUE.y);
   }
 
   private drawLayer(layer: Layer): void {
+    if (layer.kind === 'backdrop') {
+      this.objects.push(
+        this.add
+          .image(GAME_WIDTH / 2, layer.y, layer.texture)
+          .setOrigin(0.5, 0)
+          .setScale(1 / RENDER_SCALE),
+      );
+      return;
+    }
     if (layer.kind === 'sprite') {
       this.objects.push(
         this.add

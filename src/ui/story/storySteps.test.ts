@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { es } from '../../i18n/es';
 import { isInside } from '../coords';
 import { SKIP_BUTTON } from './storyLayout';
-import { STORY_STEPS } from './storySteps';
+import {
+  PANSIN_STORY_TEXTURE,
+  SHOP_COUNTER_TEXTURE,
+  STORY_STEPS,
+  STORY_WALL_TEXTURE,
+} from './storySteps';
 
 const ids = STORY_STEPS.map(({ id }) => id);
 
@@ -38,7 +43,7 @@ describe('el guion de la historia', () => {
       'Fue anoche. Vinieron tres enanos cabezones.',
       'Lo oí todo, pero me estaba cagando vivo.',
       'Quieren una pasta. En siete días.',
-      'Joder, siete días… y yo cagándome vivo.',
+      'Joder, siete días… y yo sin poder salir del váter.',
       '¡Eh, tú! ¿Te gustaría trabajar aquí?',
       'Me la suda, a currar.',
       'Pues ya sabes. ¡ME CAGO!',
@@ -60,6 +65,16 @@ describe('el guion de la historia', () => {
         hint: es.story.hint,
       },
     ]);
+  });
+
+  it('tras el mostrador, Pansín habla en la tienda de verdad y el mostrador le tapa las piernas', () => {
+    for (const id of ['mostrador', 'vuelta', 'oferta', 'a-currar', 'huida']) {
+      const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
+      const textures = (step.kind === 'guidedOrder' ? [] : step.layers).flatMap((layer) =>
+        layer.kind === 'placeholder' ? [] : [layer.texture],
+      );
+      expect(textures).toEqual([STORY_WALL_TEXTURE, PANSIN_STORY_TEXTURE, SHOP_COUNTER_TEXTURE]);
+    }
   });
 
   it('ningún ruido queda debajo del botón de saltar', () => {
