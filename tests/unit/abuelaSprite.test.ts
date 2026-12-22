@@ -1,124 +1,90 @@
-import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { COUNTER_TOP, REPUTATION_BAR } from '../../src/config';
-import type { MoodState } from '../../src/core/patience';
-import type { ClientArt } from '../../src/ui/client/clientArt';
+import { COUNTER_TOP, RENDER_SCALE, REPUTATION_BAR } from '../../src/config';
+import { CLIENT_SPRITE } from '../../src/ui/client/clientArt';
 import { abuela } from '../../src/ui/client/clients/abuela';
-import { composeFrame, FRAME_PADDING, type Bitmap } from '../../src/ui/client/composeFrame';
-import { moodEffects, type MoodEffects } from '../../src/ui/client/moodEffects';
+import { INK_WIDTH, smokePuffs, sweatShape } from '../../src/ui/client/effectShapes';
+import { SMOKE_FRAMES, SWEAT_STEPS } from '../../src/ui/client/moodEffects';
 
-const MOODS: MoodState[] = ['calm', 'upset', 'angry'];
-/** Varios segundos de cada estado: pasan todos los fotogramas de cada efecto. */
-const TIMES = Array.from({ length: 300 }, (_, i) => i * 23);
-/** Tonos de la toquilla. */
-const SHAWL = ['34485a', '547088', '7c9cb0'];
-/** Filas vacías que se añaden encima para detectar lo que se saldría por arriba. */
-const HEADROOM = 40;
+const MOODS = ['calm', 'upset', 'angry'] as const;
 
-/** La paleta cálida se lee de su única fuente, la herramienta de pixelado. */
-function readPalette(): Set<string> {
-  const source = readFileSync('tools/pixelate.mjs', 'utf8');
-  const block = /calida: \[([\s\S]*?)\]/.exec(source)![1]!;
-  return new Set([...block.matchAll(/#([0-9a-f]{6})/g)].map((match) => match[1]!));
+interface Pixels {
+  width: number;
+  height: number;
+  data: Buffer;
 }
 
-const hex = ({ data }: Bitmap, i: number) =>
-  data[i + 3]
-    ? [...data.slice(i, i + 3)].map((v) => v.toString(16).padStart(2, '0')).join('')
-    : null;
+const alpha = ({ width, data }: Pixels, x: number, y: number) => data[(y * width + x) * 4 + 3]!;
 
-/** Todos los dibujos distintos que puede mostrar un estado. */
-function drawings(mood: MoodState): MoodEffects[] {
-  const unique = new Map<string, MoodEffects>();
-  for (const time of TIMES) {
-    const effects = moodEffects(mood, time);
-    const { brows, mouth, flush, sweatDrop, smokeFrame } = effects;
-    unique.set([brows, mouth, flush, sweatDrop, smokeFrame].join(), effects);
+/** Caja que envuelve lo que no es transparente. */
+function bounds(image: Pixels) {
+  let [left, top, right, bottom] = [image.width, image.height, 0, 0];
+  for (let y = 0; y < image.height; y++) {
+    for (let x = 0; x < image.width; x++) {
+      if (!alpha(image, x, y)) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
   }
-  return [...unique.values()];
+  return { left, top, right, bottom };
 }
 
-/** La misma ficha, con todo desplazado hacia abajo. */
-function lower(art: ClientArt, by: number): ClientArt {
-  const point = <T extends { y: number }>(p: T): T => ({ ...p, y: p.y + by });
-  const erase = (list = art.brows?.erase ?? []) =>
-    list.map((item) => ({ ...item, area: point(item.area) }));
-  return {
-    texture: art.texture,
-    skin: art.skin?.map(point),
-    brows: art.brows && { lines: art.brows.lines.map(point), erase: erase() },
-    mouth: art.mouth && { ...point(art.mouth), erase: erase(art.mouth.erase) },
-    sweat: art.sweat && point(art.sweat),
-    smoke: art.smoke?.map(point),
-  };
-}
-
-describe('la abuela con su sprite real', () => {
-  const palette = readPalette();
-  let sprite: Bitmap;
+describe('la abuela con sus sprites reales', () => {
+  const sprites = new Map<string, Pixels>();
 
   beforeAll(async () => {
-    const { data, info } = await sharp('assets/sprites/abuela_cola.png')
-      .ensureAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    sprite = { width: info.width, height: info.height, data: new Uint8ClampedArray(data) };
-  });
-
-  it.each(MOODS)('%s: solo usa colores de la paleta', (mood) => {
-    expect(palette.size).toBeGreaterThan(20);
-    for (const effects of drawings(mood)) {
-      const frame = composeFrame(sprite, abuela, effects);
-      const strangers = new Set<string>();
-      for (let i = 0; i < frame.data.length; i += 4) {
-        const color = hex(frame, i);
-        if (color && !palette.has(color)) strangers.add(color);
-      }
-      expect([...strangers]).toEqual([]);
+    for (const mood of MOODS) {
+      const { data, info } = await sharp(`assets/sprites/${abuela.sprites[mood]}.png`)
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      sprites.set(mood, { width: info.width, height: info.height, data });
     }
   });
 
-  it.each(MOODS)('%s: la toquilla no cambia de color', (mood) => {
-    for (const effects of drawings(mood)) {
-      const frame = composeFrame(sprite, abuela, effects);
-      let checked = 0;
-      const changed: string[] = [];
-      for (let y = 0; y < sprite.height; y++) {
-        for (let x = 0; x < sprite.width; x++) {
-          const original = hex(sprite, (y * sprite.width + x) * 4);
-          if (!original || !SHAWL.includes(original)) continue;
-          checked++;
-          const now = hex(frame, (y * frame.width + x + FRAME_PADDING) * 4);
-          if (now !== original) changed.push(`${x},${y} ${original}->${now}`);
-        }
-      }
-      expect(checked).toBeGreaterThan(500);
-      expect(changed).toEqual([]);
+  it.each(MOODS)('%s: mide el doble que en el juego y llega hasta abajo', (mood) => {
+    const image = sprites.get(mood)!;
+    expect([image.width, image.height]).toEqual([
+      CLIENT_SPRITE.width * RENDER_SCALE,
+      CLIENT_SPRITE.height * RENDER_SCALE,
+    ]);
+    const box = bounds(image);
+    expect(box.top).toBeGreaterThanOrEqual(8);
+    expect(box.left).toBeGreaterThanOrEqual(8);
+    expect(box.right).toBeLessThan(image.width - 8);
+    expect(box.bottom).toBe(image.height - 1);
+  });
+
+  it('los tres ocupan la misma caja (no salta al cambiar) y son distintos', () => {
+    const [calm, upset, angry] = MOODS.map((mood) => sprites.get(mood)!);
+    expect(bounds(upset!)).toEqual(bounds(calm!));
+    expect(bounds(angry!)).toEqual(bounds(calm!));
+    expect(upset!.data.equals(calm!.data)).toBe(false);
+    expect(angry!.data.equals(upset!.data)).toBe(false);
+  });
+
+  it('las orejas y la gota caen sobre la figura', () => {
+    const image = sprites.get('calm')!;
+    for (const { x, y } of [...abuela.smoke!, abuela.sweat!]) {
+      expect(alpha(image, x * RENDER_SCALE, y * RENDER_SCALE)).toBeGreaterThan(0);
     }
   });
 
-  it.each(MOODS)('%s: ningún efecto llega a la barra de reputación', (mood) => {
-    const height = sprite.height + HEADROOM;
-    const data = new Uint8ClampedArray(sprite.width * height * 4);
-    data.set(sprite.data, HEADROOM * sprite.width * 4);
-    const tall: Bitmap = { width: sprite.width, height, data };
-    const art = lower(abuela, HEADROOM);
-    const plain = composeFrame(tall, art, moodEffects('calm', 0));
-    const spriteTop = COUNTER_TOP.normal - sprite.height;
-
-    for (const effects of drawings(mood)) {
-      const frame = composeFrame(tall, art, effects);
-      let highest = height;
-      for (let i = 0; i < frame.data.length; i += 4) {
-        if (hex(frame, i) !== hex(plain, i)) {
-          highest = Math.min(highest, Math.floor(i / 4 / frame.width));
-        }
+  it('ni el humo ni la gota llegan a la barra de reputación', () => {
+    const spriteTop = COUNTER_TOP.normal - CLIENT_SPRITE.height;
+    const tops: number[] = [];
+    for (let frame = 0; frame < SMOKE_FRAMES; frame++) {
+      for (const ear of abuela.smoke!) {
+        for (const puff of smokePuffs(ear, frame)) tops.push(puff.y - puff.radius - INK_WIDTH);
       }
-      // Sin cambios no hay nada que comprobar (el estado tranquilo).
-      if (highest === height) continue;
-      const screenY = spriteTop + effects.offsetY + highest - HEADROOM;
-      expect(screenY).toBeGreaterThanOrEqual(REPUTATION_BAR.y + REPUTATION_BAR.height);
     }
+    for (let step = 0; step < SWEAT_STEPS; step++) {
+      tops.push(...sweatShape(abuela.sweat!, step).outline.map((p) => p.y - INK_WIDTH));
+    }
+    expect(spriteTop + Math.min(...tops)).toBeGreaterThanOrEqual(
+      REPUTATION_BAR.y + REPUTATION_BAR.height,
+    );
   });
 });

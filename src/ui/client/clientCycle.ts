@@ -9,12 +9,12 @@ export interface ClientCycle {
   readonly ratio: number;
   /** Cuánto se ha hundido: 0 a la vista, 1 tapado del todo. */
   readonly drop: number;
-  /** Balanceo de marioneta, en píxeles enteros. */
+  /** Balanceo de marioneta, en píxeles de juego. */
   readonly swayX: number;
   advance(dtMs: number): void;
 }
 
-/** Posturas sucesivas: a saltos, como una marioneta a la que le aflojan los hilos. */
+/** Posturas clave, repartidas por igual en cada fase: como una marioneta a la que le aflojan los hilos. */
 const POSES = {
   leaving: {
     durationMs: 900,
@@ -39,7 +39,11 @@ export function createClientCycle(patienceMs: number): ClientCycle {
   const pose = (key: 'drop' | 'sway') => {
     if (phase === 'waiting') return 0;
     const { durationMs, [key]: frames } = POSES[phase];
-    return frames[Math.floor((elapsedMs / durationMs) * frames.length)] ?? frames.at(-1)!;
+    // Se pasa de una postura a la siguiente sin saltos.
+    const at = (elapsedMs / durationMs) * (frames.length - 1);
+    const from = frames[Math.floor(at)]!;
+    const to = frames[Math.floor(at) + 1] ?? from;
+    return from + (to - from) * (at % 1);
   };
 
   const enter = (next: ClientPhase) => {

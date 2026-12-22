@@ -1,8 +1,9 @@
 import * as Phaser from 'phaser';
+import { COLORS, RENDER_SCALE } from '../../config';
 import type { MoodState } from '../../core/patience';
-import type { ClientArt } from './clientArt';
-import { composeFrame, FRAME_PADDING, type Bitmap } from './composeFrame';
-import { moodEffects } from './moodEffects';
+import { CLIENT_SPRITE, type ClientArt } from './clientArt';
+import { INK_WIDTH, smokePuffs, sweatShape } from './effectShapes';
+import { moodEffects, type MoodEffects } from './moodEffects';
 
 /** Lo que la vista necesita saber de un cliente en cada fotograma. */
 export interface ClientPose {
@@ -14,13 +15,12 @@ export interface ClientPose {
 }
 
 /**
- * Dibuja un cliente: compone sprite y efectos en una textura propia y la coloca.
+ * Dibuja un cliente: el sprite de su estado y, encima, el sudor o el humo.
  * `centerX` y `bottom` son el centro y la base del sprite cuando está quieto.
  */
 export class ClientView {
-  private readonly base: Bitmap;
-  private readonly texture: Phaser.Textures.CanvasTexture;
   private readonly image: Phaser.GameObjects.Image;
+  private readonly overlay: Phaser.GameObjects.Graphics;
   private readonly left: number;
   private readonly top: number;
   private drawn = '';
@@ -31,50 +31,61 @@ export class ClientView {
     centerX: number,
     bottom: number,
   ) {
-    this.base = readPixels(scene, art.texture);
-    const { width, height } = this.base;
-    this.left = Math.round(centerX - width / 2) - FRAME_PADDING;
-    this.top = bottom - height;
+    this.left = centerX - CLIENT_SPRITE.width / 2;
+    this.top = bottom - CLIENT_SPRITE.height;
+    // El archivo mide el doble que en el juego: con la cámara ampliada queda a tamaño real.
+    this.image = scene.add
+      .image(this.left, this.top, art.sprites.calm)
+      .setOrigin(0)
+      .setScale(1 / RENDER_SCALE);
+    this.overlay = scene.add.graphics();
+  }
 
-    const key = `${art.texture}:client`;
-    if (scene.textures.exists(key)) scene.textures.remove(key);
-    this.texture = scene.textures.createCanvas(key, width + FRAME_PADDING * 2, height)!;
-    this.image = scene.add.image(this.left, this.top, key).setOrigin(0);
+  /** Clave de la textura que se está viendo. */
+  get texture(): string {
+    return this.image.texture.key;
   }
 
   setDepth(depth: number): this {
     this.image.setDepth(depth);
+    // A la misma profundidad y creado después: se pinta encima del sprite.
+    this.overlay.setDepth(depth);
     return this;
   }
 
   update({ mood, timeMs, drop, swayX }: ClientPose): void {
     const effects = moodEffects(mood, timeMs);
-    this.image.setPosition(
-      this.left + effects.offsetX + swayX,
-      this.top + effects.offsetY + Math.round(drop * this.base.height),
-    );
+    const x = this.left + effects.offsetX + swayX;
+    const y = this.top + effects.offsetY + drop * CLIENT_SPRITE.height;
+    if (this.texture !== this.art.sprites[mood]) this.image.setTexture(this.art.sprites[mood]);
+    this.image.setPosition(x, y);
+    this.overlay.setPosition(x, y);
+    this.drawEffects(effects);
+  }
 
-    // Solo se recompone cuando cambia algo del dibujo, no la posición.
-    const { brows, mouth, flush, sweatDrop, smokeFrame } = effects;
-    const signature = [brows, mouth, flush, sweatDrop, smokeFrame].join();
+  /** Solo se redibuja cuando cambia la forma, no la posición. */
+  private drawEffects({ sweatDrop, smokeFrame }: MoodEffects): void {
+    const signature = [sweatDrop, smokeFrame].join();
     if (signature === this.drawn) return;
     this.drawn = signature;
 
-    const frame = composeFrame(this.base, this.art, effects);
-    const context = this.texture.getContext();
-    const pixels = context.createImageData(frame.width, frame.height);
-    pixels.data.set(frame.data);
-    context.putImageData(pixels, 0, 0);
-    this.texture.refresh();
+    const g = this.overlay.clear();
+    if (sweatDrop !== null && this.art.sweat) {
+      const { outline, shine } = sweatShape(this.art.sweat, sweatDrop);
+      const points = outline.map(({ x, y }) => new Phaser.Math.Vector2(x, y));
+      g.fillStyle(COLORS.sweat).fillPoints(points, true);
+      g.lineStyle(INK_WIDTH, COLORS.ink).strokePoints(points, true, true);
+      g.fillStyle(COLORS.sweatShine).fillCircle(shine.x, shine.y, shine.radius);
+    }
+    if (smokeFrame !== null) {
+      for (const ear of this.art.smoke ?? []) {
+        const puffs = smokePuffs(ear, smokeFrame);
+        // Primero toda la tinta y después los rellenos: las que se solapan forman una sola nube.
+        g.fillStyle(COLORS.ink);
+        for (const { x, y, radius } of puffs) g.fillCircle(x, y, radius + INK_WIDTH);
+        g.fillStyle(COLORS.smoke);
+        for (const { x, y, radius } of puffs) g.fillCircle(x, y, radius);
+      }
+    }
   }
-}
-
-function readPixels(scene: Phaser.Scene, key: string): Bitmap {
-  const source = scene.textures.get(key).getSourceImage() as HTMLImageElement;
-  const canvas = document.createElement('canvas');
-  canvas.width = source.width;
-  canvas.height = source.height;
-  const context = canvas.getContext('2d', { willReadFrequently: true })!;
-  context.drawImage(source, 0, 0);
-  return context.getImageData(0, 0, canvas.width, canvas.height);
 }

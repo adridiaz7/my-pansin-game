@@ -34,6 +34,11 @@ export const COLORS = {
   button: 0xb04a34,
   buttonPressed: 0x7a2a20,
   text: '#f7dcc0',
+  /** Tinta de los contornos del cómic y colores de los efectos de enfado. */
+  ink: 0x1e130f,
+  smoke: 0xf7dcc0,
+  sweat: 0x7c9cb0,
+  sweatShine: 0xf7dcc0,
 };
 
 /** Fondo del lienzo vacío: un marrón de la paleta cálida. */

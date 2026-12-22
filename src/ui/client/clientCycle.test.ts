@@ -60,3 +60,22 @@ describe('ciclo del cliente de prueba', () => {
     expect(enOneGo.ratio).toBeCloseTo(0.9);
   });
 });
+
+describe('movimiento del ciclo', () => {
+  it('se hunde y vuelve sin saltos, sin redondear a píxeles', () => {
+    const cycle = createClientCycle(PATIENCE);
+    cycle.advance(PATIENCE);
+    const frameMs = 16;
+    let { drop, swayX } = cycle;
+    const drops = new Set<number>();
+    while (cycle.phase !== 'gone') {
+      cycle.advance(frameMs);
+      // Alto del sprite: menos de 8 px de juego por fotograma.
+      expect(Math.abs(cycle.drop - drop) * 108).toBeLessThan(8);
+      if (cycle.phase === 'leaving') expect(Math.abs(cycle.swayX - swayX)).toBeLessThan(1);
+      ({ drop, swayX } = cycle);
+      drops.add(drop);
+    }
+    expect(drops.size).toBeGreaterThan(30);
+  });
+});

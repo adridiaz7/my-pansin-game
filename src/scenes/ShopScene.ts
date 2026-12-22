@@ -62,7 +62,7 @@ export class ShopScene extends Phaser.Scene {
   /** Estado del cliente, para los tests en navegador. */
   clientSnapshot() {
     const { phase, mood, ratio, drop } = this.client;
-    return { phase, mood, ratio, drop };
+    return { phase, mood, ratio, drop, texture: this.clientView.texture };
   }
 
   /** Decorado provisional, pintado hasta el ancho máximo para cubrir las extensiones laterales. */

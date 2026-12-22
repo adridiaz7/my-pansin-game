@@ -6,6 +6,7 @@ interface Snapshot {
   mood: string;
   ratio: number;
   drop: number;
+  texture: string;
 }
 
 type PansinWindow = Window & {
@@ -98,15 +99,27 @@ test.use({ viewport: { width: 1920, height: 1080 } });
 
 test('la abuela pasa por los tres estados en orden', async ({ page }) => {
   const errors = await openShop(page);
-  expect(await client(page)).toMatchObject({ phase: 'waiting', mood: 'calm' });
+  expect(await client(page)).toMatchObject({
+    phase: 'waiting',
+    mood: 'calm',
+    texture: 'abuela_tranquilo',
+  });
   await shot(page, 'tranquila');
 
   await advance(page, PATIENCE * 0.5);
-  expect(await client(page)).toMatchObject({ phase: 'waiting', mood: 'upset' });
+  expect(await client(page)).toMatchObject({
+    phase: 'waiting',
+    mood: 'upset',
+    texture: 'abuela_alterado',
+  });
   await shot(page, 'alterada');
 
   await advance(page, PATIENCE * 0.3);
-  expect(await client(page)).toMatchObject({ phase: 'waiting', mood: 'angry' });
+  expect(await client(page)).toMatchObject({
+    phase: 'waiting',
+    mood: 'angry',
+    texture: 'abuela_enfadado',
+  });
   await shot(page, 'enfadada');
   expect(errors).toEqual([]);
 });
@@ -200,3 +213,31 @@ test.describe('en un móvil', () => {
     await expectRunning(page);
   });
 });
+
+// Capturas para revisar a ojo en pantallas pequeñas y medianas (ESPECIFICACIONES §10.5).
+const reviewScreens = [
+  { name: '844x390-dpr3', width: 844, height: 390, dpr: 3, touch: true },
+  { name: '844x390-dpr1', width: 844, height: 390, dpr: 1, touch: true },
+  { name: '1366x768-dpr1', width: 1366, height: 768, dpr: 1, touch: false },
+];
+
+for (const screen of reviewScreens) {
+  test.describe(screen.name, () => {
+    test.use({
+      viewport: { width: screen.width, height: screen.height },
+      deviceScaleFactor: screen.dpr,
+      hasTouch: screen.touch,
+      isMobile: screen.touch,
+    });
+
+    test('capturas de los tres estados', async ({ page }) => {
+      const errors = await openShop(page);
+      await shot(page, `${screen.name}-tranquila`);
+      await advance(page, PATIENCE * 0.5);
+      await shot(page, `${screen.name}-alterada`);
+      await advance(page, PATIENCE * 0.3);
+      await shot(page, `${screen.name}-enfadada`);
+      expect(errors).toEqual([]);
+    });
+  });
+}
