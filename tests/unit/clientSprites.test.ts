@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { COUNTER_TOP, RENDER_SCALE, REPUTATION_BAR } from '../../src/config';
 import { CLIENT_SPRITE } from '../../src/ui/client/clientArt';
-import { abuela } from '../../src/ui/client/clients/abuela';
+import { CLIENT_ART } from '../../src/ui/client/clients';
 import { INK_WIDTH, smokePuffs, sweatShape } from '../../src/ui/client/effectShapes';
 import { SMOKE_FRAMES, SWEAT_STEPS } from '../../src/ui/client/moodEffects';
 
@@ -31,12 +31,12 @@ function bounds(image: Pixels) {
   return { left, top, right, bottom };
 }
 
-describe('la abuela con sus sprites reales', () => {
+describe.each(Object.entries(CLIENT_ART))('%s con sus sprites reales', (_name, art) => {
   const sprites = new Map<string, Pixels>();
 
   beforeAll(async () => {
     for (const mood of MOODS) {
-      const { data, info } = await sharp(`assets/sprites/${abuela.sprites[mood]}.png`)
+      const { data, info } = await sharp(`assets/sprites/${art.sprites[mood]}.png`)
         .ensureAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true });
@@ -67,7 +67,7 @@ describe('la abuela con sus sprites reales', () => {
 
   it('las orejas y la gota caen sobre la figura', () => {
     const image = sprites.get('calm')!;
-    for (const { x, y } of [...abuela.smoke!, abuela.sweat!]) {
+    for (const { x, y } of [...art.smoke!, art.sweat!]) {
       expect(alpha(image, x * RENDER_SCALE, y * RENDER_SCALE)).toBeGreaterThan(0);
     }
   });
@@ -76,12 +76,12 @@ describe('la abuela con sus sprites reales', () => {
     const spriteTop = COUNTER_TOP.normal - CLIENT_SPRITE.height;
     const tops: number[] = [];
     for (let frame = 0; frame < SMOKE_FRAMES; frame++) {
-      for (const ear of abuela.smoke!) {
+      for (const ear of art.smoke!) {
         for (const puff of smokePuffs(ear, frame)) tops.push(puff.y - puff.radius - INK_WIDTH);
       }
     }
     for (let step = 0; step < SWEAT_STEPS; step++) {
-      tops.push(...sweatShape(abuela.sweat!, step).outline.map((p) => p.y - INK_WIDTH));
+      tops.push(...sweatShape(art.sweat!, step).outline.map((p) => p.y - INK_WIDTH));
     }
     expect(spriteTop + Math.min(...tops)).toBeGreaterThanOrEqual(
       REPUTATION_BAR.y + REPUTATION_BAR.height,

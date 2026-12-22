@@ -12,6 +12,8 @@ export interface ClientPose {
   /** Cuánto se ha hundido, de 0 a 1. */
   drop: number;
   swayX: number;
+  /** Centro del sprite, si el cliente se ha movido. */
+  centerX?: number;
 }
 
 /**
@@ -21,7 +23,7 @@ export interface ClientPose {
 export class ClientView {
   private readonly image: Phaser.GameObjects.Image;
   private readonly overlay: Phaser.GameObjects.Graphics;
-  private readonly left: number;
+  private left: number;
   private readonly top: number;
   private drawn = '';
 
@@ -53,7 +55,13 @@ export class ClientView {
     return this;
   }
 
-  update({ mood, timeMs, drop, swayX }: ClientPose): void {
+  destroy(): void {
+    this.image.destroy();
+    this.overlay.destroy();
+  }
+
+  update({ mood, timeMs, drop, swayX, centerX }: ClientPose): void {
+    if (centerX !== undefined) this.left = centerX - CLIENT_SPRITE.width / 2;
     const effects = moodEffects(mood, timeMs);
     const x = this.left + effects.offsetX + swayX;
     const y = this.top + effects.offsetY + drop * CLIENT_SPRITE.height;

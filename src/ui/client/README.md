@@ -8,22 +8,21 @@ que se mueve, y ese código es el mismo para todos.
 
 ```
 paciencia (core) → estado → efectos → Phaser
-clientCycle.ts     calm      moodEffects.ts   ClientView.ts
-                   upset     "qué se mueve    "textura del estado, posición,
-                   angry      ahora"           sudor y humo"
+core/patience.ts   calm     moodEffects.ts   ClientView.ts
+                   upset    "qué se mueve    "textura del estado, posición,
+                   angry     ahora"           sudor y humo"
 ```
 
-En cada fotograma, `ShopScene` pide al reloj cuánto tiempo de juego ha pasado (nada si está en pausa),
-avanza el ciclo y le dice a la vista el estado y el instante. La paciencia no sabe nada de dibujos.
+La tienda (`core/shop.ts`) dice quién hay y con qué cara. `ui/shop/queueModel.ts` decide dónde está cada uno
+(entra, avanza, se va) y `ui/shop/QueueView.ts` crea un `ClientView` por cliente.
 
 | Archivo | Qué hace |
 |---|---|
-| `clientCycle.ts` | El cliente de prueba: espera, se hunde tras el mostrador al agotarse y vuelve. |
 | `moodEffects.ts` | Para un estado y un instante: respiración (onda suave), temblor y sacudidas (a saltos), sudor y humo. |
 | `effectShapes.ts` | La forma de la gota y de las bocanadas. |
 | `ClientView.ts` | La única pieza con Phaser. |
 | `clientArt.ts` | El tipo de la ficha y el tamaño del sprite. |
-| `clients/` | Una ficha por cliente. |
+| `clients/` | Una ficha por cliente y el índice por tipo. |
 
 Todo salvo `ClientView.ts` es lógica sin Phaser y tiene tests.
 
@@ -32,25 +31,24 @@ nunca se mueve hacia arriba, así su base no asoma por encima del mostrador.
 
 ## Ver un personaje sin programar nada
 
-Con `npm run dev`, abre `?client=monja`: ese personaje ocupa el sitio de la abuela. Vale cualquiera que tenga su
-`<nombre>_tranquilo.png` en `assets/sprites`. El estado que aún no esté dibujado usa el tranquilo, y sin ficha no
-salen el sudor ni el humo. Se combina con los microjuegos: `?client=monja&microgame=_plantilla`.
+Con `npm run dev`, abre `?client=monja`: todos los clientes son de ese tipo. Con un personaje que aún no es
+cliente (`?client=gallina`), ocupa el sitio de la abuela; el estado que no esté dibujado usa el tranquilo, y sin
+ficha no salen el sudor ni el humo. Se combina con `?relleno=1` y `?microgame=_plantilla`.
 
 ## Añadir un cliente
 
 1. Genera sus sprites con `node tools/comic.mjs <nombre>` (GUIA-ARTE §4.1).
 2. Crea `clients/<nombre>.ts` con la ficha.
-3. Carga sus tres sprites en `PreloadScene` (`this.load.image(ficha.sprites.calm, url)`, etc.).
-4. Créalo en la escena con `new ClientView(this, ficha, centroX, COUNTER_TOP.normal)`. De momento `ShopScene`
-   usa `abuela` directamente.
+3. Añade el tipo al core (`core/clients.ts`) y su ficha a `clients/index.ts`.
+4. Añade su nombre al patrón de sprites de `PreloadScene`.
 5. Mira los tres estados en el navegador. Para el test de los sprites reales, toma de ejemplo
-   `tests/unit/abuelaSprite.test.ts`.
+   `tests/unit/clientSprites.test.ts`.
 
 ```ts
 import type { ClientArt } from '../clientArt';
 
-export const monja: ClientArt = {
-  sprites: { calm: 'monja_tranquilo', upset: 'monja_alterado', angry: 'monja_enfadado' },
+export const pirata: ClientArt = {
+  sprites: { calm: 'pirata_tranquilo', upset: 'pirata_alterado', angry: 'pirata_enfadado' },
   sweat: { x: 90, y: 30 },
   smoke: [
     { x: 40, y: 58, direction: -1 },
