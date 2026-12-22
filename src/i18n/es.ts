@@ -70,9 +70,6 @@ export const es = {
       armsUp: '(brazos en alto)',
       belly: '(manos en la barriga)',
       running: '(sale corriendo al baño)',
-      taken: 'Viñeta 1: se la llevan',
-      toilet: 'Viñeta 2: él, en el váter',
-      note: 'Viñeta 3: la nota',
     },
   },
   /** Sustitutos de los microjuegos que faltan; solo en desarrollo (`?relleno=1`). */

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { es } from '../../i18n/es';
 import { isInside } from '../coords';
-import { SKIP_BUTTON } from './storyLayout';
+import { SKIP_BUTTON, TEXT_BOX } from './storyLayout';
 import {
   PANSIN_STORY_TEXTURE,
   SHOP_COUNTER_TEXTURE,
+  STORY_PANEL_TEXTURES,
   STORY_STEPS,
   STORY_WALL_TEXTURE,
 } from './storySteps';
@@ -74,6 +75,17 @@ describe('el guion de la historia', () => {
         layer.kind === 'placeholder' ? [] : [layer.texture],
       );
       expect(textures).toEqual([STORY_WALL_TEXTURE, PANSIN_STORY_TEXTURE, SHOP_COUNTER_TEXTURE]);
+    }
+  });
+
+  it('el secuestro se cuenta con tres viñetas dibujadas, sin tapar el texto ni el botón de saltar', () => {
+    const panels = STORY_STEPS.flatMap((step) =>
+      step.kind === 'guidedOrder' ? [] : step.layers.filter((layer) => layer.kind === 'panel'),
+    );
+    expect(panels.map(({ texture }) => texture)).toEqual(STORY_PANEL_TEXTURES);
+    for (const { rect } of panels) {
+      expect(rect.y + rect.height).toBeLessThan(TEXT_BOX.y);
+      expect(rect.x + rect.width).toBeLessThan(SKIP_BUTTON.x);
     }
   });
 

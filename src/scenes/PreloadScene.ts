@@ -1,5 +1,8 @@
 import * as Phaser from 'phaser';
 import storyWallUrl from '../../assets/backgrounds/historia_pared.webp';
+import panel1Url from '../../assets/backgrounds/historia_vineta_1.webp';
+import panel2Url from '../../assets/backgrounds/historia_vineta_2.webp';
+import panel3Url from '../../assets/backgrounds/historia_vineta_3.webp';
 import shopCounterUrl from '../../assets/backgrounds/tienda_mostrador.webp';
 import shopWallUrl from '../../assets/backgrounds/tienda_pared.webp';
 import type { PreviewClient } from '../dev/clientFromUrl';
@@ -8,7 +11,11 @@ import { es } from '../i18n/es';
 import { CLIENT_ART } from '../ui/client/clients';
 import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
 import { followSafeZone } from '../ui/safeZone';
-import { PANSIN_STORY_TEXTURE, STORY_WALL_TEXTURE } from '../ui/story/storySteps';
+import {
+  PANSIN_STORY_TEXTURE,
+  STORY_PANEL_TEXTURES,
+  STORY_WALL_TEXTURE,
+} from '../ui/story/storySteps';
 import { addText } from '../ui/text';
 import { SHOP_COUNTER, SHOP_WALL } from './ShopScene';
 
@@ -59,6 +66,8 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image(SHOP_WALL, shopWallUrl);
     this.load.image(SHOP_COUNTER, shopCounterUrl);
     this.load.image(STORY_WALL_TEXTURE, storyWallUrl);
+    const panelUrls = [panel1Url, panel2Url, panel3Url];
+    STORY_PANEL_TEXTURES.forEach((key, i) => this.load.image(key, panelUrls[i]!));
     const clients = Object.values(CLIENT_ART).flatMap(({ sprites }) => Object.values(sprites));
     const products = [...URLS.keys()].filter((key) => key.startsWith('producto_'));
     for (const key of [...clients, ...products, PANSIN_TEXTURE, PANSIN_STORY_TEXTURE])

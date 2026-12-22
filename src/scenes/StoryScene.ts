@@ -40,6 +40,9 @@ export interface StoryData {
 /** Donde Pansín grita durante el pedido guiado: sobre el mostrador, como un cliente más. */
 const SHOUTING_PANSIN_X = 790;
 
+/** Borde claro de las viñetas, como el papel de un cómic: la tinta no se vería sobre el negro. */
+const PANEL_FRAME = 5;
+
 /**
  * La historia del principio, paso a paso, por encima de la tienda. Durante el pedido guiado se hace
  * transparente y solo deja el grito de Pansín y el botón de saltar.
@@ -179,6 +182,21 @@ export class StoryScene extends Phaser.Scene {
           .image(GAME_WIDTH / 2, layer.y, layer.texture)
           .setOrigin(0.5, 0)
           .setScale(1 / RENDER_SCALE),
+      );
+      return;
+    }
+    if (layer.kind === 'panel') {
+      const { x, y, width, height } = layer.rect;
+      this.graphics()
+        .fillStyle(COLORS.bubble)
+        .fillRect(
+          x - PANEL_FRAME,
+          y - PANEL_FRAME,
+          width + PANEL_FRAME * 2,
+          height + PANEL_FRAME * 2,
+        );
+      this.objects.push(
+        this.add.image(x, y, layer.texture).setOrigin(0).setDisplaySize(width, height),
       );
       return;
     }

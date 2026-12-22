@@ -15,7 +15,9 @@ export type Layer =
   /** `x`, `y`: el centro de su base. */
   | { kind: 'sprite'; texture: string; x: number; y: number }
   /** Un fondo de lado a lado; `y` es su borde superior. */
-  | { kind: 'backdrop'; texture: string; y: number };
+  | { kind: 'backdrop'; texture: string; y: number }
+  /** Una viñeta de cómic, con su marco de papel alrededor. */
+  | { kind: 'panel'; texture: string; rect: Rect };
 
 export interface Sound {
   /** La onomatopeya. */
@@ -34,6 +36,12 @@ export const PANSIN_STORY_TEXTURE = 'pansin_historia';
 /** La pared de la tienda con más alto, y el mostrador de siempre. */
 export const STORY_WALL_TEXTURE = 'historia-pared';
 export const SHOP_COUNTER_TEXTURE = 'shop-counter';
+/** Las tres viñetas del secuestro, en orden. */
+export const STORY_PANEL_TEXTURES = [
+  'historia_vineta_1',
+  'historia_vineta_2',
+  'historia_vineta_3',
+] as const;
 /** Más abajo que en el juego: así Pansín habla de medio cuerpo. */
 const COUNTER_Y = 310;
 
@@ -65,10 +73,16 @@ const inShop = (x?: number): Layer[] => [
 
 const slam: Sound = { text: sounds.slam, x: 480, y: 270 };
 
-const panel = (id: string, label: string, text: string): StoryStep => ({
+const panel = (index: 0 | 1 | 2, text: string): StoryStep => ({
   kind: 'show',
-  id,
-  layers: [box(label, 180, 50, 600, 320)],
+  id: `vineta-${index + 1}`,
+  layers: [
+    {
+      kind: 'panel',
+      texture: STORY_PANEL_TEXTURES[index],
+      rect: { x: 160, y: 26, width: 640, height: 360 },
+    },
+  ],
   text,
 });
 
@@ -121,9 +135,9 @@ export const STORY_STEPS: readonly StoryStep[] = [
     layers: [...inShop(), box(placeholders.armsUp, 600, 140, 240, 70)],
     text: story.kidnapped,
   },
-  panel('vineta-1', placeholders.taken, story.dwarfs),
-  panel('vineta-2', placeholders.toilet, story.heard),
-  panel('vineta-3', placeholders.note, story.ransom),
+  panel(0, story.dwarfs),
+  panel(1, story.heard),
+  panel(2, story.ransom),
   {
     kind: 'show',
     id: 'vuelta',
