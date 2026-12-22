@@ -25,7 +25,7 @@ function box(
   y: number,
   width: number,
   height: number,
-  radius: number,
+  radius: number | Phaser.Types.GameObjects.Graphics.RoundedRectRadius,
 ) {
   g.fillStyle(color).fillRoundedRect(x, y, width, height, radius);
   g.lineStyle(INK_WIDTH, COLORS.ink).strokeRoundedRect(x, y, width, height, radius);
@@ -33,9 +33,14 @@ function box(
 
 const ICONS: Record<ProductId, Draw> = {
   pan_rebanadas: (g) => {
-    for (const x of [-28, -12, 4]) {
-      box(g, CRUST, x, -20, 24, 42, 10);
-      g.fillStyle(CRUMB).fillRoundedRect(x + 4, -14, 16, 32, 6);
+    // Dos rebanadas, con la copa redonda del pan de molde, una delante de otra.
+    const top = { tl: 18, tr: 18, bl: 4, br: 4 };
+    for (const [x, y] of [
+      [-28, -24],
+      [-10, -14],
+    ] as const) {
+      box(g, CRUST, x, y, 38, 40, top);
+      g.fillStyle(CRUMB).fillRoundedRect(x + 6, y + 7, 26, 28, { tl: 12, tr: 12, bl: 2, br: 2 });
     }
   },
   barra: (g) => {
