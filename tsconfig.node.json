@@ -2,7 +2,8 @@
   // Configuración de herramientas y tests de Playwright: se ejecutan en Node.
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["node"]
+    // vite/client: los tests importan tipos del código del juego, que usa import.meta.env.
+    "types": ["node", "vite/client"]
   },
   "include": ["*.config.ts", "tests"]
 }
