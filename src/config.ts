@@ -40,6 +40,9 @@ export const COLORS = {
   smoke: 0xf7dcc0,
   sweat: 0x7c9cb0,
   sweatShine: 0xf7dcc0,
+  /** La reputación al subir y la moneda del marcador. */
+  good: 0x8fae5a,
+  coin: 0xe0c060,
 };
 
 /** Fondo del lienzo vacío: un marrón de la paleta cálida. */
@@ -67,10 +70,21 @@ export const MICROGAME = {
 
 /** La tienda en pantalla. */
 export const SHOP_UI = {
-  /** Cola elegible (GDD §4): en el día completo se desbloqueará al avanzar la semana. */
-  canChooseCustomer: true,
   /** Tras acabar un pedido, cuánto se ignora el toque que empezaría el siguiente. */
   startGuardMs: 300,
+};
+
+/** El día en pantalla. */
+export const DAY_UI = {
+  /** Las horas que se ven en el reloj: el día entero se reparte entre ellas. */
+  openHour: 9,
+  closeHour: 17,
+  /** Desde qué día se puede hacer pasar antes a un cliente de la cola (GDD §8.3). */
+  chooseFromDay: 3,
+  /** En la evaluación, cuánto se ignoran los toques: se suele llegar machacando. */
+  pressGuardMs: 600,
+  noticeMs: 3000,
+  floatMs: 900,
 };
 
 /** Días del modo historia. */

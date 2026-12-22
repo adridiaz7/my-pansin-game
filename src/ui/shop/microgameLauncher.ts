@@ -1,7 +1,8 @@
-import type * as Phaser from 'phaser';
 import { MICROGAME } from '../../config';
-import type { MicrogameDefinition } from '../../microgames/types';
-import { openMicrogame } from '../../scenes/MicrogameScene';
+import type { Attempt } from '../../core/shop';
+import { planMicrogame, type MicrogameOrder } from '../../microgames/launch';
+import type { Difficulty, MicrogameDefinition } from '../../microgames/types';
+import type { MicrogameLaunch } from '../../scenes/MicrogameScene';
 import type { StepKind, StepLauncher, StepOutcome } from './orderRunner';
 
 const INTRO_MS: Record<StepKind, number> = {
@@ -16,13 +17,44 @@ const resultStyle = (outcome: StepOutcome | undefined) => {
   return { outcomeMs: MICROGAME.outcomeMs, compact: false };
 };
 
-/** Abre en `MicrogameScene` el microjuego de cada paso que pide la tienda. */
-export function createMicrogameLauncher(
-  game: Phaser.Game,
-  microgames: readonly MicrogameDefinition[],
-  seed: string,
-): StepLauncher {
+/** Cómo ha ido un paso, para el registro de la jornada. */
+export interface StepReport {
+  attempt: Attempt;
+  /** `null`: se cortó desde fuera. */
+  success: boolean | null;
+  playedMs: number;
+  durationMs: number;
+}
+
+export interface MicrogameLauncherOptions {
+  microgames: readonly MicrogameDefinition[];
+  seed: string;
+  difficulty: Difficulty;
+  speed: number;
+  /** Abre y cierra la pantalla: se inyectan para poder probar esto sin Phaser. */
+  open(launch: MicrogameLaunch): void;
+  stop(): void;
+  report?(step: StepReport): void;
+}
+
+/**
+ * Abre el microjuego de cada paso que pide la tienda. Si no se puede abrir, el paso se da por fallado:
+ * la tienda nunca se queda esperando a una pantalla que no existe.
+ */
+export function createMicrogameLauncher({
+  microgames,
+  seed,
+  difficulty,
+  speed,
+  open,
+  stop,
+  report,
+}: MicrogameLauncherOptions): StepLauncher {
   let busy = false;
+  let aborted = false;
+  /** Pasos sin microjuego ya avisados, para no repetirlo en cada intento. */
+  const missing = new Set<string>();
+
   return {
     get busy() {
       return busy;
@@ -30,26 +62,48 @@ export function createMicrogameLauncher(
     launch({ attempt, kind, settle }) {
       const definition = microgames.find(({ id }) => id === attempt.step);
       if (!definition) {
-        console.error(`No hay microjuego para el paso "${attempt.step}"`);
+        if (!missing.has(attempt.step)) {
+          missing.add(attempt.step);
+          console.error(`No hay microjuego para el paso "${attempt.step}"`);
+        }
         settle(false);
         return;
       }
-      busy = true;
-      openMicrogame(game, {
-        definition,
+      const order: MicrogameOrder = {
         product: attempt.product,
-        // Fijos hasta que la jornada traiga su curva de dificultad (T1.10).
-        difficulty: 1,
-        speed: 1,
+        difficulty,
+        speed,
         rush: false,
         seed: `${seed}/intento-${attempt.id}`,
-        introMs: INTRO_MS[kind],
-        settle: (success) => resultStyle(settle(success)),
-        onClosed: () => (busy = false),
-      });
+      };
+      const failed = (error: unknown) => {
+        busy = false;
+        console.error(`El microjuego ${definition.id} no se ha podido abrir`, error);
+        settle(false);
+      };
+      try {
+        // Lo mismo que calculará la escena: si va a fallar, que sea aquí.
+        const { durationMs } = planMicrogame(definition, order);
+        busy = true;
+        aborted = false;
+        open({
+          ...order,
+          definition,
+          introMs: INTRO_MS[kind],
+          settle: (success, playedMs) => {
+            report?.({ attempt, success: aborted ? null : success, playedMs, durationMs });
+            return resultStyle(settle(success));
+          },
+          onClosed: () => (busy = false),
+        });
+      } catch (error) {
+        failed(error);
+      }
     },
     abort() {
-      if (busy) game.scene.stop('microgame');
+      if (!busy) return;
+      aborted = true;
+      stop();
     },
   };
 }

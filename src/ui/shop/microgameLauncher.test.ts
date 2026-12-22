@@ -1,0 +1,101 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MicrogameDefinition } from '../../microgames/types';
+import type { MicrogameLaunch } from '../../scenes/MicrogameScene';
+import { createMicrogameLauncher, type StepReport } from './microgameLauncher';
+
+const definition = (products: MicrogameDefinition['products']): MicrogameDefinition => ({
+  id: 'amasar',
+  name: 'Amasar',
+  instruction: '¡AMASA!',
+  usesActionButton: false,
+  variants: 2,
+  products,
+  baseDurationMs: 4000,
+  preload() {},
+  create: () => {
+    throw new Error('no se usa');
+  },
+});
+
+const attempt = { id: 1, customerId: 1, product: 'barra', step: 'amasar' } as const;
+
+function setup(microgames = [definition(['barra'])]) {
+  const opened: MicrogameLaunch[] = [];
+  const reports: StepReport[] = [];
+  let stopped = 0;
+  const launcher = createMicrogameLauncher({
+    microgames,
+    seed: 's',
+    difficulty: 1,
+    speed: 1,
+    open: (launch) => opened.push(launch),
+    stop: () => stopped++,
+    report: (step) => reports.push(step),
+  });
+  const settle = vi.fn((): 'done' => 'done');
+  const launch = () => launcher.launch({ attempt, kind: 'first', settle });
+  return { launcher, launch, settle, opened, reports, stopped: () => stopped };
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('el lanzador de microjuegos', () => {
+  it('está ocupado desde que abre hasta que la pantalla se cierra', () => {
+    const t = setup();
+    t.launch();
+    expect(t.launcher.busy).toBe(true);
+    t.opened[0]!.onClosed!();
+    expect(t.launcher.busy).toBe(false);
+  });
+
+  it('si el microjuego no se puede preparar, da el paso por fallado y queda libre', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const t = setup([definition(['tarta'])]);
+    t.launch();
+    expect(t.opened).toEqual([]);
+    expect(t.settle).toHaveBeenCalledWith(false);
+    expect(t.launcher.busy).toBe(false);
+  });
+
+  it('si abrir la pantalla lanza un error, tampoco se queda ocupado', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const launcher = createMicrogameLauncher({
+      microgames: [definition(['barra'])],
+      seed: 's',
+      difficulty: 1,
+      speed: 1,
+      open: () => {
+        throw new Error('roto');
+      },
+      stop: () => {},
+    });
+    const settle = vi.fn();
+    launcher.launch({ attempt, kind: 'first', settle });
+    expect(settle).toHaveBeenCalledWith(false);
+    expect(launcher.busy).toBe(false);
+  });
+
+  it('un paso sin microjuego se avisa una sola vez, por muchas veces que se pida', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const t = setup([]);
+    for (let i = 0; i < 5; i++) t.launch();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(t.settle).toHaveBeenCalledTimes(5);
+  });
+
+  it('apunta el resultado con el tiempo jugado y el disponible', () => {
+    const t = setup();
+    t.launch();
+    t.opened[0]!.settle!(true, 1200);
+    expect(t.reports).toEqual([{ attempt, success: true, playedMs: 1200, durationMs: 4000 }]);
+  });
+
+  it('un paso cortado desde fuera se apunta como cortado, no como fallo', () => {
+    const t = setup();
+    t.launch();
+    t.launcher.abort();
+    t.opened[0]!.settle!(false, 300);
+    expect(t.stopped()).toBe(1);
+    expect(t.reports[0]).toMatchObject({ success: null, playedMs: 300 });
+  });
+});

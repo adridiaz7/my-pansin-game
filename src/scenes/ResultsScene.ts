@@ -1,0 +1,86 @@
+import * as Phaser from 'phaser';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../config';
+import type { DaySummary } from '../core/day';
+import { es } from '../i18n/es';
+import { copyText, removeTextBox } from '../platform/clipboard';
+import { isInside } from '../ui/coords';
+import { resultButtons } from '../ui/day/panelLayout';
+import { button, drawBox, inkText } from '../ui/day/panelParts';
+import { verdict } from '../ui/day/dayText';
+import type { InputManager } from '../ui/InputManager';
+import { followSafeZone } from '../ui/safeZone';
+
+export interface ResultsData {
+  day: number;
+  summary: DaySummary;
+  /** Resumen copiable; solo en desarrollo. */
+  report?: string;
+  /** false mientras no se atiende a los toques. */
+  canPress(): boolean;
+  onRepeat(): void;
+  onNext(): void;
+}
+
+const PANEL = { x: 160, y: 40, width: 640, height: 460 };
+
+/** La evaluación de Pansín al cerrar el día. */
+export class ResultsScene extends Phaser.Scene {
+  constructor() {
+    super('results');
+  }
+
+  create(data: ResultsData): void {
+    followSafeZone(this);
+    const { day, summary, report } = data;
+    const back = this.add.graphics();
+    back
+      .fillStyle(COLORS.ink, 0.6)
+      .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
+    drawBox(back, PANEL, COLORS.bubble);
+
+    const middle = GAME_WIDTH / 2;
+    const outcome = summary.outcome === 'passed' ? es.day.passed : es.day.failed;
+    inkText(this, middle, 84, `${es.day.title(day)} · ${outcome}`, 32);
+    this.drawStars(summary.stars, 134);
+    const lost = summary.lostByPatience + summary.lostByRetries;
+    inkText(this, middle, 188, es.day.earned(summary.earned, summary.goal), 22);
+    inkText(this, middle, 222, es.day.served(summary.served, summary.perfect), 18);
+    inkText(this, middle, 250, es.day.lost(lost), 18);
+    inkText(this, middle, 325, verdict(summary), 20, 540);
+
+    const buttons = resultButtons(report !== undefined);
+    button(this, buttons.repeat, es.day.repeat);
+    button(this, buttons.next, es.day.next);
+    const copy = buttons.copy && button(this, buttons.copy, es.day.copy);
+
+    const input = this.registry.get('input') as InputManager;
+    const off = input.on('pointerDown', (position) => {
+      if (!data.canPress()) return;
+      if (isInside(position, buttons.repeat)) data.onRepeat();
+      else if (isInside(position, buttons.next)) data.onNext();
+      else if (buttons.copy && isInside(position, buttons.copy)) {
+        void copyText(report!, es.day.closeBox).then((result) => {
+          if (result === 'copied' && this.scene.isActive()) copy!.text.setText(es.day.copied);
+        });
+      }
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      off();
+      removeTextBox();
+    });
+  }
+
+  private drawStars(stars: number, y: number): void {
+    const g = this.add.graphics();
+    for (let i = 0; i < 3; i++) {
+      const x = GAME_WIDTH / 2 + (i - 1) * 64;
+      const points = Array.from({ length: 10 }, (_, k) => {
+        const angle = (k / 10) * Math.PI * 2 - Math.PI / 2;
+        const radius = k % 2 ? 11 : 26;
+        return new Phaser.Math.Vector2(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+      });
+      g.fillStyle(i < stars ? COLORS.timer : COLORS.bubble).fillPoints(points, true);
+      g.lineStyle(3, COLORS.ink).strokePoints(points, true, true);
+    }
+  }
+}

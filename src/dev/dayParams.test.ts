@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { parseDayParams } from './dayParams';
+
+const parse = (query: string) => parseDayParams(new URLSearchParams(query));
+
+describe('parámetros de desarrollo del día', () => {
+  it('sin parámetros no cambia nada', () => {
+    expect(parse('')).toEqual({ values: {}, errors: [] });
+  });
+
+  it('duración en segundos, objetivo, dificultad, velocidad, día e intro', () => {
+    expect(
+      parse('duracion=60&objetivo=60&dificultad=2&velocidad=1.2&dia=3&intro=0').values,
+    ).toEqual({ durationMs: 60_000, goal: 60, difficulty: 2, speed: 1.2, day: 3, intro: false });
+  });
+
+  it('un valor imposible se ignora y se avisa', () => {
+    const result = parse('duracion=-1&dificultad=5&velocidad=abc&dia=9');
+    expect(result.values).toEqual({});
+    expect(result.errors).toHaveLength(4);
+  });
+});

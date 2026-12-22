@@ -5,6 +5,7 @@ import type { PreviewClient } from '../dev/clientFromUrl';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { es } from '../i18n/es';
 import { CLIENT_ART } from '../ui/client/clients';
+import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
 import { followSafeZone } from '../ui/safeZone';
 import { addText } from '../ui/text';
 import { SHOP_COUNTER, SHOP_WALL } from './ShopScene';
@@ -13,7 +14,11 @@ const BAR = { width: 320, height: 16 };
 
 /** Sprites de la tienda: los de cada cliente y, cuando existan, los de cada producto. */
 const SPRITES = import.meta.glob<string>(
-  ['../../assets/sprites/{abuela,monja,luchador}_*.png', '../../assets/sprites/producto_*.png'],
+  [
+    '../../assets/sprites/{abuela,monja,luchador}_*.png',
+    '../../assets/sprites/pansin_tranquilo.png',
+    '../../assets/sprites/producto_*.png',
+  ],
   { eager: true, query: '?url', import: 'default' },
 );
 const URLS = new Map(
@@ -46,7 +51,8 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image(SHOP_COUNTER, shopCounterUrl);
     const clients = Object.values(CLIENT_ART).flatMap(({ sprites }) => Object.values(sprites));
     const products = [...URLS.keys()].filter((key) => key.startsWith('producto_'));
-    for (const key of [...clients, ...products]) this.load.image(key, URLS.get(key)!);
+    for (const key of [...clients, ...products, PANSIN_TEXTURE])
+      this.load.image(key, URLS.get(key)!);
     const preview = this.registry.get('previewClient') as PreviewClient | undefined;
     for (const { key, url } of preview?.images ?? []) this.load.image(key, url);
   }

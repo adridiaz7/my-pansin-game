@@ -20,7 +20,7 @@ export interface MicrogameLaunch extends MicrogameOrder {
    * puede arriesgarse a que la paciencia se agote con el "¡BIEN!" en pantalla. Si la pantalla se cierra
    * sin resultado, se llama con `false`. Puede decir cómo enseñar el resultado.
    */
-  settle?(success: boolean): ResultStyle | void;
+  settle?(success: boolean, playedMs: number): ResultStyle | void;
   /** La pantalla ya está cerrada, haya habido resultado o no. */
   onClosed?(): void;
   /** Solo para el test de contrato: la escena se queda abierta al acabar, para poder revisarla. */
@@ -61,16 +61,24 @@ export class MicrogameScene extends Phaser.Scene {
   private lastMs = 0;
   private phaseMs = 0;
   private settled = false;
+  private broken = false;
   private outcomeMs = MICROGAME.outcomeMs;
   private timer!: Phaser.GameObjects.Graphics;
   private label!: Phaser.GameObjects.Text;
 
+  static readonly KEY = 'microgame';
+
   constructor() {
-    super('microgame');
+    super(MicrogameScene.KEY);
   }
 
   init(launch: MicrogameLaunch): void {
     this.launch = launch;
+    // Lo primero: si algo falla después, al cerrar se avisa igualmente.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.cleanUp();
+      launch.onClosed?.();
+    });
     this.clock = this.registry.get('clock') as Clock;
     this.inputManager = this.registry.get('input') as InputManager;
     this.plan = planMicrogame(launch.definition, launch);
@@ -80,18 +88,23 @@ export class MicrogameScene extends Phaser.Scene {
     this.phase = 'closed';
     this.settled = false;
     this.outcomeMs = MICROGAME.outcomeMs;
-    // Aquí y no en create(): la pantalla se puede cerrar mientras aún carga.
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.cleanUp();
-      launch.onClosed?.();
-    });
   }
 
   preload(): void {
-    this.launch.definition.preload(this);
+    this.broken = false;
+    try {
+      this.launch.definition.preload(this);
+    } catch (error) {
+      console.error(`El microjuego ${this.launch.definition.id} no ha podido cargar`, error);
+      this.broken = true;
+    }
   }
 
   create(): void {
+    if (this.broken) {
+      this.scene.stop();
+      return;
+    }
     const { definition, product, difficulty, speed } = this.launch;
     const { area, durationMs, variant, rng } = this.plan;
     followSafeZone(this);
@@ -191,7 +204,7 @@ export class MicrogameScene extends Phaser.Scene {
     this.phase = 'closed';
     if (!this.settled) {
       this.settled = true;
-      this.launch.settle?.(false);
+      this.launch.settle?.(false, this.playedMs);
     }
   }
 
@@ -200,7 +213,7 @@ export class MicrogameScene extends Phaser.Scene {
     this.result = result;
     this.setPhase('outcome');
     this.settled = true;
-    const style = this.launch.settle?.(result.success);
+    const style = this.launch.settle?.(result.success, this.playedMs);
     this.outcomeMs = style?.outcomeMs ?? MICROGAME.outcomeMs;
     this.label
       .setText(result.success ? es.microgameSuccess : es.microgameFailure)

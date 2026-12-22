@@ -7,6 +7,7 @@ import {
   RENDER_SCALE,
 } from './config';
 import { createClock } from './core/clock';
+import type { DayParams } from './dev/dayParams';
 import { es } from './i18n/es';
 import { microgames } from './microgames/registry';
 import { attachScreen } from './platform/screen';
@@ -14,7 +15,9 @@ import { watchVisibility } from './platform/visibility';
 import { BootScene } from './scenes/BootScene';
 import { MicrogameScene } from './scenes/MicrogameScene';
 import { PreloadScene } from './scenes/PreloadScene';
+import { ResultsScene } from './scenes/ResultsScene';
 import { ShopScene, type ShopSetup } from './scenes/ShopScene';
+import { startCampaign } from './ui/day/campaign';
 import { InputManager } from './ui/InputManager';
 
 const container = document.getElementById('game');
@@ -46,6 +49,14 @@ const previewClient = import.meta.env.DEV
   ? (await import('./dev/clientFromUrl')).clientFromUrl()
   : undefined;
 
+// Solo en desarrollo: un día corto o más difícil (ver dev/dayParams.ts).
+let dayParams: DayParams = {};
+if (import.meta.env.DEV) {
+  const { values, errors } = (await import('./dev/dayParams')).parseDayParams(params);
+  dayParams = values;
+  for (const error of errors) console.error(error);
+}
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: container,
@@ -60,14 +71,20 @@ const game = new Phaser.Game({
   // La entrada la gestiona ui/InputManager, no Phaser.
   input: { keyboard: false, mouse: false, touch: false, gamepad: false },
   // El orden es el de pintado: el microjuego va encima de la tienda.
-  scene: [BootScene, PreloadScene, ShopScene, MicrogameScene],
+  scene: [BootScene, PreloadScene, ShopScene, MicrogameScene, ResultsScene],
 });
 game.registry.set('input', input);
 game.registry.set('clock', clock);
 game.registry.set('previewClient', previewClient);
+const { day: firstDay, durationMs, goal, difficulty = 1, speed = 1, intro = true } = dayParams;
+// La semana vive en memoria. La hora solo elige la semilla: con `?seed=` la partida es repetible.
+game.registry.set('campaign', startCampaign(params.get('seed') ?? String(Date.now()), firstDay));
 const shopSetup: ShopSetup = {
-  // La hora solo elige la semilla: a partir de ella la partida es repetible (`?seed=`).
-  seed: params.get('seed') ?? String(Date.now()),
+  ...(durationMs !== undefined && { durationMs }),
+  ...(goal !== undefined && { goal }),
+  difficulty,
+  speed,
+  intro,
   microgames: steps,
   freePlay: import.meta.env.DEV && params.has('microgame'),
   ...(previewClient && {
@@ -94,6 +111,7 @@ game.events.once(Phaser.Core.Events.READY, () => {
 if (import.meta.env.DEV) {
   const { createMicrogameHarness } = await import('./dev/microgameHarness');
   const { playFromUrl } = await import('./dev/playFromUrl');
+  const { playDay } = await import('./dev/dayBot');
   playFromUrl(game);
   const shop = () => game.scene.getScene('shop') as ShopScene;
   Object.assign(window, {
@@ -103,6 +121,7 @@ if (import.meta.env.DEV) {
       clock,
       microgames: createMicrogameHarness(game),
       shop: () => shop().snapshot(),
+      playDay: () => playDay(game),
       /** Adelanta el tiempo simulado sin esperar; respeta la pausa y el paso máximo del reloj. */
       advance(ms: number) {
         for (let left = ms; left > 0; left -= CLOCK_MAX_STEP_MS) {
