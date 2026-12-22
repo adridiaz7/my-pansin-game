@@ -24,8 +24,8 @@ Si una petición choca con un documento, **pregunta** antes de improvisar.
 - Todo en **español**: conversación, documentación y comentarios. Los identificadores de código van en inglés.
 - **No crear ni modificar documentos** (`docs/`, `CLAUDE.md`) sin su ok explícito. Proponer primero y escribir después.
 - **Preguntas de una en una**, con opciones y una recomendada (herramienta de preguntas con opciones).
-- **Ser didáctico en las decisiones de código.** Explicar qué es cada pieza, por qué se elige y qué alternativa se descarta, con ejemplos del propio juego. El usuario quiere aprender.
-- Recomendar con criterio en lugar de enumerar opciones sin opinión.
+- **Ser didáctico en todas las decisiones de código, sin excepción.** Explicar qué es cada pieza, por qué se elige y qué alternativa se descarta, con ejemplos del propio juego. El usuario quiere aprender. También cuando el código lo escribe un agente: la sesión principal lo explica al presentar el resultado.
+- **Honestidad total.** Decir lo que no funciona o no convence, aunque sea una idea del usuario o un trabajo ya hecho, y recomendar con criterio en lugar de enumerar opciones sin opinión.
 - El usuario es el autor del diseño: ideas propias (clientes, eventos, dolencias de Pansín) se proponen como *idea* y no se dan por decididas.
 
 ## Reglas que no se rompen

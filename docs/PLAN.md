@@ -61,6 +61,9 @@ T1.1  →  T1.2 ∥ T1.4 ∥ T1.5 ∥ T1.6  →  T1.3 ∥ T1.7 ∥ T1.8 ∥ T1.9
 ```
 T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor tenga las imágenes.
 
+### Para revisar
+- **Duración del día:** 5 minutos se hacen largos, al menos en los primeros días, que son los más fáciles. Revisarla junto con el objetivo de monedas, y mostrar el tiempo que queda en minutos.
+
 ---
 
 ## Más adelante
