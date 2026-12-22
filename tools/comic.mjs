@@ -300,7 +300,10 @@ export async function generar(nombre, ficha) {
   return Promise.all(
     estados.map(async (estado) => ({
       archivo: `${nombre}_${estado}.png`,
-      png: await estiloComic(await aplicarEstado(base, ficha, estado), ficha.tonos ?? 13),
+      png: await estiloComic(
+        await aplicarEstado(base, ficha, estado),
+        ficha.estados?.[estado]?.tonos ?? ficha.tonos ?? 13,
+      ),
     })),
   );
 }

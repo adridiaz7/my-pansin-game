@@ -8,6 +8,29 @@ export const TINTA = '#5a2612';
 export const trazo = (d, grosor = 4, opacidad = 1) =>
   `<path d="${d}" fill="none" stroke="${TINTA}" stroke-width="${grosor}" stroke-opacity="${opacidad}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
+const GRITO =
+  'M297,492 Q318,478 345,483 Q374,477 396,490 Q404,521 374,534 Q346,541 317,534 Q290,521 297,492 Z';
+/** Boca gritando, centrada en (x, y); a escala 1 mide unos 100×60. */
+export const bocaGritando = ({ x, y, ancho = 1, alto = 1 }) =>
+  `<g transform="translate(${x} ${y}) scale(${ancho} ${alto}) translate(-346 -509)">${gritoBase}</g>`;
+const gritoBase = `
+  <defs><clipPath id="boca"><path d="${GRITO}"/></clipPath></defs>
+  <path d="${GRITO}" fill="#3a120c"/>
+  <g clip-path="url(#boca)">
+    <path d="M300,482 L396,480 L392,499 Q346,506 302,500 Z" fill="#f3e4c8"/>
+    <path d="M302,500 Q346,506 392,499" stroke="#b79c7c" stroke-width="3" fill="none"/>
+    <ellipse cx="347" cy="537" rx="34" ry="15" fill="#c25a48"/>
+  </g>
+  ${trazo(GRITO, 4.5)}`;
+
+/** Párpado caído: tapa el ojo (una elipse) por encima de la línea que va de `desde` a `hasta`. */
+export const parpado = ({ id, ojo: [cx, cy, rx, ry], desde, hasta, color }) => `
+  <defs><clipPath id="${id}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs>
+  <g clip-path="url(#${id})">
+    <path d="M${desde[0] - 4},${cy - ry - 4} H${hasta[0] + 4} L${hasta} L${desde} Z" fill="${color}"/>
+  </g>
+  ${trazo(`M${desde} L${hasta}`, 4.5)}`;
+
 function distanciaASegmento(x, y, [ax, ay], [bx, by]) {
   const dx = bx - ax;
   const dy = by - ay;
@@ -128,20 +151,24 @@ export async function dibujar(img, contenido) {
   for (let i = 0; i < alfa.length; i++) img.data[i * 4 + 3] = alfa[i];
 }
 
-/** Enrojece la piel de una zona. La reconoce por el color: ni el pelo, ni la ropa, ni los ojos cambian. */
-export async function enrojecer(img, zona, fuerza) {
+/**
+ * Enrojece la piel de una o varias zonas. La reconoce por el color: ni el pelo, ni la ropa, ni los ojos cambian.
+ * `zona.matiz` (0,75 por defecto) baja el límite cuando hay ropa crema o mostaza junto a la cara.
+ */
+export async function enrojecer(img, zonas, fuerza) {
   const { width, height, top, data } = img;
   const piel = Buffer.alloc(width * height);
-  for (let y = zona.y - top; y < zona.y - top + zona.alto; y++) {
-    for (let x = zona.x; x < zona.x + zona.ancho; x++) {
-      const i = y * width + x;
-      const [r, g, b, a] = data.subarray(i * 4, i * 4 + 4);
-      const matiz = (g - b) / (r - b || 1);
-      if (a && r - b > 38 && r > 95 && matiz > 0.05 && matiz < 0.75) {
-        piel[i] = Math.min(255, (r - b - 38) * 9);
+  for (const zona of [zonas].flat())
+    for (let y = zona.y - top; y < zona.y - top + zona.alto; y++) {
+      for (let x = zona.x; x < zona.x + zona.ancho; x++) {
+        const i = y * width + x;
+        const [r, g, b, a] = data.subarray(i * 4, i * 4 + 4);
+        const matiz = (g - b) / (r - b || 1);
+        if (a && r - b > 38 && r > 95 && matiz > 0.05 && matiz < (zona.matiz ?? 0.75)) {
+          piel[i] = Math.min(255, (r - b - 38) * 9);
+        }
       }
     }
-  }
   const suave = await sharp(piel, { raw: { width, height, channels: 1 } })
     .blur(1.4)
     .toColourspace('b-w')
