@@ -1,6 +1,9 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { DESIGN, type PipedProduct, type Piping, type Point } from './logic';
+import muffinUrl from './assets/magdalena_base.webp';
+import bagUrl from './assets/manga.webp';
+import cakeUrl from './assets/tarta_ancha.webp';
 
 /** Dibujo de "¡Decora!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
 
@@ -9,16 +12,8 @@ const PALETTE = {
   creamShine: 0xd38f6a,
   guide: 0xf7dcc0,
   plate: 0xa09a92,
-  paper: 0x7c9cb0,
-  paperFold: 0x54707f,
-  dome: 0xe0c060,
-  domeShine: 0xf7dcc0,
-  sponge: 0xc4924f,
-  spongeTop: 0xddb66c,
+  candle: 0x7c9cb0,
   filling: 0x7a2a20,
-  bag: 0xf7dcc0,
-  bagShade: 0xecb891,
-  metal: 0xa09a92,
   tongue: 0xb04a34,
   flame: 0xe0c060,
   flameCore: 0xf7dcc0,
@@ -30,25 +25,48 @@ const CREAM = 15;
 const ANNOYED_MS = 600;
 /** Sin avanzar este tiempo, se le pasa la risa. */
 const GIGGLE_MS = 180;
-/** Sitio que ocupa la manga a la derecha y por encima de la boquilla. */
-const BAG = { width: 96, height: 100 };
+/**
+ * La manga: la punta de la boquilla dentro de la imagen (en px de juego) y lo que ocupa a cada lado
+ * de ella, para que no se salga de la zona.
+ */
+const BAG = { size: 90, tip: { x: 7, y: 82 }, left: 3, right: 79, up: 78, down: 4 };
+
+/** Imagen de cada pastel y altura de diseño de su borde superior. */
+const PASTRIES = {
+  magdalena: { key: 'decorar-magdalena', url: muffinUrl, top: 40, plate: 380 },
+  tarta: { key: 'decorar-tarta', url: cakeUrl, top: 72, plate: 850 },
+} as const;
+const BAG_TEXTURE = { key: 'decorar-manga', url: bagUrl };
+const TEXTURES = [...Object.values(PASTRIES), BAG_TEXTURE];
 
 /** Cara de cada pastel: altura de los ojos, separación y tamaño (en diseño). */
 const FACES = {
-  magdalena: { y: 289, gap: 38, eye: 19 },
-  tarta: { y: 300, gap: 62, eye: 24 },
+  magdalena: { y: 292, gap: 38, eye: 19 },
+  tarta: { y: 297, gap: 62, eye: 24 },
 } as const;
 /** Donde cae la guinda, y las velas de la tarta (lejos del rótulo, que sale en el centro). */
 const CHERRY = { y: 102, radius: 22 };
-const CANDLES = { xs: [-275, -150, 150, 275], top: 84, bottom: 128 };
+const CANDLES = { xs: [-275, -150, 150, 275], top: 54, bottom: 96 };
+
+export function preloadPiping(scene: Phaser.Scene): void {
+  for (const { key, url } of TEXTURES) scene.load.image(key, url);
+}
 
 type Mood = 'calm' | 'giggle' | 'annoyed' | 'happy' | 'sad';
 
 export class PipingView {
-  private readonly pastry: Phaser.GameObjects.Graphics;
+  private readonly plate: Phaser.GameObjects.Graphics;
+  /**
+   * La imagen del pastel va dentro de dos contenedores para poder inclinarla como lo hace
+   * `toScreen` (ver `leanPastry`): Phaser no tiene cizalla en las imágenes.
+   */
+  private readonly lean: Phaser.GameObjects.Container;
+  private readonly turn: Phaser.GameObjects.Container;
+  private readonly candles: Phaser.GameObjects.Graphics;
   private readonly cream: Phaser.GameObjects.Graphics;
   private readonly face: Phaser.GameObjects.Graphics;
-  private readonly bag: Phaser.GameObjects.Graphics;
+  private readonly tip: Phaser.GameObjects.Graphics;
+  private readonly bag: Phaser.GameObjects.Image;
   private readonly extras: Phaser.GameObjects.Graphics[] = [];
   private finger: Point | undefined;
   private blobs = 0;
@@ -56,16 +74,31 @@ export class PipingView {
   private distance = 0;
   private movedAtMs = -Infinity;
   private finished = false;
+  private destroyed = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly area: Phaser.Geom.Rectangle,
     private readonly product: PipedProduct,
   ) {
-    this.pastry = scene.add.graphics();
+    const { key, top } = PASTRIES[product];
+    // El orden en que se crean es el orden en que se pintan.
+    this.plate = scene.add.graphics();
+    // Los archivos se guardan al doble de su tamaño en el juego.
+    const pastry = scene.add
+      .image(0, top - DESIGN.baseY, key)
+      .setOrigin(0.5, 0)
+      .setScale(0.5);
+    this.turn = scene.add.container(0, 0, [pastry]);
+    this.lean = scene.add.container(0, 0, [this.turn]);
+    this.candles = scene.add.graphics();
     this.cream = scene.add.graphics();
     this.face = scene.add.graphics();
-    this.bag = scene.add.graphics();
+    this.tip = scene.add.graphics();
+    this.bag = scene.add
+      .image(0, 0, BAG_TEXTURE.key)
+      .setOrigin(BAG.tip.x / BAG.size, BAG.tip.y / BAG.size)
+      .setScale(0.5);
   }
 
   /** El dedo que decora, en coordenadas de la zona; `undefined` al soltarlo. */
@@ -85,13 +118,15 @@ export class PipingView {
     this.drawPastry(piping);
     this.drawTrace(piping, piping.distance, true);
     this.drawFace(piping, this.moodOf(piping, timeMs), nozzle);
-    this.drawBag(piping, nozzle, timeMs);
+    this.drawTip(piping, timeMs);
+    this.bag.setPosition(this.area.x + nozzle.x, this.area.y + nozzle.y);
   }
 
   /** Remate: cae la guinda (y se encienden las velas) o la crema se escurre. Ya no habrá `update`. */
   finish(piping: Piping, success: boolean): void {
     this.finished = true;
-    this.bag.clear();
+    this.tip.clear();
+    this.bag.setVisible(false);
     this.drawPastry(piping);
     this.drawTrace(piping, success ? piping.length : piping.distance, false);
     this.drawFace(piping, success ? 'happy' : 'sad', undefined);
@@ -104,10 +139,18 @@ export class PipingView {
     }
   }
 
+  /** Se puede llamar más de una vez. Las texturas no se quedan cargadas. */
   destroy(): void {
-    for (const object of [this.pastry, this.cream, this.face, this.bag, ...this.extras]) {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    const drawn = [this.plate, this.lean, this.candles, this.cream, this.face, this.tip, this.bag];
+    for (const object of [...drawn, ...this.extras]) {
       this.scene.tweens.killTweensOf(object);
+      // Un contenedor destruye también lo que lleva dentro.
       object.destroy();
+    }
+    for (const { key } of TEXTURES) {
+      if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
     }
   }
 
@@ -136,9 +179,28 @@ export class PipingView {
   }
 
   private drawPastry(piping: Piping): void {
-    const g = this.pastry.clear();
-    if (this.product === 'magdalena') this.drawCupcake(g, piping);
-    else this.drawCake(g, piping);
+    this.drawPlate(this.plate.clear(), piping, PASTRIES[this.product].plate);
+    this.leanPastry(piping);
+    if (this.product === 'tarta') this.drawCandles(this.candles.clear(), piping);
+  }
+
+  /**
+   * El vaivén es una cizalla: cada punto se desplaza en horizontal según su altura sobre la base, sin
+   * subir ni bajar. Un giro no vale (los lados subirían y bajarían respecto a la crema). Pero una
+   * cizalla equivale a girar, estirar y volver a girar, y eso sí lo hacen dos contenedores anidados.
+   * `stretch` es el estiramiento del eje horizontal; el vertical es su inverso.
+   */
+  private leanPastry(piping: Piping): void {
+    const base = piping.toScreen({ x: 0, y: DESIGN.baseY });
+    // Lo que se desplaza a la derecha lo que está arriba, por cada píxel de altura.
+    const slope = (piping.toScreen({ x: 0, y: 0 }).x - base.x) / (DESIGN.baseY * piping.scale);
+    // En pantalla la y crece hacia abajo: de ahí el signo.
+    const stretch = (Math.hypot(slope, 2) - slope) / 2;
+    this.turn.setRotation(-Math.atan(stretch));
+    this.lean
+      .setPosition(this.area.x + base.x, this.area.y + base.y)
+      .setRotation(Math.atan(1 / stretch))
+      .setScale(stretch * piping.scale, piping.scale / stretch);
   }
 
   private drawPlate(g: Phaser.GameObjects.Graphics, piping: Piping, width: number): void {
@@ -150,68 +212,9 @@ export class PipingView {
     ]);
   }
 
-  private drawCupcake(g: Phaser.GameObjects.Graphics, piping: Piping): void {
-    this.drawPlate(g, piping, 380);
-    const [top, bottom] = [244, DESIGN.baseY - 6];
-    this.shape(g, piping, PALETTE.paper, [
-      [-158, top],
-      [158, top],
-      [118, bottom],
-      [-118, bottom],
-    ]);
-    // Pliegues del papel, a los lados de la cara.
-    g.lineStyle(4, PALETTE.paperFold);
-    for (const x of [-124, -92, 92, 124]) {
-      const [a, b] = [this.place(piping, x, top + 8), this.place(piping, x * 0.76, bottom - 6)];
-      g.lineBetween(a.x, a.y, b.x, b.y);
-    }
-    // Copete: media superelipse.
-    const dome = (width: number, height: number, lift: number): [number, number][] =>
-      Array.from({ length: 33 }, (_, i) => {
-        const t = Math.PI * (1 - i / 32);
-        const curve = (v: number) => Math.sign(v) * Math.abs(v) ** 0.8;
-        return [width * curve(Math.cos(t)), 250 - lift - height * curve(Math.sin(t))];
-      });
-    this.shape(g, piping, PALETTE.dome, dome(194, 148, 0));
-    const shine = this.place(piping, -96, 140);
-    g.fillStyle(PALETTE.domeShine, 0.7).fillEllipse(shine.x, shine.y, 60, 20);
-  }
-
-  private drawCake(g: Phaser.GameObjects.Graphics, piping: Piping): void {
-    this.drawPlate(g, piping, 850);
-    const tier = (width: number, top: number, bottom: number, color: number) => {
-      const half = width / 2;
-      this.shape(g, piping, color, [
-        [-half, top + 14],
-        [-half + 14, top],
-        [half - 14, top],
-        [half, top + 14],
-        [half, bottom],
-        [-half, bottom],
-      ]);
-    };
-    this.drawCandles(g, piping);
-    tier(790, 254, DESIGN.baseY - 8, PALETTE.sponge);
-    tier(720, 116, 254, PALETTE.spongeTop);
-    for (const side of [-1, 1]) {
-      this.shape(
-        g,
-        piping,
-        PALETTE.filling,
-        [
-          [side * 150, 310],
-          [side * 390, 310],
-          [side * 390, 328],
-          [side * 150, 328],
-        ],
-        false,
-      );
-    }
-  }
-
   private drawCandles(g: Phaser.GameObjects.Graphics, piping: Piping): void {
     for (const x of CANDLES.xs) {
-      this.shape(g, piping, PALETTE.paper, [
+      this.shape(g, piping, PALETTE.candle, [
         [x - 9, CANDLES.top],
         [x + 9, CANDLES.top],
         [x + 9, CANDLES.bottom],
@@ -276,44 +279,19 @@ export class PipingView {
   private nozzle(piping: Piping): Point {
     const at = this.finger ?? piping.toScreen(piping.pointAt(piping.distance));
     return {
-      x: Phaser.Math.Clamp(at.x, 14, this.area.width - BAG.width),
-      y: Phaser.Math.Clamp(at.y, BAG.height, this.area.height - 14),
+      x: Phaser.Math.Clamp(at.x, BAG.left, this.area.width - BAG.right),
+      y: Phaser.Math.Clamp(at.y, BAG.up, this.area.height - BAG.down),
     };
   }
 
-  private drawBag(piping: Piping, nozzle: Point, timeMs: number): void {
-    const g = this.bag.clear().setPosition(this.area.x, this.area.y);
-    // Aro que late en la punta mientras no se está decorando: "empieza aquí".
-    if (!piping.piping) {
-      const tip = piping.toScreen(piping.pointAt(piping.distance));
-      const radius = 27 + Math.sin(timeMs / 110) * 5;
-      g.lineStyle(10, COLORS.ink).strokeCircle(tip.x, tip.y, radius);
-      g.lineStyle(5, PALETTE.guide).strokeCircle(tip.x, tip.y, radius);
-    }
-    const part = (color: number, points: readonly (readonly [number, number])[]) => {
-      const placed = points.map(([x, y]) => new Phaser.Math.Vector2(nozzle.x + x, nozzle.y + y));
-      g.fillStyle(color).fillPoints(placed, true);
-      g.lineStyle(INK, COLORS.ink).strokePoints(placed, true, true);
-    };
-    part(PALETTE.bag, [
-      [14, -24],
-      [28, -68],
-      [58, -86],
-      [86, -64],
-      [72, -36],
-      [30, -12],
-    ]);
-    part(PALETTE.bagShade, [
-      [58, -86],
-      [66, -98],
-      [90, -92],
-      [86, -64],
-    ]);
-    part(PALETTE.metal, [
-      [0, 0],
-      [13, -28],
-      [31, -13],
-    ]);
+  /** Aro que late en la punta mientras no se está decorando: "empieza aquí". */
+  private drawTip(piping: Piping, timeMs: number): void {
+    const g = this.tip.clear().setPosition(this.area.x, this.area.y);
+    if (piping.piping) return;
+    const tip = piping.toScreen(piping.pointAt(piping.distance));
+    const radius = 27 + Math.sin(timeMs / 110) * 5;
+    g.lineStyle(10, COLORS.ink).strokeCircle(tip.x, tip.y, radius);
+    g.lineStyle(5, PALETTE.guide).strokeCircle(tip.x, tip.y, radius);
   }
 
   private drawFace(piping: Piping, mood: Mood, nozzle: Point | undefined): void {

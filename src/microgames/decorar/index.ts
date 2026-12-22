@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createPiping, VARIANTS, type PipedProduct, type Point } from './logic';
-import { PipingView } from './view';
+import { PipingView, preloadPiping } from './view';
 
 /** El bot termina el trazo en esta parte del tiempo. */
 const BOT_SHARE = 0.65;
@@ -15,8 +15,7 @@ export const decorar: MicrogameDefinition = {
   products: ['magdalena', 'tarta'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadPiping,
 
   create({ scene, difficulty, product, variant, durationMs, rng, input, area }) {
     const { width, height } = area;
