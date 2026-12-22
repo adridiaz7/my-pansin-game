@@ -6,10 +6,11 @@ import { createRng } from '../../src/core/rng';
 import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import type { InputManager } from '../../src/ui/InputManager';
+import { availableProducts } from '../../src/ui/shop/availableProducts';
 import { BUBBLE, SLOT_X } from '../../src/ui/shop/queueLayout';
-import { openGame } from './harness';
+import { listMicrogames, openGame } from './harness';
 
-/** La tienda jugada con fotogramas y ratón reales. Los pasos sin microjuego usan los de `?relleno=1`. */
+/** La tienda jugada con fotogramas y ratón reales. Casi todo usa los sustitutos de `?relleno=todo`. */
 type ShopWindow = Window & {
   __pansin: {
     game: { scene: { getScene(key: string): MicrogameScene; isActive(key: string): boolean } };
@@ -20,13 +21,13 @@ type ShopWindow = Window & {
 };
 
 /** Busca una semilla cuyo primer cliente pida ese producto. */
-function seedFor(product: ProductId): string {
+function seedFor(product: ProductId, products: readonly ProductId[] = PRODUCT_IDS): string {
   for (let i = 0; ; i++) {
     const seed = `tienda-${i}`;
     const arrivals = createArrivals({
       rng: createRng(seed),
       clientTypes: ['abuela'],
-      products: PRODUCT_IDS,
+      products,
     });
     if (arrivals.next([]).product === product) return seed;
   }
@@ -75,13 +76,14 @@ async function shot(page: Page, name: string) {
 /** Abre la tienda y espera a que el primer cliente esté en el mostrador. */
 async function openShop(page: Page, url: string) {
   const errors = await openGame(page, url);
-  await advance(page, SHOP.firstArrivalMs);
+  // Se adelanta también el paseo: con la máquina cargada, a fotogramas reales tarda demasiado.
+  await advance(page, SHOP.firstArrivalMs + 2000);
   await expect.poll(async () => (await shop(page)).bubble).toBe(true);
   return errors;
 }
 
-const openWith = (page: Page, product: ProductId) =>
-  openShop(page, `/?relleno=1&client=abuela&seed=${seedFor(product)}`);
+const openWith = (page: Page, product: ProductId, filling = 'todo') =>
+  openShop(page, `/?relleno=${filling}&client=abuela&seed=${seedFor(product)}`);
 
 const waitForStep = async (page: Page, step: string) => {
   await expect.poll(async () => (await shop(page)).attempt?.step).toBe(step);
@@ -215,17 +217,24 @@ test('hasta cuatro en la cola; se elige entre pedidos, pero no con uno a medias'
 });
 
 test('sin ?relleno solo se piden los productos que se pueden preparar', async ({ page }) => {
-  const errors = await openShop(page, '/?client=abuela&seed=sin-relleno');
+  await openGame(page);
+  // Lo que se puede preparar depende de los microjuegos que ya estén registrados.
+  const available = availableProducts(await listMicrogames(page));
+  const seed = seedFor('pan_rebanadas', available);
+  const errors = await openShop(page, `/?client=abuela&seed=${seed}`);
   await advance(page, SHOP.arrivalIntervalMs.max * 3);
   const { customers } = await shop(page);
-  expect(customers.map(({ product }) => product)).toEqual(
-    Array(SHOP.queueSize).fill('pan_rebanadas'),
-  );
+  expect(customers).toHaveLength(SHOP.queueSize);
+  for (const { product } of customers) expect(available).toContain(product);
+  const first = customers[0]!.id;
   await tap(page, slot(0));
   await waitForStep(page, 'cortar');
   await shot(page, '06-cortar');
   await botWins(page);
-  await expect.poll(async () => (await shop(page)).customers.length).toBe(SHOP.queueSize - 1);
+  // Con la cola llena puede entrar otro en el acto: se mira quién se ha ido, no cuántos quedan.
+  await expect
+    .poll(async () => (await shop(page)).customers.map(({ id }) => id))
+    .not.toContain(first);
   await shot(page, '07-servido');
   expect(errors).toEqual([]);
 });
@@ -269,7 +278,8 @@ test.describe('en un móvil', () => {
   });
 
   test('en un paso con botón, el botón táctil aparece junto al mostrador', async ({ page }) => {
-    const errors = await openWith(page, 'tarta');
+    // Con el microjuego de verdad: es el que declara el botón.
+    const errors = await openWith(page, 'tarta', '1');
     await tap(page, bubble);
     await waitForStep(page, 'amasar');
     await shot(page, 'movil-amasar');

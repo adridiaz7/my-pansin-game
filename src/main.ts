@@ -33,11 +33,15 @@ watchVisibility((hidden) => (hidden ? clock.pause('hidden') : clock.resume('hidd
 
 const params = new URLSearchParams(location.search);
 
-// Solo en desarrollo: `?client=<nombre>` cambia los clientes y `?relleno=1` cubre los pasos sin hacer.
-const standIns =
-  import.meta.env.DEV && params.get('relleno') === '1'
-    ? (await import('./dev/standInSteps')).standInSteps(microgames)
-    : [];
+// Solo en desarrollo: `?client=<nombre>` cambia los clientes, `?relleno=1` cubre los pasos sin hacer
+// y `?relleno=todo` los sustituye todos.
+const filling = import.meta.env.DEV ? params.get('relleno') : null;
+let steps = microgames;
+if (filling === '1' || filling === 'todo') {
+  const { standInSteps } = await import('./dev/standInSteps');
+  const real = filling === 'todo' ? [] : microgames;
+  steps = [...real, ...standInSteps(real)];
+}
 const previewClient = import.meta.env.DEV
   ? (await import('./dev/clientFromUrl')).clientFromUrl()
   : undefined;
@@ -64,7 +68,7 @@ game.registry.set('previewClient', previewClient);
 const shopSetup: ShopSetup = {
   // La hora solo elige la semilla: a partir de ella la partida es repetible (`?seed=`).
   seed: params.get('seed') ?? String(Date.now()),
-  microgames: [...microgames, ...standIns],
+  microgames: steps,
   freePlay: import.meta.env.DEV && params.has('microgame'),
   ...(previewClient && {
     clientType: previewClient.clientType,

@@ -6,8 +6,9 @@ import type { MicrogameDefinition, MicrogameResult } from '../microgames/types';
 import { addText } from '../ui/text';
 
 /**
- * Sustitutos de los pasos que aún no tienen microjuego (`?relleno=1`, solo en desarrollo): dos botones,
- * acertar y fallar, para probar la tienda entera. El microjuego de verdad tiene preferencia.
+ * Sustitutos de microjuegos, solo en desarrollo: dos botones, acertar y fallar, para probar la tienda.
+ * `?relleno=1` cubre los pasos sin hacer; `?relleno=todo` sustituye todos, así las pruebas de la tienda
+ * no cambian cuando llega un microjuego nuevo.
  */
 
 const BUTTON = { width: 240, height: 120, gap: 80 };
