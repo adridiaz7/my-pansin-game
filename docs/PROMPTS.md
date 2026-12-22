@@ -1,7 +1,7 @@
 # Prompts de imágenes — Pansín
 
 > Listos para copiar y pegar. Las reglas y sus porqués están en `docs/GUIA-ARTE.md` §4.3.
-> Contiene personajes (§1–7), objetos (§8), fondos (§9) y microjuegos (§10). Se amplía según se añaden cosas al juego.
+> Contiene personajes (§1–7), objetos (§8), fondos (§9), microjuegos (§10) e intro (§11). Se amplía según se añaden cosas al juego.
 
 ## Cómo usarlos (personajes)
 1. Abre un **chat nuevo** en Gemini por cada personaje.
@@ -1038,6 +1038,251 @@ under it. No gradient, no texture, no table, no plate, no hands, no face, no oth
 no text, no frame.
 Neutral white balance: no sepia tint, no film grain, no paper texture.
 Square image, 1:1 aspect ratio.
+```
+
+---
+
+## 11. Intro
+
+El jugador entra andando en la tienda, sorprende a Pansín en el baño leyendo la carta de los secuestradores y, tras el portazo, Pansín le cuenta la historia desde el mostrador.
+
+| Momento | Imagen |
+|---|---|
+| Pasos, puerta y campanilla | Ninguna: pantalla en negro y sonido |
+| La tienda vacía | 11.1 |
+| El baño, con la puerta abierta | 11.2 al fondo, 11.3 delante y 11.4 encima |
+| ¡Portazo! | Ninguna: pantalla en negro y sonido |
+| Pansín cuenta la historia | 11.1 al fondo, con el Pansín de siempre, 11.5 y 11.6 |
+
+1. Abre un **chat nuevo** para los fondos (11.1 y 11.2) y adjunta `ref/fondos/pared_tienda.jpeg`.
+2. Abre **otro chat** para Pansín y la carta (11.3 a 11.7) y adjunta `ref/personajes/pansin_maestro.jpeg`. Aquí no vale `pansin.png`: tiene que salir el mismo Pansín que ya está en el juego.
+3. Guarda cada imagen en la carpeta indicada.
+
+**Los ojos, las cejas y el bigote los mueve el juego.** Por eso la cara tiene que verse entera, seria y sin nada delante.
+
+**Antes de darla por buena:** se reconoce a Pansín al primer vistazo, la cabeza tiene el mismo tamaño que en la referencia y cada mano tiene cuatro dedos y un pulgar.
+
+**Las viñetas de la historia se añadirán cuando el guion esté decidido.**
+
+### 11.1 La tienda desde la entrada
+Guardar como `ref/fondos/intro_tienda.jpeg` · el juego se acerca poco a poco, como si anduvieras
+
+```
+Use the attached image as a reference for the place: same bakery, same materials, same
+colors, same painterly rendering and same light. Draw a different view of it, described
+below. Do not copy its framing.
+
+Background scenery for a 2D video game cutscene.
+Scene: inside of a cozy, old small-town bakery, seen by a customer who has just walked in.
+At the back, a long, solid wooden counter goes all the way across the room. Behind it, a
+warm brown plaster wall with wooden shelves, big loaves and baskets on the left. On the
+right, behind the counter, a narrow wooden door left slightly open, with warm light
+coming out of the gap. Nobody is there.
+
+Framing: straight frontal view at eye level, with no perspective distortion. The top edge of
+the counter is one straight horizontal line from the left edge to the right edge of the
+image, a little below the middle. The counter top is empty. The center of the wall, above
+the counter, is plain and empty. A strip of old floor tiles at the bottom.
+
+Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
+slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
+cel shading: shapes are separated by light and shadow. Few big simple shapes, no tiny
+details. Warm earthy colors: dark browns, mustard, cream, with dusty blue as a small
+accent. Slightly muted colors, because a colorful character will be placed in front of it.
+
+Lighting: soft warm morning light from the left, the right side falling into warm shadow.
+
+No people, no animals, no characters, no text, no letters, no signs, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Wide image, 16:9 aspect ratio.
+```
+
+El centro de la pared va vacío porque ahí se coloca Pansín. El borde recto del mostrador permite que el juego le tape las piernas sin otra imagen.
+
+### 11.2 El baño, desde la puerta
+Guardar como `ref/fondos/intro_bano.jpeg` · sin váter: viene en la imagen de Pansín
+
+```
+Use the attached image as a reference for the place: same bakery, same materials, same
+colors, same painterly rendering and same light. Draw a different view of it, described
+below. Do not copy its framing.
+
+Background scenery for a 2D video game cutscene.
+Scene: a tiny, humble old bathroom at the back of the bakery, seen from outside through its
+open doorway. Cream wall tiles on the lower half, warm brown plaster above, old floor
+tiles. A small high window, one toilet paper roll hanging on the right wall and one flour
+sack in the left corner. There is no toilet and no sink: the center is empty.
+
+Framing: straight frontal view, with no perspective distortion. A thick wooden door frame on
+the left and right edges of the image, in dark shadow. The whole central area, from the
+floor to the top, is plain and empty.
+
+Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
+slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
+cel shading: shapes are separated by light and shadow. Few big simple shapes, no tiny
+details. Warm earthy colors: dark browns, mustard, cream, with dusty blue as a small
+accent. Slightly muted colors, because a colorful character will be placed in front of it.
+
+Lighting: one warm light bulb from above, slightly to the left. The door frame stays dark, so
+the eye goes to the center.
+
+No people, no animals, no characters, no text, no letters, no signs, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Wide image, 16:9 aspect ratio.
+```
+
+### 11.3 Pansín en el baño
+Guardar como `ref/personajes/pansin_bano.jpeg` · sin la carta, que va aparte
+
+```
+Draw exactly the same character as in the attached image: same head, same big nose, same
+curly black mustache, same flat cap, same curly hair, same yellow checked shirt, brown
+vest, dark grey striped trousers and brown shoes. Same drawing style, same colors and same
+proportions. Only the pose changes.
+
+Full-body character illustration for a 2D video game sprite.
+Pose: sitting on an old white toilet with a wooden seat, seen from the front, back slightly
+hunched. Both forearms rest on his lap, hands together in front of his belly. The long
+tails of his checked shirt fall over his lap and thighs like an apron and cover them
+completely. His trousers are bunched up around his ankles, showing only bare knees and
+shins. Family-friendly, innocent slapstick humor, no nudity.
+Expression: calm, deadpan, completely serious, as if reading the morning newspaper. Eyes open
+and looking straight ahead, mustache and mouth area clear and unobstructed.
+
+Framing: single character on the toilet, whole toilet and both shoes visible, centered, filling
+about 85% of the image height, small margin above and below. Nothing in front of the
+character.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no floor,
+no walls, no toilet paper, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+Las manos quedan detrás de la carta, así que no importa si no salen perfectas.
+
+### 11.4 La carta, con las manos
+Guardar como `ref/objetos/carta_manos.jpeg` · se coloca encima de 11.3 y baja despacio cuando te ve
+
+```
+Use the attached image only as a style reference: same rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only the object described below. Do not
+copy its character, face, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one enormous, wide sheet of old cream paper, held open from both sides like a
+newspaper, seen from behind: we only see its blank back, with two soft fold lines and one
+small brown coffee stain in a corner. A chubby hand holds it at the middle of the left
+edge and another one at the middle of the right edge: only the four thick fingers of each
+hand are visible, wrapped over the paper. No wrists and no arms.
+
+Framing: one single object, seen straight from the front, centered, whole sheet visible, filling
+about 85% of the image width, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth gradual
+shading from light to deep shadow. Few big bold shapes, clear silhouette, no tiny details.
+Rich, warm earthy colors.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow under
+it. No gradient, no texture, no table, no face, no body, no other props, no readable
+text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Horizontal image, 4:3 aspect ratio.
+```
+
+### 11.5 Pansín con los brazos en alto
+Guardar como `ref/personajes/pansin_drama.jpeg` · para los momentos dramáticos
+
+```
+Draw exactly the same character as in the attached image: same head, same big nose, same
+curly black mustache, same flat cap, same curly hair, same yellow checked shirt, brown
+vest, dark grey striped trousers and brown shoes. Same drawing style, same colors and same
+proportions. Only the pose changes.
+
+Full-body character illustration for a 2D video game sprite.
+Pose: both arms raised wide to the sides, open hands at the height of his head, palms
+forward, fingers spread, like a bad theater actor telling a tragedy. The hands do not
+touch or cover the head. Exactly two hands, each with four fingers and one thumb.
+Expression: calm, deadpan, completely serious, relaxed eyebrows. Only the arms are dramatic.
+Eyes, mustache and mouth area clear and unobstructed.
+
+Framing: single character, standing, three-quarter view turned slightly to the left, both eyes
+visible, whole body visible from head to feet and from hand to hand, centered, nothing
+touching the edges. Same head size and same head angle as in the attached image.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no floor,
+no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 11.6 Pansín con las manos en la barriga
+Guardar como `ref/personajes/pansin_barriga.jpeg` · para cuando le da un retortijón
+
+```
+Draw exactly the same character as in the attached image: same head, same big nose, same
+curly black mustache, same flat cap, same curly hair, same yellow checked shirt, brown
+vest, dark grey striped trousers and brown shoes. Same drawing style, same colors and same
+proportions. Only the pose changes.
+
+Full-body character illustration for a 2D video game sprite.
+Pose: both chubby hands pressed against his big belly, over the vest, elbows out, knees
+slightly bent and pressed together, holding on with dignity. Exactly two hands, each with
+four fingers and one thumb.
+Expression: calm, deadpan, trying to look normal, relaxed eyebrows. Eyes, mustache and mouth
+area clear and unobstructed.
+
+Framing: single character, standing, three-quarter view turned slightly to the left, both eyes
+visible, whole body visible from head to feet and from hand to hand, centered, nothing
+touching the edges. Same head size and same head angle as in the attached image.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no floor,
+no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 11.7 La carta, arrugada (opcional)
+Guardar como `ref/objetos/carta_arrugada.jpeg` · la enseña mientras cuenta la historia; puede esperar
+
+```
+Use the attached image only as a style reference: same rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only the object described below. Do not
+copy its character, face, background or cropping.
+
+Single game item illustration for a 2D video game sprite.
+Object: one old sheet of cream paper, badly crumpled and then flattened again, seen from the
+front. A few rows of wavy dark lines suggest handwriting, but no real letters. Near the
+bottom, one big, suspicious brown stain covers the place of the signature and of a small
+glued photograph: only the corner of the photo is visible.
+
+Framing: one single object, seen straight from the front, slightly tilted, centered, whole sheet
+visible, filling about 85% of the image, nothing touching the edges.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth gradual
+shading from light to deep shadow. Few big bold shapes, clear silhouette, no tiny details.
+Rich, warm earthy colors.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the object. The object floats on the plain background, absolutely no shadow under
+it. No gradient, no texture, no table, no hands, no face, no other props, no readable
+text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 3:4 aspect ratio.
 ```
 
 ---
