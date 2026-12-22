@@ -991,7 +991,8 @@ El jugador entra andando en la tienda, sorprende a Pansín en el baño leyendo l
 | La tienda vacía | 11.1 |
 | El baño, con la puerta abierta | 11.2 al fondo, 11.3 delante y 11.4 encima |
 | ¡Portazo! | Ninguna: pantalla en negro y sonido |
-| Pansín cuenta la historia | 11.1 al fondo, con el Pansín de siempre, 11.5 y 11.6 |
+| Pansín cuenta la historia | La pared y el mostrador del juego, con el Pansín de siempre, 11.5 y 11.6 |
+| El secuestro | Viñetas 11.9, 11.10 y 11.11 |
 
 1. Abre un **chat nuevo** para los fondos (11.1 y 11.2) y adjunta `ref/fondos/pared_tienda.jpeg`.
 2. Abre **otro chat** para Pansín y la carta (11.3 a 11.7) y adjunta `ref/personajes/pansin_maestro.jpeg`. Aquí no vale `pansin.png`: tiene que salir el mismo Pansín que ya está en el juego.
@@ -1001,7 +1002,7 @@ El jugador entra andando en la tienda, sorprende a Pansín en el baño leyendo l
 
 **Antes de darla por buena:** se reconoce a Pansín al primer vistazo, la cabeza tiene el mismo tamaño que en la referencia y cada mano tiene cuatro dedos y un pulgar.
 
-**Las viñetas de la historia se añadirán cuando el guion esté decidido.**
+**El guion está en PLAN, hito 1B.** La amada (11.8) y las tres viñetas (11.9 a 11.11) ya están hechas. Cada una va en un chat nuevo, con la imagen que indica.
 
 ### 11.1 La tienda desde la entrada
 Guardar como `ref/fondos/intro_tienda.jpeg` · el juego se acerca poco a poco, como si anduvieras
@@ -1223,6 +1224,108 @@ text, no frame.
 Neutral white balance: no sepia tint, no film grain, no paper texture.
 Vertical image, 3:4 aspect ratio.
 ```
+
+### 11.8 La amada de Pansín
+Guardar como `ref/personajes/amada.jpeg` · adjunta `ref/personajes/pansin_maestro.jpeg` · **hecha**. Es su imagen de referencia: se adjunta siempre que ella salga.
+
+```
+Use the attached image only as a style reference: same rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw a different character, described below.
+Do not copy its face, clothes or pose.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a middle-aged human woman built like a gorilla: huge shoulders, very long thick
+arms, massive chest, no neck, short bowed legs, small head with a heavy jaw. Enormous
+hands with big rough calluses. One single long eyebrow across both eyes, thin and perfectly
+groomed, with razor-sharp edges. Two gigantic front teeth with a very wide gap between
+them. A dark, unshaven little mustache. Long eyelashes, dark hair in a neat bun with
+a small dusty blue bow. Elegant mustard dress with a cream lace collar, too tight for her.
+Pose: flirty and delicate, one giant hand resting on her chest, the other on her hip.
+Expression: sweet, dreamy smile showing the two front teeth. She is convinced she is
+gorgeous. Eyes, eyebrow, mustache and teeth clear and unobstructed.
+
+Framing: single character, standing, three-quarter view turned slightly to the left, whole
+body visible from head to feet, centered, nothing touching the edges.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). Absolutely no shadow under the
+feet. No gradient, no texture, no floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 11.9 Viñeta 1: se la llevan
+Guardar como `ref/fondos/intro_vineta_1.jpeg` · adjunta `ref/personajes/amada.jpeg` · **hecha**
+
+```
+Draw exactly the same woman as in the attached image: same face, single eyebrow, gap teeth,
+little mustache, bun with blue bow, mustard dress and huge arms. Same drawing style.
+
+Comic panel for a 2D video game cutscene.
+Scene: a village street at night, outside an old bakery. Three very short men with enormous
+round heads carry the woman lying on her side above them, like a heavy sofa. They are
+squashed under her weight, knees bent and trembling, sweat drops flying. The three men are
+almost black silhouettes, only their wide eyes visible. She is delighted, posing like a
+diva and waving goodbye with one giant hand.
+
+Framing: straight side view, the whole group centered and large, readable at a small size,
+nothing important near the edges.
+Style: painterly storybook caricature, soft sculpted volumes, few big simple shapes, warm
+earthy colors with dusty blue night shadows. One warm street lamp on the left.
+No text, no letters, no speech bubbles, no frame, no weapons.
+No sepia tint, no film grain, no paper texture. Wide image, 16:9 aspect ratio.
+```
+
+Salió con un marco blanco: su ficha lo recorta. Para evitarlo, añade la línea del lienzo completo de la viñeta 3.
+
+### 11.10 Viñeta 2: él, en el váter
+Guardar como `ref/fondos/intro_vineta_2.jpeg` · adjunta `ref/personajes/pansin_maestro.jpeg` · **hecha**
+
+```
+Draw exactly the same man as in the attached image: same head, nose, curly mustache, flat
+cap, yellow checked shirt and brown vest. Same drawing style.
+
+Comic panel for a 2D video game cutscene.
+Scene: a tiny old bathroom at night. On the left, the man sits on an old white toilet, seen
+from the front, gripping his knees, cheeks puffed, sweating with effort. His long shirt
+tails cover his lap and thighs completely; only knees and shins are visible.
+Family-friendly slapstick, no nudity. His eyes look sideways to the right, at a frosted
+glass window. Through the glass, the dark shadows of three short men with enormous round
+heads carry the shadow of a huge woman with a bun and a bow.
+
+Framing: straight frontal view, man on the left third, bright window filling the right half,
+nothing important near the edges.
+Style: painterly storybook caricature, soft sculpted volumes, few big simple shapes, warm
+earthy colors. One weak warm light bulb above, blue moonlight behind the window.
+No text, no letters, no speech bubbles, no frame.
+No sepia tint, no film grain, no paper texture. Wide image, 16:9 aspect ratio.
+```
+
+### 11.11 Viñeta 3: la nota
+Guardar como `ref/fondos/intro_vineta_3.jpeg` · adjunta `ref/personajes/amada.jpeg` · **hecha**
+
+```
+Use the attached image as a reference for the woman: same face, single eyebrow, little
+mustache, bun with blue bow and mustard dress. Same drawing style.
+
+Comic panel for a 2D video game cutscene.
+Scene: close-up from above of a crumpled cream ransom note on a floury wooden table. The
+message is made of cut-out paper scraps with abstract marks, not real letters. Clipped to
+the note, a big photograph of the woman posing like a movie star, chin on her giant
+callused hand, winking, with two gigantic front teeth and a very wide gap between them.
+Next to it, a small pile of gold coins.
+
+Framing: note and photograph centered and large, the photograph takes half of the image,
+nothing important near the edges.
+Style: painterly storybook caricature, soft sculpted volumes, few big simple shapes, warm
+earthy colors. Soft warm light from the left.
+The image must fill the whole canvas: no white border, no black outline around it.
+No readable text, no letters, no numbers, no speech bubbles, no frame.
+No sepia tint, no film grain, no paper texture. Wide image, 16:9 aspect ratio.
+```
+
+Las viñetas se convierten con su ficha de `tools/fondos/`: `node tools/comic.mjs --fondo=historia_vineta_1`.
 
 ---
 

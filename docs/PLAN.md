@@ -75,8 +75,8 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 | ID | Tarea | Quién | Rama | Depende de | Terminado cuando… | Estado |
 |---|---|---|---|---|---|---|
 | T1B.1 | **Guion de la intro:** qué cuenta Pansín, en frases cortas, y si hacen falta viñetas (partiendo de PROMPTS §11) | Autor y sesión principal | — | — | Guion aprobado por el autor | ✅ |
-| T1B.2 | **Imágenes de la intro:** generarlas (PROMPTS §11.1 a §11.6, más las 3 viñetas, sin prompt todavía) y convertirlas a cómic retro | Autor (imágenes) y art-pipeline | `agente/art/intro` | T1B.1 | El autor da el visto bueno | ⬜ |
-| T1B.3 | **Escena de la intro:** el guion de abajo, primero con imágenes provisionales y los sonidos escritos en pantalla. Se puede saltar siempre | presentation-dev | `agente/presentation/intro` | T1B.1; las imágenes definitivas, de T1B.2 | Se ve entera, se salta y enlaza con el día 1; capturas | 🔄 |
+| T1B.2 | **Imágenes de la intro:** generarlas (PROMPTS §11.1 a §11.6, más las 3 viñetas, sin prompt todavía) y convertirlas a cómic retro | Autor (imágenes) y art-pipeline | `agente/art/intro` | T1B.1 | El autor da el visto bueno | 🔄 |
+| T1B.3 | **Escena de la intro:** el guion de abajo, primero con imágenes provisionales y los sonidos escritos en pantalla. Se puede saltar siempre | presentation-dev | `agente/presentation/intro` | T1B.1; las imágenes definitivas, de T1B.2 | Se ve entera, se salta y enlaza con el día 1; capturas | ✅ |
 | T1B.4 | **Elegir microjuegos y recetas:** mecánicas distintas entre sí y productos que no pasen siempre por Hornear. Los absurdos entran como **imprevistos**: a veces, uno irrumpe entre dos pasos de un pedido. Elegidos: Equilibrar (torre de profiteroles) y tres imprevistos, Espantar, Buscar y Cobrar | Autor y sesión principal | — | — | Lista cerrada y GDD §6 al día | ✅ |
 | T1B.11 | **Imprevistos y torre de profiteroles en las reglas:** cuándo salen, propina y paciencia (GDD §6.7), la receta nueva y el contrato, que hoy ata cada microjuego a sus productos | Sesión principal (contrato) y core-dev | `agente/core/imprevistos` | T1B.4 | Tests en verde; la tienda puede lanzar un imprevisto | ⬜ |
 | T1B.5 | **Microjuegos nuevos:** Equilibrar, Espantar, Buscar y Cobrar, uno por agente y rama | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.11 | Pasan el contrato y el bot; README | ⬜ |
@@ -104,7 +104,7 @@ Aprobado por el autor. El jugador entra a comprar y acaba contratado por la cara
 | Viñeta 1 | Se la llevan | "Fue anoche. Vinieron tres enanos cabezones." |
 | Viñeta 2 | Él, en el váter | "Lo oí todo, pero me estaba cagando vivo." |
 | Viñeta 3 | La nota | "Quieren una pasta. En siete días." |
-| Vuelta | Manos en la barriga | "Joder, siete días… y yo cagándome vivo." |
+| Vuelta | Manos en la barriga | "Joder, siete días… y yo sin poder salir del váter." |
 | Oferta | Dos respuestas: "No, la verdad" y "Para nada" | "¡Eh, tú! ¿Te gustaría trabajar aquí?" |
 | Da igual la respuesta | — | "Me la suda, a currar." |
 | Primer pedido guiado | La abuela pide pan en rebanadas; no pierde paciencia y, si se falla, se repite | "¡Toca el bocadillo, coño!" |
