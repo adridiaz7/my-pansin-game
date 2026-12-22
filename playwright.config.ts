@@ -7,7 +7,14 @@ const baseURL = `http://localhost:${port}`;
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
-  use: { baseURL },
+  use: {
+    baseURL,
+    // Sin ventana, Chromium dibuja por CPU: el lienzo de 1920×1080 va a tirones y los tests agotan su tiempo.
+    // En Windows se usa la tarjeta gráfica.
+    launchOptions: {
+      args: process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : [],
+    },
+  },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: `npm run dev -- --port ${port} --strictPort`,

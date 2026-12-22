@@ -38,15 +38,20 @@ const declareButton = (page: Page) =>
 const buttonVisible = (page: Page) =>
   page.evaluate(() => (window as unknown as PansinWindow).__pansin!.input.actionButtonVisible);
 
-/** De píxeles de la zona segura a píxeles CSS de la ventana. */
-async function toScreen(page: Page, x: number, y: number) {
+/** Mide el lienzo una vez y devuelve cómo pasar de la zona segura a píxeles CSS de la ventana. */
+async function screenMapper(page: Page) {
   const canvas = page.locator('canvas');
   const box = (await canvas.boundingBox())!;
   // El lienzo se dibuja al doble: su ancho en píxeles de juego es la mitad.
   const width = (await canvas.evaluate((el: HTMLCanvasElement) => el.width)) / 2;
   const zoom = box.width / width;
-  return { x: box.x + (x + (width - 960) / 2) * zoom, y: box.y + y * zoom };
+  return (x: number, y: number) => ({
+    x: box.x + (x + (width - 960) / 2) * zoom,
+    y: box.y + y * zoom,
+  });
 }
+
+const toScreen = async (page: Page, x: number, y: number) => (await screenMapper(page))(x, y);
 
 test('el ratón llega en coordenadas de juego', async ({ page }) => {
   await openShop(page);
@@ -134,8 +139,10 @@ test.describe('en un móvil', () => {
   test('el botón responde justo dentro de sus esquinas y no justo fuera', async ({ page }) => {
     await openShop(page);
     await declareButton(page);
+    // Una sola medida para los doce toques: medir en cada uno agotaba el tiempo con la máquina cargada.
+    const toPoint = await screenMapper(page);
     const actionsAt = async (x: number, y: number) => {
-      const point = await toScreen(page, x, y);
+      const point = toPoint(x, y);
       await page.touchscreen.tap(point.x, point.y);
       return (await readLog(page)).filter((entry) => entry.event === 'action').length;
     };
