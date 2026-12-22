@@ -1,7 +1,8 @@
-// Convierte las imágenes de personajes y fondos al estilo cómic retro (GUIA-ARTE §4).
+// Convierte las imágenes de personajes, fondos y objetos al estilo cómic retro (GUIA-ARTE §4).
 // Uso: node tools/comic.mjs <personaje|todos> [carpeta-salida=assets/sprites] [--hoja=<ruta.png>]
 //      node tools/comic.mjs --fondo=<fondo> [carpeta-salida=assets/backgrounds]
-// Cada personaje tiene su ficha en tools/personajes/<personaje>.mjs, y cada fondo, en tools/fondos/.
+//      node tools/comic.mjs --objeto=<objeto> [carpeta-salida=assets/objects]
+// Cada uno tiene su ficha: tools/personajes/<personaje>.mjs, tools/fondos/ y tools/objetos/.
 import sharp from 'sharp';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -95,7 +96,12 @@ async function cargar(imagen) {
     .ensureAlpha()
     .raw()
     .toBuffer();
+  quitarFondo(data, width, height);
+  return { data, width, height, top };
+}
 
+/** Deja transparente el fondo liso. `huecos`: también el encerrado dentro del dibujo. */
+function quitarFondo(data, width, height, huecos = true) {
   const color = (i) => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]];
   // El fondo es el color medio del borde superior y de los laterales altos.
   const borde = [];
@@ -123,14 +129,14 @@ async function cargar(imagen) {
 
   const atrapado = new Uint8Array(width * height);
   for (let i = 0; i < atrapado.length; i++) {
-    if (!esFondo[i] && color(i).every((v, c) => Math.abs(v - fondo[c]) < 8)) atrapado[i] = 1;
+    if (huecos && !esFondo[i] && color(i).every((v, c) => Math.abs(v - fondo[c]) < 8))
+      atrapado[i] = 1;
   }
   // Las manchas pequeñas son brillos del dibujo, no fondo.
   porManchas(atrapado, width, (mancha) => {
     if (mancha.length > 160) for (const i of mancha) esFondo[i] = 1;
   });
   for (let i = 0; i < esFondo.length; i++) data[i * 4 + 3] = esFondo[i] ? 0 : 255;
-  return { data, width, height, top };
 }
 
 // ---------------- 2) Estado: los gestos se dibujan antes del estilo, para que lleven su tinta ----------------
@@ -260,6 +266,7 @@ async function estiloComic(img, tonos) {
 
 /** Colores planos, tinta, trama y grano: lo que comparten personajes y fondos. */
 async function entintar({ rgb, alfa, tono, w, h }, tonos, estilo) {
+  const { grosor = 1 } = estilo;
   const n = w * h;
   // Colores planos.
   const plano = await sharp(rgb, { raw: { width: w, height: h, channels: 3 } })
@@ -277,8 +284,8 @@ async function entintar({ rgb, alfa, tono, w, h }, tonos, estilo) {
   const [fino, amplio, borde, bordeFino, ruido] = await Promise.all([
     suavizar(tono, w, h, 1.3),
     suavizar(tono, w, h, estilo.radio),
-    suavizar(alfa, w, h, 5.5),
-    suavizar(alfa, w, h, 3),
+    suavizar(alfa, w, h, 5.5 * grosor),
+    suavizar(alfa, w, h, 3 * grosor),
     suavizar(grano(n), w, h, 1.4),
   ]);
   const lineas = Buffer.alloc(n);
@@ -348,6 +355,78 @@ export async function generarFondo(ficha) {
     .toBuffer();
 }
 
+/** Un objeto entero, recortado y con contorno por todos lados, al doble de su `ancho` en el juego. */
+export async function generarObjeto(ficha) {
+  const { data, info } = await sharp(ficha.imagen)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  quitarFondo(data, width, height, ficha.huecos ?? false);
+
+  // Solo la pieza más grande: fuera motas sueltas del fondo.
+  const visible = Uint8Array.from({ length: width * height }, (_, i) => data[i * 4 + 3] && 1);
+  let pieza = [];
+  porManchas(visible, width, (mancha) => {
+    if (mancha.length > pieza.length) pieza = mancha;
+  });
+  const mascara = Buffer.alloc(width * height);
+  let [x0, y0, x1, y1] = [width, height, 0, 0];
+  for (const i of pieza) {
+    mascara[i] = 255;
+    const [x, y] = [i % width, Math.floor(i / width)];
+    [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+  }
+  // Un poco de aire, para que el borde se suavice igual en los extremos.
+  [x0, y0] = [Math.max(0, x0 - 6), Math.max(0, y0 - 6)];
+  [x1, y1] = [Math.min(width - 1, x1 + 6), Math.min(height - 1, y1 + 6)];
+  const caja = { left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+
+  // El dibujo ocupa el ancho pedido menos el margen, que es el sitio del contorno.
+  const util = ficha.ancho * 2 - SPRITE.margen * 2;
+  const alto = Math.round((util * caja.height) / caja.width);
+  const dw = Math.round(util * ESCALA_TRABAJO);
+  const dh = Math.round(alto * ESCALA_TRABAJO);
+  const pad = Math.round(SPRITE.margen * ESCALA_TRABAJO);
+  const [w, h] = [dw + pad * 2, dh + pad * 2];
+  const grande = (buf, channels) =>
+    sharp(buf, { raw: { width, height, channels } }).extract(caja).resize(dw, dh, { fit: 'fill' });
+  const [color, forma] = await Promise.all([
+    grande(data, 4).removeAlpha().raw().toBuffer(),
+    grande(mascara, 1)
+      .blur((1.5 * dw) / caja.width)
+      .toColourspace('b-w')
+      .raw()
+      .toBuffer(),
+  ]);
+
+  const n = w * h;
+  const [rgb, alfa, tono] = [Buffer.alloc(n * 3), Buffer.alloc(n), Buffer.alloc(n)];
+  const media = [0, 0, 0];
+  for (const i of pieza) for (let c = 0; c < 3; c++) media[c] += data[i * 4 + c] / pieza.length;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const [sx, sy, i] = [x - pad, y - pad, y * w + x];
+      const o = sy * dw + sx;
+      // Come 1,5 px del original por el borde, donde el color se mezcla con el gris del fondo.
+      const dentro = sx >= 0 && sx < dw && sy >= 0 && sy < dh && forma[o] > 214;
+      alfa[i] = dentro ? 255 : 0;
+      for (let c = 0; c < 3; c++) rgb[i * 3 + c] = dentro ? color[o * 3 + c] : media[c];
+      tono[i] = luz(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
+    }
+  }
+  const out = await entintar({ rgb, alfa, tono, w, h }, ficha.tonos ?? 13, {
+    ...ESTILO.personaje,
+    // Las piezas grandes piden un contorno más gordo, como el resto del microjuego.
+    grosor: ficha.ancho > 300 ? 2.2 : 1,
+  });
+  const imagen = await sharp(out, { raw: { width: w, height: h, channels: 4 } })
+    .resize(ficha.ancho * 2, alto + SPRITE.margen * 2, { fit: 'fill' })
+    .webp({ quality: 90 })
+    .toBuffer();
+  return { imagen, ampliado: util / caja.width };
+}
+
 // ---------------- Principal ----------------
 /** Genera los estados que tenga la ficha; el tranquilo siempre. */
 export async function generar(nombre, ficha) {
@@ -398,6 +477,23 @@ if (fondo) {
   const imagen = await generarFondo(ficha);
   writeFileSync(join(destino, `${fondo}.webp`), imagen);
   console.log('·', `${fondo}.webp`, `${Math.round(imagen.length / 1024)} kB`);
+  process.exit(0);
+}
+
+const objeto = opcion('objeto');
+if (objeto) {
+  const { default: ficha } = await import(new URL(`./objetos/${objeto}.mjs`, import.meta.url));
+  const [destino = 'assets/objects'] = sueltos;
+  mkdirSync(destino, { recursive: true });
+  const { imagen, ampliado } = await generarObjeto(ficha);
+  writeFileSync(join(destino, `${objeto}.webp`), imagen);
+  const { width, height } = await sharp(imagen).metadata();
+  const aviso = ampliado > 1.15 ? ` · original pequeño: ampliado ×${ampliado.toFixed(2)}` : '';
+  console.log(
+    '·',
+    `${objeto}.webp`,
+    `${width}×${height}, ${Math.round(imagen.length / 1024)} kB${aviso}`,
+  );
   process.exit(0);
 }
 
