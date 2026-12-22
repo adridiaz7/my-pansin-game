@@ -159,7 +159,7 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 - **Cada pedido es un producto, y cada producto tiene su receta:** de 1 a 3 microjuegos encadenados, siempre los mismos y en el mismo orden (§6.5).
 - Cada microjuego tiene **variantes** en cada aparición (dirección, obstáculos, aspecto, cantidad) y **se nota qué producto se prepara**. Así el jugador lo domina sin que se repita.
 - **Duración variable según el pedido:** unos 3–4 s por paso y 15–30 s el especial **(ajustable)**.
-- **Temática:** panadería, más **absurdos** traídos por clientes y eventos.
+- **Temática:** panadería, más **absurdos**, que entran como **imprevistos** (§6.7).
 - **Controles:** todo se juega con puntero (ratón o toque). Algunos usan además la acción de machacar (Espacio, o el botón táctil fijo en móvil).
 - **Ritmo sutil:** la música y las animaciones van al compás. Solo algunos microjuegos piden pulsar a ritmo.
 - **Pantalla:** el microjuego se juega **sobre el mostrador** y ocupa la mayor parte. **El cliente atendido y la cola siguen visibles** arriba, sin moverse (ver §11).
@@ -194,7 +194,7 @@ Tres niveles por microjuego: más velocidad, menos margen y más distracciones. 
 | Aguantar la puerta del baño | Machacar mientras Pansín grita dentro | Sí |
 | Rellenar la mula | Darle croissants a un cliente que es un caballo | No |
 
-### 6.5 Productos y recetas (fase 1)
+### 6.5 Productos y recetas
 Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario: cada producto se prepara cuando un cliente lo pide.
 
 | Producto | Pasos |
@@ -203,6 +203,7 @@ Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario
 | **Barra de pan** | Amasar → Hornear |
 | **Magdalena** | Hornear → Decorar |
 | **Tarta** | Amasar → Hornear → Decorar |
+| **Torre de profiteroles** *(hito 1B)* | Equilibrar → Decorar |
 
 | Microjuego | Instrucción | Mecánica | Ideas de variantes |
 |---|---|---|---|
@@ -210,14 +211,28 @@ Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario
 | **Hornear** | ¡SÁCALO! | Tocar el horno cuando está en su punto | Tamaño y velocidad de tostado; humo que tapa la vista |
 | **Cortar** | ¡CORTA! | Trazar cortes siguiendo las marcas | Número y dirección de los cortes; un pan que se mueve |
 | **Decorar** | ¡DECORA! | Seguir un trazo con la manga pastelera | Magdalena, trazo corto; tarta, dibujo más largo |
+| **Equilibrar** *(hito 1B)* | ¡EQUILIBRA! | Apilar sin que se caiga la torre | Altura de la torre; piezas de distinto tamaño |
 
-Es una selección de prueba: tras jugar el hito 1 se pueden cambiar o añadir productos y microjuegos.
+Los cuatro primeros productos y microjuegos son los de la fase 1. Al probarlos, el día se repetía: tres de los cuatro productos pasan por Hornear. Por eso **los productos nuevos evitan Hornear** siempre que se pueda.
 
 **Recetario (más adelante):** colección que se puede consultar con los productos desbloqueados. Cada uno se añade al prepararlo por primera vez. No influye en la partida.
 
 ### 6.6 Fases
-- **Fase 1:** bucle completo con los **4 microjuegos y 4 productos** de §6.5, para validar que es divertido.
-- **Fase 2:** ampliar a **10 o más** microjuegos en paralelo con agentes, usando el contrato ya probado.
+- **Fase 1:** bucle completo con los **4 primeros microjuegos y productos** de §6.5, para validar que es divertido.
+- **Fase 2:** ampliar a **10 o más** microjuegos en paralelo con agentes, usando el contrato ya probado. Empieza en el hito 1B con Equilibrar y los tres imprevistos de §6.7.
+
+### 6.7 Imprevistos
+Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un paso del pedido. Así, el mismo pedido no siempre se juega igual.
+
+| Imprevisto | Instrucción | Mecánica |
+|---|---|---|
+| **Espantar palomas** | ¡ESPANTA! | Tocarlas antes de que piquen el pan |
+| **Las gafas de la abuela** | ¡BUSCA! | Encontrarlas en un escenario lleno de trastos |
+| **Cobrar** | ¡COBRA! | Un cliente paga con un billete enorme: juntar el cambio exacto |
+
+- **Frecuencia:** más o menos uno cada tres pedidos, nunca en dos pedidos seguidos ni en el primero del día **(ajustable)**.
+- **Si se acierta:** propina extra **(ajustable)**.
+- **Si se falla:** el cliente pierde algo de paciencia **(ajustable)** y el pedido sigue. No se repite ni gasta reintentos.
 
 ---
 

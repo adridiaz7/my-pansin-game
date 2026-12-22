@@ -49,7 +49,7 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.7  →  T0.9  →  T0.5  →  T0.6  �
 | T1.8 | **Microjuego Decorar** (magdalena y tarta) | microgame-dev | `agente/microgame/decorar` | T1.5, T1.6 | Pasa el contrato y el bot; README | ✅ |
 | T1.9 | **Tienda real:** cola con los 3 clientes, bocadillo con el producto y pasos encadenados | presentation-dev | `agente/presentation/tienda` | T1.2, T1.4 | Se atiende un pedido de varios pasos; capturas | ✅ |
 | T1.10 | **Día completo:** objetivo, reputación, dinero, cierre y evaluación sencilla de Pansín | presentation-dev | `agente/presentation/dia` | T1.3, T1.9 | Se juega un día de principio a fin; el bot completa una jornada corta | ✅ |
-| T1.11 | **Arte de la tienda:** fondo y dibujos de los 4 productos | Autor (imágenes) y art-pipeline | `agente/art/tienda` | — | Se ven en el juego y están en `CREDITOS.md` si son externos | 👀 |
+| T1.11 | **Arte de la tienda:** fondo y dibujos de los 4 productos | Autor (imágenes) y art-pipeline | `agente/art/tienda` | — | Se ven en el juego y están en `CREDITOS.md` si son externos | ✅ |
 | T1.12 | **Pulido de personajes:** verlos juntos en la cola e igualar el tamaño de las cabezas, los contornos y el contraste, los tonos de piel, el nivel de detalle y la lectura de ojos y bocas | art-pipeline | `agente/art/pulido` | T1.9 | El autor da el visto bueno | ⬜ |
 | T1.13 | **Sonidos básicos** (ZzFX) | sound-designer | `agente/sound/basicos` | T1.10 | Aciertos, fallos, dinero y microjuegos suenan | ⬜ |
 | T1.14 | **Verificación del hito** en `main` | qa-tester | — | Todas | Informe ✅ apto | ⬜ |
@@ -76,9 +76,10 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 |---|---|---|---|---|---|---|
 | T1B.1 | **Guion de la intro:** qué cuenta Pansín, en frases cortas, y si hacen falta viñetas (partiendo de PROMPTS §11) | Autor y sesión principal | — | — | Guion aprobado por el autor | ✅ |
 | T1B.2 | **Imágenes de la intro:** generarlas (PROMPTS §11.1 a §11.6, más las 3 viñetas, sin prompt todavía) y convertirlas a cómic retro | Autor (imágenes) y art-pipeline | `agente/art/intro` | T1B.1 | El autor da el visto bueno | ⬜ |
-| T1B.3 | **Escena de la intro:** el guion de abajo, primero con imágenes provisionales y los sonidos escritos en pantalla. Se puede saltar siempre | presentation-dev | `agente/presentation/intro` | T1B.1; las imágenes definitivas, de T1B.2 | Se ve entera, se salta y enlaza con el día 1; capturas | ⬜ |
-| T1B.4 | **Elegir microjuegos y recetas:** mecánicas distintas entre sí y productos que no pasen siempre por Hornear. Decidir dónde entran los absurdos, que no son pasos de una receta | Autor y sesión principal | — | — | Lista cerrada y GDD §6 al día | ⬜ |
-| T1B.5 | **Microjuegos nuevos:** una tarea y una rama por cada uno; se desglosa al cerrar T1B.4 | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.4 | Pasan el contrato y el bot; README | ⬜ |
+| T1B.3 | **Escena de la intro:** el guion de abajo, primero con imágenes provisionales y los sonidos escritos en pantalla. Se puede saltar siempre | presentation-dev | `agente/presentation/intro` | T1B.1; las imágenes definitivas, de T1B.2 | Se ve entera, se salta y enlaza con el día 1; capturas | 🔄 |
+| T1B.4 | **Elegir microjuegos y recetas:** mecánicas distintas entre sí y productos que no pasen siempre por Hornear. Los absurdos entran como **imprevistos**: a veces, uno irrumpe entre dos pasos de un pedido. Elegidos: Equilibrar (torre de profiteroles) y tres imprevistos, Espantar, Buscar y Cobrar | Autor y sesión principal | — | — | Lista cerrada y GDD §6 al día | ✅ |
+| T1B.11 | **Imprevistos y torre de profiteroles en las reglas:** cuándo salen, propina y paciencia (GDD §6.7), la receta nueva y el contrato, que hoy ata cada microjuego a sus productos | Sesión principal (contrato) y core-dev | `agente/core/imprevistos` | T1B.4 | Tests en verde; la tienda puede lanzar un imprevisto | ⬜ |
+| T1B.5 | **Microjuegos nuevos:** Equilibrar, Espantar, Buscar y Cobrar, uno por agente y rama | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.11 | Pasan el contrato y el bot; README | ⬜ |
 | T1B.6 | **Ritmo del día:** servicio de 3 minutos antes del jefe, con el objetivo de monedas ajustado; algo que ganar después del objetivo y tiempo restante en minutos | game-designer (propuesta), core-dev y presentation-dev | `agente/core/ritmo-dia` | — | El autor juega un día y no se le hace largo | ⬜ |
 | T1B.9 | **Jefe del día, diseño:** concretar el concepto de abajo: objeto y sabotaje de cada jefe, qué paga y qué pasa si se falla | Autor y sesión principal | — | T1B.1 | Diseño aprobado y GDD §4, §5.5 y §6.3 al día | ⬜ |
 | T1B.10 | **Jefe del día, con skin provisional:** llega a la hora de cierre y hace el pedido especial. Su aspecto va separado de su pedido, para cambiar solo la skin en el hito 7. Primero un jefe; si funciona, el resto de días | core-dev y presentation-dev | `agente/core/jefe` y `agente/presentation/jefe` | T1B.6, T1B.9 | El día se cierra con el jefe; el bot lo completa; capturas | ⬜ |
@@ -87,7 +88,7 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 
 **Oleadas (qué puede ir en paralelo):**
 ```
-T1B.1 ∥ T1B.4 ∥ T1B.6  →  T1B.2 ∥ T1B.3 ∥ T1B.5 ∥ T1B.9 ∥ T1.12 ∥ T1.13  →  T1B.10  →  T1B.7  →  T1B.8
+T1B.1 ∥ T1B.4 ∥ T1B.6  →  T1B.2 ∥ T1B.3 ∥ T1B.9 ∥ T1B.11 ∥ T1.12 ∥ T1.13  →  T1B.5 ∥ T1B.10  →  T1B.7  →  T1B.8
 ```
 La intro se apoya mucho en el sonido (pasos, campanilla y portazo): sus efectos se añaden a la T1.13.
 
@@ -146,3 +147,5 @@ Decidido por el autor; los detalles se cierran en la T1B.9, con la intro ya clar
 | 2026-12-22 | Bucle del primer día terminado y probado por el autor: divierte menos por repetición y porque tras el objetivo no se avanza. Nuevo hito 1B: intro y más microjuegos. |
 | 2026-12-22 | Cada día cerrará con un cliente estrella que hace de jefe. La mecánica se hace en el hito 1B con skins provisionales; los amigos del autor llegan en el hito 7. |
 | 2026-12-22 | El servicio baja a 3 minutos, porque el día se cierra con el jefe. El bocadillo cambiará de forma con el humor del cliente. |
+| 2026-12-22 | Los microjuegos absurdos entran como imprevistos entre los pasos de un pedido. |
+| 2026-12-22 | Primera tanda de microjuegos nuevos: Equilibrar, con la torre de profiteroles, y los imprevistos Espantar, Buscar y Cobrar. |
