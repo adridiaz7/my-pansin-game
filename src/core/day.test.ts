@@ -17,6 +17,7 @@ interface SetupOptions {
   reputation?: number;
   durationMs?: number;
   goal?: number;
+  boss?: boolean;
 }
 
 const EVENT_NAMES = [
@@ -28,6 +29,7 @@ const EVENT_NAMES = [
   'goalReached',
   'streakChanged',
   'doorsClosed',
+  'bossArrived',
   'dayEnded',
 ] as const;
 
@@ -39,6 +41,7 @@ function setup({
   reputation = REPUTATION.start,
   durationMs = DAY.durationMs,
   goal = DAY.goal,
+  boss = false,
 }: SetupOptions = {}) {
   const bus = createEventBus<Events>();
   const shop = createShop({
@@ -48,7 +51,7 @@ function setup({
     clientTypes,
     products,
   });
-  const day = createDay({ bus, shop, pot, reputation, durationMs, goal });
+  const day = createDay({ bus, shop, pot, reputation, durationMs, goal, boss });
   const log: { name: keyof Events; data: Events[keyof Events] }[] = [];
   for (const name of EVENT_NAMES) bus.on(name, (data) => log.push({ name, data }));
   const names = () => log.map((entry) => entry.name);
@@ -314,6 +317,56 @@ describe('día: cierre', () => {
     expect(starsWith(earned + 1)).toBe(1);
     expect(starsWith(earned)).toBe(2);
     expect(starsWith(Math.floor(earned / DAY.threeStarFactor))).toBe(3);
+  });
+});
+
+describe('día: el jefe', () => {
+  const durationMs = 5_000;
+  const untilBoss = (goal?: number) => {
+    const t = setup({ durationMs, boss: true, ...(goal !== undefined && { goal }) });
+    serveOne(t.day, t.shop);
+    t.day.advance(durationMs);
+    return t;
+  };
+
+  it('llega cuando cierra la tienda y se vacía la cola, y el día le espera', () => {
+    const { day, names } = untilBoss();
+    expect(day.phase).toBe('boss');
+    expect(names().filter((name) => name === 'bossArrived')).toHaveLength(1);
+    const { elapsedMs } = day;
+    day.advance(60_000);
+    expect(day.elapsedMs).toBe(elapsedMs);
+    expect(day.summary).toBeNull();
+  });
+
+  it('lo que paga cuenta para el objetivo, las estrellas y el bote, y acaba el día', () => {
+    const { day, events } = untilBoss(firstSale.total + 50);
+    day.finishBoss({ coins: 57, pieces: 5, total: 7 });
+    expect(events('goalReached')).toHaveLength(1);
+    expect(day.summary).toMatchObject({
+      outcome: 'passed',
+      earned: firstSale.total + 57,
+      potEnd: firstSale.total + 57,
+      boss: { coins: 57, pieces: 5, total: 7 },
+    });
+    expect(events('dayEnded')).toEqual([{ summary: day.summary, cancelledAttemptId: null }]);
+  });
+
+  it('solo se le puede cobrar una vez, y no antes de que llegue', () => {
+    const early = setup({ boss: true });
+    early.day.finishBoss({ coins: 80, pieces: 7, total: 7 });
+    expect(early.day.earned).toBe(0);
+    const { day } = untilBoss();
+    day.finishBoss({ coins: 10, pieces: 1, total: 7 });
+    day.finishBoss({ coins: 10, pieces: 1, total: 7 });
+    expect(day.earned).toBe(firstSale.total + 10);
+  });
+
+  it('con la reputación a cero no viene nadie: Pansín ya ha cerrado', () => {
+    const { day, names } = setup({ boss: true, reputation: 1 });
+    advanceUntil(day, () => day.phase === 'ended');
+    expect(names()).not.toContain('bossArrived');
+    expect(day.summary).toMatchObject({ reason: 'reputation', boss: null });
   });
 });
 

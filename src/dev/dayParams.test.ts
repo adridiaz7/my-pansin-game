@@ -29,6 +29,14 @@ describe('los imprevistos en desarrollo', () => {
   });
 });
 
+describe('el jefe en desarrollo', () => {
+  it('se puede quitar o ir directo a él, con la tienda sin abrir', () => {
+    expect(parse('jefe=0').values).toEqual({ boss: 'none' });
+    expect(parse('jefe=ya').values).toEqual({ boss: 'now' });
+    expect(parse('jefe=quizá').errors).toHaveLength(1);
+  });
+});
+
 describe('la historia en desarrollo', () => {
   it('`historia=0` la quita', () => {
     expect(parse('historia=0').values).toEqual({ story: false });

@@ -131,9 +131,33 @@ export const DAY = {
   /** Monedas que hay que ganar para superar el día. */
   goal: 200,
   /** Las tres estrellas piden el objetivo multiplicado por esto. */
-  threeStarFactor: 2,
+  threeStarFactor: 2.25,
   /** Fracción inicial del día en la que se castiga menos (GDD §7.3). */
   warmupFraction: 0.2,
+};
+
+/** El jefe del día (GDD §6.3). */
+export const BOSS = {
+  /** Trozos del objeto. */
+  pieces: 7,
+  durationMs: 45_000,
+  /** Cada cuánto se come uno. */
+  biteEveryMs: 12_000,
+  /** Lo que respeta un trozo recién puesto. */
+  graceMs: 2_000,
+  /** Monedas por el objeto entero; a medias, en proporción. */
+  reward: 80,
+};
+
+/** El jefe en pantalla. */
+export const BOSS_UI = {
+  /** Su presentación. Se puede saltar tocando. */
+  introMs: 8_000,
+  /** Al acabar, cuánto se ve cómo ha quedado el objeto antes de la evaluación. */
+  outroMs: 1_800,
+  /** Cuando queda menos de esto, el reloj avisa. */
+  hurryMs: 10_000,
+  biteMs: 900,
 };
 
 /** Reputación (GDD §7.1). Todo en puntos enteros. */

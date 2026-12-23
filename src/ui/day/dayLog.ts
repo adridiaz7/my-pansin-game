@@ -86,6 +86,9 @@ export function createDayLog(header: DayLogHeader): DayLog {
         `Clientes: ${summary.served} servidos (${summary.perfect} perfectos), ` +
           `${summary.lostByPatience} perdidos por paciencia y ${summary.lostByRetries} por reintentos; ` +
           `pasos fallados ${summary.failedSteps}; acabó a los ${seconds(summary.elapsedMs)}s`,
+        summary.boss
+          ? `Jefe: ${summary.boss.pieces}/${summary.boss.total} trozos, ${summary.boss.coins} monedas`
+          : 'Jefe: no ha venido',
         `Tiempo parado: ${seconds(idleMs.waiting)}s con clientes, ${seconds(idleMs.empty)}s sin nadie`,
         'Por microjuego:',
         ...byMicrogame(),

@@ -21,6 +21,7 @@ const summary: DaySummary = {
   bestStreak: 1,
   streakBest: 4,
   streakEarned: 20,
+  boss: { coins: 57, pieces: 5, total: 7 },
   elapsedMs: 310_000,
 };
 
@@ -34,6 +35,8 @@ describe('el resumen copiable', () => {
     expect(text).toContain('objetivo 300');
     expect(text).toContain('dificultad 1');
     expect(text).toContain('racha 20 con máximo 4');
+    expect(text).toContain('Jefe: 5/7 trozos, 57 monedas');
+    expect(createDayLog(header).text({ ...summary, boss: null })).toContain('Jefe: no ha venido');
   });
 
   it('cuenta aciertos y fallos por microjuego, con el tiempo usado', () => {

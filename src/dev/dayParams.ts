@@ -5,7 +5,7 @@ import type { Difficulty } from '../microgames/types';
  * Parámetros de desarrollo para probar y equilibrar un día: `?duracion=60&objetivo=60` (un día corto),
  * `dificultad=1..3`, `velocidad=1.2`, `dia=3`, `intro=0` (ni historia ni presentación del día) e
  * `historia=0` (sin la historia del principio). `imprevistos=0` los quita e `imprevistos=todos` pone uno
- * en cada pedido.
+ * en cada pedido. `jefe=0` lo quita y `jefe=ya` va directo a él, sin servicio.
  */
 export interface DayParams {
   durationMs?: number;
@@ -16,6 +16,7 @@ export interface DayParams {
   intro?: boolean;
   story?: boolean;
   incidents?: 'none' | 'all';
+  boss?: 'none' | 'now';
 }
 
 export function parseDayParams(params: URLSearchParams): { values: DayParams; errors: string[] } {
@@ -61,6 +62,10 @@ export function parseDayParams(params: URLSearchParams): { values: DayParams; er
   if (incidents === '0') values.incidents = 'none';
   else if (incidents === 'todos') values.incidents = 'all';
   else if (incidents !== null) errors.push(`Valor no válido: imprevistos=${incidents}`);
+  const boss = params.get('jefe');
+  if (boss === '0') values.boss = 'none';
+  else if (boss === 'ya') values.boss = 'now';
+  else if (boss !== null) errors.push(`Valor no válido: jefe=${boss}`);
 
   return { values, errors };
 }

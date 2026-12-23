@@ -39,6 +39,18 @@ export const es = {
       week: 'Siete días. Sigo vivo. Más o menos.',
     },
   },
+  /** El jefe del día 1 (GDD §5.5). Textos provisionales: las frases las pone el autor. */
+  boss: {
+    name: 'EL ALCALDE',
+    order: 'Quiere una estatua suya de chocolate. Gigante.',
+    rules: 'Cada acierto pone un trozo. Él se la va comiendo, y si fallas, más.',
+    start: 'Toca para empezar',
+    bite: '¡ÑAM!',
+    completed: '¡ESTATUA LISTA!',
+    timeUp: '¡SE ACABÓ!',
+    summary: (pieces: number, total: number, coins: number) =>
+      `Alcalde: ${pieces} de ${total} trozos (+${coins} monedas)`,
+  },
   /** La historia del principio: el guion aprobado, al pie de la letra (PLAN, hito 1B). */
   story: {
     tap: 'Toca',

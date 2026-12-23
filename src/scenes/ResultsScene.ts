@@ -56,7 +56,11 @@ export class ResultsScene extends Phaser.Scene {
         18,
       );
     }
-    inkText(this, middle, 332, verdict(summary), 20, 540);
+    if (summary.boss) {
+      const { pieces, total, coins } = summary.boss;
+      inkText(this, middle, 306, es.boss.summary(pieces, total, coins), 18);
+    }
+    inkText(this, middle, 350, verdict(summary), 20, 540);
 
     const buttons = resultButtons(report !== undefined);
     button(this, buttons.repeat, es.day.repeat);

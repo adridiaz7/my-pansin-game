@@ -80,8 +80,8 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
    - A la hora de cierre no entra nadie más, pero se termina de atender la cola y **lo cobrado cuenta para el objetivo**.
    - Cumplir el objetivo no corta el día: desde ahí empieza la **racha** (§7.2). El día termina cuando no queda nadie, o en el acto si la reputación llega a 0.
    - Objetivo cumplido al terminar: día superado. Sin cumplirlo, o con la reputación a 0: día fallido.
-   - En ambos casos se juega el **pedido especial**, que da dinero extra.
-4. **Evaluación.** Pansín puntúa el día (de 1 a 3 estrellas, o una nota absurda; las tres piden el doble del objetivo, **ajustable**) y anota el dinero aportado al rescate.
+   - Con la cola vacía llega el **jefe** con su pedido especial (§6.3), y lo que paga **cuenta para el objetivo**: puede salvar el día. No viene si la reputación ha llegado a 0.
+4. **Evaluación.** Pansín puntúa el día (de 1 a 3 estrellas, o una nota absurda; las tres piden 2,25 veces el objetivo, **ajustable**) y anota el dinero aportado al rescate.
 5. **Mejora.** Se ofrecen **3 mejoras al azar** y se compra una con el dinero ganado (ver §8.1).
 
 **Duración de un día:** 3 minutos de servicio, más el pedido especial **(ajustable)**. El marcador enseña el tiempo que queda y avisa en los últimos 30 segundos. Hay que probarlo para que no se haga pesado; es preferible quedarse corto.
@@ -137,6 +137,7 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 ### 5.5 Clientes estrella
 - **Concepto fusionado:** los clientes estrella son **personajes con nombre** que vuelven a lo largo de la semana y que, al aparecer, **activan un efecto especial** (lo que antes se llamaba "visita especial"). Cada aparición puede hacer avanzar la historia.
 - **Los diseña el autor**, inspirados en la apariencia de sus amigos y conocidos: adaptará el prompt general de personaje (GUIA-ARTE) a cada uno y decidirá sus reglas especiales. Se hará al final del proyecto.
+- **Hacen de jefe de cada día** (§6.3). El primero, el alcalde, ya está definido.
 - **Son los únicos clientes con reglas propias**, para que destaquen sobre los normales (§5.4).
 - Ideas de efectos por si le sirven al autor (ninguna decidida):
   - **Vigilancia:** cada fallo cuenta doble, pero hay un bonus si no fallas nada.
@@ -170,9 +171,17 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 Tres niveles por microjuego: más velocidad, menos margen y más distracciones. El nivel sube según el día, la velocidad de la jornada y los eventos.
 
 ### 6.3 Pedido especial (microjuego jefe)
-- Al cierre de cada día, un pedido grande y elaborado; por ejemplo, la tarta de boda.
-- Encadena o combina mecánicas que ya se han visto ese día.
-- Da dinero extra y puede salvar un día flojo.
+Al cierre, con la cola ya vacía, llega el **jefe del día**: un cliente estrella (§5.5) que pide un **objeto enorme** hecho de trozos.
+- **Construir:** se encadenan pedidos normales, variados y sin imprevistos. Cada paso acertado pone un trozo; al fallar, se repite.
+- **Sabotaje:** cada jefe tiene **una manía propia**, que no depende de los microjuegos.
+- **Tiempo:** es una contrarreloj de 45 s **(ajustable)**. Si se acaba, paga en proporción a lo que quede en pie.
+- **Dinero:** el objeto entero paga 80 monedas **(ajustable)** y cuenta para el objetivo y las estrellas. La racha y la reputación no cambian.
+- **En pantalla:** entra con una cinemática corta que se puede saltar, y la tienda se oscurece. Se le ve en grande al entrar, entre pedidos y al final, con el reloj parado; mientras se juega, él y su objeto ocupan la franja de arriba y suelta frases cortas.
+
+| Día | Jefe | Pide | Manía |
+|---|---|---|---|
+| 1 | **El alcalde:** joven, vestido de señor mayor | Una estatua suya de chocolate, de 7 trozos | Se la come: un trozo cada 12 s y otro con cada fallo, nunca uno recién puesto **(ajustable)** |
+| 2 a 7 | Por definir por el autor | | |
 
 ### 6.4 Banco de ideas (sin decidir)
 
