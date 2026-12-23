@@ -177,6 +177,10 @@ export const STORY = {
   soundStaggerMs: 500,
   /** Con la abuela servida, cuánto se la ve marcharse antes de seguir. */
   servedPauseMs: 900,
+  /** Lo que tarda Pansín en bajar la carta. */
+  slideMs: 700,
+  /** Al entrar en la tienda, cuánto se acerca la vista y en cuánto tiempo. */
+  approach: { zoom: 0.08, ms: 6000 },
   /** Al explicar la reputación, lo que tarda el rollo en gastarse antes de volver a empezar. */
   rollDrainMs: 2600,
 };

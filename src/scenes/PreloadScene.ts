@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
+import bathroomUrl from '../../assets/backgrounds/historia_bano.webp';
 import storyWallUrl from '../../assets/backgrounds/historia_pared.webp';
+import emptyShopUrl from '../../assets/backgrounds/historia_tienda.webp';
 import panel1Url from '../../assets/backgrounds/historia_vineta_1.webp';
 import panel2Url from '../../assets/backgrounds/historia_vineta_2.webp';
 import panel3Url from '../../assets/backgrounds/historia_vineta_3.webp';
@@ -13,7 +15,11 @@ import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
 import { ROLL_TEXTURE } from '../ui/day/reputationRoll';
 import { followSafeZone } from '../ui/safeZone';
 import {
-  PANSIN_STORY_TEXTURE,
+  BATHROOM_TEXTURE,
+  CRUMPLED_LETTER_TEXTURE,
+  EMPTY_SHOP_TEXTURE,
+  LETTER_TEXTURE,
+  PANSIN_POSES,
   STORY_PANEL_TEXTURES,
   STORY_WALL_TEXTURE,
 } from '../ui/story/storySteps';
@@ -29,6 +35,7 @@ const SPRITES = import.meta.glob<string>(
     '../../assets/sprites/pansin_tranquilo.png',
     '../../assets/sprites/producto_*.webp',
     '../../assets/sprites/pansin_historia.webp',
+    '../../assets/sprites/historia_*.webp',
     '../../assets/sprites/rollo.webp',
   ],
   { eager: true, query: '?url', import: 'default' },
@@ -68,11 +75,21 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image(SHOP_WALL, shopWallUrl);
     this.load.image(SHOP_COUNTER, shopCounterUrl);
     this.load.image(STORY_WALL_TEXTURE, storyWallUrl);
+    this.load.image(EMPTY_SHOP_TEXTURE, emptyShopUrl);
+    this.load.image(BATHROOM_TEXTURE, bathroomUrl);
     const panelUrls = [panel1Url, panel2Url, panel3Url];
     STORY_PANEL_TEXTURES.forEach((key, i) => this.load.image(key, panelUrls[i]!));
     const clients = Object.values(CLIENT_ART).flatMap(({ sprites }) => Object.values(sprites));
     const products = [...URLS.keys()].filter((key) => key.startsWith('producto_'));
-    for (const key of [...clients, ...products, PANSIN_TEXTURE, PANSIN_STORY_TEXTURE, ROLL_TEXTURE])
+    for (const key of [
+      ...clients,
+      ...products,
+      PANSIN_TEXTURE,
+      ...Object.values(PANSIN_POSES),
+      LETTER_TEXTURE,
+      CRUMPLED_LETTER_TEXTURE,
+      ROLL_TEXTURE,
+    ])
       this.load.image(key, URLS.get(key)!);
     const preview = this.registry.get('previewClient') as PreviewClient | undefined;
     for (const { key, url } of preview?.images ?? []) this.load.image(key, url);

@@ -3,11 +3,13 @@ import { es } from '../../i18n/es';
 import { isInside } from '../coords';
 import { SKIP_BUTTON, TEXT_BOX } from './storyLayout';
 import {
-  PANSIN_STORY_TEXTURE,
+  LETTER_TEXTURE,
+  PANSIN_POSES,
   SHOP_COUNTER_TEXTURE,
   STORY_PANEL_TEXTURES,
   STORY_STEPS,
   STORY_WALL_TEXTURE,
+  type Layer,
 } from './storySteps';
 
 const ids = STORY_STEPS.map(({ id }) => id);
@@ -53,6 +55,35 @@ describe('el guion de la historia', () => {
     ]);
   });
 
+  it('Pansín cambia de pose en los momentos dramáticos y con los retortijones', () => {
+    const pose = (id: string) => {
+      const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
+      const layers = step.kind === 'guidedOrder' ? [] : step.layers;
+      return layers.flatMap((layer) =>
+        layer.kind === 'sprite' && Object.values(PANSIN_POSES).includes(layer.texture)
+          ? [layer.texture]
+          : [],
+      );
+    };
+    expect(pose('bano-carta')).toEqual([PANSIN_POSES.toilet]);
+    expect(pose('mostrador')).toEqual([PANSIN_POSES.drama]);
+    expect(pose('vuelta')).toEqual([PANSIN_POSES.belly]);
+    expect(pose('oferta')).toEqual([PANSIN_POSES.calm]);
+    expect(pose('huida')).toEqual([PANSIN_POSES.belly]);
+  });
+
+  it('la carta baja de donde estaba al mirarte', () => {
+    const letter = (id: string) => {
+      const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
+      const layers = step.kind === 'guidedOrder' ? [] : step.layers;
+      return layers.find((layer) => layer.kind === 'sprite' && layer.texture === LETTER_TEXTURE)!;
+    };
+    const reading = letter('bano-carta') as Extract<Layer, { kind: 'sprite' }>;
+    const lowered = letter('bano-mira') as Extract<Layer, { kind: 'sprite' }>;
+    expect(lowered.fromY).toBe(reading.y);
+    expect(lowered.y).toBeGreaterThan(reading.y);
+  });
+
   it('ofrece las dos respuestas', () => {
     const offer = STORY_STEPS.find((step) => step.kind === 'choice');
     expect(offer).toMatchObject({ options: ['No, la verdad', 'Para nada'] });
@@ -76,7 +107,11 @@ describe('el guion de la historia', () => {
       const textures = (step.kind === 'guidedOrder' ? [] : step.layers).flatMap((layer) =>
         'texture' in layer ? [layer.texture] : [],
       );
-      expect(textures).toEqual([STORY_WALL_TEXTURE, PANSIN_STORY_TEXTURE, SHOP_COUNTER_TEXTURE]);
+      expect(textures.slice(0, 3)).toEqual([
+        STORY_WALL_TEXTURE,
+        expect.toSatisfy((texture) => Object.values(PANSIN_POSES).includes(texture)),
+        SHOP_COUNTER_TEXTURE,
+      ]);
     }
   });
 
