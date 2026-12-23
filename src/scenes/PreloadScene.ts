@@ -10,6 +10,7 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { es } from '../i18n/es';
 import { CLIENT_ART } from '../ui/client/clients';
 import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
+import { ROLL_TEXTURE } from '../ui/day/reputationRoll';
 import { followSafeZone } from '../ui/safeZone';
 import {
   PANSIN_STORY_TEXTURE,
@@ -28,6 +29,7 @@ const SPRITES = import.meta.glob<string>(
     '../../assets/sprites/pansin_tranquilo.png',
     '../../assets/sprites/producto_*.webp',
     '../../assets/sprites/pansin_historia.webp',
+    '../../assets/sprites/rollo.webp',
   ],
   { eager: true, query: '?url', import: 'default' },
 );
@@ -70,7 +72,7 @@ export class PreloadScene extends Phaser.Scene {
     STORY_PANEL_TEXTURES.forEach((key, i) => this.load.image(key, panelUrls[i]!));
     const clients = Object.values(CLIENT_ART).flatMap(({ sprites }) => Object.values(sprites));
     const products = [...URLS.keys()].filter((key) => key.startsWith('producto_'));
-    for (const key of [...clients, ...products, PANSIN_TEXTURE, PANSIN_STORY_TEXTURE])
+    for (const key of [...clients, ...products, PANSIN_TEXTURE, PANSIN_STORY_TEXTURE, ROLL_TEXTURE])
       this.load.image(key, URLS.get(key)!);
     const preview = this.registry.get('previewClient') as PreviewClient | undefined;
     for (const { key, url } of preview?.images ?? []) this.load.image(key, url);

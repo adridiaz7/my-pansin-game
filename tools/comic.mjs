@@ -360,7 +360,10 @@ export async function generarFondo(ficha) {
     .toBuffer();
 }
 
-/** Un objeto entero, recortado y con contorno por todos lados, al doble de su `ancho` en el juego. */
+/**
+ * Un objeto entero, recortado y con contorno por todos lados, al doble de su `ancho` en el juego. Admite
+ * `ajustes`, como los fondos.
+ */
 export async function generarObjeto(ficha) {
   const { data, info } = await sharp(ficha.imagen)
     .ensureAlpha()
@@ -424,6 +427,7 @@ export async function generarObjeto(ficha) {
     ...ESTILO.personaje,
     // Las piezas grandes piden un contorno más gordo, como el resto del microjuego.
     grosor: ficha.ancho > 300 ? 2.2 : 1,
+    ...ficha.ajustes,
   });
   const imagen = await sharp(out, { raw: { width: w, height: h, channels: 4 } })
     .resize(ficha.ancho * 2, alto + SPRITE.margen * 2, { fit: 'fill' })

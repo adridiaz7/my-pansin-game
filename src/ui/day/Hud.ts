@@ -3,7 +3,7 @@ import { COLORS, DAY_UI, REPUTATION } from '../../config';
 import { es } from '../../i18n/es';
 import { addText } from '../text';
 import { drawBox, inkText } from './panelParts';
-import { drawRoll, REPUTATION_ROLL } from './reputationRoll';
+import { createRollView, REPUTATION_ROLL, type RollView } from './reputationRoll';
 
 /** Ficha del día: a la derecha del cuarto cliente, sin tapar nada jugable. */
 export const CHIP = { x: 800, y: 22, width: 152, height: 48 };
@@ -25,7 +25,7 @@ export interface HudState {
  * hora, avisos y el dinero que flota al cobrar. Se mueve con el tiempo de juego: la pausa lo para.
  */
 export class Hud {
-  private readonly roll: Phaser.GameObjects.Graphics;
+  private readonly roll: RollView;
   private readonly chip: Phaser.GameObjects.Graphics;
   private readonly money: Phaser.GameObjects.Text;
   private readonly time: Phaser.GameObjects.Text;
@@ -41,7 +41,8 @@ export class Hud {
     private readonly depth: number,
   ) {
     const { x, y, labelY } = REPUTATION_ROLL;
-    this.roll = scene.add.graphics().setDepth(depth).setPosition(x, y);
+    this.roll = createRollView(scene, x, y);
+    this.roll.container.setDepth(depth);
     addText(scene, x, labelY, es.day.reputation, {
       fontFamily: 'monospace',
       fontStyle: 'bold',
@@ -112,12 +113,11 @@ export class Hud {
     this.floats = this.floats.filter(({ ageMs }) => ageMs < DAY_UI.floatMs);
 
     // Un pequeño brinco mientras destella, para que se note aunque se esté mirando al cliente.
-    this.roll.setScale(1 + 0.18 * Math.sin((this.flashMs / FLASH_MS) * Math.PI));
+    this.roll.container.setScale(1 + 0.18 * Math.sin((this.flashMs / FLASH_MS) * Math.PI));
     const signature = [reputation, this.flashMs > 0, earned >= goal].join();
     if (signature === this.drawn) return;
     this.drawn = signature;
-    const paper = this.flashMs > 0 ? this.flashColor : COLORS.bubble;
-    drawRoll(this.roll.clear(), reputation / REPUTATION.max, 1, paper);
+    this.roll.show(reputation / REPUTATION.max, this.flashMs > 0 ? this.flashColor : undefined);
     this.drawChip(earned >= goal);
   }
 

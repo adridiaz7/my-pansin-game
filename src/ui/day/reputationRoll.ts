@@ -3,20 +3,24 @@ import { COLORS } from '../../config';
 
 /**
  * La reputación es un rollo de papel higiénico que se va gastando: gordo, todo va bien; en el cartón,
- * se cierra. Lo dibujan la tienda y la historia, y por eso el tamaño es un parámetro.
+ * se cierra. Lo enseñan la tienda y la historia, y por eso el tamaño es un parámetro.
  */
 
-/** Radios en píxeles de juego: el cartón y el rollo entero. */
-export const ROLL = { core: 10, full: 34 };
+/** Radios en píxeles de juego: el cartón y el rollo entero, con su contorno. */
+export const ROLL = { core: 11, full: 27 };
 /** Centro del rollo y altura de su rótulo: en la pared, a la izquierda del cliente atendido. */
-export const REPUTATION_ROLL = { x: 47, y: 68, labelY: 21 };
+export const REPUTATION_ROLL = { x: 47, y: 64, labelY: 21 };
+export const ROLL_TEXTURE = 'rollo';
 
+/** Dónde está el rollo dentro de su imagen, en píxeles del archivo: la tira cuelga fuera del círculo. */
+const IMAGE = { x: 153.5, y: 152, radius: 144 };
 /** Con cualquier resto de reputación se ve al menos este papel. */
 const MIN_PAPER = 2;
 const LOW_BELOW = 0.3;
-const CARDBOARD = 0xa8794a;
-const SHEET_LINE = 0xc9a989;
-const INK_WIDTH = 2.5;
+const CARDBOARD = { edge: 0xa8794a, inside: 0x5a3d24 };
+const NO_TINT = 0xffffff;
+/** Tinte del papel cuando queda poco. */
+const LOW_TINT = 0xff9c86;
 
 export function paperRadius(ratio: number): number {
   if (ratio <= 0) return ROLL.core;
@@ -28,35 +32,34 @@ export function rollLevel(ratio: number): 'fine' | 'low' {
   return ratio < LOW_BELOW ? 'low' : 'fine';
 }
 
-/** Lo pinta centrado en (0, 0); `paper` es el color del papel, para que destelle al cambiar. */
-export function drawRoll(
-  g: Phaser.GameObjects.Graphics,
-  ratio: number,
-  scale = 1,
-  paper: number = COLORS.bubble,
-): void {
-  const radius = paperRadius(ratio) * scale;
-  const core = ROLL.core * scale;
-  const ink = INK_WIDTH * scale;
-  const border = rollLevel(ratio) === 'low' ? COLORS.timerLow : COLORS.ink;
+export interface RollView {
+  readonly container: Phaser.GameObjects.Container;
+  /** `flash` tiñe el papel, para que destelle al cambiar. */
+  show(ratio: number, flash?: number): void;
+}
 
-  if (ratio > 0) {
-    // La tira que cuelga, por detrás.
-    const width = 15 * scale;
-    const left = radius - width;
-    const bottom = (ROLL.full + 10) * scale;
-    g.fillStyle(border).fillRect(left - ink, 0, width + ink * 2, bottom + ink);
-    g.fillStyle(paper).fillRect(left, 0, width, bottom);
-    g.fillStyle(SHEET_LINE).fillRect(left, bottom - 11 * scale, width, 1.5 * scale);
-    g.fillStyle(border).fillCircle(0, 0, radius + ink);
-    g.fillStyle(paper).fillCircle(0, 0, radius);
-    // Las vueltas de papel: cuantas más quedan, más se ven.
-    g.lineStyle(1.2 * scale, SHEET_LINE);
-    for (let ring = core + 6 * scale; ring < radius - 2 * scale; ring += 6 * scale) {
-      g.strokeCircle(0, 0, ring);
-    }
-  }
-  g.fillStyle(border).fillCircle(0, 0, core);
-  g.fillStyle(CARDBOARD).fillCircle(0, 0, core - ink * 0.7);
-  g.fillStyle(COLORS.ink).fillCircle(0, 0, core * 0.45);
+/**
+ * El papel es la imagen, que se encoge entera; el cartón se dibuja encima y nunca cambia de tamaño, así
+ * que tapa el de la imagen, que sí encoge.
+ */
+export function createRollView(scene: Phaser.Scene, x: number, y: number, scale = 1): RollView {
+  const paper = scene.add.image(0, 0, ROLL_TEXTURE);
+  paper.setOrigin(IMAGE.x / paper.width, IMAGE.y / paper.height);
+  const core = scene.add.graphics();
+  core.fillStyle(COLORS.ink).fillCircle(0, 0, ROLL.core * scale);
+  core.fillStyle(CARDBOARD.edge).fillCircle(0, 0, (ROLL.core - 1.5) * scale);
+  core.fillStyle(COLORS.ink).fillCircle(0, 0, (ROLL.core - 4) * scale);
+  core.fillStyle(CARDBOARD.inside).fillCircle(0, 0, (ROLL.core - 5) * scale);
+  core.fillStyle(COLORS.ink).fillCircle(-0.8 * scale, -0.8 * scale, (ROLL.core - 7) * scale);
+
+  return {
+    container: scene.add.container(x, y, [paper, core]),
+    show(ratio, flash) {
+      const usual = rollLevel(ratio) === 'low' ? LOW_TINT : NO_TINT;
+      paper
+        .setVisible(ratio > 0)
+        .setScale((paperRadius(ratio) * scale) / IMAGE.radius)
+        .setTint(flash ?? usual);
+    },
+  };
 }

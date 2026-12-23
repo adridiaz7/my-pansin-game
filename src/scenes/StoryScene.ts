@@ -14,7 +14,7 @@ import { es } from '../i18n/es';
 import { isInside, type Rect } from '../ui/coords';
 import { drawBox, inkText } from '../ui/day/panelParts';
 import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
-import { drawRoll } from '../ui/day/reputationRoll';
+import { createRollView, type RollView } from '../ui/day/reputationRoll';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
 import { drawHand } from '../ui/story/hand';
@@ -64,7 +64,7 @@ export class StoryScene extends Phaser.Scene {
   private hint: Phaser.GameObjects.GameObject[] = [];
   private cue: Phaser.GameObjects.Graphics | undefined;
   /** El rollo que se gasta al explicar la reputación, y desde cuándo. */
-  private roll: { g: Phaser.GameObjects.Graphics; scale: number; sinceMs: number } | undefined;
+  private roll: { view: RollView; sinceMs: number } | undefined;
   private hand: Phaser.GameObjects.Graphics | undefined;
   private finished = false;
 
@@ -104,9 +104,9 @@ export class StoryScene extends Phaser.Scene {
   /** Se gasta hasta el cartón, espera un poco y vuelve a estar entero. */
   private drainRoll(): void {
     if (!this.roll) return;
-    const { g, scale, sinceMs } = this.roll;
+    const { view, sinceMs } = this.roll;
     const progress = ((this.clock.nowMs - sinceMs) / STORY.rollDrainMs) % 1.35;
-    drawRoll(g.clear(), Math.max(0, 1 - progress), scale);
+    view.show(Math.max(0, 1 - progress));
   }
 
   /** La abuela ya está servida: sigue la historia. */
@@ -206,8 +206,9 @@ export class StoryScene extends Phaser.Scene {
       return;
     }
     if (layer.kind === 'reputationRoll') {
-      const g = this.graphics().setPosition(layer.x, layer.y);
-      this.roll = { g, scale: layer.scale, sinceMs: this.clock.nowMs };
+      const view = createRollView(this, layer.x, layer.y, layer.scale);
+      this.objects.push(view.container);
+      this.roll = { view, sinceMs: this.clock.nowMs };
       this.drainRoll();
       return;
     }
