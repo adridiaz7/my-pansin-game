@@ -207,10 +207,28 @@ describe('¡Busca!', () => {
 
   it('en el revoltijo hay más impostoras cuanto más difícil, y se ve menos de las gafas', () => {
     const games = DIFFICULTIES.map((difficulty) => search({ difficulty }));
-    expect(games.map((game) => game.glasses.length - 1)).toEqual([1, 2, 4]);
+    expect(games.map((game) => game.glasses.length - 1)).toEqual([2, 3, 4]);
     const [easy, medium, hard] = games.map((game) => game.visible);
     expect(medium).toBeLessThan(easy!);
     expect(hard).toBeLessThan(medium!);
+  });
+
+  it('de las gafas asoma, como mucho, la mitad', () => {
+    for (const difficulty of DIFFICULTIES) {
+      expect(search({ difficulty }).visible).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it('siempre hay unas impostoras rojas: el color no basta, hay que buscar la cadenita', () => {
+    for (let i = 0; i < 50; i++) {
+      for (const difficulty of DIFFICULTIES) {
+        for (const variant of [PEEK, UNCOVER]) {
+          const { glasses } = search({ difficulty, variant, seed: `s${i}` });
+          expect(glasses.filter((pair) => pair.kind === 'chainless')).toHaveLength(1);
+          expect(glasses.filter((pair) => pair.kind === 'real')).toHaveLength(1);
+        }
+      }
+    }
   });
 
   it('en Destapa hay más bultos sospechosos cuanto más difícil', () => {

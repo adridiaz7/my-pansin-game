@@ -30,12 +30,13 @@ Solo puntero (ratón o dedo). No usa el botón de acción. Manda el primer dedo 
 
 | Dificultad | Duración | Trastos | Impostoras (v0) | Gafas a la vista (v0) | Patillas (v1) | Se pierde al error |
 |---|---|---|---|---|---|---|
-| 1 | 6,0 s | 14 + 8 | 1 | 70 % | 2 | 3.º |
-| 2 | 5,1 s | 17 + 12 | 2 | 55 % | 3 | 3.º |
-| 3 | 4,2 s | 20 + 12 | 4 | 45 % | 4 | 2.º |
+| 1 | 6,0 s | 14 + 8 | 2 | 50 % | 2 | 3.º |
+| 2 | 5,1 s | 17 + 12 | 3 | 45 % | 3 | 3.º |
+| 3 | 4,2 s | 20 + 12 | 4 | 40 % | 4 | 2.º |
 
 En "Trastos", el segundo número son los del fondo: van debajo, en sombra, y nunca esconden nada. Los trastos
-llevan colores apagados para que destaquen las gafas buenas.
+llevan colores apagados para que destaquen las gafas. Unas de las impostoras son siempre rojas como las buenas,
+pero **sin cadenita**: con mirar el color no basta.
 
 **Puntos:** 100, menos 25 por error.
 
@@ -46,7 +47,7 @@ llevan colores apagados para que destaquen las gafas buenas.
 ## Assets
 
 Ninguno: todo se dibuja por código (`items.ts`). Imágenes pendientes: la abuela en tres estados (entornando los
-ojos, ojazos con gafas, huevos fritos), las gafas buenas, tres impostoras y diez trastos (pato, gato, dentadura,
+ojos, ojazos con gafas, huevos fritos), las gafas buenas, cuatro impostoras y diez trastos (pato, gato, dentadura,
 calzoncillo, pez, orinal, calcetín, despertador, queso y cactus).
 
 ## Archivos

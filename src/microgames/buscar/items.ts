@@ -394,7 +394,7 @@ function chain(g: G, points: Points): void {
 /** `side` es el lado por el que asoman: hacia ahí cae la cadena. */
 export function drawGlasses(g: G, kind: GlassesKind, side: number): void {
   const s = side;
-  if (kind === 'real') {
+  if (kind === 'real' || kind === 'chainless') {
     for (const d of [-1, 1]) {
       shape(
         g,
@@ -437,14 +437,16 @@ export function drawGlasses(g: G, kind: GlassesKind, side: number): void {
       4,
       C.red,
     );
-    chain(g, [
-      [s * 45, -15],
-      [s * 48, -5],
-      [s * 47, 5],
-      [s * 43, 14],
-      [s * 36, 21],
-      [s * 27, 25],
-    ]);
+    if (kind === 'real') {
+      chain(g, [
+        [s * 45, -15],
+        [s * 48, -5],
+        [s * 47, 5],
+        [s * 43, 14],
+        [s * 36, 21],
+        [s * 27, 25],
+      ]);
+    }
   } else if (kind === 'diving') {
     tube(
       g,
@@ -512,6 +514,7 @@ export function drawGlasses(g: G, kind: GlassesKind, side: number): void {
 export function drawPatilla(g: G, kind: GlassesKind, side: number, end: number): void {
   const colors: Record<GlassesKind, number> = {
     real: C.red,
+    chainless: C.red,
     diving: C.blue,
     joke: C.black,
     monocle: C.grey,

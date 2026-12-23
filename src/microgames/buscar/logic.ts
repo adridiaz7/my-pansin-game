@@ -39,7 +39,8 @@ export const ITEM_KINDS = [
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 const FAKE_KINDS = ['diving', 'joke', 'monocle'] as const;
-export type GlassesKind = 'real' | (typeof FAKE_KINDS)[number];
+/** `chainless`: iguales que las buenas, pero sin cadenita. Salen siempre, para que el color no baste. */
+export type GlassesKind = 'real' | 'chainless' | (typeof FAKE_KINDS)[number];
 
 export const ITEM = { width: 92, height: 76 };
 export const GLASSES = { width: 84, height: 40 };
@@ -55,9 +56,9 @@ const LEVELS: Record<
   Difficulty,
   { items: number; rows: number; fakes: number; visible: number; covers: number; errors: number }
 > = {
-  1: { items: 14, rows: 3, fakes: 1, visible: 0.7, covers: 2, errors: 3 },
-  2: { items: 17, rows: 4, fakes: 2, visible: 0.55, covers: 3, errors: 3 },
-  3: { items: 20, rows: 4, fakes: 4, visible: 0.45, covers: 4, errors: 2 },
+  1: { items: 14, rows: 3, fakes: 2, visible: 0.5, covers: 2, errors: 3 },
+  2: { items: 17, rows: 4, fakes: 3, visible: 0.45, covers: 3, errors: 3 },
+  3: { items: 20, rows: 4, fakes: 4, visible: 0.4, covers: 4, errors: 2 },
 };
 
 const COLUMNS = 5;
@@ -216,7 +217,7 @@ export function createSearch(options: SearchOptions): Search {
     }
   }
 
-  const fakes = shuffle(rng, [...FAKE_KINDS]);
+  const fakes: GlassesKind[] = ['chainless', ...shuffle(rng, [...FAKE_KINDS])];
   const glasses: Glasses[] = hosts.map((id, i) => {
     const item = items[id]!;
     const side = sides[id]!;
