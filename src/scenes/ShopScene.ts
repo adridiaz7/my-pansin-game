@@ -236,7 +236,6 @@ export class ShopScene extends Phaser.Scene {
             leftMs: this.boss.leftMs,
             result: this.boss.result,
             intro: this.bossIntro!.frame.stage,
-            saying: this.bossView!.saying,
           }
         : null,
       customers: (this.shop?.customers ?? []).map((customer) => {
@@ -488,14 +487,7 @@ export class ShopScene extends Phaser.Scene {
     const bossIntro = createBossIntro();
     Object.assign(this, { boss, launcher, bossView, bossRunner, cinematic, bossIntro });
 
-    // Cada frase, una vez por pelea: repetida deja de tener gracia.
-    const said = new Set<string>();
-    bus.on('pieceEaten', ({ reason }) => {
-      bossView.bite();
-      const phrase = reason === 'failure' ? es.boss.phrases.fail : es.boss.phrases.bite;
-      if (!said.has(phrase)) bossView.say(phrase);
-      said.add(phrase);
-    });
+    bus.on('pieceEaten', () => bossView.bite());
     bus.on('bossEnded', ({ completed, coins, pieces, total }) => {
       const { x, y } = bossView.paymentAt;
       if (coins > 0) this.hud!.float(x, y, `+${coins}`, 30);

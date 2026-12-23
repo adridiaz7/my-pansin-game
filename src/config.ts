@@ -158,8 +158,6 @@ export const BOSS_UI = {
   intro: { darkMs: 700, enterMs: 350, talkMs: 2_800, shrinkMs: 400, rulesMs: 3_500 },
   /** Al acabar: se ve cómo ha quedado el objeto, vuelve a salir en grande y habla. */
   outro: { lookMs: 1_200, enterMs: 300, talkMs: 2_800 },
-  /** Lo que dura una frase suya durante la pelea. */
-  sayMs: 2_800,
   /** Cuando queda menos de esto, el reloj avisa. */
   hurryMs: 10_000,
   biteMs: 900,

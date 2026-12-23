@@ -176,7 +176,7 @@ Al cierre, con la cola ya vacía, llega el **jefe del día**: un cliente estrell
 - **Sabotaje:** cada jefe tiene **una manía propia**, que no depende de los microjuegos.
 - **Tiempo:** es una contrarreloj de 45 s **(ajustable)**. Si se acaba, paga en proporción a lo que quede en pie.
 - **Dinero:** el objeto entero paga 80 monedas **(ajustable)** y cuenta para el objetivo y las estrellas. La racha y la reputación no cambian.
-- **En pantalla:** entra con una cinemática corta que se puede saltar, y la tienda se oscurece. Se le ve en grande al entrar, entre pedidos y al final, con el reloj parado; mientras se juega, él y su objeto ocupan la franja de arriba y suelta frases cortas.
+- **En pantalla:** entra con una cinemática corta que se puede saltar, y la tienda se oscurece. Se le ve en grande al entrar y al final, cuando suelta su frase; mientras se juega, él y su objeto ocupan la franja de arriba, sin hablar, para no cortar el ritmo.
 
 | Día | Jefe | Pide | Manía |
 |---|---|---|---|
@@ -188,8 +188,6 @@ Al cierre, con la cola ya vacía, llega el **jefe del día**: un cliente estrell
 | Cuándo | Frase |
 |---|---|
 | Al entrar | "Joven, vengo a por mi estatua. Tamaño natural. Bueno, más grande." |
-| Al morder | "Control de calidad municipal." |
-| Si se falla | "En mis tiempos esto no pasaba. Y tengo treinta años." |
 | Al ganar | "Soy yo. Qué guapo. Póngala en la plaza, si llega." |
 | Al perder | "Me ha sabido a poco. Como su servicio." |
 

@@ -104,7 +104,6 @@ test('se presenta, se construye, muerde al fallar y paga al completarla', async 
   await playStep(page, FAILURE);
   expect(await pieces(page)).toBe(before - 1);
   await advance(page, BOSS_UI.biteMs / 4);
-  expect((await state(page)).boss?.saying).toBe(es.boss.phrases.fail);
   await shot(page, '03-mordisco');
   expect(await missingImages(page), 'imágenes sin cargar').toBe(0);
 

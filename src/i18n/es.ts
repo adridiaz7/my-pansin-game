@@ -46,8 +46,6 @@ export const es = {
     rules: 'Cada acierto pone un trozo de su estatua. Él se la va comiendo, y si fallas, más.',
     phrases: {
       enter: 'Joven, vengo a por mi estatua. Tamaño natural. Bueno, más grande.',
-      bite: 'Control de calidad municipal.',
-      fail: 'En mis tiempos esto no pasaba. Y tengo treinta años.',
       won: 'Soy yo. Qué guapo. Póngala en la plaza, si llega.',
       lost: 'Me ha sabido a poco. Como su servicio.',
     },
