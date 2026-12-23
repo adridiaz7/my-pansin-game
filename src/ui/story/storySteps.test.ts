@@ -29,6 +29,7 @@ describe('el guion de la historia', () => {
       'oferta',
       'a-currar',
       'pedido',
+      'reputacion',
       'huida',
       'portazo-final',
     ]);
@@ -47,6 +48,7 @@ describe('el guion de la historia', () => {
       'Joder, siete días… y yo sin poder salir del váter.',
       '¡Eh, tú! ¿Te gustaría trabajar aquí?',
       'Me la suda, a currar.',
+      'Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos.',
       'Pues ya sabes. ¡ME CAGO!',
     ]);
   });
@@ -72,7 +74,7 @@ describe('el guion de la historia', () => {
     for (const id of ['mostrador', 'vuelta', 'oferta', 'a-currar', 'huida']) {
       const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
       const textures = (step.kind === 'guidedOrder' ? [] : step.layers).flatMap((layer) =>
-        layer.kind === 'placeholder' ? [] : [layer.texture],
+        'texture' in layer ? [layer.texture] : [],
       );
       expect(textures).toEqual([STORY_WALL_TEXTURE, PANSIN_STORY_TEXTURE, SHOP_COUNTER_TEXTURE]);
     }
@@ -87,6 +89,12 @@ describe('el guion de la historia', () => {
       expect(rect.y + rect.height).toBeLessThan(TEXT_BOX.y);
       expect(rect.x + rect.width).toBeLessThan(SKIP_BUTTON.x);
     }
+  });
+
+  it('Pansín explica la reputación con el rollo a la vista', () => {
+    const step = STORY_STEPS.find(({ id }) => id === 'reputacion')!;
+    const kinds = step.kind === 'guidedOrder' ? [] : step.layers.map(({ kind }) => kind);
+    expect(kinds).toContain('reputationRoll');
   });
 
   it('ningún ruido queda debajo del botón de saltar', () => {

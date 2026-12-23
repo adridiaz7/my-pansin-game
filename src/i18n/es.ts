@@ -10,6 +10,7 @@ export const es = {
     title: (day: number) => `Día ${day}`,
     goal: (goal: number) => `Gana ${goal} monedas antes de cerrar.`,
     bathroom: 'Yo estaré en el baño. No preguntes.',
+    reputation: 'REPUTACIÓN',
     open: 'Toca para abrir',
     goalReached: '¡Objetivo cumplido!',
     closed: 'CERRADO',
@@ -50,6 +51,7 @@ export const es = {
     notAtAll: 'Para nada',
     toWork: 'Me la suda, a currar.',
     hint: '¡Toca el bocadillo, coño!',
+    reputation: 'Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos.',
     run: 'Pues ya sabes. ¡ME CAGO!',
     /** Los sonidos, escritos mientras no haya audio. */
     sounds: {

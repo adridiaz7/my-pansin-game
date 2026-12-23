@@ -6,6 +6,7 @@ import {
   GAME_WIDTH,
   MAX_GAME_WIDTH,
   RENDER_SCALE,
+  STORY,
 } from '../config';
 import type { Clock } from '../core/clock';
 import type { PointerPosition } from '../core/input';
@@ -13,14 +14,18 @@ import { es } from '../i18n/es';
 import { isInside, type Rect } from '../ui/coords';
 import { drawBox, inkText } from '../ui/day/panelParts';
 import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
+import { drawRoll } from '../ui/day/reputationRoll';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
+import { drawHand } from '../ui/story/hand';
 import {
+  HAND_TIP,
   HINT_BOX,
   NEXT_CUE,
   OPTION_BUTTONS,
   QUESTION_BOX,
   SKIP_BUTTON,
+  SPOTLIGHT,
   TEXT_BOX,
 } from '../ui/story/storyLayout';
 import { createStoryPlayer, type StoryPlayer } from '../ui/story/storyPlayer';
@@ -58,6 +63,9 @@ export class StoryScene extends Phaser.Scene {
   private objects: Phaser.GameObjects.GameObject[] = [];
   private hint: Phaser.GameObjects.GameObject[] = [];
   private cue: Phaser.GameObjects.Graphics | undefined;
+  /** El rollo que se gasta al explicar la reputación, y desde cuándo. */
+  private roll: { g: Phaser.GameObjects.Graphics; scale: number; sinceMs: number } | undefined;
+  private hand: Phaser.GameObjects.Graphics | undefined;
   private finished = false;
 
   constructor() {
@@ -73,7 +81,7 @@ export class StoryScene extends Phaser.Scene {
     this.drawn = '';
     this.objects = [];
     this.hint = [];
-    this.cue = undefined;
+    this.cue = this.roll = this.hand = undefined;
     this.finished = false;
 
     const input = this.registry.get('input') as InputManager;
@@ -86,7 +94,19 @@ export class StoryScene extends Phaser.Scene {
     this.player.advance(this.clock.nowMs - this.lastMs);
     this.lastMs = this.clock.nowMs;
     this.refresh();
-    this.cue?.setY(NEXT_CUE.y + Math.sin(this.clock.nowMs / 180) * 3);
+    const now = this.clock.nowMs;
+    this.cue?.setY(NEXT_CUE.y + Math.sin(now / 180) * 3);
+    // La mano da toquecitos: sube hasta el bocadillo y se retira.
+    this.hand?.setY(HAND_TIP.y + Math.abs(Math.sin(now / 260)) * 16);
+    this.drainRoll();
+  }
+
+  /** Se gasta hasta el cartón, espera un poco y vuelve a estar entero. */
+  private drainRoll(): void {
+    if (!this.roll) return;
+    const { g, scale, sinceMs } = this.roll;
+    const progress = ((this.clock.nowMs - sinceMs) / STORY.rollDrainMs) % 1.35;
+    drawRoll(g.clear(), Math.max(0, 1 - progress), scale);
   }
 
   /** La abuela ya está servida: sigue la historia. */
@@ -130,7 +150,7 @@ export class StoryScene extends Phaser.Scene {
     for (const object of [...this.objects, ...this.hint]) object.destroy();
     this.objects = [];
     this.hint = [];
-    this.cue = undefined;
+    this.cue = this.roll = this.hand = undefined;
     if (step.kind === 'guidedOrder') {
       this.drawHint(step.hint);
       this.drawSkip();
@@ -185,6 +205,12 @@ export class StoryScene extends Phaser.Scene {
       );
       return;
     }
+    if (layer.kind === 'reputationRoll') {
+      const g = this.graphics().setPosition(layer.x, layer.y);
+      this.roll = { g, scale: layer.scale, sinceMs: this.clock.nowMs };
+      this.drainRoll();
+      return;
+    }
     if (layer.kind === 'panel') {
       const { x, y, width, height } = layer.rect;
       this.graphics()
@@ -229,7 +255,23 @@ export class StoryScene extends Phaser.Scene {
     this.text(x, y, content, 52, '#e0c060').setRotation(tilt);
   }
 
+  /** Oscurece la tienda salvo la abuela y su bocadillo, y una mano enseña dónde tocar. */
+  private drawSpotlight(): Phaser.GameObjects.Graphics[] {
+    const { x, y, width, height } = SPOTLIGHT;
+    const left = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
+    const right = left + MAX_GAME_WIDTH;
+    const shade = this.add.graphics().fillStyle(COLORS.outline, 0.68);
+    shade.fillRect(left, 0, MAX_GAME_WIDTH, y);
+    shade.fillRect(left, y, x - left, height);
+    shade.fillRect(x + width, y, right - x - width, height);
+    shade.fillRect(left, y + height, MAX_GAME_WIDTH, GAME_HEIGHT - y - height);
+    this.hand = this.add.graphics().setPosition(HAND_TIP.x, HAND_TIP.y);
+    drawHand(this.hand);
+    return [shade, this.hand];
+  }
+
   private drawHint(content: string): void {
+    const spotlight = this.drawSpotlight();
     const pansin = this.add
       .image(SHOUTING_PANSIN_X, COUNTER_TOP.normal, PANSIN_TEXTURE)
       .setOrigin(0.5, 1)
@@ -238,7 +280,7 @@ export class StoryScene extends Phaser.Scene {
     drawBox(back, HINT_BOX, COLORS.bubble);
     const { x, y, width, height } = HINT_BOX;
     const label = inkText(this, x + width / 2, y + height / 2, content, 19, width - 24);
-    this.hint = [pansin, back, label];
+    this.hint = [...spotlight, pansin, back, label];
     for (const object of this.hint) {
       (object as Phaser.GameObjects.Image).setVisible(this.story.isWaitingForTap());
     }

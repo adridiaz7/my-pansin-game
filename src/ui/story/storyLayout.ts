@@ -18,5 +18,10 @@ export const OPTION_BUTTONS: readonly [Rect, Rect] = [
   { x: 510, y: 420, width: 300, height: 80 },
 ];
 
+/** Lo que queda iluminado en el pedido guiado: la abuela y su bocadillo. */
+export const SPOTLIGHT: Rect = { x: 92, y: 8, width: 252, height: 112 };
+/** Punta de la mano que enseña a tocar el bocadillo. */
+export const HAND_TIP = { x: 284, y: 92 };
+
 /** El grito de Pansín durante el pedido guiado: a la derecha del bocadillo. */
 export const HINT_BOX: Rect = { x: 370, y: 28, width: 340, height: 64 };

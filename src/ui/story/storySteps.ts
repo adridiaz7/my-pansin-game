@@ -16,6 +16,8 @@ export type Layer =
   | { kind: 'sprite'; texture: string; x: number; y: number }
   /** Un fondo de lado a lado; `y` es su borde superior. */
   | { kind: 'backdrop'; texture: string; y: number }
+  /** El rollo de la reputación, en grande y gastándose. */
+  | { kind: 'reputationRoll'; x: number; y: number; scale: number }
   /** Una viñeta de cómic, con su marco de papel alrededor. */
   | { kind: 'panel'; texture: string; rect: Rect };
 
@@ -159,6 +161,12 @@ export const STORY_STEPS: readonly StoryStep[] = [
     client: 'abuela',
     product: 'pan_rebanadas',
     hint: story.hint,
+  },
+  {
+    kind: 'show',
+    id: 'reputacion',
+    layers: [...inShop(), { kind: 'reputationRoll', x: 250, y: 150, scale: 2.4 }],
+    text: story.reputation,
   },
   {
     kind: 'show',

@@ -1,9 +1,9 @@
 import * as Phaser from 'phaser';
-import { COLORS, DAY_UI, REPUTATION, REPUTATION_BAR } from '../../config';
+import { COLORS, DAY_UI, REPUTATION } from '../../config';
 import { es } from '../../i18n/es';
-import { canvasView } from '../coords';
 import { addText } from '../text';
 import { drawBox, inkText } from './panelParts';
+import { drawRoll, REPUTATION_ROLL } from './reputationRoll';
 
 /** Ficha del día: a la derecha del cuarto cliente, sin tapar nada jugable. */
 export const CHIP = { x: 800, y: 22, width: 152, height: 48 };
@@ -21,11 +21,11 @@ export interface HudState {
 }
 
 /**
- * Lo que se ve durante el servicio: barra de reputación a todo el ancho, dinero frente al objetivo,
+ * Lo que se ve durante el servicio: el rollo de la reputación, dinero frente al objetivo,
  * hora, avisos y el dinero que flota al cobrar. Se mueve con el tiempo de juego: la pausa lo para.
  */
 export class Hud {
-  private readonly bar: Phaser.GameObjects.Graphics;
+  private readonly roll: Phaser.GameObjects.Graphics;
   private readonly chip: Phaser.GameObjects.Graphics;
   private readonly money: Phaser.GameObjects.Text;
   private readonly time: Phaser.GameObjects.Text;
@@ -40,7 +40,18 @@ export class Hud {
     private readonly scene: Phaser.Scene,
     private readonly depth: number,
   ) {
-    this.bar = scene.add.graphics().setDepth(depth);
+    const { x, y, labelY } = REPUTATION_ROLL;
+    this.roll = scene.add.graphics().setDepth(depth).setPosition(x, y);
+    addText(scene, x, labelY, es.day.reputation, {
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+      fontSize: '13px',
+      color: COLORS.text,
+      stroke: '#1e130f',
+      strokeThickness: 5,
+    })
+      .setOrigin(0.5)
+      .setDepth(depth);
     this.chip = scene.add.graphics().setDepth(depth);
     const middle = CHIP.x + CHIP.width / 2;
     this.money = inkText(scene, middle + 10, CHIP.y + 15, '', 17).setDepth(depth);
@@ -57,7 +68,7 @@ export class Hud {
       .setDepth(depth);
   }
 
-  /** La barra parpadea al subir o bajar. */
+  /** El rollo destella al subir o bajar. */
   flash(up: boolean): void {
     this.flashColor = up ? COLORS.good : COLORS.timerLow;
     this.flashMs = FLASH_MS;
@@ -100,23 +111,14 @@ export class Hud {
     }
     this.floats = this.floats.filter(({ ageMs }) => ageMs < DAY_UI.floatMs);
 
-    const { margin } = canvasView(this.scene.scale.width, this.scene.scale.height);
-    const signature = [margin, reputation, this.flashMs > 0, earned >= goal].join();
+    // Un pequeño brinco mientras destella, para que se note aunque se esté mirando al cliente.
+    this.roll.setScale(1 + 0.18 * Math.sin((this.flashMs / FLASH_MS) * Math.PI));
+    const signature = [reputation, this.flashMs > 0, earned >= goal].join();
     if (signature === this.drawn) return;
     this.drawn = signature;
-    this.drawBar(margin, reputation);
+    const paper = this.flashMs > 0 ? this.flashColor : COLORS.bubble;
+    drawRoll(this.roll.clear(), reputation / REPUTATION.max, 1, paper);
     this.drawChip(earned >= goal);
-  }
-
-  private drawBar(margin: number, reputation: number): void {
-    const { y, width, height } = REPUTATION_BAR;
-    const [left, full] = [-margin, width + margin * 2];
-    this.bar
-      .clear()
-      .fillStyle(COLORS.bar)
-      .fillRect(left, y, full, height)
-      .fillStyle(this.flashMs > 0 ? this.flashColor : COLORS.timer)
-      .fillRect(left, y + 3, (full * reputation) / REPUTATION.max, height - 6);
   }
 
   private drawChip(reached: boolean): void {

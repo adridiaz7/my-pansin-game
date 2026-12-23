@@ -8,7 +8,6 @@ export const RENDER_SCALE = 2;
 export const MAX_GAME_WIDTH = 1200;
 
 /** Distribución de la pantalla (ESPECIFICACIONES §3.2), en píxeles de la zona segura. */
-export const REPUTATION_BAR = { x: 0, y: 0, width: 960, height: 16 };
 export const COUNTER_TOP = { normal: 120, rush: 160 };
 export const MICROGAME_AREA = {
   normal: {
@@ -165,4 +164,6 @@ export const STORY = {
   soundStaggerMs: 500,
   /** Con la abuela servida, cuánto se la ve marcharse antes de seguir. */
   servedPauseMs: 900,
+  /** Al explicar la reputación, lo que tarda el rollo en gastarse antes de volver a empezar. */
+  rollDrainMs: 2600,
 };

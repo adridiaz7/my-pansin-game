@@ -148,13 +148,17 @@ test('la historia entera: se falla tres veces el pedido, se sirve y empieza el d
   });
   await tap(page, STAND_IN.success);
 
+  await expect.poll(() => stepId(page)).toBe('reputacion');
+  await advance(page, SETTLE_MS);
+  await shot(page, '15-reputacion');
+  await tap(page, ANYWHERE);
   await expect.poll(() => stepId(page)).toBe('huida');
   await advance(page, SETTLE_MS);
-  await shot(page, '15-huida');
+  await shot(page, '16-huida');
   await tap(page, ANYWHERE);
   await expect.poll(() => stepId(page)).toBe('portazo-final');
   await advance(page, SETTLE_MS);
-  await shot(page, '16-portazo-final');
+  await shot(page, '17-portazo-final');
   await tap(page, ANYWHERE);
 
   await expect.poll(async () => (await shop(page)).phase).toBe('intro');
@@ -163,7 +167,7 @@ test('la historia entera: se falla tres veces el pedido, se sirve y empieza el d
   // Pansín acaba de huir: solo el título y el objetivo.
   expect(await shopTexts(page)).not.toContain(es.day.bathroom);
   expect((await shopTexts(page)).join('|')).toContain(es.day.title(1));
-  await shot(page, '17-panel-dia-1');
+  await shot(page, '18-panel-dia-1');
 
   await advance(page, STORY.tapGuardMs);
   await tap(page, ANYWHERE);
@@ -202,7 +206,7 @@ test('el pedido guiado se puede servir con el microjuego de verdad', async ({ pa
         play();
       }),
   );
-  await expect.poll(() => stepId(page)).toBe('huida');
+  await expect.poll(() => stepId(page)).toBe('reputacion');
   expect(errors).toEqual([]);
 });
 
@@ -214,7 +218,7 @@ for (const target of ['toca', 'oferta', 'pedido']) {
     await expect.poll(async () => (await shop(page)).phase).toBe('intro');
     expect(await story(page)).toBeNull();
     expect(await shopTexts(page)).toContain(`${es.day.goal(300)}\n\n${es.day.bathroom}`);
-    if (target === 'toca') await shot(page, '18-saltada');
+    if (target === 'toca') await shot(page, '19-saltada');
     expect(errors).toEqual([]);
   });
 }
@@ -255,7 +259,9 @@ test.describe('en un móvil', () => {
     await startGuidedOrder(page);
     await shot(page, 'movil-14-pedido-microjuego');
     await tap(page, STAND_IN.success);
-    await expect.poll(() => stepId(page)).toBe('huida');
+    await expect.poll(() => stepId(page)).toBe('reputacion');
+    await advance(page, SETTLE_MS);
+    await shot(page, 'movil-15-reputacion');
     await playUntil(page, 'portazo-final');
     await advance(page, SETTLE_MS);
     await tap(page, ANYWHERE);

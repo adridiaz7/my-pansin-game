@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { COUNTER_TOP, RENDER_SCALE, REPUTATION_BAR } from '../../src/config';
+import { COUNTER_TOP, RENDER_SCALE } from '../../src/config';
 import { CLIENT_SPRITE } from '../../src/ui/client/clientArt';
 import { CLIENT_ART } from '../../src/ui/client/clients';
 import { INK_WIDTH, smokePuffs, sweatShape } from '../../src/ui/client/effectShapes';
@@ -83,8 +83,6 @@ describe.each(Object.entries(CLIENT_ART))('%s con sus sprites reales', (_name, a
     for (let step = 0; step < SWEAT_STEPS; step++) {
       tops.push(...sweatShape(art.sweat!, step).outline.map((p) => p.y - INK_WIDTH));
     }
-    expect(spriteTop + Math.min(...tops)).toBeGreaterThanOrEqual(
-      REPUTATION_BAR.y + REPUTATION_BAR.height,
-    );
+    expect(spriteTop + Math.min(...tops)).toBeGreaterThanOrEqual(0);
   });
 });
