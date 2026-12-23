@@ -1,6 +1,53 @@
-# Las gafas de la abuela (provisional)
+# ¡Busca!
 
-De momento es una copia de la plantilla (`../_plantilla/`): un pan que hay que tocar cuando está dorado.
-Está aquí para que la tienda ya lo lance. El de verdad lo hace la T1B.5 y sustituye todo lo de esta carpeta.
+Imprevisto (GDD §6.7): encontrar las gafas de la abuela entre un montón de trastos. La abuela, en un lado, piensa
+en sus gafas (rojas, de gata, con cadenita dorada): así se sabe qué buscar sin texto.
 
-**Para jugarlo:** `npm run dev` y abre `?microgame=buscar&difficulty=1`.
+**Para jugarlo:** `npm run dev` y abre `?microgame=buscar&difficulty=1`. También admite `variant`, `speed`, `seed`
+y `rush=1`.
+
+## Controles
+
+Solo puntero (ratón o dedo). No usa el botón de acción. Manda el primer dedo que toca.
+
+| Acción | Efecto |
+|---|---|
+| Tocar las gafas buenas | Acierto. La abuela se las pone. |
+| Tocar gafas impostoras, un trasto o el suelo | Error: se rompe un corazón y los toques se ignoran 0,4 s. |
+| Arrastrar un trasto (variante 1) | Desde 60 px, lo aparta. Menos, vuelve a su sitio. No es error. |
+| Tocar el rincón de la abuela | Nada. |
+| No tocar | Fallo al agotarse el tiempo: la abuela se pone dos huevos fritos. |
+
+## Variantes
+
+| `variant` | Qué pasa |
+|---|---|
+| 0 | Revoltijo: las gafas asoman por detrás de un trasto, igual que las impostoras. |
+| 1 | Destapa: están tapadas del todo. Asoman varias patillas; la buena es roja con cadenita. Unas flechas indican que ese bulto se arrastra. |
+
+## Dificultades
+
+| Dificultad | Duración | Trastos | Impostoras (v0) | Gafas a la vista (v0) | Patillas (v1) | Se pierde al error |
+|---|---|---|---|---|---|---|
+| 1 | 6,0 s | 14 | 1 | 70 % | 2 | 3.º |
+| 2 | 5,1 s | 17 | 2 | 55 % | 3 | 3.º |
+| 3 | 4,2 s | 20 | 4 | 45 % | 4 | 2.º |
+
+**Puntos:** 100, menos 25 por error.
+
+## Sonidos
+
+`encontrar`, `error` y `apartar`. Todavía no se oyen.
+
+## Assets
+
+Ninguno: todo se dibuja por código (`items.ts`). Imágenes pendientes: la abuela en tres estados (entornando los
+ojos, ojazos con gafas, huevos fritos), las gafas buenas, tres impostoras y diez trastos (pato, gato, dentadura,
+calzoncillo, pez, orinal, calcetín, despertador, queso y cactus).
+
+## Archivos
+
+- `logic.ts`: reglas, reparto del montón y zonas tocables, sin Phaser. Tests en `logic.test.ts`.
+- `items.ts`: el dibujo de cada trasto y de cada par de gafas. Es lo que se sustituye al llegar las imágenes.
+- `view.ts`: coloca y anima según la lógica.
+- `index.ts`: contrato y bot.
