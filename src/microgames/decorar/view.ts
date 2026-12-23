@@ -16,6 +16,7 @@ const PALETTE = {
   filling: 0x7a2a20,
   dough: 0xc4924f,
   doughShine: 0xe8bf7c,
+  chocolate: 0x4a2618,
   tongue: 0xb04a34,
   flame: 0xe0c060,
   flameCore: 0xf7dcc0,
@@ -34,17 +35,26 @@ const GIGGLE_MS = 180;
 const BAG = { size: 90, tip: { x: 7, y: 82 }, left: 3, right: 79, up: 78, down: 4 };
 
 /**
- * La torre no tiene imagen todavía: se dibuja por código. Pisos de profiteroles, cada uno con uno más
- * que el de arriba.
+ * La torre no tiene imagen todavía: se dibuja por código, como la que se apila en Equilibrar (un
+ * profiterol sobre otro, con gorro de chocolate y algo torcida), pero más ancha para que quepa el trazo.
+ * De abajo arriba: centro y medio ancho de cada uno.
  */
-const TOWER = { rows: 6, top: 100, rowHeight: 49, spacing: 56, radius: 32 };
+const TOWER = {
+  height: 44,
+  puffs: [
+    { x: 0, y: 316, half: 86 },
+    { x: 9, y: 252, half: 77 },
+    { x: -7, y: 188, half: 68 },
+    { x: 5, y: 124, half: 59 },
+  ],
+};
 
 /** Imagen de cada pastel y altura de diseño de su borde superior. */
 const PASTRIES = {
   magdalena: { key: 'decorar-magdalena', url: muffinUrl, top: 40 },
   tarta: { key: 'decorar-tarta', url: cakeUrl, top: 72 },
 } as const;
-const PLATES = { magdalena: 380, tarta: 850, torre_profiteroles: 440 } as const;
+const PLATES = { magdalena: 380, tarta: 850, torre_profiteroles: 280 } as const;
 const BAG_TEXTURE = { key: 'decorar-manga', url: bagUrl };
 const TEXTURES = [...Object.values(PASTRIES), BAG_TEXTURE];
 
@@ -52,10 +62,10 @@ const TEXTURES = [...Object.values(PASTRIES), BAG_TEXTURE];
 const FACES = {
   magdalena: { y: 292, gap: 38, eye: 19 },
   tarta: { y: 297, gap: 62, eye: 24 },
-  torre_profiteroles: { y: 332, gap: 40, eye: 16 },
+  torre_profiteroles: { y: 327, gap: 34, eye: 13 },
 } as const;
 /** Donde cae la guinda, y las velas de la tarta (lejos del rótulo, que sale en el centro). */
-const CHERRY = { y: { magdalena: 102, tarta: 102, torre_profiteroles: 84 }, radius: 22 };
+const CHERRY = { y: { magdalena: 102, tarta: 102, torre_profiteroles: 66 }, radius: 22 };
 const CANDLES = { xs: [-275, -150, 150, 275], top: 54, bottom: 96 };
 
 export function preloadPiping(scene: Phaser.Scene): void {
@@ -203,19 +213,38 @@ export class PipingView {
     if (this.product === 'torre_profiteroles') this.drawTower(this.pile.clear(), piping);
   }
 
-  /** De arriba abajo, para que cada piso tape al de encima. Se mece con `toScreen`, como la crema. */
+  /** De abajo arriba, como se apilan. Se mece con `toScreen`, igual que la crema. */
   private drawTower(g: Phaser.GameObjects.Graphics, piping: Piping): void {
-    const { rows, top, rowHeight, spacing, radius } = TOWER;
-    for (let row = 0; row < rows; row++) {
-      for (let i = 0; i <= row; i++) {
-        const [cx, cy] = [(i - row / 2) * spacing, top + row * rowHeight];
-        const ring = (r: number, dx = 0, dy = 0) =>
-          Array.from({ length: 20 }, (_, k) => {
-            const a = (k / 20) * Math.PI * 2;
-            return [cx + dx + Math.cos(a) * r, cy + dy + Math.sin(a) * r] as const;
-          });
-        this.shape(g, piping, PALETTE.dough, ring(radius));
-        this.shape(g, piping, PALETTE.doughShine, ring(radius * 0.3, -11, -11), false);
+    const { height, puffs } = TOWER;
+    for (const { x, y, half } of puffs) {
+      // Elipse (o un trozo) en medidas del profiterol: 1 es su medio ancho o su medio alto.
+      const arc = (dx: number, dy: number, size: number, grow = 0, turn = Math.PI * 2) =>
+        Array.from({ length: 25 }, (_, k) => {
+          const a = -(k / 24) * turn;
+          return [
+            x + dx * half + Math.cos(a) * (half * size + grow),
+            y + dy * height + Math.sin(a) * (height * size + grow),
+          ] as const;
+        });
+      // La silueta abombada: primero en tinta y algo mayor, y encima la masa.
+      for (const [color, grow] of [
+        [COLORS.ink, INK],
+        [PALETTE.dough, 0],
+      ] as const) {
+        this.shape(g, piping, color, arc(0, 0, 1, grow), false);
+        for (const side of [-0.55, 0.55]) {
+          this.shape(g, piping, color, arc(side, 0.22, 0.66, grow), false);
+        }
+      }
+      // El gorro de chocolate y sus goterones.
+      this.shape(g, piping, PALETTE.chocolate, arc(0, 0, 0.98, 0, Math.PI), false);
+      for (const [dx, drop] of [
+        [-0.72, 0.28],
+        [-0.25, 0.14],
+        [0.3, 0.32],
+        [0.74, 0.16],
+      ] as const) {
+        this.shape(g, piping, PALETTE.chocolate, arc(dx, drop - 0.2, 0.2), false);
       }
     }
   }

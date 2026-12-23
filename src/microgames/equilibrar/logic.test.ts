@@ -179,19 +179,35 @@ describe('¡Equilibra!', () => {
     expect(Math.abs(game.stack[1]!)).toBeGreaterThan(Math.abs(first));
   });
 
-  it('el calcetín apunta a donde estás: quieto derrumba y apartándose no penaliza', () => {
-    const still = tower({ variant: SOCK, difficulty: 3 });
-    while (pending(still)!.kind === 'puff') land(still);
-    const sock = pending(still)!;
-    while (!still.result) still.update(STEP);
-    expect(sock.state).toBe('hit');
-    expect(still.collapsed).toBeDefined();
-    expect(still.result).toMatchObject({ success: false });
+  it('el calcetín cae sobre el sitio del siguiente profiterol, justo antes que él', () => {
+    for (let i = 0; i < 50; i++) {
+      for (const difficulty of DIFFICULTIES) {
+        const { items } = tower({ variant: SOCK, difficulty, seed: `s${i}` });
+        const at = items.findIndex((item) => item.kind === 'sock');
+        const [sock, next] = [items[at]!, items[at + 1]!];
+        expect(next.kind).toBe('puff');
+        expect(sock.x).toBe(next.x);
+        const wait = next.landAt - sock.landAt;
+        expect(wait).toBeGreaterThanOrEqual(300);
+        expect(wait).toBeLessThanOrEqual(450);
+      }
+    }
+  });
 
-    const dodging = autoplay(tower({ variant: SOCK }));
-    expect(dodging.items.find((item) => item.kind === 'sock')!.state).toBe('dodged');
-    expect(dodging.missed).toBe(0);
-    expect(dodging.result).toMatchObject({ success: true });
+  it('ir derecho al profiterol se come el calcetín; esperar al lado y entrar después, no', () => {
+    for (const difficulty of DIFFICULTIES) {
+      const hasty = tower({ variant: SOCK, difficulty });
+      while (pending(hasty)!.kind === 'puff') land(hasty);
+      const sock = land(hasty);
+      expect(sock.state).toBe('hit');
+      expect(hasty.collapsed).toBeDefined();
+      expect(hasty.result).toMatchObject({ success: false });
+
+      const patient = autoplay(tower({ variant: SOCK, difficulty }));
+      expect(patient.items.find((item) => item.kind === 'sock')!.state).toBe('dodged');
+      expect(patient.missed).toBe(0);
+      expect(patient.result).toMatchObject({ success: true });
+    }
   });
 
   it('solo la variante 1 tiene calcetín, nunca el primero ni el último que hace falta', () => {

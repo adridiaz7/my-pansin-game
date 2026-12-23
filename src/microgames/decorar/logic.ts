@@ -37,7 +37,7 @@ const LEVELS = {
 const TRACES = {
   magdalena: { span: 280, base: 165, arch: 20, amplitude: 52 },
   tarta: { span: 640, base: 190, arch: 8, amplitude: 50 },
-  torre_profiteroles: { span: 280, top: 92, bottom: 296, narrow: 0.45 },
+  torre_profiteroles: { span: 190, top: 92, bottom: 296, narrow: 0.45 },
 } as const;
 
 /** Alto de diseño y altura de la base del pastel, que no se mueve. */

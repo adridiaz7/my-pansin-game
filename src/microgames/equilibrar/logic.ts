@@ -41,6 +41,11 @@ const SETTLE = 0.6;
 const SETTLE_MS = 300;
 /** Distancia a la que el calcetín te da. */
 const SOCK_HIT = 62;
+/**
+ * Lo que tarda el profiterol en llegar detrás del calcetín: el hueco para entrar a por él. Más = más
+ * fácil. Con las piezas muy seguidas, se queda en una parte del tiempo que hay entre ellas.
+ */
+const SOCK_LEAD = { ms: 420, share: 0.6 };
 
 // ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -48,7 +53,7 @@ const SOCK_HIT = 62;
 export const VARIANTS = [
   /** Solo profiteroles. */
   { sock: false },
-  /** Entre ellos cae un calcetín de Pansín, que apunta a donde estés. */
+  /** Un calcetín de Pansín se adelanta a uno de ellos y cae en su mismo sitio: hay que esperar al lado. */
   { sock: true },
 ] as const;
 
@@ -71,7 +76,6 @@ export type ItemState = 'waiting' | 'falling' | 'caught' | 'missed' | 'dodged' |
 
 export interface Item {
   readonly kind: ItemKind;
-  /** El calcetín no lo sabe hasta que empieza a caer. */
   readonly x: number;
   readonly landAt: number;
   readonly fallMs: number;
@@ -136,11 +140,10 @@ export function createTower(options: TowerOptions): Tower {
 
   const first = Math.min(FIRST.ms, durationMs * FIRST.share);
   const span = durationMs * LAST_SHARE - first;
-  const extra = withSock ? 1 : 0;
   let throws: number = level.throws;
-  while (throws > 2 && span / (throws + extra - 1) < MIN_GAP_MS) throws--;
+  while (throws > 2 && span / (throws - 1) < MIN_GAP_MS) throws--;
   const needed = Math.min(level.needed, throws);
-  const gap = span / (throws + extra - 1);
+  const gap = span / (throws - 1);
 
   const items = dealItems();
   const stack: number[] = [];
@@ -166,15 +169,15 @@ export function createTower(options: TowerOptions): Tower {
     let side = rng.next() < 0.5 ? -1 : 1;
     const list: Mutable<Item>[] = [];
     const sockAt = withSock ? 1 + Math.floor(rng.next() * (needed - 1)) : -1;
-    for (let i = 0; i < throws + extra; i++) {
+    for (let i = 0; i < throws; i++) {
       const landAt = first + i * gap;
-      if (i === sockAt) {
-        // Empieza a caer cuando llega el profiterol anterior.
-        list.push({ kind: 'sock', x: width / 2, landAt, fallMs: gap, state: 'waiting' });
-        continue;
-      }
       const x = width / 2 + side * (near + rng.next() * Math.max(0, far - near));
       side = -side;
+      if (i === sockAt) {
+        const sockLands = landAt - Math.min(SOCK_LEAD.ms, gap * SOCK_LEAD.share);
+        const fallMs = Math.min(level.fallMs, sockLands);
+        list.push({ kind: 'sock', x, landAt: sockLands, fallMs, state: 'waiting' });
+      }
       const fallMs = Math.min(level.fallMs, landAt);
       list.push({ kind: 'puff', x, landAt, fallMs, state: 'waiting' });
     }
@@ -249,7 +252,6 @@ export function createTower(options: TowerOptions): Tower {
       if (result) return;
       if (item.state === 'waiting' && elapsedMs >= item.landAt - item.fallMs) {
         item.state = 'falling';
-        if (item.kind === 'sock') item.x = clamp(topX(), TRAY.half, width - TRAY.half);
       }
       // Con la torre ya completa no llega nada más.
       if (item.state === 'falling' && elapsedMs >= item.landAt && winAt === undefined) land(item);
@@ -334,6 +336,8 @@ export function createTower(options: TowerOptions): Tower {
 
 /** Manos del piloto automático: velocidad y aceleración de un jugador tranquilo. */
 const PILOT = { speed: 700, accel: 3200, ease: 6 };
+/** Lo que deja de más entre la torre y el calcetín mientras espera a que pase. */
+const SAFE = 26;
 
 /**
  * Juega solo: lleva la cima bajo el siguiente profiterol sin dar tirones. Lo usan el bot y los tests.
@@ -344,12 +348,13 @@ export function createAutopilot(tower: Tower): { move(dtMs: number): number } {
   return {
     move(dtMs) {
       const dt = dtMs / 1000;
-      const next = tower.items.find(
-        ({ kind, state }) => kind === 'puff' && (state === 'waiting' || state === 'falling'),
-      );
+      const pending = tower.items.filter(({ state }) => state === 'waiting' || state === 'falling');
+      const next = pending.find(({ kind }) => kind === 'puff');
       // Apunta con la bandeja, no con la cima: perseguir el cimbreo lo empeora.
       const lean = tower.stack.at(-1) ?? 0;
-      const diff = next ? next.x - lean - tower.trayTarget : 0;
+      let diff = next ? next.x - lean - tower.trayTarget : 0;
+      // Si el calcetín va por delante, espera al lado y entra cuando ha pasado.
+      if (pending[0]?.kind === 'sock') diff -= Math.sign(diff) * (SOCK_HIT * tower.scale + SAFE);
       const wanted = clamp(diff * PILOT.ease, -PILOT.speed, PILOT.speed);
       speed += clamp(wanted - speed, -PILOT.accel * dt, PILOT.accel * dt);
       return speed * dt;

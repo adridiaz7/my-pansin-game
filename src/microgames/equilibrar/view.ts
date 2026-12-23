@@ -26,6 +26,8 @@ const PANIC_AT = 0.55;
 /** Lo que dura el aplastón al aterrizar. */
 const SQUASH_MS = 160;
 const FALL_APART_MS = 420;
+/** El calcetín esquivado rebota hacia fuera, para no estorbar donde cae el profiterol. */
+const SOCK_BOUNCE = { px: 150, ms: 250, height: 50 };
 /** A qué altura (en radios) se quedan las cosas en el suelo: el calcetín girado es lo que más baja. */
 const FLOOR = 1.75;
 
@@ -151,11 +153,25 @@ export class TowerView {
     } else {
       y = floor;
       mood = 'sad';
+      if (item.kind === 'sock') {
+        const at = this.bounced(tower, item);
+        [x, y] = [at.x, floor - at.up];
+      }
     }
     this.redraw(sprite, item, tower, mood);
     g.setPosition(this.x(x, r + 14), this.area.y + y)
       .setRotation(angle)
       .setScale(1 + squash, 1 - squash);
+  }
+
+  /** Por dónde va el calcetín esquivado: se aleja del centro con un bote. */
+  private bounced(tower: Tower, item: Item): { x: number; up: number } {
+    const t = Phaser.Math.Clamp((tower.elapsedMs - item.landAt) / SOCK_BOUNCE.ms, 0, 1);
+    const side = item.x < tower.width / 2 ? -1 : 1;
+    return {
+      x: item.x + side * t * SOCK_BOUNCE.px,
+      up: Math.sin(t * Math.PI) * SOCK_BOUNCE.height,
+    };
   }
 
   private redraw(sprite: Sprite, item: Item, tower: Tower, mood: Mood): void {
@@ -179,9 +195,12 @@ export class TowerView {
       const x = this.x(item.x, r + 14);
       const y = this.area.y + tower.slotY(tower.stack.length) + r * 0.8;
       const bad = item.kind === 'sock';
-      const width = r * 2.2 + Math.sin(timeMs / 90) * 4;
-      g.lineStyle(9, COLORS.ink).strokeEllipse(x, y, width, r * 0.7);
-      g.lineStyle(4, bad ? PALETTE.stink : PALETTE.cream).strokeEllipse(x, y, width, r * 0.7);
+      // El calcetín cae donde el profiterol: su marca, más grande, para que se vean las dos.
+      const size = bad ? 1.6 : 1;
+      const width = r * 2.2 * size + Math.sin(timeMs / 90) * 4;
+      const height = r * 0.7 * size;
+      g.lineStyle(9, COLORS.ink).strokeEllipse(x, y, width, height);
+      g.lineStyle(4, bad ? PALETTE.stink : PALETTE.cream).strokeEllipse(x, y, width, height);
       // Estela: viene de arriba.
       for (const side of [-0.6, 0, 0.6]) {
         const top = this.area.y + tower.itemY(item) - r * 1.3;
@@ -235,9 +254,10 @@ export class TowerView {
     const r = this.radius(tower);
     for (const item of tower.items) {
       if (item.kind !== 'sock' || (item.state !== 'falling' && item.state !== 'dodged')) continue;
-      const x = this.x(item.x, r * 2);
-      const y =
-        this.area.y + (item.state === 'falling' ? tower.itemY(item) : this.area.height - r * FLOOR);
+      const falling = item.state === 'falling';
+      const at = this.bounced(tower, item);
+      const x = this.x(falling ? item.x : at.x, r * 2);
+      const y = this.area.y + (falling ? tower.itemY(item) : this.area.height - r * FLOOR - at.up);
       for (const side of [-1, 1]) {
         const points = Array.from({ length: 8 }, (_, k) => {
           const px = x + side * r * 1.3 + Math.sin(k * 1.4 + timeMs / 90) * 5;

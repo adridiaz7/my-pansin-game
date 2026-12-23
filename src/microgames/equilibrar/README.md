@@ -26,7 +26,7 @@ Solo puntero (ratón o dedo). No usa el botón de acción. Manda el primer dedo 
 | `variant` | Diferencia |
 |---|---|
 | 0 | Solo profiteroles. |
-| 1 | Entre ellos cae un calcetín sudado, que apunta a donde estés al empezar a caer. Si aterriza encima, derrumbe. |
+| 1 | Un calcetín sudado se adelanta a un profiterol y cae en su mismo sitio unos 0,4 s antes. Hay que esperar al lado y entrar después: si aterriza encima, derrumbe. |
 
 ## Dificultades
 
@@ -42,7 +42,7 @@ En hora punta se dibuja al 90 %.
 ## Retocar la sensación
 
 Los números están al principio de `logic.ts`: `WOBBLE` (rigidez, ablandamiento por piso, freno y peso de lo
-torcido), `TRAY` (cuánto persigue la bandeja al dedo) y `LEVELS`. El test "se puede ganar siempre" avisa si un
+torcido), `TRAY` (cuánto persigue la bandeja al dedo), `LEVELS` y `SOCK_LEAD` (el hueco tras el calcetín). El test "se puede ganar siempre" avisa si un
 cambio deja alguna combinación imposible para el piloto automático.
 
 ## Archivos y assets

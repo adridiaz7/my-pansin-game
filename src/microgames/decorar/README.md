@@ -30,7 +30,7 @@ El producto cambia el aspecto y el largo del trazo.
 |---|---|---|
 | `magdalena` | Bizcocho en cápsula azul | Zigzag corto, sobre el bizcocho |
 | `tarta` | Dos pisos y cuatro velas | Guirnalda larga, cruzando de un piso al otro |
-| `torre_profiteroles` | Torre de seis pisos (por código) | Hilo que baja en zigzag, cada vez más ancho |
+| `torre_profiteroles` | Cuatro profiteroles apilados, como en Equilibrar (por código) | Hilo que baja en zigzag, cada vez más ancho |
 
 ## Variantes
 
