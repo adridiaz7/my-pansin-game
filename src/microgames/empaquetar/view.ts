@@ -258,22 +258,22 @@ export class PackingView {
       cracks.fillStyle(color).fillPoints(points, true);
       cracks.lineStyle(4, COLORS.ink).strokePoints(points, true, true);
     };
-    // Rajas en cuña, desde los bordes hacia dentro.
+    // Rajas finas en zigzag, de las esquinas hacia el estallido.
+    cracks.lineStyle(5, COLORS.ink);
     for (const [sx, sy] of [
       [-1, -1],
       [1, -1],
       [-1, 1],
       [1, 1],
     ] as const) {
-      shape(COLORS.ink, [
-        [sx * (hw - 70), sy * hh],
-        [sx * (hw - 62), sy * (hh - 44)],
-        [sx * (hw - 92), sy * (hh - 52)],
-        [sx * (hw - 88), sy * (hh - 96)],
-        [sx * (hw - 48), sy * (hh - 48)],
-        [sx * (hw - 30), sy * (hh - 40)],
-        [sx * (hw - 38), sy * hh],
-      ]);
+      const line = [
+        [hw - 4, hh - 4],
+        [hw - 26, hh - 18],
+        [hw - 30, hh - 40],
+        [hw - 58, hh - 46],
+        [hw - 64, hh - 68],
+      ].map(([x, y]) => new Phaser.Math.Vector2(sx * x!, sy * y!));
+      cracks.strokePoints(line);
     }
     // Estallido en el centro y trozos de cartón por los aires.
     const star = Array.from({ length: 20 }, (_, i) => {
