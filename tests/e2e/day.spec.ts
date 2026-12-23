@@ -298,6 +298,25 @@ test('tras el día 7 se acaba la semana y se puede empezar de nuevo', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('un salto de tiempo no hace pasar por colgado a un microjuego que sí ha terminado', async ({
+  page,
+}) => {
+  const errors = await openGame(page, '/?microgame=hornear');
+  const phase = () =>
+    page.evaluate(() => {
+      const { game } = (
+        window as unknown as {
+          __pansin: { game: { scene: { getScene(key: string): { phase: string } | null } } };
+        }
+      ).__pansin;
+      return game.scene.getScene('microgame')?.phase;
+    });
+  await expect.poll(phase).toBe('playing');
+  await advance(page, 30_000);
+  await expect.poll(phase).not.toBe('playing');
+  expect(errors).toEqual([]);
+});
+
 test.describe('en un móvil', () => {
   test.use({
     viewport: { width: 844, height: 390 },

@@ -193,13 +193,16 @@ export class MicrogameScene extends Phaser.Scene {
       this.label.setVisible(false);
       this.instance!.start();
     } else if (this.phase === 'playing') {
-      this.playedMs += dtMs;
-      this.instance!.update(dtMs);
-      this.drawTimer();
+      // Se mira antes de avanzar: el resultado llega por una promesa, ya pasado el fotograma, y después de
+      // un salto de tiempo parecería colgado uno que acaba de terminar.
       if (this.playedMs > this.plan.durationMs + MICROGAME.overtimeMs) {
         console.error(`El microjuego ${this.launch.definition.id} no se resuelve a tiempo`);
         this.finish({ success: false, score: 0, timeLeftMs: 0 });
+        return;
       }
+      this.playedMs += dtMs;
+      this.instance!.update(dtMs);
+      this.drawTimer();
     } else if (this.phaseMs >= this.outcomeMs && !this.launch.hold) {
       this.close();
     }
