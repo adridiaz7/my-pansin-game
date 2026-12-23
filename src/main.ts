@@ -20,6 +20,7 @@ import { ShopScene, type ShopSetup } from './scenes/ShopScene';
 import { StoryScene } from './scenes/StoryScene';
 import { startCampaign } from './ui/day/campaign';
 import { InputManager } from './ui/InputManager';
+import { createLights } from './ui/shop/blackout';
 import { shouldPlayStory } from './ui/story/storyPlayer';
 
 const container = document.getElementById('game');
@@ -77,6 +78,7 @@ const game = new Phaser.Game({
 });
 game.registry.set('input', input);
 game.registry.set('clock', clock);
+game.registry.set('lights', createLights());
 game.registry.set('previewClient', previewClient);
 const { day: firstDay, durationMs, goal, difficulty, speed = 1, intro = true } = dayParams;
 const freePlay = import.meta.env.DEV && params.has('microgame');
@@ -96,6 +98,7 @@ const shopSetup: ShopSetup = {
   ...(dayParams.incidents && { incidents: dayParams.incidents }),
   ...(dayParams.boss && { boss: dayParams.boss }),
   ...(dayParams.rush !== undefined && { rush: dayParams.rush }),
+  ...(dayParams.blackouts !== undefined && { blackouts: dayParams.blackouts }),
   freePlay,
   ...(previewClient && {
     clientType: previewClient.clientType,

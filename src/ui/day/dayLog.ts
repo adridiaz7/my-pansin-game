@@ -30,6 +30,8 @@ export interface StepRecord {
   playedMs: number;
   durationMs: number;
   difficulty: Difficulty;
+  /** Empezó o acabó sin luz. */
+  dark?: boolean;
 }
 
 export interface DayLog {
@@ -106,7 +108,7 @@ export function createDayLog(header: DayLogHeader): DayLog {
         ...steps.map(
           (record) =>
             `  ${seconds(record.atMs)}s ${record.step} ${record.product} c${record.customerId} ` +
-            `${RESULT[`${record.success}`]} ${seconds(record.playedMs)}/${seconds(record.durationMs)}s n${record.difficulty}`,
+            `${RESULT[`${record.success}`]} ${seconds(record.playedMs)}/${seconds(record.durationMs)}s n${record.difficulty}${record.dark ? ' a oscuras' : ''}`,
         ),
       ].join('\n');
     },

@@ -78,6 +78,8 @@ export const SHOP_UI = {
 
 /** El día en pantalla. */
 export const DAY_UI = {
+  /** Lo que dura el cartel grande que anuncia un evento. */
+  bannerMs: 2_200,
   /** Cuando queda menos de esto para cerrar, el reloj avisa. */
   hurryMs: 30_000,
   /** Desde qué día se puede hacer pasar antes a un cliente de la cola (GDD §8.3). */
@@ -157,7 +159,7 @@ export const WEEK: readonly DayPlan[] = [
   { goal: DAY.goal, hardShare: 0 },
   { goal: 205, hardShare: 0.1 },
   { goal: 210, hardShare: 0.2 },
-  { goal: 220, hardShare: 0.25 },
+  { goal: 220, hardShare: 0.25, blackouts: true },
   { goal: 230, hardShare: 0.3 },
   { goal: 240, hardShare: 0.4 },
   { goal: 250, hardShare: 0.5, rush: true },
@@ -170,6 +172,8 @@ export interface DayPlan {
   hardShare: number;
   /** Si el día acaba en hora punta. */
   rush?: boolean;
+  /** Si se va la luz a ratos. */
+  blackouts?: boolean;
 }
 
 /** La hora punta: el último tramo del día, hasta que se va el último cliente (GDD §9.1). */
@@ -183,8 +187,25 @@ export const RUSH = {
    * Servir…) se fallaban casi siempre en ese nivel.
    */
   level3: ['amasar', 'espolvorear', 'espantar', 'aguantar', 'buscar'] as readonly string[],
-  /** Lo que dura el cartel grande. */
-  bannerMs: 2_200,
+};
+
+/** El apagón (GDD §9): solo se ve un círculo de luz. Los tiempos son fracciones de la jornada. */
+export const BLACKOUT = {
+  /** A los 54 y a los 117 s de los 180. */
+  startFractions: [0.3, 0.65],
+  /** 15 s. */
+  lengthFraction: 1 / 12,
+  /** Lo que tarda en volver la luz. */
+  returnMs: 400,
+  /** Radio de la luz, y el de los microjuegos que necesitan ver más. */
+  radius: 150,
+  wideRadius: 230,
+  /** Hay que vigilar dos sitios a la vez o ver venir algo; con la luz pequeña serían injustos. */
+  wide: ['equilibrar', 'hornear', 'cobrar', 'espantar'] as readonly string[],
+  /** Cuánto tapa. En táctil menos, porque para mirar hay que tocar, y tocar es jugar. */
+  alpha: { mouse: 0.9, touch: 0.8 },
+  /** Penumbra sobre la cola: se la sigue viendo. */
+  queueAlpha: 0.45,
 };
 
 /** El jefe del día (GDD §6.3). */
@@ -225,8 +246,8 @@ export const REPUTATION = {
   streakBonus: 3,
   stepFailed: 2,
   lost: 8,
-  /** Cuánto pesan los castigos durante el calentamiento. */
-  warmupPenaltyFactor: 0.5,
+  /** Cuánto pesan los castigos en el calentamiento y a oscuras. */
+  lenientFactor: 0.5,
   /** Parte de la diferencia con `start` que pasa al día siguiente. */
   carryOver: 0.5,
 };

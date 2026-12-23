@@ -14,6 +14,11 @@ export class InputManager extends InputHub {
     return this.touch && this.buttonDeclared;
   }
 
+  /** Si se juega con el dedo: entonces no se puede apuntar sin tocar. */
+  get isTouch(): boolean {
+    return this.touch;
+  }
+
   setActionButtonDeclared(declared: boolean): void {
     this.buttonDeclared = declared;
   }

@@ -6,10 +6,11 @@ import {
   COUNTER_TOP,
   DAY,
   type DayPlan,
+  BLACKOUT,
+  MAX_GAME_WIDTH,
   RUSH,
   DAY_UI,
   GAME_WIDTH,
-  MAX_GAME_WIDTH,
   RENDER_SCALE,
   SHOP_UI,
   STORY,
@@ -53,6 +54,8 @@ import { RESTART_BUTTON } from '../ui/day/panelLayout';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
 import { availableProducts } from '../ui/shop/availableProducts';
+import { blackoutLevel, lightSpot, type Lights } from '../ui/shop/blackout';
+import { Darkness, DARK_TOP } from '../ui/shop/Darkness';
 import { createMicrogameLauncher, type StepDifficulty } from '../ui/shop/microgameLauncher';
 import type { StepLauncher } from '../ui/shop/orderRunner';
 import { OrderBubble } from '../ui/shop/OrderBubble';
@@ -88,6 +91,8 @@ export interface ShopSetup {
   boss?: 'none' | 'now';
   /** `?punta=`: ninguna, o desde que se abre. */
   rush?: false | 'now';
+  /** `?apagon=`: ninguno, o todo el día. */
+  blackouts?: false | 'now';
   /** `?microgame=`: la tienda no lanza pedidos, para no pisar al que se está probando. */
   freePlay: boolean;
   /** `?client=`: todos los clientes son de este tipo. */
@@ -97,7 +102,7 @@ export interface ShopSetup {
 }
 
 /** De atrás hacia delante: el mostrador tapa a los clientes; la presentación del día, a todo. */
-const DEPTH = { wall: 0, client: 10, counter: 20, bubble: 30, hud: 40, panel: 2000 };
+const DEPTH = { wall: 0, client: 10, counter: 20, dark: 25, bubble: 30, hud: 40, panel: 2000 };
 const INK_LINE = 2;
 
 /** La tienda: cola arriba y mostrador abajo (ESPECIFICACIONES §3.2). */
@@ -114,6 +119,11 @@ export class ShopScene extends Phaser.Scene {
   private launcher: StepLauncher | undefined;
   private log: DayLog | undefined;
   private hud: Hud | undefined;
+  private darkness!: Darkness;
+  private gloom!: Phaser.GameObjects.Rectangle;
+  private lighting!: Lights;
+  /** Lo que hace que se fue la luz, o que volvió. */
+  private sinceLightsMs = Infinity;
   private closePanel: (() => void) | undefined;
   private boss: Boss | undefined;
   private bossRunner: BossRunner | undefined;
@@ -145,6 +155,7 @@ export class ShopScene extends Phaser.Scene {
     this.inStory = false;
     this.servedMs = null;
     this.panelGuardMs = 0;
+    this.sinceLightsMs = Infinity;
 
     followSafeZone(this);
     this.drawBackground();
@@ -157,6 +168,11 @@ export class ShopScene extends Phaser.Scene {
     const arts = art && clientType ? { ...CLIENT_ART, [clientType]: art } : CLIENT_ART;
     this.queueView = new QueueView(this, arts, DEPTH.client);
     this.bubble = new OrderBubble(this, DEPTH.bubble);
+    this.lighting = this.registry.get('lights') as Lights;
+    this.darkness = new Darkness(this, DEPTH.dark);
+    this.gloom = this.add
+      .rectangle(GAME_WIDTH / 2, DARK_TOP / 2, MAX_GAME_WIDTH, DARK_TOP, COLORS.outline)
+      .setDepth(DEPTH.dark);
 
     if (isWeekOver(this.campaign)) this.showWeekOver();
     else if (this.registry.get('storyPending')) this.openStory();
@@ -166,6 +182,14 @@ export class ShopScene extends Phaser.Scene {
       const off = input.on('pointerDown', (position) => this.tap(position));
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
     }
+    for (const event of ['pointerDown', 'pointerMove'] as const) {
+      const off = input.on(event, ({ x, y }) => {
+        this.lighting.pointer = { x, y };
+        this.lighting.touch = input.isTouch;
+      });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
+    }
+    this.lighting.touch = input.isTouch;
     this.tick(0);
     addActionButton(this, input);
   }
@@ -220,7 +244,27 @@ export class ShopScene extends Phaser.Scene {
         gameMs,
       );
     }
+    this.drawDarkness(gameMs);
     if (flow?.phase === 'results' && !this.resultsShown) this.showResults();
+  }
+
+  /** Tapa el mostrador; encima de él, el microjuego se tapa a sí mismo con la misma luz. */
+  private drawDarkness(gameMs: number): void {
+    const { lighting: lights, darkness } = this;
+    this.sinceLightsMs += gameMs;
+    lights.level = blackoutLevel(this.day?.dark ?? false, this.sinceLightsMs);
+    this.gloom.setAlpha(lights.level * BLACKOUT.queueAlpha);
+    const rect = MicrogameScene.darkRect(false);
+    if (this.game.scene.isActive(MicrogameScene.KEY)) {
+      const microgame = this.game.scene.getScene(MicrogameScene.KEY) as MicrogameScene;
+      if (!microgame.usesActionButton) return darkness.hide();
+      // Solo la columna del botón, que se queda encima y encendido.
+      const covered = MicrogameScene.darkRect(true).width;
+      rect.x += covered;
+      rect.width -= covered;
+    }
+    const alpha = lights.level * (lights.touch ? BLACKOUT.alpha.touch : BLACKOUT.alpha.mouse);
+    darkness.cover(rect, lightSpot(lights), alpha);
   }
 
   /** Estado de la tienda y del día, para el bot y los tests en navegador. */
@@ -235,6 +279,7 @@ export class ShopScene extends Phaser.Scene {
       earned: day?.earned,
       streak: day?.streak ?? null,
       rush: day?.rush ?? false,
+      dark: day?.dark ?? false,
       goal: day?.goal,
       difficulty: this.plan.difficulty,
       summary: day?.summary ?? null,
@@ -375,7 +420,26 @@ export class ShopScene extends Phaser.Scene {
     const { rush = this.plan.rush } = this.setup;
     const rushFromMs = rush === 'now' ? 0 : durationMs * (1 - RUSH.lastFraction);
     const rushOption = rush && !straightToBoss ? { rushFromMs } : {};
-    const day = createDay({ bus, shop, pot, reputation, durationMs, goal, boss, ...rushOption });
+    const { blackouts = this.plan.blackouts } = this.setup;
+    const { startFractions, lengthFraction } = BLACKOUT;
+    const allDay = [{ fromMs: 0, toMs: Infinity }];
+    const planned = startFractions.map((start) => ({
+      fromMs: start * durationMs,
+      toMs: (start + lengthFraction) * durationMs,
+    }));
+    const blackoutOption =
+      blackouts && !straightToBoss ? { blackouts: blackouts === 'now' ? allDay : planned } : {};
+    const day = createDay({
+      bus,
+      shop,
+      pot,
+      reputation,
+      durationMs,
+      goal,
+      boss,
+      ...rushOption,
+      ...blackoutOption,
+    });
     const log = createDayLog({
       day: number,
       seed,
@@ -405,6 +469,7 @@ export class ShopScene extends Phaser.Scene {
           playedMs,
           durationMs: available,
           difficulty: level,
+          dark: day.dark,
         }),
     });
     const runner = createOrderRunner({
@@ -439,7 +504,12 @@ export class ShopScene extends Phaser.Scene {
     });
     bus.on('reputationChanged', ({ from, to }) => hud.flash(to > from));
     bus.on('goalReached', () => hud.notice(es.day.goalReached));
-    bus.on('rushStarted', () => hud.rushStarted());
+    bus.on('rushStarted', () => hud.announce(`${es.boss.bell}\n${es.day.rush}`));
+    bus.on('blackoutStarted', () => {
+      this.sinceLightsMs = 0;
+      hud.announce(es.day.blackout);
+    });
+    bus.on('blackoutEnded', () => (this.sinceLightsMs = 0));
     bus.on('streakChanged', ({ from, to }) => hud.streakChanged(from, to));
     bus.on('bossArrived', () => flow.bossArrives());
     bus.on('dayEnded', ({ cancelledAttemptId }) => {

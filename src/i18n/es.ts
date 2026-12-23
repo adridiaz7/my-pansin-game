@@ -15,6 +15,7 @@ export const es = {
     goalReached: '¡Objetivo cumplido!',
     closed: 'CERRADO',
     rush: '¡HORA PUNTA!',
+    blackout: '¡SE FUE LA LUZ!\n¡Y YO AQUÍ!',
     rushTips: 'PROPINAS x2',
     tip: (amount: number) => `propina +${amount}`,
     passed: 'Superado',

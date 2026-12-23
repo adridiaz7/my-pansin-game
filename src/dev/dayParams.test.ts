@@ -45,6 +45,14 @@ describe('la hora punta en desarrollo', () => {
   });
 });
 
+describe('el apagón en desarrollo', () => {
+  it('se puede quitar o tener todo el día', () => {
+    expect(parse('apagon=0').values).toEqual({ blackouts: false });
+    expect(parse('apagon=ya').values).toEqual({ blackouts: 'now' });
+    expect(parse('apagon=quizá').errors).toHaveLength(1);
+  });
+});
+
 describe('la historia en desarrollo', () => {
   it('`historia=0` la quita', () => {
     expect(parse('historia=0').values).toEqual({ story: false });

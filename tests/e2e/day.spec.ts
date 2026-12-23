@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLIENT_PATIENCE_MS, DAY_UI, REPUTATION, SHOP, RUSH, WEEK } from '../../src/config';
+import { CLIENT_PATIENCE_MS, DAY_UI, REPUTATION, SHOP, WEEK } from '../../src/config';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { createArrivals } from '../../src/core/arrivals';
 import { CLIENT_TYPE_IDS } from '../../src/core/clients';
@@ -271,20 +271,38 @@ test('el día 7 acaba en hora punta: cartel, propinas dobles y la cola llena', a
   const errors = await openGame(page, '/?intro=0&seed=punta&dia=7&client=abuela&duracion=40');
   // En un día de 40 s empieza a los 30.
   await advance(page, 29_000);
-  expect(await state(page)).toMatchObject({ rush: false, hud: { rush: false } });
+  expect(await state(page)).toMatchObject({ rush: false, hud: { big: null } });
   await advance(page, 1_500);
   expect(await state(page)).toMatchObject({
     rush: true,
-    hud: { rush: true, notice: es.day.rushTips },
+    hud: { big: `${es.boss.bell}\n${es.day.rush}`, notice: es.day.rushTips },
   });
   await shot(page, '10-hora-punta');
-  await advance(page, RUSH.bannerMs);
-  expect((await state(page)).hud).toMatchObject({ rush: false, notice: es.day.rushTips });
+  await advance(page, DAY_UI.bannerMs);
+  expect((await state(page)).hud).toMatchObject({ big: null, notice: es.day.rushTips });
   await shot(page, '11-hora-punta-sigue');
 
   await openGame(page, '/?intro=0&seed=punta&dia=1&client=abuela&duracion=40');
   await advance(page, 35_000);
   expect((await state(page)).rush).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('el día 4 se va la luz a ratos, y se puede seguir jugando', async ({ page }) => {
+  const errors = await openGame(page, '/?intro=0&seed=luz&dia=4&client=abuela&duracion=60');
+  await advance(page, 17_000);
+  expect((await state(page)).dark).toBe(false);
+  await advance(page, 1_100);
+  expect(await state(page)).toMatchObject({ dark: true, hud: { big: es.day.blackout } });
+  await advance(page, 1_000);
+  await shot(page, '12-apagon');
+  await tap(page, center(BUBBLE));
+  await expect.poll(async () => (await state(page)).attempt).not.toBeNull();
+  await expect.poll(() => active(page, 'microgame')).toBe(true);
+  await advance(page, 1_500);
+  await shot(page, '13-apagon-microjuego');
+  await advance(page, 3_000);
+  expect((await state(page)).dark).toBe(false);
   expect(errors).toEqual([]);
 });
 

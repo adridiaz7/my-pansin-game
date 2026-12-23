@@ -7,6 +7,7 @@ import type { Difficulty } from '../microgames/types';
  * `historia=0` (sin la historia del principio). `imprevistos=0` los quita e `imprevistos=todos` pone uno
  * en cada pedido. `jefe=0` lo quita y `jefe=ya` va directo a él, sin servicio.
  * `punta=0` quita la hora punta y `punta=ya` la pone desde el principio, sea el día que sea.
+ * `apagon=0` y `apagon=ya` hacen lo mismo con la luz.
  */
 export interface DayParams {
   durationMs?: number;
@@ -20,6 +21,8 @@ export interface DayParams {
   boss?: 'none' | 'now';
   /** `false`: sin hora punta. `now`: desde que se abre. */
   rush?: false | 'now';
+  /** `false`: sin apagones. `now`: a oscuras todo el día. */
+  blackouts?: false | 'now';
 }
 
 export function parseDayParams(params: URLSearchParams): { values: DayParams; errors: string[] } {
@@ -73,6 +76,10 @@ export function parseDayParams(params: URLSearchParams): { values: DayParams; er
   if (rush === '0') values.rush = false;
   else if (rush === 'ya') values.rush = 'now';
   else if (rush !== null) errors.push(`Valor no válido: punta=${rush}`);
+  const blackouts = params.get('apagon');
+  if (blackouts === '0') values.blackouts = false;
+  else if (blackouts === 'ya') values.blackouts = 'now';
+  else if (blackouts !== null) errors.push(`Valor no válido: apagon=${blackouts}`);
 
   return { values, errors };
 }

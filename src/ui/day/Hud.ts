@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { COLORS, DAY_UI, GAME_WIDTH, REPUTATION, RUSH } from '../../config';
+import { COLORS, DAY_UI, GAME_WIDTH, REPUTATION } from '../../config';
 import { es } from '../../i18n/es';
 import { addText } from '../text';
 import { drawBox, INK_TEXT, inkText } from './panelParts';
@@ -48,8 +48,8 @@ export class Hud {
   private readonly streak: Phaser.GameObjects.Text;
   private floats: { text: Phaser.GameObjects.Text; y: number; ageMs: number }[] = [];
   private readonly fallen: Phaser.GameObjects.Text;
-  private readonly rushBanner: Phaser.GameObjects.Text;
-  private rushMs = 0;
+  private readonly big: Phaser.GameObjects.Text;
+  private bigMs = 0;
   private fallMs = 0;
   private hopMs = 0;
   private ageMs = 0;
@@ -62,7 +62,7 @@ export class Hud {
     private readonly scene: Phaser.Scene,
     private readonly depth: number,
   ) {
-    this.rushBanner = addText(scene, GAME_WIDTH / 2, 60, `${es.boss.bell}\n${es.day.rush}`, {
+    this.big = addText(scene, GAME_WIDTH / 2, 60, '', {
       fontFamily: 'monospace',
       fontStyle: 'bold',
       fontSize: '38px',
@@ -124,9 +124,10 @@ export class Hud {
       .setDepth(depth);
   }
 
-  /** El cartel grande de la hora punta, en medio de la cola. */
-  rushStarted(): void {
-    this.rushMs = RUSH.bannerMs;
+  /** Un cartel grande en medio de la cola: hora punta, apagón… */
+  announce(text: string): void {
+    this.big.setText(text);
+    this.bigMs = DAY_UI.bannerMs;
   }
 
   /** El rollo destella al subir o bajar. */
@@ -184,12 +185,12 @@ export class Hud {
     if (this.noticeMs === 0 && closed) this.banner.setText(es.day.closed);
     else if (this.noticeMs === 0 && rush) this.banner.setText(es.day.rushTips);
     this.banner.setVisible(!falling && (this.noticeMs > 0 || closed || rush));
-    this.rushMs = Math.max(0, this.rushMs - dtMs);
-    const shown = RUSH.bannerMs - this.rushMs;
+    this.bigMs = Math.max(0, this.bigMs - dtMs);
+    const shown = DAY_UI.bannerMs - this.bigMs;
     // Entra de golpe, late y se va desvaneciendo.
-    this.rushBanner
-      .setVisible(this.rushMs > 0)
-      .setAlpha(Math.min(1, this.rushMs / 300))
+    this.big
+      .setVisible(this.bigMs > 0)
+      .setAlpha(Math.min(1, this.bigMs / 300))
       .setScale(shown < 160 ? 1.6 - (0.6 * shown) / 160 : 1 + 0.04 * Math.sin(shown / 70));
     this.money.setText(`${earned} / ${goal}`);
     this.time.setText(time).setColor(hurry ? HURRY_COLOR : INK_TEXT);
@@ -230,7 +231,7 @@ export class Hud {
       money: this.money.text,
       time: this.time.text,
       notice: this.banner.visible ? this.banner.text : null,
-      rush: this.rushBanner.visible,
+      big: this.big.visible ? this.big.text : null,
       streak: this.streak.visible ? this.streak.text : null,
     };
   }

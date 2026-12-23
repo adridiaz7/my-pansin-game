@@ -19,6 +19,7 @@ interface SetupOptions {
   goal?: number;
   boss?: boolean;
   rushFromMs?: number;
+  blackouts?: { fromMs: number; toMs: number }[];
 }
 
 const EVENT_NAMES = [
@@ -30,6 +31,8 @@ const EVENT_NAMES = [
   'goalReached',
   'streakChanged',
   'rushStarted',
+  'blackoutStarted',
+  'blackoutEnded',
   'doorsClosed',
   'bossArrived',
   'dayEnded',
@@ -45,6 +48,7 @@ function setup({
   goal = DAY.goal,
   boss = false,
   rushFromMs = Infinity,
+  blackouts = [],
 }: SetupOptions = {}) {
   const bus = createEventBus<Events>();
   const shop = createShop({
@@ -54,7 +58,17 @@ function setup({
     clientTypes,
     products,
   });
-  const day = createDay({ bus, shop, pot, reputation, durationMs, goal, boss, rushFromMs });
+  const day = createDay({
+    bus,
+    shop,
+    pot,
+    reputation,
+    durationMs,
+    goal,
+    boss,
+    rushFromMs,
+    blackouts,
+  });
   const log: { name: keyof Events; data: Events[keyof Events] }[] = [];
   for (const name of EVENT_NAMES) bus.on(name, (data) => log.push({ name, data }));
   const names = () => log.map((entry) => entry.name);
@@ -364,6 +378,42 @@ describe('día: la hora punta', () => {
       speedTip: firstSale.speedTip * RUSH.tipFactor,
       perfectTip: firstSale.perfectTip * RUSH.tipFactor,
     });
+  });
+});
+
+describe('día: el apagón', () => {
+  const blackouts = [
+    { fromMs: 60_000, toMs: 62_000 },
+    { fromMs: 65_000, toMs: 66_000 },
+  ];
+
+  it('se va y vuelve a su hora, tantas veces como toque', () => {
+    const { day, names } = setup({ blackouts, reputation: REPUTATION.max });
+    const darkAt = [59_900, 60_100, 61_900, 62_100, 65_100, 66_100].map((ms) => {
+      day.advance(ms - day.elapsedMs);
+      return day.dark;
+    });
+    expect(darkAt).toEqual([false, true, true, false, true, false]);
+    expect(names().filter((name) => name.startsWith('blackout'))).toEqual([
+      'blackoutStarted',
+      'blackoutEnded',
+      'blackoutStarted',
+      'blackoutEnded',
+    ]);
+  });
+
+  it('a oscuras, fallar cuesta la mitad de reputación', () => {
+    const lossAt = (dark: boolean) => {
+      const { day, shop, events } = setup({
+        durationMs: 20_000,
+        blackouts: dark ? [{ fromMs: 5_000, toMs: 15_000 }] : [],
+      });
+      day.advance(6_000);
+      play(day, shop, false);
+      const change = events('reputationChanged').at(-1)!;
+      return change.from - change.to;
+    };
+    expect(lossAt(true)).toBe(lossAt(false) * REPUTATION.lenientFactor);
   });
 });
 

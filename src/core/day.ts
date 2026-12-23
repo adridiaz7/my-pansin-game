@@ -58,6 +58,8 @@ export interface DayEvents {
   streakChanged: { from: number; to: number };
   /** Empieza la hora punta; dura hasta que acaba el día. */
   rushStarted: undefined;
+  blackoutStarted: undefined;
+  blackoutEnded: undefined;
   doorsClosed: undefined;
   /** La tienda se ha vaciado y el día espera a `finishBoss`. */
   bossArrived: undefined;
@@ -80,6 +82,8 @@ export interface Day {
   readonly phase: DayPhase;
   /** Si ha empezado la hora punta. */
   readonly rush: boolean;
+  /** Si se ha ido la luz: mientras tanto, los castigos son menores (GDD §7.3). */
+  readonly dark: boolean;
   readonly elapsedMs: number;
   /** Hora de cierre. */
   readonly durationMs: number;
@@ -107,6 +111,8 @@ export interface DayOptions {
   boss?: boolean;
   /** Cuándo empieza la hora punta; sin esto, no hay. */
   rushFromMs?: number;
+  /** Cuándo se va la luz y cuándo vuelve, en orden y sin pisarse. */
+  blackouts?: readonly { fromMs: number; toMs: number }[];
 }
 
 /**
@@ -122,6 +128,7 @@ export function createDay({
   goal = DAY.goal,
   boss = false,
   rushFromMs = Infinity,
+  blackouts = [],
 }: DayOptions): Day {
   if (!Number.isSafeInteger(potStart) || potStart < 0) {
     throw new RangeError(`Bote no válido: ${potStart}`);
@@ -142,6 +149,7 @@ export function createDay({
 
   let phase: DayPhase = 'open';
   let rush = false;
+  let dark = false;
   let elapsedMs = 0;
   /** Si lo que está pasando ahora cae en el calentamiento. */
   let warmup = true;
@@ -244,7 +252,7 @@ export function createDay({
     if (phase === 'ended') return;
     totals.failedSteps++;
     breakStreak();
-    announceReputation(reputation.stepFailed(warmup));
+    announceReputation(reputation.stepFailed(warmup || dark));
   });
 
   bus.on('customerLost', ({ reason, attended }) => {
@@ -253,7 +261,7 @@ export function createDay({
     else totals.lostByRetries++;
     // Al que aún esperaba en la cola no se le podía salvar: cuesta reputación, pero no la racha.
     if (attended) breakStreak();
-    announceReputation(reputation.lose(warmup));
+    announceReputation(reputation.lose(warmup || dark));
   });
 
   /** Tras cada operación: comprueba si el día ha acabado y, si es así, para la tienda y avisa. */
@@ -279,7 +287,13 @@ export function createDay({
   /** Hasta dónde se puede avanzar de golpe sin pasarse de ningún suceso del día. */
   const untilNextCut = () => {
     const boundary = Math.min(
-      ...[warmupMs, rushFromMs, durationMs, Infinity].filter((ms) => ms > elapsedMs),
+      ...[
+        warmupMs,
+        rushFromMs,
+        durationMs,
+        ...blackouts.flatMap(({ fromMs, toMs }) => [fromMs, toMs]),
+        Infinity,
+      ].filter((ms) => ms > elapsedMs),
     );
     // Así, si alguien se va y con ello acaba el día, la hora del resumen es exacta.
     const patience = shop.customers.map(
@@ -299,6 +313,11 @@ export function createDay({
             rush = true;
             shop.startRush();
             bus.emit('rushStarted', undefined);
+          }
+          const lightsOut = blackouts.some((b) => elapsedMs >= b.fromMs && elapsedMs < b.toMs);
+          if (lightsOut !== dark) {
+            dark = lightsOut;
+            bus.emit(dark ? 'blackoutStarted' : 'blackoutEnded', undefined);
           }
           const stepMs = Math.min(leftMs, untilNextCut());
           warmup = elapsedMs < warmupMs;
@@ -334,6 +353,9 @@ export function createDay({
     },
     get phase() {
       return phase;
+    },
+    get dark() {
+      return dark && (phase === 'open' || phase === 'closing');
     },
     get rush() {
       return rush;
