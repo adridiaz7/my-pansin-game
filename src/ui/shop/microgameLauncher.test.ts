@@ -67,6 +67,26 @@ describe('el lanzador de microjuegos', () => {
     expect(new Set(levels(3))).toEqual(new Set([3]));
   });
 
+  it('en hora punta suben al nivel 3 solo los microjuegos elegidos, y nunca con un nivel fijo', () => {
+    const level = (step: 'amasar' | 'hornear', difficulty: StepDifficulty, rush: boolean) => {
+      const opened: MicrogameLaunch[] = [];
+      createMicrogameLauncher({
+        microgames: [{ ...definition(['barra']), id: step }],
+        seed: 's',
+        difficulty,
+        speed: 1,
+        isRush: () => rush,
+        open: (launch) => opened.push(launch),
+        stop: () => {},
+      }).launch({ attempt: { ...attempt, step }, kind: 'first', settle: () => 'done' });
+      return opened[0]!.difficulty;
+    };
+    expect(level('amasar', { hardShare: 0 }, true)).toBe(3);
+    expect(level('hornear', { hardShare: 0 }, true)).toBe(1);
+    expect(level('amasar', { hardShare: 0 }, false)).toBe(1);
+    expect(level('amasar', 1, true)).toBe(1);
+  });
+
   it('está ocupado desde que abre hasta que la pantalla se cierra', () => {
     const t = setup();
     t.launch();

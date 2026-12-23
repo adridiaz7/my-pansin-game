@@ -11,6 +11,8 @@ export interface SaleInput {
   failures: number;
   /** Imprevistos resueltos durante el pedido. */
   incidentsSolved: number;
+  /** En hora punta, las propinas se multiplican. */
+  tipFactor?: number;
 }
 
 export interface Sale {
@@ -32,13 +34,15 @@ export function sale({
   patienceRatio,
   failures,
   incidentsSolved,
+  tipFactor = 1,
 }: SaleInput): Sale {
   const base = MONEY.prices[product];
   const price = Math.round(base * reputationMultiplier(reputation));
   // Las propinas van sobre el precio base: no las toca el multiplicador.
-  const speedTip = patienceRatio > MONEY.speedTipAbove ? Math.round(base * MONEY.speedTipRatio) : 0;
-  const perfectTip = failures === 0 ? Math.round(base * MONEY.perfectTipRatio) : 0;
-  const incidentTip = incidentsSolved * MONEY.incidentTip;
+  const speedTip =
+    patienceRatio > MONEY.speedTipAbove ? Math.round(base * MONEY.speedTipRatio) * tipFactor : 0;
+  const perfectTip = failures === 0 ? Math.round(base * MONEY.perfectTipRatio) * tipFactor : 0;
+  const incidentTip = incidentsSolved * MONEY.incidentTip * tipFactor;
   const total = price + speedTip + perfectTip + incidentTip;
   return { price, speedTip, perfectTip, incidentTip, total };
 }

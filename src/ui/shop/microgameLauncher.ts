@@ -1,4 +1,4 @@
-import { MICROGAME } from '../../config';
+import { MICROGAME, RUSH } from '../../config';
 import type { Attempt } from '../../core/shop';
 import { createRng } from '../../core/rng';
 import { planMicrogame, type MicrogameOrder } from '../../microgames/launch';
@@ -32,9 +32,15 @@ export interface StepReport {
 export type StepDifficulty = Difficulty | { hardShare: number };
 
 /** Con su propia semilla por intento: el sorteo no altera los clientes ni los pedidos. */
-const levelOf = (difficulty: StepDifficulty, seed: string, attemptId: number): Difficulty => {
+const levelOf = (
+  difficulty: StepDifficulty,
+  seed: string,
+  { id, step }: Attempt,
+  rush: boolean,
+): Difficulty => {
   if (typeof difficulty === 'number') return difficulty;
-  return createRng(`${seed}/nivel-${attemptId}`).next() < difficulty.hardShare ? 2 : 1;
+  if (rush && RUSH.level3.includes(step)) return 3;
+  return createRng(`${seed}/nivel-${id}`).next() < difficulty.hardShare ? 2 : 1;
 };
 
 export interface MicrogameLauncherOptions {
@@ -42,6 +48,8 @@ export interface MicrogameLauncherOptions {
   seed: string;
   difficulty: StepDifficulty;
   speed: number;
+  /** Si es hora punta: los pasos de `RUSH.level3` salen en el nivel 3, salvo con un nivel fijo. */
+  isRush?(): boolean;
   /** Abre y cierra la pantalla: se inyectan para poder probar esto sin Phaser. */
   open(launch: MicrogameLaunch): void;
   stop(): void;
@@ -57,6 +65,7 @@ export function createMicrogameLauncher({
   seed,
   difficulty,
   speed,
+  isRush = () => false,
   open,
   stop,
   report,
@@ -82,7 +91,7 @@ export function createMicrogameLauncher({
       }
       const order: MicrogameOrder = {
         product: attempt.product,
-        difficulty: levelOf(difficulty, seed, attempt.id),
+        difficulty: levelOf(difficulty, seed, attempt, isRush()),
         speed,
         rush: false,
         seed: `${seed}/intento-${attempt.id}`,

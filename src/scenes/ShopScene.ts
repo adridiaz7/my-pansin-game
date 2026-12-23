@@ -6,6 +6,7 @@ import {
   COUNTER_TOP,
   DAY,
   type DayPlan,
+  RUSH,
   DAY_UI,
   GAME_WIDTH,
   MAX_GAME_WIDTH,
@@ -85,6 +86,8 @@ export interface ShopSetup {
   incidents?: 'none' | 'all';
   /** `?jefe=`: ninguno, o directo a él sin abrir la tienda. */
   boss?: 'none' | 'now';
+  /** `?punta=`: ninguna, o desde que se abre. */
+  rush?: false | 'now';
   /** `?microgame=`: la tienda no lanza pedidos, para no pisar al que se está probando. */
   freePlay: boolean;
   /** `?client=`: todos los clientes son de este tipo. */
@@ -212,6 +215,7 @@ export class ShopScene extends Phaser.Scene {
           closed: day.phase !== 'open' && !boss,
           hurry: leftMs <= (boss ? BOSS_UI.hurryMs : DAY_UI.hurryMs),
           streak: boss ? null : streak,
+          rush: day.rush && !boss,
         },
         gameMs,
       );
@@ -230,6 +234,7 @@ export class ShopScene extends Phaser.Scene {
       reputation: day?.reputation,
       earned: day?.earned,
       streak: day?.streak ?? null,
+      rush: day?.rush ?? false,
       goal: day?.goal,
       difficulty: this.plan.difficulty,
       summary: day?.summary ?? null,
@@ -367,7 +372,10 @@ export class ShopScene extends Phaser.Scene {
     });
     // Antes que las vistas: cuando ellas reciban un aviso, el dinero y la reputación ya estarán al día.
     const boss = !freePlay && this.setup.boss !== 'none' && (straightToBoss || hasBoss(number));
-    const day = createDay({ bus, shop, pot, reputation, durationMs, goal, boss });
+    const { rush = this.plan.rush } = this.setup;
+    const rushFromMs = rush === 'now' ? 0 : durationMs * (1 - RUSH.lastFraction);
+    const rushOption = rush && !straightToBoss ? { rushFromMs } : {};
+    const day = createDay({ bus, shop, pot, reputation, durationMs, goal, boss, ...rushOption });
     const log = createDayLog({
       day: number,
       seed,
@@ -378,12 +386,14 @@ export class ShopScene extends Phaser.Scene {
           ? `${difficulty}`
           : `1, con ${Math.round(difficulty.hardShare * 100)} % en 2`,
       speed,
+      ...rushOption,
     });
     const launcher = createMicrogameLauncher({
       microgames,
       seed,
       difficulty,
       speed,
+      isRush: () => day.rush,
       open: (launch) => openMicrogame(this.game, launch),
       stop: () => this.game.scene.stop(MicrogameScene.KEY),
       report: ({ attempt, success, playedMs, durationMs: available, difficulty: level }) =>
@@ -429,6 +439,7 @@ export class ShopScene extends Phaser.Scene {
     });
     bus.on('reputationChanged', ({ from, to }) => hud.flash(to > from));
     bus.on('goalReached', () => hud.notice(es.day.goalReached));
+    bus.on('rushStarted', () => hud.rushStarted());
     bus.on('streakChanged', ({ from, to }) => hud.streakChanged(from, to));
     bus.on('bossArrived', () => flow.bossArrives());
     bus.on('dayEnded', ({ cancelledAttemptId }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIENT_PATIENCE_MS, DAY, MONEY, REPUTATION, SHOP } from '../config';
+import { CLIENT_PATIENCE_MS, DAY, MONEY, REPUTATION, RUSH, SHOP } from '../config';
 import { CLIENT_TYPE_IDS, type ClientTypeId } from './clients';
 import { createDay, type Day, type DayEvents } from './day';
 import { sale } from './economy';
@@ -18,6 +18,7 @@ interface SetupOptions {
   durationMs?: number;
   goal?: number;
   boss?: boolean;
+  rushFromMs?: number;
 }
 
 const EVENT_NAMES = [
@@ -28,6 +29,7 @@ const EVENT_NAMES = [
   'reputationChanged',
   'goalReached',
   'streakChanged',
+  'rushStarted',
   'doorsClosed',
   'bossArrived',
   'dayEnded',
@@ -42,6 +44,7 @@ function setup({
   durationMs = DAY.durationMs,
   goal = DAY.goal,
   boss = false,
+  rushFromMs = Infinity,
 }: SetupOptions = {}) {
   const bus = createEventBus<Events>();
   const shop = createShop({
@@ -51,7 +54,7 @@ function setup({
     clientTypes,
     products,
   });
-  const day = createDay({ bus, shop, pot, reputation, durationMs, goal, boss });
+  const day = createDay({ bus, shop, pot, reputation, durationMs, goal, boss, rushFromMs });
   const log: { name: keyof Events; data: Events[keyof Events] }[] = [];
   for (const name of EVENT_NAMES) bus.on(name, (data) => log.push({ name, data }));
   const names = () => log.map((entry) => entry.name);
@@ -329,6 +332,38 @@ describe('día: cierre', () => {
     advanceUntil(day, () => day.phase === 'boss');
     day.finishBoss({ coins: 0, pieces: 0, total: 7 });
     expect(day.summary!.stars).toBe(2);
+  });
+});
+
+describe('día: la hora punta', () => {
+  it('sin hora fijada no la hay', () => {
+    const { day, names } = setup();
+    day.advance(DAY.durationMs);
+    expect(day.rush).toBe(false);
+    expect(names()).not.toContain('rushStarted');
+  });
+
+  it('empieza a su hora, una vez, y trae a alguien en el acto', () => {
+    const { day, shop, events } = setup({ rushFromMs: 1_500 });
+    day.advance(1_500);
+    const before = shop.customers.length;
+    day.advance(100);
+    expect(day.rush).toBe(true);
+    expect(shop.customers.length).toBe(before + 1);
+    day.advance(3 * RUSH.arrivalIntervalMs.max);
+    expect(shop.customers).toHaveLength(SHOP.queueSize);
+    expect(events('rushStarted')).toHaveLength(1);
+  });
+
+  it('dobla las propinas y no toca el precio', () => {
+    const { day, shop, events } = setup({ rushFromMs: 0 });
+    serveOne(day, shop);
+    const [paid] = events('moneyEarned');
+    expect(paid).toMatchObject({
+      price: firstSale.price,
+      speedTip: firstSale.speedTip * RUSH.tipFactor,
+      perfectTip: firstSale.perfectTip * RUSH.tipFactor,
+    });
   });
 });
 

@@ -160,7 +160,7 @@ export const WEEK: readonly DayPlan[] = [
   { goal: 220, hardShare: 0.25 },
   { goal: 230, hardShare: 0.3 },
   { goal: 240, hardShare: 0.4 },
-  { goal: 250, hardShare: 0.5 },
+  { goal: 250, hardShare: 0.5, rush: true },
 ];
 
 export interface DayPlan {
@@ -168,7 +168,24 @@ export interface DayPlan {
   goal: number;
   /** Parte de los microjuegos que sale en el nivel 2, de 0 a 1; el resto, en el 1. El 3 no se usa aún. */
   hardShare: number;
+  /** Si el día acaba en hora punta. */
+  rush?: boolean;
 }
+
+/** La hora punta: el último tramo del día, hasta que se va el último cliente (GDD §9.1). */
+export const RUSH = {
+  /** Fracción final de la jornada: 45 s de los 180. */
+  lastFraction: 0.25,
+  arrivalIntervalMs: { min: 4_000, max: 7_000 },
+  tipFactor: 2,
+  /**
+   * Los únicos microjuegos que suben al nivel 3: agobian por prisa. Los de precisión (Hornear, Cortar,
+   * Servir…) se fallaban casi siempre en ese nivel.
+   */
+  level3: ['amasar', 'espolvorear', 'espantar', 'aguantar', 'buscar'] as readonly string[],
+  /** Lo que dura el cartel grande. */
+  bannerMs: 2_200,
+};
 
 /** El jefe del día (GDD §6.3). */
 export const BOSS = {

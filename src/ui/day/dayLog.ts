@@ -17,6 +17,8 @@ export interface DayLogHeader {
   /** Cómo se reparte: "1" o "1, con 30 % en 2". */
   difficulty: string;
   speed: number;
+  /** Cuándo empieza la hora punta, si la hay. */
+  rushFromMs?: number;
 }
 
 export interface StepRecord {
@@ -83,7 +85,10 @@ export function createDayLog(header: DayLogHeader): DayLog {
       return [
         `Pansín, día ${day} · semilla ${seed}`,
         `Valores: duración ${durationMs / 1000}s, objetivo ${goal}, dificultad ${difficulty}, ` +
-          `velocidad ${speed}, llegadas cada ${min / 1000}-${max / 1000}s`,
+          `velocidad ${speed}, llegadas cada ${min / 1000}-${max / 1000}s` +
+          (header.rushFromMs === undefined
+            ? ''
+            : `, hora punta desde ${seconds(header.rushFromMs)}s`),
         `Resultado: ${summary.reason}, ${summary.stars} estrellas, ${summary.earned}/${goal} monedas ` +
           `(propinas ${summary.tips}, racha ${summary.streakEarned} con máximo ${summary.streakBest}), reputación ${summary.reputationStart}->${summary.reputationEnd}`,
         `Clientes: ${summary.served} servidos (${summary.perfect} perfectos), ` +

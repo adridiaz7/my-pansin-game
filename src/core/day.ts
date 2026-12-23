@@ -2,7 +2,7 @@
  * La jornada (GDD §4 y §7): lleva la hora, cobra, mueve la reputación, cierra y puntúa. La tienda
  * sigue siendo el mostrador; el día la hace avanzar y escucha sus avisos por el bus.
  */
-import { DAY } from '../config';
+import { DAY, RUSH } from '../config';
 import { CLIENT_TYPE_IDS, CLIENT_TYPES } from './clients';
 import { sale, type Sale } from './economy';
 import type { EventBus } from './events';
@@ -56,6 +56,8 @@ export interface DayEvents {
   goalReached: { goal: number };
   /** Solo tras el objetivo. Si `to` es 0, se ha roto. */
   streakChanged: { from: number; to: number };
+  /** Empieza la hora punta; dura hasta que acaba el día. */
+  rushStarted: undefined;
   doorsClosed: undefined;
   /** La tienda se ha vaciado y el día espera a `finishBoss`. */
   bossArrived: undefined;
@@ -76,6 +78,8 @@ export interface Day {
   finishBoss(payment: BossPayment): void;
   /** Pasa a `ended` en cuanto la reputación llega a 0, antes incluso de `dayEnded`. */
   readonly phase: DayPhase;
+  /** Si ha empezado la hora punta. */
+  readonly rush: boolean;
   readonly elapsedMs: number;
   /** Hora de cierre. */
   readonly durationMs: number;
@@ -101,6 +105,8 @@ export interface DayOptions {
   goal?: number;
   /** Si al vaciarse la tienda viene un jefe. */
   boss?: boolean;
+  /** Cuándo empieza la hora punta; sin esto, no hay. */
+  rushFromMs?: number;
 }
 
 /**
@@ -115,6 +121,7 @@ export function createDay({
   durationMs = DAY.durationMs,
   goal = DAY.goal,
   boss = false,
+  rushFromMs = Infinity,
 }: DayOptions): Day {
   if (!Number.isSafeInteger(potStart) || potStart < 0) {
     throw new RangeError(`Bote no válido: ${potStart}`);
@@ -134,6 +141,7 @@ export function createDay({
   const shortestPatienceMs = Math.min(...CLIENT_TYPE_IDS.map((id) => CLIENT_TYPES[id].patienceMs));
 
   let phase: DayPhase = 'open';
+  let rush = false;
   let elapsedMs = 0;
   /** Si lo que está pasando ahora cae en el calentamiento. */
   let warmup = true;
@@ -208,6 +216,7 @@ export function createDay({
       patienceRatio: customer.patienceRatio,
       failures,
       incidentsSolved,
+      tipFactor: rush ? RUSH.tipFactor : 1,
     });
     const before = totals.earned;
     const streakBefore = streak.count;
@@ -269,8 +278,9 @@ export function createDay({
 
   /** Hasta dónde se puede avanzar de golpe sin pasarse de ningún suceso del día. */
   const untilNextCut = () => {
-    const boundary =
-      elapsedMs < warmupMs ? warmupMs : elapsedMs < durationMs ? durationMs : Infinity;
+    const boundary = Math.min(
+      ...[warmupMs, rushFromMs, durationMs, Infinity].filter((ms) => ms > elapsedMs),
+    );
     // Así, si alguien se va y con ello acaba el día, la hora del resumen es exacta.
     const patience = shop.customers.map(
       (customer) => customer.patienceRatio * CLIENT_TYPES[customer.type].patienceMs,
@@ -285,6 +295,11 @@ export function createDay({
       onShop(() => {
         let leftMs = dtMs;
         while (leftMs > 0 && (phase === 'open' || phase === 'closing')) {
+          if (phase === 'open' && !rush && elapsedMs >= rushFromMs) {
+            rush = true;
+            shop.startRush();
+            bus.emit('rushStarted', undefined);
+          }
           const stepMs = Math.min(leftMs, untilNextCut());
           warmup = elapsedMs < warmupMs;
           elapsedMs += stepMs;
@@ -319,6 +334,9 @@ export function createDay({
     },
     get phase() {
       return phase;
+    },
+    get rush() {
+      return rush;
     },
     get elapsedMs() {
       return elapsedMs;

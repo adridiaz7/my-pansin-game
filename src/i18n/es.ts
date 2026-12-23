@@ -14,6 +14,8 @@ export const es = {
     open: 'Toca para abrir',
     goalReached: '¡Objetivo cumplido!',
     closed: 'CERRADO',
+    rush: '¡HORA PUNTA!',
+    rushTips: 'PROPINAS x2',
     tip: (amount: number) => `propina +${amount}`,
     passed: 'Superado',
     failed: 'Suspendido',

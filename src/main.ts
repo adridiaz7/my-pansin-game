@@ -95,6 +95,7 @@ const shopSetup: ShopSetup = {
   microgames: steps,
   ...(dayParams.incidents && { incidents: dayParams.incidents }),
   ...(dayParams.boss && { boss: dayParams.boss }),
+  ...(dayParams.rush !== undefined && { rush: dayParams.rush }),
   freePlay,
   ...(previewClient && {
     clientType: previewClient.clientType,

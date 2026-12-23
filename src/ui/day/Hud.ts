@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { COLORS, DAY_UI, REPUTATION } from '../../config';
+import { COLORS, DAY_UI, GAME_WIDTH, REPUTATION, RUSH } from '../../config';
 import { es } from '../../i18n/es';
 import { addText } from '../text';
 import { drawBox, INK_TEXT, inkText } from './panelParts';
@@ -31,6 +31,8 @@ export interface HudState {
   hurry: boolean;
   /** Pedidos perfectos seguidos tras el objetivo; `null` antes de cumplirlo. */
   streak: number | null;
+  /** Hora punta: las propinas valen más. */
+  rush: boolean;
 }
 
 /**
@@ -46,6 +48,8 @@ export class Hud {
   private readonly streak: Phaser.GameObjects.Text;
   private floats: { text: Phaser.GameObjects.Text; y: number; ageMs: number }[] = [];
   private readonly fallen: Phaser.GameObjects.Text;
+  private readonly rushBanner: Phaser.GameObjects.Text;
+  private rushMs = 0;
   private fallMs = 0;
   private hopMs = 0;
   private ageMs = 0;
@@ -58,6 +62,18 @@ export class Hud {
     private readonly scene: Phaser.Scene,
     private readonly depth: number,
   ) {
+    this.rushBanner = addText(scene, GAME_WIDTH / 2, 60, `${es.boss.bell}\n${es.day.rush}`, {
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+      fontSize: '38px',
+      align: 'center',
+      color: '#e0c060',
+      stroke: '#1e130f',
+      strokeThickness: 10,
+    })
+      .setOrigin(0.5)
+      .setDepth(depth + 2)
+      .setVisible(false);
     const { x, y, labelY } = REPUTATION_ROLL;
     this.roll = createRollView(scene, x, y);
     this.roll.container.setDepth(depth);
@@ -108,6 +124,11 @@ export class Hud {
       .setDepth(depth);
   }
 
+  /** El cartel grande de la hora punta, en medio de la cola. */
+  rushStarted(): void {
+    this.rushMs = RUSH.bannerMs;
+  }
+
   /** El rollo destella al subir o bajar. */
   flash(up: boolean): void {
     this.flashColor = up ? COLORS.good : COLORS.timerLow;
@@ -146,7 +167,7 @@ export class Hud {
   }
 
   update(state: HudState, dtMs: number): void {
-    const { reputation, earned, goal, time, closed, hurry, streak } = state;
+    const { reputation, earned, goal, time, closed, hurry, streak, rush } = state;
     this.ageMs += dtMs;
     this.hopMs = Math.max(0, this.hopMs - dtMs);
     this.flashMs = Math.max(0, this.flashMs - dtMs);
@@ -161,7 +182,15 @@ export class Hud {
       .setRotation(FALL.spin * fallen);
     // Un aviso pasajero tiene preferencia; después vuelve el cartel de cerrado.
     if (this.noticeMs === 0 && closed) this.banner.setText(es.day.closed);
-    this.banner.setVisible(!falling && (this.noticeMs > 0 || closed));
+    else if (this.noticeMs === 0 && rush) this.banner.setText(es.day.rushTips);
+    this.banner.setVisible(!falling && (this.noticeMs > 0 || closed || rush));
+    this.rushMs = Math.max(0, this.rushMs - dtMs);
+    const shown = RUSH.bannerMs - this.rushMs;
+    // Entra de golpe, late y se va desvaneciendo.
+    this.rushBanner
+      .setVisible(this.rushMs > 0)
+      .setAlpha(Math.min(1, this.rushMs / 300))
+      .setScale(shown < 160 ? 1.6 - (0.6 * shown) / 160 : 1 + 0.04 * Math.sin(shown / 70));
     this.money.setText(`${earned} / ${goal}`);
     this.time.setText(time).setColor(hurry ? HURRY_COLOR : INK_TEXT);
     // Con prisa, el reloj late.
@@ -201,6 +230,7 @@ export class Hud {
       money: this.money.text,
       time: this.time.text,
       notice: this.banner.visible ? this.banner.text : null,
+      rush: this.rushBanner.visible,
       streak: this.streak.visible ? this.streak.text : null,
     };
   }

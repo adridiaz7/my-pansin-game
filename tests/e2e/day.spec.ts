@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLIENT_PATIENCE_MS, DAY_UI, REPUTATION, SHOP, WEEK } from '../../src/config';
+import { CLIENT_PATIENCE_MS, DAY_UI, REPUTATION, SHOP, RUSH, WEEK } from '../../src/config';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { createArrivals } from '../../src/core/arrivals';
 import { CLIENT_TYPE_IDS } from '../../src/core/clients';
@@ -264,6 +264,27 @@ test('cada día se juega con su objetivo y su dificultad, y la dirección manda 
   });
   await openGame(page, '/?intro=0&seed=curva&dia=6&objetivo=50&dificultad=1');
   expect(await state(page)).toMatchObject({ day: 6, goal: 50, difficulty: 1 });
+  expect(errors).toEqual([]);
+});
+
+test('el día 7 acaba en hora punta: cartel, propinas dobles y la cola llena', async ({ page }) => {
+  const errors = await openGame(page, '/?intro=0&seed=punta&dia=7&client=abuela&duracion=40');
+  // En un día de 40 s empieza a los 30.
+  await advance(page, 29_000);
+  expect(await state(page)).toMatchObject({ rush: false, hud: { rush: false } });
+  await advance(page, 1_500);
+  expect(await state(page)).toMatchObject({
+    rush: true,
+    hud: { rush: true, notice: es.day.rushTips },
+  });
+  await shot(page, '10-hora-punta');
+  await advance(page, RUSH.bannerMs);
+  expect((await state(page)).hud).toMatchObject({ rush: false, notice: es.day.rushTips });
+  await shot(page, '11-hora-punta-sigue');
+
+  await openGame(page, '/?intro=0&seed=punta&dia=1&client=abuela&duracion=40');
+  await advance(page, 35_000);
+  expect((await state(page)).rush).toBe(false);
   expect(errors).toEqual([]);
 });
 

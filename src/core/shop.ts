@@ -73,6 +73,8 @@ export interface Shop {
   choose(customerId: number): boolean;
   /** Hora de cierre: no entra nadie más; la cola se puede terminar. */
   closeDoors(): void;
+  /** Hora punta: entra alguien en cuanto haya hueco, y desde ahí llegan más seguidos. */
+  startRush(): void;
   /**
    * Para la tienda en seco: la cola se queda como está y ya no avanza ni admite pasos ni
    * resultados. Devuelve el tique que estaba en juego, o `null`.
@@ -119,6 +121,7 @@ export function createShop({
   /** Lo que falta para que llegue el siguiente; a 0 y con la cola llena, espera fuera. */
   let waitMs = SHOP.firstArrivalMs;
   let closed = false;
+  let rush = false;
   let stopped = false;
   let attempt: Attempt | null = null;
   let nextCustomerId = 1;
@@ -166,7 +169,7 @@ export function createShop({
       incidentsSolved: 0,
     };
     queue.push(entry);
-    waitMs = arrivals.nextDelayMs();
+    waitMs = arrivals.nextDelayMs(rush);
     post('customerArrived', { customer: snapshot(entry) });
     if (queue.length === 1) post('customerAttended', { customer: snapshot(entry) });
   };
@@ -308,6 +311,10 @@ export function createShop({
       post('customerAttended', { customer: snapshot(chosen) });
       flush();
       return true;
+    },
+    startRush() {
+      rush = true;
+      waitMs = 0;
     },
     closeDoors() {
       closed = true;

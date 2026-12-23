@@ -37,6 +37,14 @@ describe('el jefe en desarrollo', () => {
   });
 });
 
+describe('la hora punta en desarrollo', () => {
+  it('se puede quitar o tener desde el principio', () => {
+    expect(parse('punta=0').values).toEqual({ rush: false });
+    expect(parse('punta=ya').values).toEqual({ rush: 'now' });
+    expect(parse('punta=quizá').errors).toHaveLength(1);
+  });
+});
+
 describe('la historia en desarrollo', () => {
   it('`historia=0` la quita', () => {
     expect(parse('historia=0').values).toEqual({ story: false });
