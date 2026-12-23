@@ -2,9 +2,9 @@
  * La barra de reputación (GDD §7.1 y §7.3): cuánto sube, cuánto baja y las rachas. No sabe de
  * clientes ni de relojes; quien la llama le dice si toca castigar menos (calentamiento o apagón).
  */
-import { REPUTATION } from '../config';
+import { PAPER, REPUTATION } from '../config';
 
-export type ReputationReason = 'served' | 'streak' | 'stepFailed' | 'lost';
+export type ReputationReason = 'served' | 'streak' | 'stepFailed' | 'lost' | 'paper';
 
 export interface ReputationChange {
   readonly from: number;
@@ -22,6 +22,8 @@ export interface Reputation {
   serve(perfect: boolean): ReputationChange[];
   stepFailed(lenient: boolean): ReputationChange[];
   lose(lenient: boolean): ReputationChange[];
+  /** Pansín ha gastado parte del rollo. No es un fallo sirviendo: los perfectos seguidos se conservan. */
+  spendPaper(): ReputationChange[];
 }
 
 const clamp = (value: number) => Math.min(REPUTATION.max, Math.max(0, Math.round(value)));
@@ -64,6 +66,7 @@ export function createReputation(initial: number): Reputation {
     },
     stepFailed: (lenient) => punish(REPUTATION.stepFailed, lenient, 'stepFailed'),
     lose: (lenient) => punish(REPUTATION.lost, lenient, 'lost'),
+    spendPaper: () => move(-PAPER.penalty, 'paper'),
   };
 }
 

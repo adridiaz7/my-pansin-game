@@ -2,9 +2,10 @@
  * La jornada (GDD §4 y §7): lleva la hora, cobra, mueve la reputación, cierra y puntúa. La tienda
  * sigue siendo el mostrador; el día la hace avanzar y escucha sus avisos por el bus.
  */
-import { DAY, RUSH } from '../config';
+import { DAY, DWARFS, PAPER, RUSH } from '../config';
 import { CLIENT_TYPE_IDS, CLIENT_TYPES } from './clients';
 import { sale, type Sale } from './economy';
+import type { DayEvent, DayEventKind } from './dayEvents';
 import type { EventBus } from './events';
 import { createReputation, type ReputationChange } from './reputation';
 import type { Shop, ShopEvents } from './shop';
@@ -45,6 +46,10 @@ export interface DaySummary {
   readonly streakEarned: number;
   /** `null` si no ha venido. */
   readonly boss: BossPayment | null;
+  /** Lo que se han llevado los enanos del bote. No resta de lo ganado: el objetivo no se deshace. */
+  readonly stolen: number;
+  /** Si han soltado la pista. */
+  readonly clue: boolean;
   /** Sin contar al jefe. */
   readonly elapsedMs: number;
 }
@@ -56,10 +61,13 @@ export interface DayEvents {
   goalReached: { goal: number };
   /** Solo tras el objetivo. Si `to` es 0, se ha roto. */
   streakChanged: { from: number; to: number };
-  /** Empieza la hora punta; dura hasta que acaba el día. */
-  rushStarted: undefined;
-  blackoutStarted: undefined;
-  blackoutEnded: undefined;
+  /** Empieza o acaba un suceso de la agenda (`dayEvents.ts`). */
+  eventStarted: { kind: DayEventKind };
+  eventEnded: { kind: DayEventKind };
+  /** Pansín ya tiene todos sus rollos, o se ha hartado de esperar. */
+  paperEnded: { delivered: boolean };
+  /** Se van los enanos: con la pista en el suelo o con monedas del bote. */
+  dwarfsLeft: { clue: boolean; stolen: number };
   doorsClosed: undefined;
   /** La tienda se ha vaciado y el día espera a `finishBoss`. */
   bossArrived: undefined;
@@ -80,10 +88,14 @@ export interface Day {
   finishBoss(payment: BossPayment): void;
   /** Pasa a `ended` en cuanto la reputación llega a 0, antes incluso de `dayEnded`. */
   readonly phase: DayPhase;
-  /** Si ha empezado la hora punta. */
-  readonly rush: boolean;
-  /** Si se ha ido la luz: mientras tanto, los castigos son menores (GDD §7.3). */
-  readonly dark: boolean;
+  /** Si ese suceso está pasando ahora. */
+  isActive(kind: DayEventKind): boolean;
+  /** Rollos que faltan por lanzar; 0 si Pansín no los ha pedido. */
+  readonly paperLeft: number;
+  /** Lo que aguanta Pansín sin ellos. */
+  readonly paperMs: number;
+  /** Lanza un rollo; `false` si no hacía falta. */
+  throwPaper(): boolean;
   readonly elapsedMs: number;
   /** Hora de cierre. */
   readonly durationMs: number;
@@ -109,10 +121,8 @@ export interface DayOptions {
   goal?: number;
   /** Si al vaciarse la tienda viene un jefe. */
   boss?: boolean;
-  /** Cuándo empieza la hora punta; sin esto, no hay. */
-  rushFromMs?: number;
-  /** Cuándo se va la luz y cuándo vuelve, en orden y sin pisarse. */
-  blackouts?: readonly { fromMs: number; toMs: number }[];
+  /** La agenda del día. */
+  events?: readonly DayEvent[];
 }
 
 /**
@@ -127,8 +137,7 @@ export function createDay({
   durationMs = DAY.durationMs,
   goal = DAY.goal,
   boss = false,
-  rushFromMs = Infinity,
-  blackouts = [],
+  events = [],
 }: DayOptions): Day {
   if (!Number.isSafeInteger(potStart) || potStart < 0) {
     throw new RangeError(`Bote no válido: ${potStart}`);
@@ -148,9 +157,12 @@ export function createDay({
   const shortestPatienceMs = Math.min(...CLIENT_TYPE_IDS.map((id) => CLIENT_TYPES[id].patienceMs));
 
   let phase: DayPhase = 'open';
-  let rush = false;
-  let dark = false;
+  /** Los sucesos en marcha. */
+  const active = new Set<DayEvent>();
   let elapsedMs = 0;
+  let paper = { left: 0, untilMs: 0 };
+  let stolen = 0;
+  let clue = false;
   /** Si lo que está pasando ahora cae en el calentamiento. */
   let warmup = true;
   let summary: DaySummary | null = null;
@@ -168,6 +180,37 @@ export function createDay({
     failedSteps: 0,
   };
 
+  /** Con la tienda ya vacía no pasa nada: ni al jefe ni a la evaluación les afecta. */
+  const isActive = (kind: DayEventKind) =>
+    (phase === 'open' || phase === 'closing') && [...active].some((event) => event.kind === kind);
+  /** Durante un sabotaje, fallar cuesta menos (GDD §7.3). La hora punta no lo es: tiene su premio. */
+  const sabotaged = () => isActive('blackout') || isActive('quake');
+
+  const followAgenda = () => {
+    for (const event of events) {
+      const now = elapsedMs >= event.fromMs && elapsedMs < event.toMs;
+      if (now === active.has(event)) continue;
+      if (now) active.add(event);
+      else active.delete(event);
+      if (now && event.kind === 'rush') shop.startRush();
+      if (now && event.kind === 'dwarfs') shop.invite('enanos');
+      if (now && event.kind === 'paper') paper = { left: PAPER.rolls, untilMs: event.toMs };
+      bus.emit(now ? 'eventStarted' : 'eventEnded', { kind: event.kind });
+      if (!now && event.kind === 'paper' && paper.left > 0) {
+        paper.left = 0;
+        bus.emit('paperEnded', { delivered: false });
+        announceReputation(reputation.spendPaper());
+      }
+    }
+  };
+
+  /** Los enanos se van: si algo ha salido mal, meten la mano en el bote. */
+  const dwarfsLeave = (perfect: boolean) => {
+    clue = perfect;
+    stolen = perfect ? 0 : Math.min(DWARFS.steals, potStart + totals.earned);
+    bus.emit('dwarfsLeft', { clue, stolen });
+  };
+
   const end = () => {
     phase = 'ended';
     const passed = reputation.value > 0 && totals.earned >= goal;
@@ -180,13 +223,15 @@ export function createDay({
       goal,
       ...totals,
       potStart,
-      potEnd: potStart + totals.earned,
+      potEnd: potStart + totals.earned - stolen,
       reputationStart: initialReputation,
       reputationEnd: reputation.value,
       bestStreak: reputation.bestStreak,
       streakBest: streak.best,
       streakEarned: streak.earned,
       boss: bossPayment,
+      stolen,
+      clue,
       elapsedMs,
     };
   };
@@ -224,7 +269,7 @@ export function createDay({
       patienceRatio: customer.patienceRatio,
       failures,
       incidentsSolved,
-      tipFactor: rush ? RUSH.tipFactor : 1,
+      tipFactor: isActive('rush') ? RUSH.tipFactor : 1,
     });
     const before = totals.earned;
     const streakBefore = streak.count;
@@ -236,12 +281,13 @@ export function createDay({
     totals.served++;
     if (failures === 0) totals.perfect++;
     const changes = reputation.serve(failures === 0);
+    if (customer.type === 'enanos') dwarfsLeave(failures === 0);
     bus.emit('moneyEarned', {
       ...result,
       total,
       streakBonus,
       customerId: customer.id,
-      pot: potStart + totals.earned,
+      pot: potStart + totals.earned - stolen,
     });
     if (before < goal && totals.earned >= goal) bus.emit('goalReached', { goal });
     announceStreak(streakBefore);
@@ -252,16 +298,17 @@ export function createDay({
     if (phase === 'ended') return;
     totals.failedSteps++;
     breakStreak();
-    announceReputation(reputation.stepFailed(warmup || dark));
+    announceReputation(reputation.stepFailed(warmup || sabotaged()));
   });
 
-  bus.on('customerLost', ({ reason, attended }) => {
+  bus.on('customerLost', ({ customer, reason, attended }) => {
     if (phase === 'ended') return;
     if (reason === 'patience') totals.lostByPatience++;
     else totals.lostByRetries++;
     // Al que aún esperaba en la cola no se le podía salvar: cuesta reputación, pero no la racha.
     if (attended) breakStreak();
-    announceReputation(reputation.lose(warmup || dark));
+    if (customer.type === 'enanos') dwarfsLeave(false);
+    announceReputation(reputation.lose(warmup || sabotaged()));
   });
 
   /** Tras cada operación: comprueba si el día ha acabado y, si es así, para la tienda y avisa. */
@@ -289,9 +336,8 @@ export function createDay({
     const boundary = Math.min(
       ...[
         warmupMs,
-        rushFromMs,
         durationMs,
-        ...blackouts.flatMap(({ fromMs, toMs }) => [fromMs, toMs]),
+        ...events.flatMap(({ fromMs, toMs }) => [fromMs, toMs]),
         Infinity,
       ].filter((ms) => ms > elapsedMs),
     );
@@ -309,16 +355,9 @@ export function createDay({
       onShop(() => {
         let leftMs = dtMs;
         while (leftMs > 0 && (phase === 'open' || phase === 'closing')) {
-          if (phase === 'open' && !rush && elapsedMs >= rushFromMs) {
-            rush = true;
-            shop.startRush();
-            bus.emit('rushStarted', undefined);
-          }
-          const lightsOut = blackouts.some((b) => elapsedMs >= b.fromMs && elapsedMs < b.toMs);
-          if (lightsOut !== dark) {
-            dark = lightsOut;
-            bus.emit(dark ? 'blackoutStarted' : 'blackoutEnded', undefined);
-          }
+          followAgenda();
+          // Quedarse sin reputación por el papel también cierra el día.
+          if (summary) break;
           const stepMs = Math.min(leftMs, untilNextCut());
           warmup = elapsedMs < warmupMs;
           elapsedMs += stepMs;
@@ -354,18 +393,25 @@ export function createDay({
     get phase() {
       return phase;
     },
-    get dark() {
-      return dark && (phase === 'open' || phase === 'closing');
+    isActive,
+    get paperLeft() {
+      return phase === 'open' || phase === 'closing' ? paper.left : 0;
     },
-    get rush() {
-      return rush;
+    get paperMs() {
+      return Math.max(0, paper.untilMs - elapsedMs);
+    },
+    throwPaper() {
+      if (this.paperLeft === 0) return false;
+      paper.left--;
+      if (paper.left === 0) bus.emit('paperEnded', { delivered: true });
+      return true;
     },
     get elapsedMs() {
       return elapsedMs;
     },
     durationMs,
     get pot() {
-      return potStart + totals.earned;
+      return potStart + totals.earned - stolen;
     },
     get streak() {
       return totals.earned >= goal ? streak.count : null;

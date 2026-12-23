@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CLIENT_PATIENCE_MS, DAY, MONEY, REPUTATION, RUSH, SHOP } from '../config';
+import { CLIENT_PATIENCE_MS, DAY, DWARFS, MONEY, PAPER, REPUTATION, RUSH, SHOP } from '../config';
 import { CLIENT_TYPE_IDS, type ClientTypeId } from './clients';
 import { createDay, type Day, type DayEvents } from './day';
+import type { DayEvent } from './dayEvents';
 import { sale } from './economy';
 import { createEventBus } from './events';
 import type { ProductId } from './recipes';
@@ -18,8 +19,7 @@ interface SetupOptions {
   durationMs?: number;
   goal?: number;
   boss?: boolean;
-  rushFromMs?: number;
-  blackouts?: { fromMs: number; toMs: number }[];
+  agenda?: readonly DayEvent[];
 }
 
 const EVENT_NAMES = [
@@ -30,9 +30,10 @@ const EVENT_NAMES = [
   'reputationChanged',
   'goalReached',
   'streakChanged',
-  'rushStarted',
-  'blackoutStarted',
-  'blackoutEnded',
+  'eventStarted',
+  'eventEnded',
+  'paperEnded',
+  'dwarfsLeft',
   'doorsClosed',
   'bossArrived',
   'dayEnded',
@@ -47,8 +48,7 @@ function setup({
   durationMs = DAY.durationMs,
   goal = DAY.goal,
   boss = false,
-  rushFromMs = Infinity,
-  blackouts = [],
+  agenda = [],
 }: SetupOptions = {}) {
   const bus = createEventBus<Events>();
   const shop = createShop({
@@ -66,8 +66,7 @@ function setup({
     durationMs,
     goal,
     boss,
-    rushFromMs,
-    blackouts,
+    events: agenda,
   });
   const log: { name: keyof Events; data: Events[keyof Events] }[] = [];
   for (const name of EVENT_NAMES) bus.on(name, (data) => log.push({ name, data }));
@@ -349,28 +348,30 @@ describe('día: cierre', () => {
   });
 });
 
+const rushFrom = (fromMs: number): DayEvent[] => [{ kind: 'rush', fromMs, toMs: Infinity }];
+
 describe('día: la hora punta', () => {
   it('sin hora fijada no la hay', () => {
     const { day, names } = setup();
     day.advance(DAY.durationMs);
-    expect(day.rush).toBe(false);
-    expect(names()).not.toContain('rushStarted');
+    expect(day.isActive('rush')).toBe(false);
+    expect(names()).not.toContain('eventStarted');
   });
 
   it('empieza a su hora, una vez, y trae a alguien en el acto', () => {
-    const { day, shop, events } = setup({ rushFromMs: 1_500 });
+    const { day, shop, events } = setup({ agenda: rushFrom(1_500) });
     day.advance(1_500);
     const before = shop.customers.length;
     day.advance(100);
-    expect(day.rush).toBe(true);
+    expect(day.isActive('rush')).toBe(true);
     expect(shop.customers.length).toBe(before + 1);
     day.advance(3 * RUSH.arrivalIntervalMs.max);
     expect(shop.customers).toHaveLength(SHOP.queueSize);
-    expect(events('rushStarted')).toHaveLength(1);
+    expect(events('eventStarted')).toHaveLength(1);
   });
 
   it('dobla las propinas y no toca el precio', () => {
-    const { day, shop, events } = setup({ rushFromMs: 0 });
+    const { day, shop, events } = setup({ agenda: rushFrom(0) });
     serveOne(day, shop);
     const [paid] = events('moneyEarned');
     expect(paid).toMatchObject({
@@ -382,39 +383,42 @@ describe('día: la hora punta', () => {
 });
 
 describe('día: el apagón', () => {
-  const blackouts = [
-    { fromMs: 60_000, toMs: 62_000 },
-    { fromMs: 65_000, toMs: 66_000 },
+  const agenda: DayEvent[] = [
+    { kind: 'blackout', fromMs: 60_000, toMs: 62_000 },
+    { kind: 'blackout', fromMs: 65_000, toMs: 66_000 },
   ];
 
   it('se va y vuelve a su hora, tantas veces como toque', () => {
-    const { day, names } = setup({ blackouts, reputation: REPUTATION.max });
+    const { day, names } = setup({ agenda, reputation: REPUTATION.max });
     const darkAt = [59_900, 60_100, 61_900, 62_100, 65_100, 66_100].map((ms) => {
       day.advance(ms - day.elapsedMs);
-      return day.dark;
+      return day.isActive('blackout');
     });
     expect(darkAt).toEqual([false, true, true, false, true, false]);
-    expect(names().filter((name) => name.startsWith('blackout'))).toEqual([
-      'blackoutStarted',
-      'blackoutEnded',
-      'blackoutStarted',
-      'blackoutEnded',
+    expect(names().filter((name) => name.startsWith('event'))).toEqual([
+      'eventStarted',
+      'eventEnded',
+      'eventStarted',
+      'eventEnded',
     ]);
   });
 
-  it('a oscuras, fallar cuesta la mitad de reputación', () => {
-    const lossAt = (dark: boolean) => {
-      const { day, shop, events } = setup({
-        durationMs: 20_000,
-        blackouts: dark ? [{ fromMs: 5_000, toMs: 15_000 }] : [],
-      });
-      day.advance(6_000);
-      play(day, shop, false);
-      const change = events('reputationChanged').at(-1)!;
-      return change.from - change.to;
-    };
-    expect(lossAt(true)).toBe(lossAt(false) * REPUTATION.lenientFactor);
-  });
+  it.each(['blackout', 'quake'] as const)(
+    'en un %s, fallar cuesta la mitad de reputación',
+    (kind) => {
+      const lossAt = (sabotage: boolean) => {
+        const { day, shop, events } = setup({
+          durationMs: 20_000,
+          agenda: sabotage ? [{ kind, fromMs: 5_000, toMs: 15_000 }] : [],
+        });
+        day.advance(6_000);
+        play(day, shop, false);
+        const change = events('reputationChanged').at(-1)!;
+        return change.from - change.to;
+      };
+      expect(lossAt(true)).toBe(lossAt(false) * REPUTATION.lenientFactor);
+    },
+  );
 });
 
 describe('día: el jefe', () => {
@@ -582,5 +586,82 @@ describe('día: resumen', () => {
     expect(() => setup({ pot: -1 })).toThrow(RangeError);
     expect(() => setup({ reputation: 0 })).toThrow(RangeError);
     expect(() => setup({ durationMs: 0 })).toThrow(RangeError);
+  });
+});
+
+describe('día: Pansín se queda sin papel', () => {
+  const agenda: DayEvent[] = [{ kind: 'paper', fromMs: 5_000, toMs: 15_000 }];
+
+  it('con todos los rollos a tiempo no pasa nada, y no admite más', () => {
+    const { day, events } = setup({ agenda });
+    expect(day.throwPaper()).toBe(false);
+    day.advance(6_000);
+    expect(day.paperLeft).toBe(PAPER.rolls);
+    expect(day.paperMs).toBe(9_000);
+    for (let i = 0; i < PAPER.rolls; i++) expect(day.throwPaper()).toBe(true);
+    expect(day.throwPaper()).toBe(false);
+    day.advance(20_000);
+    expect(events('paperEnded')).toEqual([{ delivered: true }]);
+    expect(day.reputation).toBe(REPUTATION.start);
+  });
+
+  it('si no llegan, gasta el rollo de la reputación', () => {
+    const { day, events } = setup({ agenda });
+    day.advance(6_000);
+    day.throwPaper();
+    day.advance(10_000);
+    expect(events('paperEnded')).toEqual([{ delivered: false }]);
+    expect(day.paperLeft).toBe(0);
+    expect(day.reputation).toBe(REPUTATION.start - PAPER.penalty);
+  });
+
+  it('si con eso se acaba, se cierra el día', () => {
+    const { day, events } = setup({ agenda, reputation: PAPER.penalty });
+    day.advance(20_000);
+    expect(day.summary).toMatchObject({ reason: 'reputation', reputationEnd: 0 });
+    expect(events('dayEnded')).toHaveLength(1);
+  });
+});
+
+describe('día: los tres enanos cabezones', () => {
+  const agenda: DayEvent[] = [{ kind: 'dwarfs', fromMs: 2_000, toMs: 2_001 }];
+  const POT = 500;
+  /** Avanza hasta que los enanos están en el mostrador. */
+  const dwarfsAttended = (pot = POT) => {
+    const t = setup({ agenda, pot });
+    fill(t.day, t.shop, 2);
+    expect(t.shop.customers.map(({ type }) => type)).toEqual(['abuela', 'enanos']);
+    serveOne(t.day, t.shop);
+    return t;
+  };
+
+  it('servidos sin un fallo, sueltan la pista', () => {
+    const { day, shop, events } = dwarfsAttended();
+    serveOne(day, shop);
+    expect(events('dwarfsLeft')).toEqual([{ clue: true, stolen: 0 }]);
+    expect(day.pot).toBe(POT + day.earned);
+  });
+
+  it('con un fallo, se llevan monedas del bote, pero no de lo ganado', () => {
+    const { day, shop, events } = dwarfsAttended();
+    const before = day.earned;
+    play(day, shop, false);
+    serveOne(day, shop);
+    expect(events('dwarfsLeft')).toEqual([{ clue: false, stolen: DWARFS.steals }]);
+    expect(day.earned).toBeGreaterThan(before);
+    expect(day.pot).toBe(POT + day.earned - DWARFS.steals);
+    advanceUntil(day, () => day.summary !== null);
+    expect(day.summary).toMatchObject({
+      stolen: DWARFS.steals,
+      clue: false,
+      potEnd: POT + day.earned - DWARFS.steals,
+    });
+  });
+
+  it('si se hartan de esperar, también; y el bote nunca queda en negativo', () => {
+    const { day, events } = setup({ agenda });
+    advanceUntil(day, () => events('dwarfsLeft').length > 0);
+    expect(events('dwarfsLeft')).toEqual([{ clue: false, stolen: 0 }]);
+    expect(day.pot).toBe(0);
   });
 });

@@ -87,7 +87,8 @@ game.registry.set(
   shouldPlayStory({ wanted: dayParams.story ?? true, intro, day: firstDay ?? 1, freePlay }),
 );
 // La semana vive en memoria. La hora solo elige la semilla: con `?seed=` la partida es repetible.
-game.registry.set('campaign', startCampaign(params.get('seed') ?? String(Date.now()), firstDay));
+const campaign = startCampaign(params.get('seed') ?? String(Date.now()), firstDay);
+game.registry.set('campaign', { ...campaign, pot: dayParams.pot ?? campaign.pot });
 const shopSetup: ShopSetup = {
   ...(durationMs !== undefined && { durationMs }),
   ...(goal !== undefined && { goal }),
@@ -99,6 +100,7 @@ const shopSetup: ShopSetup = {
   ...(dayParams.boss && { boss: dayParams.boss }),
   ...(dayParams.rush !== undefined && { rush: dayParams.rush }),
   ...(dayParams.blackouts !== undefined && { blackouts: dayParams.blackouts }),
+  ...(dayParams.event && { event: dayParams.event }),
   freePlay,
   ...(previewClient && {
     clientType: previewClient.clientType,

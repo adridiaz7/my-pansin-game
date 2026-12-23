@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../config';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH, STORY_DAYS } from '../config';
 import type { DaySummary } from '../core/day';
+import { ransomPrice } from '../core/ransom';
 import { es } from '../i18n/es';
 import { copyText, removeTextBox } from '../platform/clipboard';
 import { isInside } from '../ui/coords';
@@ -13,6 +14,8 @@ import { followSafeZone } from '../ui/safeZone';
 export interface ResultsData {
   day: number;
   summary: DaySummary;
+  /** Si se tiene la pista de los enanos, sea de hoy o de otro día. */
+  clue: boolean;
   /** Resumen copiable; solo en desarrollo. */
   report?: string;
   /** false mientras no se atiende a los toques. */
@@ -31,7 +34,7 @@ export class ResultsScene extends Phaser.Scene {
 
   create(data: ResultsData): void {
     followSafeZone(this);
-    const { day, summary, report } = data;
+    const { day, summary, report, clue } = data;
     const back = this.add.graphics();
     back
       .fillStyle(COLORS.ink, 0.6)
@@ -44,8 +47,13 @@ export class ResultsScene extends Phaser.Scene {
     this.drawStars(summary.stars, 134);
     const lost = summary.lostByPatience + summary.lostByRetries;
     inkText(this, middle, 188, es.day.earned(summary.earned, summary.goal), 22);
-    inkText(this, middle, 222, es.day.served(summary.served, summary.perfect), 18);
-    inkText(this, middle, 250, es.day.lost(lost), 18);
+    inkText(this, middle, 222, es.day.served(summary.served, summary.perfect, lost), 18);
+    const notes = [
+      es.day.ransom(summary.potEnd, ransomPrice(clue)),
+      ...(summary.clue ? [es.day.clueFound] : []),
+      ...(summary.stolen > 0 ? [es.day.stolen(summary.stolen)] : []),
+    ];
+    inkText(this, middle, 250, notes.join(' · '), 18);
     // Sin objetivo cumplido no hay racha que contar.
     if (summary.outcome === 'passed') {
       inkText(
@@ -64,7 +72,7 @@ export class ResultsScene extends Phaser.Scene {
 
     const buttons = resultButtons(report !== undefined);
     button(this, buttons.repeat, es.day.repeat);
-    button(this, buttons.next, es.day.next);
+    button(this, buttons.next, day === STORY_DAYS ? es.day.toEnding : es.day.next);
     const copy = buttons.copy && button(this, buttons.copy, es.day.copy);
 
     const input = this.registry.get('input') as InputManager;

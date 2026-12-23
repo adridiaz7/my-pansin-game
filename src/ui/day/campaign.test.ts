@@ -12,7 +12,7 @@ import {
   startCampaign,
 } from './campaign';
 
-const summary = { potEnd: 120, reputationEnd: 90 };
+const summary = { potEnd: 120, reputationEnd: 90, clue: false };
 
 describe('la curva de la semana', () => {
   const plans = Array.from({ length: STORY_DAYS }, (_, i) => dayPlan(i + 1));
@@ -39,6 +39,7 @@ describe('la semana en memoria', () => {
     expect(startCampaign('a')).toEqual({
       day: 1,
       pot: 0,
+      clue: false,
       reputation: REPUTATION.start,
       seed: 'a',
       attempt: 1,
@@ -49,10 +50,18 @@ describe('la semana en memoria', () => {
     expect(nextDay(startCampaign('a'), summary)).toEqual({
       day: 2,
       pot: 120,
+      clue: false,
       reputation: nextDayReputation(90),
       seed: 'a',
       attempt: 1,
     });
+  });
+
+  it('la pista de los enanos se conserva hasta el final de la semana', () => {
+    const found = nextDay(startCampaign('a'), { ...summary, clue: true });
+    expect(found.clue).toBe(true);
+    expect(nextDay(found, summary).clue).toBe(true);
+    expect(restartCampaign(found).clue).toBe(false);
   });
 
   it('repetir conserva el día, el bote y la reputación, pero trae otros clientes', () => {

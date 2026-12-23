@@ -10,6 +10,8 @@ export interface Campaign {
   /** De 1 a `STORY_DAYS`; uno más cuando la semana ha terminado. */
   day: number;
   pot: number;
+  /** Si los enanos soltaron la pista. */
+  clue: boolean;
   /** Reputación con la que abre el día. */
   reputation: number;
   /** Semilla de la semana. */
@@ -21,6 +23,7 @@ export interface Campaign {
 export const startCampaign = (seed: string, day = 1): Campaign => ({
   day,
   pot: 0,
+  clue: false,
   reputation: REPUTATION.start,
   seed,
   attempt: 1,
@@ -37,10 +40,11 @@ export const restartCampaign = ({ seed }: Campaign): Campaign => startCampaign(`
 
 export const nextDay = (
   campaign: Campaign,
-  { potEnd, reputationEnd }: Pick<DaySummary, 'potEnd' | 'reputationEnd'>,
+  { potEnd, reputationEnd, clue }: Pick<DaySummary, 'potEnd' | 'reputationEnd' | 'clue'>,
 ): Campaign => ({
   day: campaign.day + 1,
   pot: potEnd,
+  clue: campaign.clue || clue,
   reputation: nextDayReputation(reputationEnd),
   seed: campaign.seed,
   attempt: 1,

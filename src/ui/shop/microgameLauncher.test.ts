@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MICROGAME } from '../../config';
+import { MICROGAME, RUSH } from '../../config';
 import type { ProductId } from '../../core/recipes';
 import type { MicrogameDefinition } from '../../microgames/types';
 import type { MicrogameLaunch } from '../../scenes/MicrogameScene';
@@ -68,7 +68,7 @@ describe('el lanzador de microjuegos', () => {
   });
 
   it('en hora punta suben al nivel 3 solo los microjuegos elegidos, y nunca con un nivel fijo', () => {
-    const level = (step: 'amasar' | 'hornear', difficulty: StepDifficulty, rush: boolean) => {
+    const launched = (step: 'amasar' | 'hornear', difficulty: StepDifficulty, rush: boolean) => {
       const opened: MicrogameLaunch[] = [];
       createMicrogameLauncher({
         microgames: [{ ...definition(['barra']), id: step }],
@@ -79,12 +79,17 @@ describe('el lanzador de microjuegos', () => {
         open: (launch) => opened.push(launch),
         stop: () => {},
       }).launch({ attempt: { ...attempt, step }, kind: 'first', settle: () => 'done' });
-      return opened[0]!.difficulty;
+      return opened[0]!;
     };
+    const level = (...args: Parameters<typeof launched>) => launched(...args).difficulty;
     expect(level('amasar', { hardShare: 0 }, true)).toBe(3);
     expect(level('hornear', { hardShare: 0 }, true)).toBe(1);
     expect(level('amasar', { hardShare: 0 }, false)).toBe(1);
     expect(level('amasar', 1, true)).toBe(1);
+    // Los demás van más deprisa; los de nivel 3, no: sería apretar dos veces.
+    expect(launched('hornear', { hardShare: 0 }, true).speed).toBe(RUSH.speed);
+    expect(launched('amasar', { hardShare: 0 }, true).speed).toBe(1);
+    expect(launched('hornear', { hardShare: 0 }, false).speed).toBe(1);
   });
 
   it('está ocupado desde que abre hasta que la pantalla se cierra', () => {

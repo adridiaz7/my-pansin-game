@@ -11,6 +11,8 @@ const summary: DaySummary = {
   tips: 6,
   potStart: 0,
   potEnd: 40,
+  stolen: 0,
+  clue: false,
   reputationStart: 60,
   reputationEnd: 49,
   served: 2,

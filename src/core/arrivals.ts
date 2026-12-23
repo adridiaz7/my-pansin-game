@@ -18,6 +18,8 @@ export interface Arrival {
 export interface Arrivals {
   /** Sortea al cliente que entra. Evita los tipos de `present` mientras quede otro libre. */
   next(present: readonly ClientTypeId[]): Arrival;
+  /** Lo que pide un invitado; sale de la misma bolsa. */
+  invited(type: ClientTypeId): Arrival;
   /** Sortea la espera hasta la llegada siguiente; en hora punta es más corta. */
   nextDelayMs(rush?: boolean): number;
 }
@@ -54,6 +56,7 @@ export function createArrivals({ rng, clientTypes, products }: ArrivalsOptions):
       const type = pick(rng, free.length > 0 ? free : clientTypes);
       return { type, product: draw(type) };
     },
+    invited: (type) => ({ type, product: draw(type) }),
     nextDelayMs(rush = false) {
       const { min, max } = (rush ? RUSH : SHOP).arrivalIntervalMs;
       return randomInt(rng, min, max);

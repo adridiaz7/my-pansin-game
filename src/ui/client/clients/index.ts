@@ -2,6 +2,7 @@ import type { ClientTypeId } from '../../../core/clients';
 import type { ClientArt } from '../clientArt';
 import { abuela } from './abuela';
 import { bailarina } from './bailarina';
+import { enanos } from './enanos';
 import { gallina } from './gallina';
 import { hamster } from './hamster';
 import { luchador } from './luchador';
@@ -19,4 +20,5 @@ export const CLIENT_ART: Readonly<Record<ClientTypeId, ClientArt>> = {
   hamster,
   rana,
   vater,
+  enanos,
 };

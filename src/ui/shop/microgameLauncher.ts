@@ -89,10 +89,12 @@ export function createMicrogameLauncher({
         settle(false);
         return;
       }
+      const rush = isRush();
+      const level = levelOf(difficulty, seed, attempt, rush);
       const order: MicrogameOrder = {
         product: attempt.product,
-        difficulty: levelOf(difficulty, seed, attempt, isRush()),
-        speed,
+        difficulty: level,
+        speed: rush && level !== 3 ? speed * RUSH.speed : speed,
         rush: false,
         seed: `${seed}/intento-${attempt.id}`,
       };

@@ -1,7 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLIENT_PATIENCE_MS, DAY_UI, REPUTATION, SHOP, WEEK } from '../../src/config';
+import {
+  CLIENT_PATIENCE_MS,
+  DAY_UI,
+  PAPER,
+  RANSOM,
+  REPUTATION,
+  SHOP,
+  WEEK,
+} from '../../src/config';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { createArrivals } from '../../src/core/arrivals';
+import { paperRect } from '../../src/ui/shop/paperLayout';
 import { CLIENT_TYPE_IDS } from '../../src/core/clients';
 import type { ProductId } from '../../src/core/recipes';
 import { nextDayReputation } from '../../src/core/reputation';
@@ -19,6 +28,20 @@ type DayWindow = Window & {
     shop(): ReturnType<ShopScene['snapshot']>;
     advance(ms: number): void;
     playDay(): Promise<void>;
+  };
+};
+
+/** Las escenas por dentro: dónde mira su cámara y qué textos tienen. */
+type SceneWindow = {
+  __pansin: {
+    game: {
+      scene: {
+        getScene(key: string): {
+          cameras: { main: { scrollX: number } };
+          children: { list: { text?: string }[] };
+        };
+      };
+    };
   };
 };
 
@@ -269,8 +292,8 @@ test('cada día se juega con su objetivo y su dificultad, y la dirección manda 
 
 test('el día 7 acaba en hora punta: cartel, propinas dobles y la cola llena', async ({ page }) => {
   const errors = await openGame(page, '/?intro=0&seed=punta&dia=7&client=abuela&duracion=40');
-  // En un día de 40 s empieza a los 30.
-  await advance(page, 29_000);
+  // En un día de 40 s empieza a los 26,7.
+  await advance(page, 26_000);
   expect(await state(page)).toMatchObject({ rush: false, hud: { big: null } });
   await advance(page, 1_500);
   expect(await state(page)).toMatchObject({
@@ -305,6 +328,97 @@ test('el día 4 se va la luz a ratos, y se puede seguir jugando', async ({ page 
   expect((await state(page)).dark).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test('el pedo sísmico sacude la tienda y el microjuego, y luego todo vuelve a su sitio', async ({
+  page,
+}) => {
+  const errors = await openGame(page, '/?intro=0&seed=pedo&dia=2&client=abuela&suceso=pedo');
+  const view = () =>
+    page.evaluate(() => {
+      const { game } = (window as unknown as SceneWindow).__pansin;
+      return ['shop', 'microgame'].map((key) => game.scene.getScene(key).cameras.main.scrollX);
+    });
+  await advance(page, 3_500);
+  const still = await view();
+  await tap(page, center(BUBBLE));
+  await expect.poll(() => active(page, 'microgame')).toBe(true);
+  await advance(page, 700);
+  expect((await state(page)).hud).toMatchObject({ big: es.day.quake });
+  await advance(page, 1_500);
+  await shot(page, '14-pedo-sismico');
+  const shaken = await view();
+  expect(shaken[0]).not.toBeCloseTo(still[0]!, 1);
+  await advance(page, 3_500);
+  expect((await state(page)).shaking).toBe(false);
+  expect((await view())[0]).toBeCloseTo(still[0]!, 5);
+  expect(errors).toEqual([]);
+});
+
+test('sin papel: los rollos se lanzan tocándolos, y si no llegan se gasta el de la reputación', async ({
+  page,
+}) => {
+  const url = '/?intro=0&seed=papel&dia=3&client=abuela&suceso=papel';
+  const errors = await openGame(page, url);
+  await advance(page, 4_500);
+  expect(await state(page)).toMatchObject({
+    paperLeft: PAPER.rolls,
+    hud: { big: es.day.paper },
+  });
+  await shot(page, '15-sin-papel');
+  for (let i = 0; i < PAPER.rolls; i++) {
+    await tap(page, center(paperRect(i, PAPER.rolls)));
+    // Tocar dos veces el mismo no cuenta doble.
+    await tap(page, center(paperRect(i, PAPER.rolls)));
+    expect((await state(page)).paperLeft).toBe(PAPER.rolls - i - 1);
+  }
+  await advance(page, 200);
+  await shot(page, '16-papel-lanzado');
+  expect((await state(page)).hud).toMatchObject({ notice: es.day.paperDelivered });
+
+  await openGame(page, url);
+  await advance(page, 4_000 + PAPER.totalMs + 200);
+  expect(await state(page)).toMatchObject({
+    paperLeft: 0,
+    reputation: REPUTATION.start - PAPER.penalty,
+    hud: { notice: es.day.paperMissed },
+  });
+  expect(errors).toEqual([]);
+});
+
+test('los enanos vienen disfrazados', async ({ page }) => {
+  const errors = await openGame(page, '/?intro=0&seed=enanos&dia=6&client=abuela&suceso=enanos');
+  await advance(page, 5_500);
+  const { customers } = await state(page);
+  expect(customers.map(({ type }) => type)).toEqual(['abuela', 'enanos']);
+  expect(customers[1]!.texture).toBe('enanos_tranquilo');
+  await shot(page, '17-enanos');
+  expect(errors).toEqual([]);
+});
+
+for (const [name, pot] of [
+  ['full', RANSOM.total],
+  ['partial', Math.ceil(RANSOM.total * RANSOM.partialFrom)],
+  ['failed', 0],
+] as const) {
+  test(`final de la semana: ${name}`, async ({ page }) => {
+    const errors = await openGame(
+      page,
+      `/?intro=0&seed=final&dia=7&client=abuela&duracion=1&bote=${pot}`,
+    );
+    await letItEnd(page);
+    await shot(page, `18-evaluacion-${name}`);
+    await press(page, 'next');
+    await expect.poll(async () => (await state(page)).phase).toBe('weekOver');
+    await shot(page, `19-final-${name}`);
+    const texts = await page.evaluate(() =>
+      (window as unknown as SceneWindow).__pansin.game.scene
+        .getScene('shop')
+        .children.list.map(({ text }) => text),
+    );
+    expect(texts).toContain(es.day.endings[name].title);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('a la hora de cierre se avisa y el reloj lo dice', async ({ page }) => {
   const errors = await openGame(page, `${SHORT}&intro=0`);

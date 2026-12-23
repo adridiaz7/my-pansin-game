@@ -58,3 +58,13 @@ describe('la historia en desarrollo', () => {
     expect(parse('historia=0').values).toEqual({ story: false });
   });
 });
+
+describe('los sucesos y el bote en desarrollo', () => {
+  it('se puede traer uno cualquier día, y abrir con dinero', () => {
+    expect(parse('suceso=pedo').values).toEqual({ event: 'quake' });
+    expect(parse('suceso=papel').values).toEqual({ event: 'paper' });
+    expect(parse('suceso=enanos').values).toEqual({ event: 'dwarfs' });
+    expect(parse('bote=2000').values).toEqual({ pot: 2000 });
+    expect(parse('suceso=otro&bote=-1').errors).toHaveLength(2);
+  });
+});

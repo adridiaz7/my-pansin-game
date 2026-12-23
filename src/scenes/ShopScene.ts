@@ -8,7 +8,8 @@ import {
   type DayPlan,
   BLACKOUT,
   MAX_GAME_WIDTH,
-  RUSH,
+  PAPER,
+  QUAKE,
   DAY_UI,
   GAME_WIDTH,
   RENDER_SCALE,
@@ -20,9 +21,11 @@ import type { ClientTypeId } from '../core/clients';
 import type { Clock } from '../core/clock';
 import { createDay, type Day, type DayEvents } from '../core/day';
 import type { PointerPosition } from '../core/input';
+import { createAgenda, type DayEvent, type DayEventKind } from '../core/dayEvents';
 import { createEventBus } from '../core/events';
 import { createIncidents, INCIDENT_IDS } from '../core/incidents';
 import { createRng } from '../core/rng';
+import { endingFor, ransomPrice } from '../core/ransom';
 import { createShop, type Shop, type ShopEvents } from '../core/shop';
 import { es } from '../i18n/es';
 import type { Difficulty, MicrogameDefinition } from '../microgames/types';
@@ -52,8 +55,10 @@ import { Hud } from '../ui/day/Hud';
 import { showPansinPanel } from '../ui/day/IntroPanel';
 import { RESTART_BUTTON } from '../ui/day/panelLayout';
 import type { InputManager } from '../ui/InputManager';
-import { followSafeZone } from '../ui/safeZone';
+import { followSafeZone, shakeView } from '../ui/safeZone';
 import { availableProducts } from '../ui/shop/availableProducts';
+import { PaperView } from '../ui/shop/PaperView';
+import { quakeOffset } from '../ui/shop/quake';
 import { blackoutLevel, lightSpot, type Lights } from '../ui/shop/blackout';
 import { Darkness, DARK_TOP } from '../ui/shop/Darkness';
 import { createMicrogameLauncher, type StepDifficulty } from '../ui/shop/microgameLauncher';
@@ -93,6 +98,8 @@ export interface ShopSetup {
   rush?: false | 'now';
   /** `?apagon=`: ninguno, o todo el día. */
   blackouts?: false | 'now';
+  /** `?suceso=`: uno, nada más abrir. */
+  event?: 'quake' | 'paper' | 'dwarfs';
   /** `?microgame=`: la tienda no lanza pedidos, para no pisar al que se está probando. */
   freePlay: boolean;
   /** `?client=`: todos los clientes son de este tipo. */
@@ -104,6 +111,17 @@ export interface ShopSetup {
 /** De atrás hacia delante: el mostrador tapa a los clientes; la presentación del día, a todo. */
 const DEPTH = { wall: 0, client: 10, counter: 20, dark: 25, bubble: 30, hud: 40, panel: 2000 };
 const INK_LINE = 2;
+/** Cómo se anuncia cada suceso. */
+const ANNOUNCE: Record<DayEventKind, string> = {
+  rush: `${es.boss.bell}\n${es.day.rush}`,
+  blackout: es.day.blackout,
+  quake: es.day.quake,
+  paper: es.day.paper,
+  dwarfs: es.day.dwarfs,
+};
+/** Con `?suceso=`, cuándo empieza. */
+const DEV_EVENT_MS = 4_000;
+const DEV_EVENT_LENGTH = { quake: QUAKE.totalMs, paper: PAPER.totalMs, dwarfs: 1 };
 
 /** La tienda: cola arriba y mostrador abajo (ESPECIFICACIONES §3.2). */
 export class ShopScene extends Phaser.Scene {
@@ -124,6 +142,9 @@ export class ShopScene extends Phaser.Scene {
   private lighting!: Lights;
   /** Lo que hace que se fue la luz, o que volvió. */
   private sinceLightsMs = Infinity;
+  private paperView: PaperView | undefined;
+  /** Lo que hace que le sonaron las tripas a Pansín. */
+  private sinceQuakeMs = Infinity;
   private closePanel: (() => void) | undefined;
   private boss: Boss | undefined;
   private bossRunner: BossRunner | undefined;
@@ -155,7 +176,8 @@ export class ShopScene extends Phaser.Scene {
     this.inStory = false;
     this.servedMs = null;
     this.panelGuardMs = 0;
-    this.sinceLightsMs = Infinity;
+    this.sinceLightsMs = this.sinceQuakeMs = Infinity;
+    this.paperView = undefined;
 
     followSafeZone(this);
     this.drawBackground();
@@ -239,20 +261,43 @@ export class ShopScene extends Phaser.Scene {
           closed: day.phase !== 'open' && !boss,
           hurry: leftMs <= (boss ? BOSS_UI.hurryMs : DAY_UI.hurryMs),
           streak: boss ? null : streak,
-          rush: day.rush && !boss,
+          rush: day.isActive('rush'),
         },
         gameMs,
       );
     }
     this.drawDarkness(gameMs);
+    this.drawPaper(gameMs);
+    this.drawQuake(gameMs);
     if (flow?.phase === 'results' && !this.resultsShown) this.showResults();
+  }
+
+  /** Con un pedido a medias no se ven: se lanzan entre uno y otro. */
+  private drawPaper(gameMs: number): void {
+    const { day, paperView, flow, launcher } = this;
+    if (!day || !paperView) return;
+    const free = flow!.phase === 'service' && !launcher!.busy && !this.runner!.activeCustomerId;
+    paperView.update({ visible: free && day.paperLeft > 0, leftMs: day.paperMs }, gameMs);
+  }
+
+  /** Tiemblan a la vez la tienda y el microjuego, que está encima. Los toques no se mueven. */
+  private drawQuake(gameMs: number): void {
+    if (this.sinceQuakeMs > QUAKE.totalMs) return;
+    this.sinceQuakeMs += gameMs;
+    const ended = this.flow?.phase !== 'service';
+    const offset = quakeOffset(ended ? Infinity : this.sinceQuakeMs);
+    // La tienda solo se mueve de lado: su dibujo sobra por los lados, pero no por abajo.
+    shakeView(this, { x: offset.x, y: 0 });
+    if (this.game.scene.isActive(MicrogameScene.KEY)) {
+      shakeView(this.game.scene.getScene(MicrogameScene.KEY)!, offset);
+    }
   }
 
   /** Tapa el mostrador; encima de él, el microjuego se tapa a sí mismo con la misma luz. */
   private drawDarkness(gameMs: number): void {
     const { lighting: lights, darkness } = this;
     this.sinceLightsMs += gameMs;
-    lights.level = blackoutLevel(this.day?.dark ?? false, this.sinceLightsMs);
+    lights.level = blackoutLevel(this.day?.isActive('blackout') ?? false, this.sinceLightsMs);
     this.gloom.setAlpha(lights.level * BLACKOUT.queueAlpha);
     const rect = MicrogameScene.darkRect(false);
     if (this.game.scene.isActive(MicrogameScene.KEY)) {
@@ -278,8 +323,10 @@ export class ShopScene extends Phaser.Scene {
       reputation: day?.reputation,
       earned: day?.earned,
       streak: day?.streak ?? null,
-      rush: day?.rush ?? false,
-      dark: day?.dark ?? false,
+      rush: day?.isActive('rush') ?? false,
+      dark: day?.isActive('blackout') ?? false,
+      shaking: day?.isActive('quake') ?? false,
+      paperLeft: day?.paperLeft ?? 0,
       goal: day?.goal,
       difficulty: this.plan.difficulty,
       summary: day?.summary ?? null,
@@ -417,18 +464,20 @@ export class ShopScene extends Phaser.Scene {
     });
     // Antes que las vistas: cuando ellas reciban un aviso, el dinero y la reputación ya estarán al día.
     const boss = !freePlay && this.setup.boss !== 'none' && (straightToBoss || hasBoss(number));
-    const { rush = this.plan.rush } = this.setup;
-    const rushFromMs = rush === 'now' ? 0 : durationMs * (1 - RUSH.lastFraction);
-    const rushOption = rush && !straightToBoss ? { rushFromMs } : {};
-    const { blackouts = this.plan.blackouts } = this.setup;
-    const { startFractions, lengthFraction } = BLACKOUT;
-    const allDay = [{ fromMs: 0, toMs: Infinity }];
-    const planned = startFractions.map((start) => ({
-      fromMs: start * durationMs,
-      toMs: (start + lengthFraction) * durationMs,
-    }));
-    const blackoutOption =
-      blackouts && !straightToBoss ? { blackouts: blackouts === 'now' ? allDay : planned } : {};
+    const { plan } = this;
+    const { rush = plan.rush, blackouts = plan.blackouts, event } = this.setup;
+    // Con `?suceso=` solo sale ese: así se prueba sin que otro lo pise.
+    const agenda: DayEvent[] = straightToBoss
+      ? []
+      : event
+        ? [{ kind: event, fromMs: DEV_EVENT_MS, toMs: DEV_EVENT_MS + DEV_EVENT_LENGTH[event] }]
+        : createAgenda({
+            ...plan,
+            durationMs,
+            rng: createRng(`${seed}/sucesos`),
+            rush: rush ?? false,
+            blackouts: blackouts ?? false,
+          });
     const day = createDay({
       bus,
       shop,
@@ -437,8 +486,7 @@ export class ShopScene extends Phaser.Scene {
       durationMs,
       goal,
       boss,
-      ...rushOption,
-      ...blackoutOption,
+      events: agenda,
     });
     const log = createDayLog({
       day: number,
@@ -450,14 +498,14 @@ export class ShopScene extends Phaser.Scene {
           ? `${difficulty}`
           : `1, con ${Math.round(difficulty.hardShare * 100)} % en 2`,
       speed,
-      ...rushOption,
+      events: agenda,
     });
     const launcher = createMicrogameLauncher({
       microgames,
       seed,
       difficulty,
       speed,
-      isRush: () => day.rush,
+      isRush: () => day.isActive('rush'),
       open: (launch) => openMicrogame(this.game, launch),
       stop: () => this.game.scene.stop(MicrogameScene.KEY),
       report: ({ attempt, success, playedMs, durationMs: available, difficulty: level }) =>
@@ -469,7 +517,8 @@ export class ShopScene extends Phaser.Scene {
           playedMs,
           durationMs: available,
           difficulty: level,
-          dark: day.dark,
+          dark: day.isActive('blackout'),
+          shaking: day.isActive('quake'),
         }),
     });
     const runner = createOrderRunner({
@@ -486,7 +535,8 @@ export class ShopScene extends Phaser.Scene {
       bossOutroMs: Object.values(BOSS_UI.outro).reduce((sum, ms) => sum + ms, 0),
     });
     const hud = new Hud(this, DEPTH.hud);
-    Object.assign(this, { shop, day, log, launcher, runner, flow, hud });
+    const paperView = new PaperView(this, DEPTH.bubble, PAPER.rolls);
+    Object.assign(this, { shop, day, log, launcher, runner, flow, hud, paperView });
 
     bus.on('customerArrived', ({ customer }) => log.arrived(day.elapsedMs, customer));
     bus.on('customerServed', ({ customer }) => {
@@ -504,12 +554,22 @@ export class ShopScene extends Phaser.Scene {
     });
     bus.on('reputationChanged', ({ from, to }) => hud.flash(to > from));
     bus.on('goalReached', () => hud.notice(es.day.goalReached));
-    bus.on('rushStarted', () => hud.announce(`${es.boss.bell}\n${es.day.rush}`));
-    bus.on('blackoutStarted', () => {
-      this.sinceLightsMs = 0;
-      hud.announce(es.day.blackout);
+    bus.on('eventStarted', ({ kind }) => {
+      hud.announce(ANNOUNCE[kind]);
+      if (kind === 'blackout') this.sinceLightsMs = 0;
+      if (kind === 'quake') this.sinceQuakeMs = 0;
+      if (kind === 'paper') paperView.reset();
     });
-    bus.on('blackoutEnded', () => (this.sinceLightsMs = 0));
+    bus.on('eventEnded', ({ kind }) => {
+      if (kind === 'blackout') this.sinceLightsMs = 0;
+    });
+    bus.on('paperEnded', ({ delivered }) =>
+      hud.notice(delivered ? es.day.paperDelivered : es.day.paperMissed),
+    );
+    bus.on('dwarfsLeft', ({ clue, stolen }) => {
+      if (clue) hud.announce(es.day.clue);
+      else hud.announce(stolen > 0 ? es.day.robbed(stolen) : es.day.dwarfsAway);
+    });
     bus.on('streakChanged', ({ from, to }) => hud.streakChanged(from, to));
     bus.on('bossArrived', () => flow.bossArrives());
     bus.on('dayEnded', ({ cancelledAttemptId }) => {
@@ -526,10 +586,13 @@ export class ShopScene extends Phaser.Scene {
     this.registry.set('fromStory', false);
     this.registry.set('panelGuard', false);
     if (flow.phase === 'intro') {
+      // El primer día el bote está vacío: el rescate ya lo ha contado la historia.
+      const ransom = es.day.ransom(pot, ransomPrice(this.campaign.clue));
+      const target = number === 1 ? es.day.goal(goal) : `${es.day.goal(goal)}\n${ransom}`;
       this.closePanel = showPansinPanel(this, DEPTH.panel, {
         title: es.day.title(number),
         // Pansín acaba de salir corriendo: ni aparece ni hace falta que diga dónde está.
-        lines: fromStory ? [es.day.goal(goal)] : [es.day.goal(goal), es.day.bathroom],
+        lines: fromStory ? [target] : [target, es.day.openings[number - 1]!],
         action: 'open',
         portrait: !fromStory,
       });
@@ -605,9 +668,11 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private showWeekOver(): void {
+    const { pot, clue } = this.campaign;
+    const { title, text } = es.day.endings[endingFor(pot, clue)];
     this.closePanel = showPansinPanel(this, DEPTH.panel, {
-      title: es.day.weekOver,
-      lines: [es.day.verdicts.week, es.day.pot(this.campaign.pot)],
+      title,
+      lines: [text, es.day.ransom(pot, ransomPrice(clue))],
       action: 'restart',
     });
   }
@@ -619,6 +684,7 @@ export class ShopScene extends Phaser.Scene {
     const data: ResultsData = {
       day: campaign.day,
       summary,
+      clue: campaign.clue || summary.clue,
       ...(import.meta.env.DEV && { report: log!.text(summary) }),
       canPress: () => flow!.canPress,
       onRepeat: () => this.startDay(repeatDay(campaign)),
@@ -668,6 +734,13 @@ export class ShopScene extends Phaser.Scene {
       return;
     }
     if (this.flow?.phase !== 'service') return;
+    const { day, paperView } = this;
+    if (day!.paperLeft > 0 && this.runner!.activeCustomerId === null && !this.launcher!.busy) {
+      if (paperView!.throwAt(position)) {
+        day!.throwPaper();
+        return;
+      }
+    }
     const customers = this.shop!.customers;
     const attended = customers[0];
     if (!attended) return;

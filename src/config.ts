@@ -111,6 +111,7 @@ export const CLIENT_PATIENCE_MS = {
   gallina: 45_000,
   luchador: 40_000,
   hamster: 40_000,
+  enanos: 45_000,
 };
 
 /** Mostrador y cola (GDD §4 y §5.3). */
@@ -157,12 +158,12 @@ export const DAY = {
  */
 export const WEEK: readonly DayPlan[] = [
   { goal: DAY.goal, hardShare: 0 },
-  { goal: 205, hardShare: 0.1 },
-  { goal: 210, hardShare: 0.2 },
+  { goal: 205, hardShare: 0.1, quakes: 1 },
+  { goal: 210, hardShare: 0.2, quakes: 1, papers: 1 },
   { goal: 220, hardShare: 0.25, blackouts: true },
-  { goal: 230, hardShare: 0.3 },
-  { goal: 240, hardShare: 0.4 },
-  { goal: 250, hardShare: 0.5, rush: true },
+  { goal: 230, hardShare: 0.3, quakes: 2, papers: 1 },
+  { goal: 240, hardShare: 0.4, quakes: 1, dwarfs: true },
+  { goal: 260, hardShare: 0.6, quakes: 1, papers: 1, rush: true },
 ];
 
 export interface DayPlan {
@@ -174,19 +175,70 @@ export interface DayPlan {
   rush?: boolean;
   /** Si se va la luz a ratos. */
   blackouts?: boolean;
+  /** Cuántos pedos sísmicos. */
+  quakes?: number;
+  /** Cuántas veces se queda Pansín sin papel. */
+  papers?: number;
+  /** Si vienen los tres enanos cabezones. */
+  dwarfs?: boolean;
 }
 
 /** La hora punta: el último tramo del día, hasta que se va el último cliente (GDD §9.1). */
 export const RUSH = {
-  /** Fracción final de la jornada: 45 s de los 180. */
-  lastFraction: 0.25,
+  /** Fracción final de la jornada: 60 s de los 180. */
+  lastFraction: 1 / 3,
   arrivalIntervalMs: { min: 4_000, max: 7_000 },
   tipFactor: 2,
+  /**
+   * Tempo de los demás microjuegos. A los de nivel 3 no se les suma: ya se acaban con décimas de sobra.
+   * Traer más gente no bastaba: solo alargaba la cola, y la prisa no llegaba a las manos.
+   */
+  speed: 1.2,
   /**
    * Los únicos microjuegos que suben al nivel 3: agobian por prisa. Los de precisión (Hornear, Cortar,
    * Servir…) se fallaban casi siempre en ese nivel.
    */
   level3: ['amasar', 'espolvorear', 'espantar', 'aguantar', 'buscar'] as readonly string[],
+};
+
+/** Entre qué fracciones de la jornada caen las sorpresas; si hay hora punta, siempre antes de ella. */
+export const SURPRISES = { min: 0.2, max: 0.95 };
+
+/** Pansín se queda sin papel: hay que lanzarle rollos entre pedidos, o gasta el de la reputación. */
+export const PAPER = {
+  rolls: 3,
+  /** Un pedido dura unos 10 s: da tiempo a acabar el que se tenga a medias. */
+  totalMs: 25_000,
+  /** Reputación que se pierde si no llegan. */
+  penalty: 8,
+};
+
+/** Los tres enanos cabezones, disfrazados de señor alto. */
+export const DWARFS = {
+  /** En qué fracción de la jornada entran. */
+  at: 0.4,
+  /** Lo que se llevan del bote si el pedido no sale perfecto. */
+  steals: 40,
+};
+
+/** El rescate (GDD §2.1). Ajustable: con jefe todos los días habrá que subirlo. */
+export const RANSOM = {
+  total: 2_600,
+  /** Desde qué parte del total se recupera a la amada a medias. */
+  partialFrom: 0.6,
+  /** Lo que rebaja la pista de los enanos. */
+  clueDiscount: 0.1,
+};
+
+/** El pedo sísmico: un retortijón que avisa y un temblor que descoloca el microjuego. */
+export const QUAKE = {
+  /** El aviso: suenan las tripas y todavía no tiembla. */
+  warnMs: 1_200,
+  totalMs: 4_200,
+  /** Cuánto se mueve la imagen, en píxeles. Lo que se toca no se mueve con ella. */
+  amplitude: 13,
+  /** Vaivenes por segundo. */
+  frequency: 5,
 };
 
 /** El apagón (GDD §9): solo se ve un círculo de luz. Los tiempos son fracciones de la jornada. */

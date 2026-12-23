@@ -171,7 +171,7 @@ test('la historia entera: se falla tres veces el pedido, se sirve y empieza el d
   expect(await story(page)).toBeNull();
   expect(await shop(page)).toMatchObject({ day: 1, pot: 0, earned: 0, customers: [] });
   // Pansín acaba de huir: solo el título y el objetivo.
-  expect(await shopTexts(page)).not.toContain(es.day.bathroom);
+  expect(await shopTexts(page)).not.toContain(es.day.openings[0]!);
   expect((await shopTexts(page)).join('|')).toContain(es.day.title(1));
   await shot(page, '18-panel-dia-1');
 
@@ -190,7 +190,7 @@ test('la historia entera: se falla tres veces el pedido, se sirve y empieza el d
   await tap(page, center(resultButtons(true).repeat));
   await expect.poll(async () => (await shop(page)).phase).toBe('intro');
   expect(await story(page)).toBeNull();
-  expect((await shopTexts(page)).join('|')).toContain(es.day.bathroom);
+  expect((await shopTexts(page)).join('|')).toContain(es.day.openings[0]!);
   expect(errors).toEqual([]);
 });
 
@@ -223,7 +223,7 @@ for (const target of ['toca', 'oferta', 'pedido']) {
     await tap(page, center(SKIP_BUTTON));
     await expect.poll(async () => (await shop(page)).phase).toBe('intro');
     expect(await story(page)).toBeNull();
-    expect(await shopTexts(page)).toContain(`${es.day.goal(DAY.goal)}\n\n${es.day.bathroom}`);
+    expect(await shopTexts(page)).toContain(`${es.day.goal(DAY.goal)}\n\n${es.day.openings[0]!}`);
     if (target === 'toca') await shot(page, '19-saltada');
     expect(errors).toEqual([]);
   });

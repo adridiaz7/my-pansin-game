@@ -1,6 +1,6 @@
 import { SHOP } from '../config';
 import { createArrivals } from './arrivals';
-import { CLIENT_TYPE_IDS, CLIENT_TYPES, type ClientTypeId } from './clients';
+import { CLIENT_TYPE_IDS, CLIENT_TYPES, type ClientTypeId, type GuestId } from './clients';
 import type { EventBus } from './events';
 import type { Incident, IncidentId, Incidents } from './incidents';
 import { createOrder, type Order } from './order';
@@ -75,6 +75,8 @@ export interface Shop {
   closeDoors(): void;
   /** Hora punta: entra alguien en cuanto haya hueco, y desde ahí llegan más seguidos. */
   startRush(): void;
+  /** Hace venir a un invitado: es el siguiente en entrar, en cuanto haya hueco. */
+  invite(guest: GuestId): void;
   /**
    * Para la tienda en seco: la cola se queda como está y ya no avanza ni admite pasos ni
    * resultados. Devuelve el tique que estaba en juego, o `null`.
@@ -122,6 +124,7 @@ export function createShop({
   let waitMs = SHOP.firstArrivalMs;
   let closed = false;
   let rush = false;
+  let invited: GuestId | null = null;
   let stopped = false;
   let attempt: Attempt | null = null;
   let nextCustomerId = 1;
@@ -159,7 +162,10 @@ export function createShop({
   /** Hace entrar al que toca, si ha llegado su hora y hay hueco. */
   const admit = () => {
     if (closed || waitMs > 0 || queue.length >= SHOP.queueSize) return;
-    const { type, product } = arrivals.next(queue.map((entry) => entry.type));
+    const { type, product } = invited
+      ? arrivals.invited(invited)
+      : arrivals.next(queue.map((entry) => entry.type));
+    invited = null;
     const entry: Entry = {
       id: nextCustomerId++,
       type,
@@ -314,6 +320,10 @@ export function createShop({
     },
     startRush() {
       rush = true;
+      waitMs = 0;
+    },
+    invite(guest) {
+      invited = guest;
       waitMs = 0;
     },
     closeDoors() {

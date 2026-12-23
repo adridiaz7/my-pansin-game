@@ -14,7 +14,9 @@ export const CLIENT_TYPE_IDS = [
   'rana',
   'vater',
 ] as const;
-export type ClientTypeId = (typeof CLIENT_TYPE_IDS)[number];
+/** Los que no salen en el sorteo: solo vienen cuando se les invita (`shop.invite`). */
+export type GuestId = 'enanos';
+export type ClientTypeId = (typeof CLIENT_TYPE_IDS)[number] | GuestId;
 
 export interface ClientType {
   readonly id: ClientTypeId;
@@ -34,4 +36,5 @@ export const CLIENT_TYPES: Readonly<Record<ClientTypeId, ClientType>> = {
   hamster: client('hamster'),
   rana: client('rana'),
   vater: client('vater'),
+  enanos: client('enanos'),
 };
