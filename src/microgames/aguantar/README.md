@@ -41,8 +41,8 @@ variante 0, así que las dos cuestan igual en conjunto.
 | Dificultad | Duración | Empuje de Pansín (por segundo) | Cierra cada pulsación | Ritmo que basta | Se cierra en |
 |---|---|---|---|---|---|
 | 1 | 5 s | 0,15 | 0,068 | 4,5 por segundo | unos 3,5 s |
-| 2 | 4,25 s | 0,2 | 0,0675 | 5,5 por segundo | unos 3,2 s |
-| 3 | 3,5 s | 0,25 | 0,069 | 6,5 por segundo | unos 2,9 s |
+| 2 | 5 s | 0,2 | 0,0675 | 5,5 por segundo | unos 3,2 s |
+| 3 | 4,5 s | 0,25 | 0,069 | 6,5 por segundo | unos 2,9 s |
 
 Con menos de 3 pulsaciones por segundo se pierde siempre. Si al subir `speed` hay menos tiempo, la puerta se
 mueve más deprisa en los dos sentidos: los ritmos no cambian. El aviso de la embestida no se acorta. Los

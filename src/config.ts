@@ -55,8 +55,11 @@ export const PATIENCE_THRESHOLDS = { calmAbove: 0.6, angryBelow: 0.3 };
 
 /** Microjuegos: tiempos comunes a todos (ajustables). */
 export const MICROGAME = {
-  /** Fracción de la duración base en cada dificultad. */
-  durationByDifficulty: { 1: 1, 2: 0.85, 3: 0.7 },
+  /**
+   * Fracción de la duración base en cada dificultad. Casi no baja, porque cada nivel ya pide más: con
+   * menos tiempo además, apretaba dos veces.
+   */
+  durationByDifficulty: { 1: 1, 2: 1, 3: 0.9 },
   /** Cuánto se ve la instrucción antes de empezar. */
   introMs: 700,
   /** Cuánto se ve el resultado antes de volver a la tienda. */

@@ -25,8 +25,8 @@ const START_APERTURE = 0.5;
  */
 const LEVELS = {
   1: { durationMs: 5000, push: 0.15, press: 0.068 },
-  2: { durationMs: 4250, push: 0.2, press: 0.0675 },
-  3: { durationMs: 3500, push: 0.25, press: 0.069 },
+  2: { durationMs: 5000, push: 0.2, press: 0.0675 },
+  3: { durationMs: 4500, push: 0.25, press: 0.069 },
 };
 
 /**
