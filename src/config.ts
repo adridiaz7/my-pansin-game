@@ -97,7 +97,7 @@ export const DEFAULT_SETTINGS = {
 } as const;
 
 /** Paciencia de cada cliente normal (GDD §5.4). */
-export const CLIENT_PATIENCE_MS = { abuela: 60_000, monja: 45_000, luchador: 30_000 };
+export const CLIENT_PATIENCE_MS = { abuela: 60_000, monja: 45_000, luchador: 40_000 };
 
 /** Mostrador y cola (GDD §4 y §5.3). */
 export const SHOP = {
@@ -180,7 +180,15 @@ export const REPUTATION = {
 /** Dinero (GDD §7.2). Todo en monedas enteras. */
 export const MONEY = {
   /** Precio base de cada producto: más pasos, más valor. */
-  prices: { pan_rebanadas: 6, barra: 10, magdalena: 10, tarta: 16, torre_profiteroles: 10 },
+  prices: {
+    pan_rebanadas: 6,
+    barra: 10,
+    magdalena: 10,
+    tarta: 16,
+    torre_profiteroles: 10,
+    cafe: 6,
+    caja_rosquillas: 10,
+  },
   /** Multiplicador con la reputación a 0 y al máximo; entre medias, proporcional. */
   multiplier: { min: 0.5, max: 1.5 },
   /** Propina por rapidez: si al servir queda más de esta fracción de paciencia. */

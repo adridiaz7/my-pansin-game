@@ -5,7 +5,7 @@
 import { INCIDENTS } from '../config';
 import { pick, randomInt, type Rng } from './rng';
 
-export const INCIDENT_IDS = ['espantar', 'buscar', 'cobrar'] as const;
+export const INCIDENT_IDS = ['espantar', 'buscar', 'cobrar', 'aguantar'] as const;
 export type IncidentId = (typeof INCIDENT_IDS)[number];
 
 export interface Incident {

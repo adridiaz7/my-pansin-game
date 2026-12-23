@@ -98,6 +98,10 @@ export const es = {
     espantar: { name: 'Espantar palomas', instruction: '¡ESPANTA!' },
     buscar: { name: 'Objetos perdidos', instruction: '¡BUSCA!' },
     cobrar: { name: 'Cobrar', instruction: '¡COBRA!' },
+    servir: { name: 'Servir café', instruction: '¡SIRVE!' },
+    espolvorear: { name: 'Espolvorear', instruction: '¡ESPOLVOREA!' },
+    empaquetar: { name: 'Empaquetar', instruction: '¡EMPAQUETA!' },
+    aguantar: { name: 'Aguantar la puerta', instruction: '¡AGUANTA!' },
   },
   /** Onomatopeyas de "¡Cobra!". */
   cobrar: { achoo: '¡ACHÍS!' },
