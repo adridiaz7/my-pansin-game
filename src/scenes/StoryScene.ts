@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import {
   COLORS,
   COUNTER_TOP,
+  DAY,
   GAME_HEIGHT,
   GAME_WIDTH,
   MAX_GAME_WIDTH,
@@ -13,6 +14,7 @@ import type { PointerPosition } from '../core/input';
 import { es } from '../i18n/es';
 import { isInside, type Rect } from '../ui/coords';
 import { drawBox, inkText } from '../ui/day/panelParts';
+import { remainingText } from '../ui/day/dayText';
 import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
 import { createRollView, type RollView } from '../ui/day/reputationRoll';
 import type { InputManager } from '../ui/InputManager';
@@ -195,7 +197,8 @@ export class StoryScene extends Phaser.Scene {
     for (const sound of step.sounds?.slice(0, this.player.visibleSounds) ?? []) {
       this.drawSound(sound.text, sound.x, sound.y);
     }
-    if (step.text) this.drawBubble(TEXT_BOX, step.text, 26);
+    // Las frases largas, más pequeñas: en tres líneas rozarían el triangulito de seguir.
+    if (step.text) this.drawBubble(TEXT_BOX, step.text, step.text.length > 90 ? 20 : 26);
     if (step.prompt) {
       this.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, step.prompt, 20, COLORS.text);
       return;
@@ -232,6 +235,10 @@ export class StoryScene extends Phaser.Scene {
       this.drainRoll();
       return;
     }
+    if (layer.kind === 'board') {
+      this.drawBoard(layer);
+      return;
+    }
     if (layer.kind === 'panel') {
       const { x, y, width, height } = layer.rect;
       this.graphics()
@@ -258,6 +265,22 @@ export class StoryScene extends Phaser.Scene {
         this.animate(() => image.setY(fromY + (y - fromY) * this.eased(STORY.slideMs)));
       }
     }
+  }
+
+  /** El mismo marcador de la tienda, más grande; la racha, debajo y dando brincos. */
+  private drawBoard({ x, y, earned, leftMs, streak }: Extract<Layer, { kind: 'board' }>): void {
+    const rect = { x: x - 150, y: y - 55, width: 300, height: 110 };
+    const g = this.graphics();
+    drawBox(g, rect, streak === null ? COLORS.bubble : COLORS.good, 22);
+    g.fillStyle(COLORS.ink).fillCircle(rect.x + 40, y - 20, 20);
+    g.fillStyle(COLORS.coin).fillCircle(rect.x + 40, y - 20, 16);
+    this.objects.push(
+      inkText(this, x + 22, y - 20, `${earned} / ${DAY.goal}`, 36),
+      inkText(this, x, y + 25, remainingText(0, leftMs), 30),
+    );
+    if (streak === null) return;
+    const label = this.text(x, y + 88, es.day.streak(streak), 38, '#e0c060');
+    this.animate(() => label.setScale(1 + 0.08 * Math.sin(this.clock.nowMs / 160)));
   }
 
   private animate(move: () => void): void {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DAY } from '../../config';
 import { es } from '../../i18n/es';
 import { isInside } from '../coords';
 import { SKIP_BUTTON, TEXT_BOX } from './storyLayout';
@@ -32,6 +33,8 @@ describe('el guion de la historia', () => {
       'a-currar',
       'pedido',
       'reputacion',
+      'objetivo',
+      'racha',
       'huida',
       'portazo-final',
     ]);
@@ -51,6 +54,8 @@ describe('el guion de la historia', () => {
       '¡Eh, tú! ¿Te gustaría trabajar aquí?',
       'Me la suda, a currar.',
       'Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos.',
+      'Doscientas monedas al día. Y a los tres minutos, cierro.',
+      '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
       'Pues ya sabes. ¡ME CAGO!',
     ]);
   });
@@ -130,6 +135,22 @@ describe('el guion de la historia', () => {
     const step = STORY_STEPS.find(({ id }) => id === 'reputacion')!;
     const kinds = step.kind === 'guidedOrder' ? [] : step.layers.map(({ kind }) => kind);
     expect(kinds).toContain('reputationRoll');
+  });
+
+  it('lo que dice Pansín del objetivo y del cierre es verdad', () => {
+    // Si esto falla, se ha cambiado el día en `config.ts`: hay que cambiar también la frase.
+    expect([DAY.goal, DAY.durationMs]).toEqual([200, 3 * 60_000]);
+  });
+
+  it('explica el objetivo y la racha con el marcador a la vista, y la racha después', () => {
+    const board = (id: string) => {
+      const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
+      const layers = step.kind === 'guidedOrder' ? [] : step.layers;
+      return layers.find((layer) => layer.kind === 'board');
+    };
+    expect(board('objetivo')).toMatchObject({ earned: 0, streak: null });
+    expect(board('racha')).toMatchObject({ earned: DAY.goal });
+    expect((board('racha') as Extract<Layer, { kind: 'board' }>).streak).toBeGreaterThan(1);
   });
 
   it('ningún ruido queda debajo del botón de saltar', () => {

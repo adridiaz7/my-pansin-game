@@ -26,6 +26,7 @@ const EVENT_NAMES = [
   'moneyEarned',
   'reputationChanged',
   'goalReached',
+  'streakChanged',
   'doorsClosed',
   'dayEnded',
 ] as const;
@@ -104,7 +105,7 @@ describe('día: cobros y reputación', () => {
     const [first] = shop.customers;
     play(day, shop, true);
     expect(events('moneyEarned')).toEqual([
-      { customerId: first!.id, ...firstSale, pot: 7 + firstSale.total },
+      { customerId: first!.id, ...firstSale, streakBonus: 0, pot: 7 + firstSale.total },
     ]);
     expect(events('reputationChanged')).toEqual([
       { from: REPUTATION.start, to: day.reputation, reason: 'served' },
@@ -150,6 +151,73 @@ describe('día: cobros y reputación', () => {
     expect(events('goalReached')).toEqual([{ goal: 1 }]);
     expect(day.phase).toBe('open');
     expect(day.summary).toBeNull();
+  });
+});
+
+describe('día: la racha', () => {
+  const { perOrder } = MONEY.streak;
+
+  it('no empieza hasta cumplir el objetivo: el pedido que lo cumple aún no cuenta', () => {
+    const { day, shop, events } = setup({ goal: firstSale.total });
+    expect(day.streak).toBeNull();
+    serveOne(day, shop);
+    expect(day.streak).toBe(0);
+    expect(events('streakChanged')).toEqual([]);
+    expect(events('moneyEarned').at(-1)!.streakBonus).toBe(0);
+  });
+
+  it('después, cada pedido perfecto seguido suma más, dentro de lo ganado y del bote', () => {
+    const { day, shop, events } = setup({ goal: 1, pot: 50 });
+    serveOne(day, shop);
+    const before = day.earned;
+    serveOne(day, shop);
+    serveOne(day, shop);
+    const sales = events('moneyEarned').slice(1);
+    expect(sales.map(({ streakBonus }) => streakBonus)).toEqual([perOrder, perOrder * 2]);
+    for (const { price, speedTip, perfectTip, incidentTip, streakBonus, total } of sales) {
+      expect(total).toBe(price + speedTip + perfectTip + incidentTip + streakBonus);
+    }
+    expect(day.earned).toBe(before + sales[0]!.total + sales[1]!.total);
+    expect(day.pot).toBe(50 + day.earned);
+    expect(day.streak).toBe(2);
+    expect(events('streakChanged')).toEqual([
+      { from: 0, to: 1 },
+      { from: 1, to: 2 },
+    ]);
+  });
+
+  it('un paso fallado la rompe en el acto, y ese pedido ya no paga racha', () => {
+    const { day, shop, events } = setup({ goal: 1 });
+    serveOne(day, shop);
+    serveOne(day, shop);
+    const before = day.earned;
+    fill(day, shop, 1);
+    play(day, shop, false);
+    expect(day.streak).toBe(0);
+    expect(day.earned).toBe(before);
+    expect(events('streakChanged').at(-1)).toEqual({ from: 1, to: 0 });
+    play(day, shop, true);
+    expect(events('moneyEarned').at(-1)!.streakBonus).toBe(0);
+    expect(day.streak).toBe(0);
+  });
+
+  it('perder a un cliente también la rompe', () => {
+    const { day, shop, events } = setup({ goal: 1 });
+    serveOne(day, shop);
+    serveOne(day, shop);
+    advanceUntil(day, () => events('customerLost').length > 0);
+    expect(day.streak).toBe(0);
+  });
+
+  it('el resumen dice la mejor racha y lo que ha dado; sin objetivo, nada', () => {
+    const { day, shop } = setup({ goal: 1, durationMs: 40_000 });
+    for (let i = 0; i < 3; i++) serveOne(day, shop);
+    day.advance(10 * CLIENT_PATIENCE_MS.abuela);
+    expect(day.summary).toMatchObject({ streakBest: 2, streakEarned: perOrder * 3 });
+
+    const missed = setup({ durationMs: 5_000 });
+    missed.day.advance(10 * CLIENT_PATIENCE_MS.abuela);
+    expect(missed.day.summary).toMatchObject({ streakBest: 0, streakEarned: 0 });
   });
 });
 

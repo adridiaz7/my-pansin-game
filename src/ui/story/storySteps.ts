@@ -1,3 +1,4 @@
+import { DAY } from '../../config';
 import type { ClientTypeId } from '../../core/clients';
 import type { ProductId } from '../../core/recipes';
 import { es } from '../../i18n/es';
@@ -15,6 +16,8 @@ export type Layer =
   | { kind: 'backdrop'; texture: string; y: number; approach?: boolean }
   /** El rollo de la reputación, en grande y gastándose. */
   | { kind: 'reputationRoll'; x: number; y: number; scale: number }
+  /** El marcador del día, en grande. Con `streak`, objetivo cumplido y racha en marcha. */
+  | { kind: 'board'; x: number; y: number; earned: number; leftMs: number; streak: number | null }
   /** Una viñeta de cómic, con su marco de papel alrededor. */
   | { kind: 'panel'; texture: string; rect: Rect };
 
@@ -80,6 +83,9 @@ const inShop = (pose: 'calm' | 'drama' | 'belly' = 'calm', x = 480): Layer[] => 
   },
   { kind: 'backdrop', texture: SHOP_COUNTER_TEXTURE, y: COUNTER_Y },
 ];
+
+/** Centro del marcador en grande: donde antes estaba el rollo. */
+const BOARD = { x: 215, y: 150 };
 
 const slam: Sound = { text: sounds.slam, x: 480, y: 270 };
 
@@ -170,6 +176,21 @@ export const STORY_STEPS: readonly StoryStep[] = [
     id: 'reputacion',
     layers: [...inShop(), { kind: 'reputationRoll', x: 250, y: 150, scale: 2.4 }],
     text: story.reputation,
+  },
+  {
+    kind: 'show',
+    id: 'objetivo',
+    layers: [
+      ...inShop(),
+      { kind: 'board', ...BOARD, earned: 0, leftMs: DAY.durationMs, streak: null },
+    ],
+    text: story.goal,
+  },
+  {
+    kind: 'show',
+    id: 'racha',
+    layers: [...inShop(), { kind: 'board', ...BOARD, earned: DAY.goal, leftMs: 45_000, streak: 3 }],
+    text: story.streak,
   },
   {
     kind: 'show',

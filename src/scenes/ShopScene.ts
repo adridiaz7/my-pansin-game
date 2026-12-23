@@ -35,7 +35,7 @@ import {
 } from '../ui/day/campaign';
 import { createDayFlow, type DayFlow } from '../ui/day/dayFlow';
 import { createDayLog, type DayLog } from '../ui/day/dayLog';
-import { clockText } from '../ui/day/dayText';
+import { remainingText } from '../ui/day/dayText';
 import { Hud } from '../ui/day/Hud';
 import { showPansinPanel } from '../ui/day/IntroPanel';
 import { RESTART_BUTTON } from '../ui/day/panelLayout';
@@ -175,10 +175,11 @@ export class ShopScene extends Phaser.Scene {
     }
 
     if (day) {
-      const { reputation, earned, goal, elapsedMs, durationMs } = day;
-      const time = clockText(elapsedMs, durationMs);
+      const { reputation, earned, goal, streak, elapsedMs, durationMs } = day;
+      const time = remainingText(elapsedMs, durationMs);
       const closed = day.phase !== 'open';
-      this.hud!.update({ reputation, earned, goal, time, closed }, gameMs);
+      const hurry = durationMs - elapsedMs <= DAY_UI.hurryMs;
+      this.hud!.update({ reputation, earned, goal, time, closed, hurry, streak }, gameMs);
     }
     if (flow?.phase === 'results' && !this.resultsShown) this.showResults();
   }
@@ -193,6 +194,7 @@ export class ShopScene extends Phaser.Scene {
       startReputation: this.campaign.reputation,
       reputation: day?.reputation,
       earned: day?.earned,
+      streak: day?.streak ?? null,
       goal: day?.goal,
       summary: day?.summary ?? null,
       hud: this.hud?.texts,
@@ -357,6 +359,7 @@ export class ShopScene extends Phaser.Scene {
     });
     bus.on('reputationChanged', ({ from, to }) => hud.flash(to > from));
     bus.on('goalReached', () => hud.notice(es.day.goalReached));
+    bus.on('streakChanged', ({ from, to }) => hud.streakChanged(from, to));
     bus.on('dayEnded', ({ cancelledAttemptId }) => {
       // Con `?microgame=` se está probando uno suelto: no se le pone la evaluación encima.
       if (freePlay) return;

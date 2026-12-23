@@ -205,10 +205,58 @@ test('al cobrar suben las monedas y se avisa al cumplir el objetivo', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('tras el objetivo sale la racha, crece con cada pedido perfecto y se cae al fallar', async ({
+  page,
+}) => {
+  const errors = await openGame(
+    page,
+    '/?duracion=600&objetivo=1&intro=0&relleno=todo&imprevistos=0&client=abuela&seed=racha',
+  );
+  const hud = async () => (await state(page)).hud!;
+  const success = { x: 320, y: 330 };
+  const failure = { x: 640, y: 330 };
+  const start = async () => {
+    await advance(page, SHOP.arrivalIntervalMs.max);
+    await expect.poll(async () => (await state(page)).bubble).toBe(true);
+    await tap(page, center(BUBBLE));
+    await expect.poll(async () => (await state(page)).attempt).not.toBeNull();
+  };
+  const serve = async () => {
+    const before = (await state(page)).earned!;
+    await start();
+    await expect
+      .poll(async () => {
+        await tap(page, success);
+        return (await state(page)).earned;
+      })
+      .toBeGreaterThan(before);
+  };
+
+  expect((await hud()).streak).toBeNull();
+  await serve();
+  expect((await hud()).streak).toBe(es.day.streak(0));
+  await serve();
+  await serve();
+  await expect.poll(async () => (await hud()).streak).toBe(es.day.streak(2));
+  await shot(page, '08-racha');
+
+  await start();
+  await expect
+    .poll(async () => {
+      await tap(page, failure);
+      return (await state(page)).streak;
+    })
+    .toBe(0);
+  await shot(page, '09-racha-cae');
+  await expect.poll(async () => (await hud()).notice).toBe(es.day.streakBroken);
+  await shot(page, '09-racha-rota');
+  expect(errors).toEqual([]);
+});
+
 test('a la hora de cierre se avisa y el reloj lo dice', async ({ page }) => {
   const errors = await openGame(page, `${SHORT}&intro=0`);
   await advance(page, 60_000);
-  expect((await state(page)).hud).toMatchObject({ time: '17:00', notice: es.day.closed });
+  expect((await state(page)).hud).toMatchObject({ time: '0:00', notice: es.day.closed });
   await shot(page, '05-cerrado');
   expect(errors).toEqual([]);
 });

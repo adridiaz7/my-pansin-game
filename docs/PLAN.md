@@ -80,7 +80,7 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 | T1B.4 | **Elegir microjuegos y recetas:** mecánicas distintas entre sí y productos que no pasen siempre por Hornear. Los absurdos entran como **imprevistos**: a veces, uno irrumpe entre dos pasos de un pedido. Elegidos: Equilibrar (torre de profiteroles) y tres imprevistos, Espantar, Buscar y Cobrar | Autor y sesión principal | — | — | Lista cerrada y GDD §6 al día | ✅ |
 | T1B.11 | **Imprevistos y torre de profiteroles en las reglas:** cuándo salen, propina y paciencia (GDD §6.7), la receta nueva y el contrato, que hoy ata cada microjuego a sus productos | Sesión principal (contrato) y core-dev | `agente/core/imprevistos` | T1B.4 | Tests en verde; la tienda puede lanzar un imprevisto | ✅ |
 | T1B.5 | **Microjuegos nuevos:** Equilibrar, Espantar, Buscar y Cobrar, uno por agente y rama | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.11 | Pasan el contrato y el bot; README | ✅ |
-| T1B.6 | **Ritmo del día:** servicio de 3 minutos antes del jefe, con el objetivo de monedas ajustado; algo que ganar después del objetivo y tiempo restante en minutos | game-designer (propuesta), core-dev y presentation-dev | `agente/core/ritmo-dia` | — | El autor juega un día y no se le hace largo | ⬜ |
+| T1B.6 | **Ritmo del día:** servicio de 3 minutos antes del jefe, con el objetivo de monedas ajustado; racha después del objetivo (GDD §7.2), tiempo restante en minutos y Pansín lo explica en la intro | Sesión principal | `agente/core/ritmo-dia` | — | El autor juega un día y no se le hace largo | 🔄 |
 | T1B.9 | **Jefe del día, diseño:** concretar el concepto de abajo: objeto y sabotaje de cada jefe, qué paga y qué pasa si se falla | Autor y sesión principal | — | T1B.1 | Diseño aprobado y GDD §4, §5.5 y §6.3 al día | ⬜ |
 | T1B.10 | **Jefe del día, con skin provisional:** llega a la hora de cierre y hace el pedido especial. Su aspecto va separado de su pedido, para cambiar solo la skin en el hito 7. Primero un jefe; si funciona, el resto de días | core-dev y presentation-dev | `agente/core/jefe` y `agente/presentation/jefe` | T1B.6, T1B.9 | El día se cierra con el jefe; el bot lo completa; capturas | ⬜ |
 | T1B.7 | **Verificación** en `main`, junto con la T1.14 | qa-tester | — | Todas, más T1.12 y T1.13 | Informe ✅ apto | ⬜ |
@@ -109,6 +109,8 @@ Aprobado por el autor. El jugador entra a comprar y acaba contratado por la cara
 | Da igual la respuesta | — | "Me la suda, a currar." |
 | Primer pedido guiado | La abuela pide pan en rebanadas; no pierde paciencia y, si se falla, se repite | "¡Toca el bocadillo, coño!" |
 | Pedido hecho | El rollo de la reputación, en grande, se va gastando | "Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos." |
+| Objetivo | El marcador del día, en grande | "Doscientas monedas al día. Y a los tres minutos, cierro." |
+| Racha | El marcador, ya en verde y con la racha en marcha | "¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha." |
 | Final | Huida al baño, portazo y empieza el día 1 | "Pues ya sabes. ¡ME CAGO!" |
 
 Los ruidos del baño volverán a sonar de vez en cuando durante los días, espaciados y sin tapar los de acierto y fallo (T1.13).
@@ -159,3 +161,4 @@ Pedido por el autor; falta decidir cuándo entra cada cosa.
 | 2026-12-22 | Los microjuegos absurdos entran como imprevistos entre los pasos de un pedido. |
 | 2026-12-22 | Primera tanda de microjuegos nuevos: Equilibrar, con la torre de profiteroles, y los imprevistos Espantar, Buscar y Cobrar. |
 | 2026-12-23 | Intro con sus dibujos, imprevistos y los cuatro microjuegos nuevos, en `main`. El autor los prueba: gustan y se nota más variedad, aunque quiere muchos más. Su día: 588 monedas de 300, 27 de 28 pedidos perfectos y ningún cliente perdido, así que falta tensión (T1B.6). |
+| 2026-12-23 | Ritmo del día (T1B.6), a falta de que lo pruebe el autor: servicio de 3 minutos, objetivo de 200 monedas, clientes más seguidos y racha tras el objetivo. |

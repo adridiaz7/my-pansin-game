@@ -8,6 +8,7 @@ import { sale, type Sale } from './economy';
 import type { EventBus } from './events';
 import { createReputation, type ReputationChange } from './reputation';
 import type { Shop, ShopEvents } from './shop';
+import { createStreak } from './streak';
 
 /** `closing`: puertas cerradas, se termina la cola. */
 export type DayPhase = 'open' | 'closing' | 'ended';
@@ -32,13 +33,19 @@ export interface DaySummary {
   readonly lostByRetries: number;
   readonly failedSteps: number;
   readonly bestStreak: number;
+  /** La racha tras el objetivo: la más larga y las monedas que ha dado. */
+  readonly streakBest: number;
+  readonly streakEarned: number;
   readonly elapsedMs: number;
 }
 
 export interface DayEvents {
-  moneyEarned: Sale & { customerId: number; pot: number };
+  /** `total` incluye lo de la racha. */
+  moneyEarned: Sale & { customerId: number; streakBonus: number; pot: number };
   reputationChanged: ReputationChange;
   goalReached: { goal: number };
+  /** Solo tras el objetivo. Si `to` es 0, se ha roto. */
+  streakChanged: { from: number; to: number };
   doorsClosed: undefined;
   /** Llega después de todos los avisos de la tienda de esa misma operación. */
   dayEnded: {
@@ -62,6 +69,8 @@ export interface Day {
   readonly earned: number;
   readonly goal: number;
   readonly reputation: number;
+  /** Pedidos perfectos seguidos desde el objetivo; `null` si aún no se ha cumplido. */
+  readonly streak: number | null;
   /** `null` hasta que el día acaba. */
   readonly summary: DaySummary | null;
 }
@@ -101,6 +110,7 @@ export function createDay({
   }
 
   const reputation = createReputation(reputationStart);
+  const streak = createStreak();
   const initialReputation = reputation.value;
   const warmupMs = durationMs * DAY.warmupFraction;
   /** Ningún cliente que aún no haya llegado puede irse antes de esto. */
@@ -139,6 +149,8 @@ export function createDay({
       reputationStart: initialReputation,
       reputationEnd: reputation.value,
       bestStreak: reputation.bestStreak,
+      streakBest: streak.best,
+      streakEarned: streak.earned,
       elapsedMs,
     };
   };
@@ -147,6 +159,15 @@ export function createDay({
     // El estado final se fija antes de avisar: quien escuche ya ve el día acabado.
     if (reputation.value === 0) end();
     for (const change of changes) bus.emit('reputationChanged', change);
+  };
+
+  const announceStreak = (from: number) => {
+    if (streak.count !== from) bus.emit('streakChanged', { from, to: streak.count });
+  };
+  const breakStreak = () => {
+    const from = streak.count;
+    streak.break();
+    announceStreak(from);
   };
 
   bus.on('customerServed', ({ customer, failures, incidentsSolved }) => {
@@ -159,23 +180,31 @@ export function createDay({
       incidentsSolved,
     });
     const before = totals.earned;
-    totals.earned += result.total;
+    const streakBefore = streak.count;
+    // El pedido que cumple el objetivo aún no cuenta: la racha empieza con el siguiente.
+    const streakBonus = before >= goal ? streak.serve(failures === 0) : 0;
+    const total = result.total + streakBonus;
+    totals.earned += total;
     totals.tips += result.speedTip + result.perfectTip + result.incidentTip;
     totals.served++;
     if (failures === 0) totals.perfect++;
     const changes = reputation.serve(failures === 0);
     bus.emit('moneyEarned', {
       ...result,
+      total,
+      streakBonus,
       customerId: customer.id,
       pot: potStart + totals.earned,
     });
     if (before < goal && totals.earned >= goal) bus.emit('goalReached', { goal });
+    announceStreak(streakBefore);
     announceReputation(changes);
   });
 
   bus.on('stepFailed', () => {
     if (phase === 'ended') return;
     totals.failedSteps++;
+    breakStreak();
     announceReputation(reputation.stepFailed(warmup));
   });
 
@@ -183,6 +212,7 @@ export function createDay({
     if (phase === 'ended') return;
     if (reason === 'patience') totals.lostByPatience++;
     else totals.lostByRetries++;
+    breakStreak();
     announceReputation(reputation.lose(warmup));
   });
 
@@ -256,6 +286,9 @@ export function createDay({
     durationMs,
     get pot() {
       return potStart + totals.earned;
+    },
+    get streak() {
+      return totals.earned >= goal ? streak.count : null;
     },
     get earned() {
       return totals.earned;

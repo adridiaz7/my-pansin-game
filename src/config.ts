@@ -75,9 +75,8 @@ export const SHOP_UI = {
 
 /** El día en pantalla. */
 export const DAY_UI = {
-  /** Las horas que se ven en el reloj: el día entero se reparte entre ellas. */
-  openHour: 9,
-  closeHour: 17,
+  /** Cuando queda menos de esto para cerrar, el reloj avisa. */
+  hurryMs: 30_000,
   /** Desde qué día se puede hacer pasar antes a un cliente de la cola (GDD §8.3). */
   chooseFromDay: 3,
   /** En la evaluación, cuánto se ignoran los toques: se suele llegar machacando. */
@@ -113,7 +112,7 @@ export const SHOP = {
   /** Espera hasta el primer cliente del día. */
   firstArrivalMs: 1_000,
   /** Espera entre una llegada y la siguiente. */
-  arrivalIntervalMs: { min: 8_000, max: 14_000 },
+  arrivalIntervalMs: { min: 6_000, max: 10_000 },
 };
 
 /** Imprevistos (GDD §6.7). */
@@ -128,9 +127,9 @@ export const INCIDENTS = {
 /** La jornada (GDD §4). El objetivo es dinero ganado en el día. */
 export const DAY = {
   /** Hora de cierre: a partir de aquí no entra nadie. */
-  durationMs: 300_000,
+  durationMs: 180_000,
   /** Monedas que hay que ganar para superar el día. */
-  goal: 300,
+  goal: 200,
   /** Las tres estrellas piden el objetivo multiplicado por esto. */
   threeStarFactor: 1.5,
   /** Fracción inicial del día en la que se castiga menos (GDD §7.3). */
@@ -167,6 +166,8 @@ export const MONEY = {
   perfectTipRatio: 0.25,
   /** Monedas por cada imprevisto resuelto; se cobran al servir. */
   incidentTip: 4,
+  /** Racha: cumplido el objetivo, lo que suma cada pedido perfecto seguido, y el tope por pedido. */
+  streak: { perOrder: 2, max: 10 },
 };
 
 /** La historia del principio (ajustable: es el ritmo de los chistes). */

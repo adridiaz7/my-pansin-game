@@ -20,6 +20,9 @@ export const es = {
     earned: (earned: number, goal: number) => `Ganado: ${earned} de ${goal}`,
     served: (served: number, perfect: number) => `Servidos: ${served} (perfectos: ${perfect})`,
     lost: (lost: number) => `Perdidos: ${lost}`,
+    streak: (count: number) => `RACHA x${count}`,
+    streakBroken: '¡A LA MIERDA!',
+    streakSummary: (best: number, earned: number) => `Mejor racha: ${best} (+${earned} monedas)`,
     repeat: 'Repetir el día',
     next: 'Siguiente día',
     copy: 'Copiar resumen',
@@ -52,6 +55,10 @@ export const es = {
     toWork: 'Me la suda, a currar.',
     hint: '¡Toca el bocadillo, coño!',
     reputation: 'Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos.',
+    /** Si cambian el objetivo o la duración (`DAY`), cambia la frase: un test lo recuerda. */
+    goal: 'Doscientas monedas al día. Y a los tres minutos, cierro.',
+    streak:
+      '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
     run: 'Pues ya sabes. ¡ME CAGO!',
     /** Los sonidos, escritos mientras no haya audio. */
     sounds: {
