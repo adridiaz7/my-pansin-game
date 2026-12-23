@@ -33,7 +33,7 @@ const SPRITES = import.meta.glob<string>(
   [
     '../../assets/sprites/{abuela,monja,luchador,alcalde}_*.png',
     '../../assets/sprites/pansin_tranquilo.png',
-    '../../assets/sprites/producto_*.webp',
+    '../../assets/sprites/{producto,alcalde}_*.webp',
     '../../assets/sprites/pansin_historia.webp',
     '../../assets/sprites/historia_*.webp',
     '../../assets/sprites/rollo.webp',

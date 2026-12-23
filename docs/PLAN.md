@@ -120,7 +120,7 @@ Los ruidos del baño volverán a sonar de vez en cuando durante los días, espac
 Diseño cerrado con el autor en GDD §6.3: el alcalde y su estatua de chocolate. Se hace por partes, para probar si divierte antes de adornarlo:
 1. Reglas y pelea jugable, con dibujos provisionales *(hecho)*. Se prueba con `?jefe=ya`.
 2. Imágenes del autor: el alcalde esperando y comiendo, ya en la pelea *(hecho)*.
-3. Cinemática de entrada, planos grandes, tienda en penumbra y las frases, ya aprobadas (GDD §6.3) *(lo siguiente)*.
+3. Cinemática de entrada, planos grandes, tienda en penumbra y las frases, ya aprobadas (GDD §6.3) *(hecho, a falta de que lo pruebe el autor)*.
 4. Si convence, los microjuegos vestidos de chocolate.
 
 De momento solo viene el día 1.

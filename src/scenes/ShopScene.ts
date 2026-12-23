@@ -26,6 +26,8 @@ import type { Difficulty, MicrogameDefinition } from '../microgames/types';
 import { addActionButton } from '../ui/ActionButton';
 import { createBossRunner, type BossRunner } from '../ui/boss/bossRunner';
 import { BossView } from '../ui/boss/BossView';
+import { createBossIntro, outroFrame, type BossIntro } from '../ui/boss/cinematic';
+import { CinematicView } from '../ui/boss/CinematicView';
 import type { ClientArt } from '../ui/client/clientArt';
 import { CLIENT_ART } from '../ui/client/clients';
 import { isInside } from '../ui/coords';
@@ -110,6 +112,10 @@ export class ShopScene extends Phaser.Scene {
   private boss: Boss | undefined;
   private bossRunner: BossRunner | undefined;
   private bossView: BossView | undefined;
+  private bossIntro: BossIntro | undefined;
+  private cinematic: CinematicView | undefined;
+  /** Lo que lleva la despedida del jefe. */
+  private outroMs = 0;
   private resultsShown = false;
   /** La historia está en pantalla: aún no hay día. */
   private inStory = false;
@@ -127,6 +133,8 @@ export class ShopScene extends Phaser.Scene {
     this.shop = this.runner = this.day = this.flow = undefined;
     this.launcher = this.log = this.hud = this.closePanel = undefined;
     this.boss = this.bossRunner = this.bossView = undefined;
+    this.bossIntro = this.cinematic = undefined;
+    this.outroMs = 0;
     this.resultsShown = false;
     this.inStory = false;
     this.servedMs = null;
@@ -223,7 +231,13 @@ export class ShopScene extends Phaser.Scene {
       summary: day?.summary ?? null,
       hud: this.hud?.texts,
       boss: this.boss
-        ? { pieces: this.boss.pieces, leftMs: this.boss.leftMs, result: this.boss.result }
+        ? {
+            pieces: this.boss.pieces,
+            leftMs: this.boss.leftMs,
+            result: this.boss.result,
+            intro: this.bossIntro!.frame.stage,
+            saying: this.bossView!.saying,
+          }
         : null,
       customers: (this.shop?.customers ?? []).map((customer) => {
         const actor = this.queue.actors.find(({ id }) => id === customer.id);
@@ -373,8 +387,7 @@ export class ShopScene extends Phaser.Scene {
     const flow = createDayFlow({
       intro: intro && !freePlay,
       pressGuardMs: DAY_UI.pressGuardMs,
-      bossIntroMs: BOSS_UI.introMs,
-      bossOutroMs: BOSS_UI.outroMs,
+      bossOutroMs: Object.values(BOSS_UI.outro).reduce((sum, ms) => sum + ms, 0),
     });
     const hud = new Hud(this, DEPTH.hud);
     Object.assign(this, { shop, day, log, launcher, runner, flow, hud });
@@ -421,16 +434,29 @@ export class ShopScene extends Phaser.Scene {
     }
   }
 
-  /** El jefe aparece cuando se cierra el último microjuego, se presenta y, después, se pelea. */
+  /** El jefe aparece cuando se cierra el último microjuego, se presenta, se pelea y se despide. */
   private tickBoss(gameMs: number): void {
-    const { flow, launcher } = this;
-    if (flow?.phase === 'bossIntro' && !this.boss && !launcher!.busy) this.openBoss();
-    if (flow?.phase === 'boss') {
-      this.closePanel?.();
-      this.closePanel = undefined;
+    const flow = this.flow!;
+    if (flow?.phase === 'bossIntro' && !this.boss && !this.launcher!.busy) this.openBoss();
+    if (!this.boss) return;
+    const { boss, bossIntro, bossView, cinematic } = this;
+    if (flow.phase === 'bossIntro') {
+      bossIntro!.advance(gameMs);
+      if (bossIntro!.done) flow.fight();
+      cinematic!.showIntro(bossIntro!.frame, this.clock.nowMs);
+      bossView!.setSeated(bossIntro!.frame.seated);
+    }
+    if (flow.phase === 'boss') {
+      cinematic!.hide();
       this.bossRunner!.tick(gameMs);
     }
-    if (this.boss) this.bossView!.update(this.boss.pieces, gameMs);
+    if (flow.phase === 'wrapUp' && !this.launcher!.busy) {
+      this.outroMs += gameMs;
+      const frame = outroFrame(this.outroMs);
+      if (frame.enter > 0) bossView!.leave();
+      cinematic!.showOutro(frame, boss.result!.completed, this.clock.nowMs);
+    }
+    bossView!.update(boss.pieces, gameMs);
   }
 
   private openBoss(): void {
@@ -458,9 +484,18 @@ export class ShopScene extends Phaser.Scene {
     });
     const bossView = new BossView(this, DEPTH.client);
     const bossRunner = createBossRunner({ boss, launcher });
-    Object.assign(this, { boss, launcher, bossView, bossRunner });
+    const cinematic = new CinematicView(this, DEPTH.panel);
+    const bossIntro = createBossIntro();
+    Object.assign(this, { boss, launcher, bossView, bossRunner, cinematic, bossIntro });
 
-    bus.on('pieceEaten', () => bossView.bite());
+    // Cada frase, una vez por pelea: repetida deja de tener gracia.
+    const said = new Set<string>();
+    bus.on('pieceEaten', ({ reason }) => {
+      bossView.bite();
+      const phrase = reason === 'failure' ? es.boss.phrases.fail : es.boss.phrases.bite;
+      if (!said.has(phrase)) bossView.say(phrase);
+      said.add(phrase);
+    });
     bus.on('bossEnded', ({ completed, coins, pieces, total }) => {
       const { x, y } = bossView.paymentAt;
       if (coins > 0) this.hud!.float(x, y, `+${coins}`, 30);
@@ -468,13 +503,8 @@ export class ShopScene extends Phaser.Scene {
       this.hud!.notice(completed ? es.boss.completed : es.boss.timeUp);
     });
 
+    // Se llega machacando: un momento sin hacer caso a los toques.
     this.panelGuardMs = DAY_UI.pressGuardMs;
-    this.closePanel = showPansinPanel(this, DEPTH.panel, {
-      title: es.boss.name,
-      lines: [es.boss.order, es.boss.rules],
-      action: 'fight',
-      portrait: false,
-    });
   }
 
   private showWeekOver(): void {
@@ -529,7 +559,15 @@ export class ShopScene extends Phaser.Scene {
       return;
     }
     if (this.flow?.phase === 'bossIntro') {
-      if (this.boss && this.panelGuardMs === 0) this.flow.fight();
+      if (!this.boss || this.panelGuardMs > 0) return;
+      this.bossIntro!.skip();
+      // El segundo toque se salta las reglas: que no sea un doble toque sin querer.
+      this.panelGuardMs = DAY_UI.pressGuardMs;
+      return;
+    }
+    if (this.flow?.phase === 'wrapUp') {
+      const { lookMs, enterMs } = BOSS_UI.outro;
+      if (this.outroMs > lookMs + enterMs + DAY_UI.pressGuardMs) this.flow.skipOutro();
       return;
     }
     if (this.flow?.phase !== 'service') return;

@@ -151,10 +151,15 @@ export const BOSS = {
 
 /** El jefe en pantalla. */
 export const BOSS_UI = {
-  /** Su presentación. Se puede saltar tocando. */
-  introMs: 8_000,
-  /** Al acabar, cuánto se ve cómo ha quedado el objeto antes de la evaluación. */
-  outroMs: 1_800,
+  /**
+   * Su entrada, por tramos: se oscurece la tienda, sale en grande, habla, se encoge hasta su sitio y se
+   * explican las reglas. Se puede saltar tocando.
+   */
+  intro: { darkMs: 700, enterMs: 350, talkMs: 2_800, shrinkMs: 400, rulesMs: 3_500 },
+  /** Al acabar: se ve cómo ha quedado el objeto, vuelve a salir en grande y habla. */
+  outro: { lookMs: 1_200, enterMs: 300, talkMs: 2_800 },
+  /** Lo que dura una frase suya durante la pelea. */
+  sayMs: 2_800,
   /** Cuando queda menos de esto, el reloj avisa. */
   hurryMs: 10_000,
   biteMs: 900,

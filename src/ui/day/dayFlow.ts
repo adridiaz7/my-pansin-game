@@ -11,8 +11,10 @@ export interface DayFlow {
   open(): void;
   /** La tienda se ha vaciado y viene el jefe. */
   bossArrives(): void;
-  /** Se acabó su presentación, o se ha saltado. */
+  /** Se acabó su presentación, o se ha saltado: cuánto dura lo dice `boss/cinematic.ts`. */
   fight(): void;
+  /** No esperar más a la evaluación: ya se ha visto la despedida del jefe. */
+  skipOutro(): void;
   /** El día ha acabado según el core. */
   end(): void;
   /** `busy`: aún hay un microjuego en pantalla. */
@@ -22,19 +24,17 @@ export interface DayFlow {
 export function createDayFlow({
   intro,
   pressGuardMs,
-  bossIntroMs,
   bossOutroMs,
 }: {
   intro: boolean;
   /** Tiempo en la evaluación en el que no se atiende a los toques: se llega machacando. */
   pressGuardMs: number;
-  bossIntroMs: number;
   /** Cuánto se ve cómo ha acabado el jefe antes de la evaluación. */
   bossOutroMs: number;
 }): DayFlow {
   let phase: DayScreen = intro ? 'intro' : 'service';
   let resultsMs = 0;
-  /** Lo que falta para salir de la presentación del jefe o de su final. */
+  /** Lo que falta para que acabe la despedida del jefe. */
   let waitMs = 0;
 
   return {
@@ -48,12 +48,13 @@ export function createDayFlow({
       if (phase === 'intro') phase = 'service';
     },
     bossArrives() {
-      if (phase !== 'service') return;
-      phase = 'bossIntro';
-      waitMs = bossIntroMs;
+      if (phase === 'service') phase = 'bossIntro';
     },
     fight() {
       if (phase === 'bossIntro') phase = 'boss';
+    },
+    skipOutro() {
+      if (phase === 'wrapUp') waitMs = 0;
     },
     end() {
       if (phase !== 'service' && phase !== 'boss') return;
@@ -62,9 +63,9 @@ export function createDayFlow({
     },
     advance(dtMs, busy) {
       if (phase === 'results') resultsMs += dtMs;
-      if ((phase !== 'bossIntro' && phase !== 'wrapUp') || busy) return;
+      if (phase !== 'wrapUp' || busy) return;
       waitMs -= dtMs;
-      if (waitMs <= 0) phase = phase === 'wrapUp' ? 'results' : 'boss';
+      if (waitMs <= 0) phase = 'results';
     },
   };
 }

@@ -42,8 +42,15 @@ export const es = {
   /** El jefe del día 1 (GDD §5.5). Textos provisionales: las frases las pone el autor. */
   boss: {
     name: 'EL ALCALDE',
-    order: 'Quiere una estatua suya de chocolate. Gigante.',
-    rules: 'Cada acierto pone un trozo. Él se la va comiendo, y si fallas, más.',
+    bell: '¡TILÍN, TILÍN!',
+    rules: 'Cada acierto pone un trozo de su estatua. Él se la va comiendo, y si fallas, más.',
+    phrases: {
+      enter: 'Joven, vengo a por mi estatua. Tamaño natural. Bueno, más grande.',
+      bite: 'Control de calidad municipal.',
+      fail: 'En mis tiempos esto no pasaba. Y tengo treinta años.',
+      won: 'Soy yo. Qué guapo. Póngala en la plaza, si llega.',
+      lost: 'Me ha sabido a poco. Como su servicio.',
+    },
     start: 'Toca para empezar',
     bite: '¡ÑAM!',
     completed: '¡ESTATUA LISTA!',

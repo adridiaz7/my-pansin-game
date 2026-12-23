@@ -16,7 +16,7 @@ export function showPansinPanel(
   content: {
     title: string;
     lines: string[];
-    action: 'open' | 'fight' | 'restart';
+    action: 'open' | 'restart';
     /** false: sin Pansín, con el texto centrado. */
     portrait?: boolean;
   },
@@ -39,8 +39,7 @@ export function showPansinPanel(
     inkText(scene, textX, PANEL.y + 135, content.lines.join('\n\n'), 18, 340),
   );
   if (content.action !== 'restart') {
-    const label = content.action === 'open' ? es.day.open : es.boss.start;
-    objects.push(inkText(scene, textX, PANEL.y + 250, label, 20));
+    objects.push(inkText(scene, textX, PANEL.y + 250, es.day.open, 20));
   } else {
     const { back: box, text } = button(scene, RESTART_BUTTON, es.day.restart);
     objects.push(box, text);
