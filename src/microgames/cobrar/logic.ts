@@ -61,7 +61,7 @@ export const HAND = { x: 590, y: 128, halfWidth: 205, bottom: 100 };
 const PILE_RADIUS: Record<number, number> = { 0: 44, 1: 42, 2: 48, 5: 54 };
 const HELD_BACK_RADIUS: Record<number, number> = { 0: 38, 1: 37, 2: 41, 5: 45 };
 /** Montones: distancia del centro al borde de abajo y posiciones según cuántos hay. */
-const PILE = { bottom: 70, xs: { 3: [260, 464, 668], 4: [170, 370, 570, 770] } };
+const PILE = { bottom: 74, xs: { 3: [260, 464, 668], 4: [170, 370, 570, 770] } };
 /** Huecos de la mano, respecto a su centro. */
 const SLOTS = [
   [-120, -36],
