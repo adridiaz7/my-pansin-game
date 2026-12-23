@@ -14,7 +14,7 @@ export const buscar: MicrogameDefinition = {
   usesActionButton: false,
   variants: VARIANTS.length,
   sounds: ['encontrar', 'error', 'apartar'],
-  baseDurationMs: 6000,
+  baseDurationMs: 7500,
 
   // Todo se dibuja por código: no hay assets que cargar.
   preload() {},

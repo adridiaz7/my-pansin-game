@@ -80,6 +80,7 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 | T1B.4 | **Elegir microjuegos y recetas:** mecánicas distintas entre sí y productos que no pasen siempre por Hornear. Los absurdos entran como **imprevistos**: a veces, uno irrumpe entre dos pasos de un pedido. Elegidos: Equilibrar (torre de profiteroles) y tres imprevistos, Espantar, Buscar y Cobrar | Autor y sesión principal | — | — | Lista cerrada y GDD §6 al día | ✅ |
 | T1B.11 | **Imprevistos y torre de profiteroles en las reglas:** cuándo salen, propina y paciencia (GDD §6.7), la receta nueva y el contrato, que hoy ata cada microjuego a sus productos | Sesión principal (contrato) y core-dev | `agente/core/imprevistos` | T1B.4 | Tests en verde; la tienda puede lanzar un imprevisto | ✅ |
 | T1B.5 | **Microjuegos nuevos:** Equilibrar, Espantar, Buscar y Cobrar, uno por agente y rama | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.11 | Pasan el contrato y el bot; README | ✅ |
+| T1B.12 | **Segunda tanda de microjuegos:** Servir café, Espolvorear, Empaquetar y el imprevisto Aguantar la puerta, con el café y la caja de rosquillas; el luchador aguanta 40 s y Buscar dura 7,5 s | Sesión principal (recetas y ajustes) y microgame-dev, en paralelo | `agente/core/recetas-nuevas`, `agente/microgame/<nombre>` y `agente/core/ajustes-variedad` | T1B.5 | Pasan el contrato y el bot; README; el autor los prueba | 🔄 |
 | T1B.6 | **Ritmo del día:** servicio de 3 minutos antes del jefe, con el objetivo de monedas ajustado; racha después del objetivo (GDD §7.2), tiempo restante en minutos y Pansín lo explica en la intro | Sesión principal | `agente/core/ritmo-dia` | — | El autor juega un día y no se le hace largo | 🔄 |
 | T1B.9 | **Jefe del día, diseño:** concretar el concepto de abajo: objeto y sabotaje de cada jefe, qué paga y qué pasa si se falla | Autor y sesión principal | — | T1B.1 | Diseño aprobado y GDD §4, §5.5 y §6.3 al día | ✅ |
 | T1B.10 | **Jefe del día, con skin provisional:** llega a la hora de cierre y hace el pedido especial. Su aspecto va separado de su pedido, para cambiar solo la skin en el hito 7. Primero un jefe; si funciona, el resto de días | Sesión principal | `agente/core/jefe` | T1B.6, T1B.9 | El día se cierra con el jefe; el bot lo completa; capturas | 🔄 |
@@ -118,8 +119,9 @@ Los ruidos del baño volverán a sonar de vez en cuando durante los días, espac
 ### Concepto del jefe del día
 Diseño cerrado con el autor en GDD §6.3: el alcalde y su estatua de chocolate. Se hace por partes, para probar si divierte antes de adornarlo:
 1. Reglas y pelea jugable, con dibujos provisionales *(hecho)*. Se prueba con `?jefe=ya`.
-2. Cinemática de entrada, planos grandes, tienda en penumbra y frases.
-3. Imágenes del autor y, si convence, los microjuegos vestidos de chocolate.
+2. Imágenes del autor: el alcalde esperando y comiendo, ya en la pelea *(hecho)*.
+3. Cinemática de entrada, planos grandes, tienda en penumbra y las frases, ya aprobadas (GDD §6.3) *(lo siguiente)*.
+4. Si convence, los microjuegos vestidos de chocolate.
 
 De momento solo viene el día 1.
 
@@ -167,3 +169,5 @@ Pedido por el autor; falta decidir cuándo entra cada cosa.
 | 2026-12-23 | El autor prueba el día de 3 minutos: 404 monedas, 18 de 19 pedidos perfectos y 3 clientes perdidos. Hay más tensión, pero tras el objetivo aún se le hace largo: falta el jefe. Tres estrellas a 400, la racha aguanta si se va alguien de la cola y Buscar tiene cuatro objetos. Después del jefe, la estructura se repite los 7 días, cada vez más difícil. |
 | 2026-12-23 | Decidido: las monedas que pide el día suben a lo largo de la semana y, del día 2 al 7, hay un objetivo secundario opcional con premio. Se hace después del jefe, con los 7 días. |
 | 2026-12-23 | Jefe del día diseñado con el autor: el alcalde pide una estatua suya de chocolate y se la va comiendo. Primera versión jugable, con dibujos provisionales. Las tres estrellas suben a 450 monedas. |
+| 2026-12-23 | Segunda tanda de microjuegos, con cuatro agentes en paralelo: Servir café, Espolvorear, Empaquetar y Aguantar la puerta. El alcalde estrena sus dibujos. |
+| 2026-12-23 | El autor prueba el día con todo junto y empieza a notar la variedad: 495 monedas (tres estrellas), 5 de 6 luchadores servidos, racha de 8 y el alcalde vencido con unos 17 s de sobra. Hornear y Decorar bajan de la mitad de los microjuegos al 38 %. Buscar iba justo y pasa de 6 a 7,5 s. |
