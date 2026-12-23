@@ -1,38 +1,70 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
-import { createToast, VARIANTS } from './logic';
-import { ToastView } from './view';
+import { createSearch, DRAG, VARIANTS, type Point } from './logic';
+import { SearchView } from './view';
 
-/** Provisional: es la plantilla con otro nombre, para que la tienda ya cuente con él (PLAN, T1B.5). */
+/** Lo que tarda el bot en "ver" las gafas, como tardaría una persona muy rápida. */
+const BOT_LOOK_MS = 500;
+
+/** Une la lógica y la vista de "¡Busca!" y cumple el contrato. */
 export const buscar: MicrogameDefinition = {
   kind: 'incident',
   id: 'buscar',
   ...es.microgames.buscar,
   usesActionButton: false,
   variants: VARIANTS.length,
-  sounds: ['saltar'],
-  baseDurationMs: 5000,
+  sounds: ['encontrar', 'error', 'apartar'],
+  baseDurationMs: 6000,
 
   // Todo se dibuja por código: no hay assets que cargar.
   preload() {},
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
-    const toast = createToast({ difficulty, variant, durationMs, rng });
-    const view = new ToastView(scene, area);
-    view.draw(toast, 0);
+    const { width, height } = area;
+    const search = createSearch({ difficulty, variant, durationMs, rng, width, height });
+    const view = new SearchView(scene, area, search);
+    view.draw(search, 0);
 
     let resolve!: (result: MicrogameResult) => void;
     const result = new Promise<MicrogameResult>((done) => (resolve = done));
     let timeMs = 0;
     let started = false;
+    let ended = false;
+    let errors = 0;
+    let removed = 0;
 
-    const off = input.on('pointerDown', ({ x, y }) => {
-      if (!started || toast.result || !view.target.contains(x, y)) return;
-      toast.takeOut();
-      view.pop();
-      playSound('saltar');
-      resolve(toast.result!);
-    });
+    const local = ({ x, y }: Point): Point => ({ x: x - area.x, y: y - area.y });
+    const refresh = () => {
+      view.draw(search, timeMs);
+      if (search.errors > errors) playSound('error');
+      errors = search.errors;
+      const gone = search.items.filter((item) => item.gone).length;
+      if (gone > removed) playSound('apartar');
+      removed = gone;
+      if (ended || !search.result) return;
+      ended = true;
+      if (search.result.success) playSound('encontrar');
+      resolve(search.result);
+    };
+
+    const offs = [
+      input.on('pointerDown', (data) => {
+        if (!started) return;
+        search.press(data.pointerId, local(data));
+        refresh();
+      }),
+      input.on('pointerMove', (data) => {
+        search.drag(data.pointerId, local(data));
+        refresh();
+      }),
+      input.on('pointerUp', (data) => {
+        search.release(data.pointerId, local(data), data.cancelled);
+        refresh();
+      }),
+    ];
+
+    /** Por qué paso va el bot al apartar un bulto. */
+    let botDrag = 0;
 
     return {
       start() {
@@ -40,22 +72,32 @@ export const buscar: MicrogameDefinition = {
       },
       update(dtMs) {
         timeMs += dtMs;
-        toast.update(dtMs);
-        view.draw(toast, timeMs);
-        if (toast.result) resolve(toast.result);
+        search.update(dtMs);
+        refresh();
       },
       result,
       destroy() {
-        off();
+        for (const off of offs) off();
         view.destroy();
       },
       testHooks: {
-        // El bot mira el pan, como el jugador, y lo toca cuando está dorado.
+        // El bot aparta el bulto bueno, si lo hay, y toca las gafas.
         playToWin(bot) {
-          if (toast.state !== 'golden') return;
-          const position = { x: view.target.centerX, y: view.target.centerY, pointerId: 1 };
-          bot.pointerDown(position);
-          bot.pointerUp(position);
+          if (search.result || search.elapsedMs < BOT_LOOK_MS) return;
+          const pair = search.glasses.find((other) => other.kind === 'real')!;
+          const item = search.items[pair.item]!;
+          const at = ({ x, y }: Point) => ({ x: area.x + x, y: area.y + y, pointerId: 1 });
+          if (!search.covered || item.gone) {
+            bot.pointerDown(at(pair));
+            bot.pointerUp(at(pair));
+            return;
+          }
+          const inwards = item.y > height / 2 ? -1 : 1;
+          const away = at({ x: item.x, y: item.y + inwards * DRAG.remove * 1.5 });
+          if (botDrag === 0) bot.pointerDown(at(item));
+          else if (botDrag === 1) bot.pointerMove(away);
+          else bot.pointerUp(away);
+          botDrag++;
         },
       },
     };
