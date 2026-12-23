@@ -13,7 +13,8 @@ Solo puntero (ratón o dedo). No usa el botón de acción. Manda el primer dedo 
 | Acción | Efecto |
 |---|---|
 | Tocar las gafas buenas | Acierto. La abuela se las pone. |
-| Tocar gafas impostoras, un trasto o el suelo | Error: se rompe un corazón y los toques se ignoran 0,4 s. |
+| Tocar sin arrastrar el bulto bueno (variante 1) | No castiga: el bulto da un tirón para enseñar el gesto. |
+| Tocar gafas impostoras, otro trasto o el suelo | Error: se rompe un corazón y los toques se ignoran 0,4 s. |
 | Arrastrar un trasto (variante 1) | Desde 60 px, lo aparta. Menos, vuelve a su sitio. No es error. |
 | Tocar el rincón de la abuela | Nada. |
 | No tocar | Fallo al agotarse el tiempo: la abuela se pone dos huevos fritos. |
@@ -29,9 +30,12 @@ Solo puntero (ratón o dedo). No usa el botón de acción. Manda el primer dedo 
 
 | Dificultad | Duración | Trastos | Impostoras (v0) | Gafas a la vista (v0) | Patillas (v1) | Se pierde al error |
 |---|---|---|---|---|---|---|
-| 1 | 6,0 s | 14 | 1 | 70 % | 2 | 3.º |
-| 2 | 5,1 s | 17 | 2 | 55 % | 3 | 3.º |
-| 3 | 4,2 s | 20 | 4 | 45 % | 4 | 2.º |
+| 1 | 6,0 s | 14 + 8 | 1 | 70 % | 2 | 3.º |
+| 2 | 5,1 s | 17 + 12 | 2 | 55 % | 3 | 3.º |
+| 3 | 4,2 s | 20 + 12 | 4 | 45 % | 4 | 2.º |
+
+En "Trastos", el segundo número son los del fondo: van debajo, en sombra, y nunca esconden nada. Los trastos
+llevan colores apagados para que destaquen las gafas buenas.
 
 **Puntos:** 100, menos 25 por error.
 

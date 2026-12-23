@@ -34,6 +34,7 @@ const HEART = [
 ] as const;
 const MISS_MS = 350;
 const DISMISS_MS = 200;
+const NUDGE_MS = 450;
 
 type Mood = 'squint' | 'happy' | 'eggs';
 
@@ -66,7 +67,12 @@ export class SearchView {
       this.items[id] = g.setRotation((items[id]!.angle * Math.PI) / 180);
     };
     // Los que no esconden nada van debajo, para que nunca tapen unas gafas.
-    for (const item of items) if (!hidden.has(item.id)) addItem(item.id);
+    for (const item of items) if (item.buried) addItem(item.id);
+    // Una sombra sobre los del fondo: los aleja y deja leer los de encima.
+    this.add()
+      .fillStyle(C.floor, 0.45)
+      .fillRoundedRect(area.x + pile.x + 5, area.y + 5, pile.width - 10, pile.height - 10, 12);
+    for (const item of items) if (!item.buried && !hidden.has(item.id)) addItem(item.id);
     glasses.forEach((pair, i) => {
       const g = this.add().setPosition(area.x + pair.x, area.y + pair.y);
       drawGlasses(g, pair.kind, pair.side);
@@ -88,10 +94,13 @@ export class SearchView {
 
   /** `timeMs` es tiempo de juego, para que los meneos se paren con la pausa. */
   draw(search: Search, timeMs: number): void {
-    const { miss, held, result } = search;
+    const { miss, nudge, held, result } = search;
     const sinceMiss = miss ? search.elapsedMs - miss.atMs : Infinity;
     const shake = result ? 0 : Math.max(0, 1 - sinceMiss / MISS_MS);
     const wiggle = Math.sin(timeMs / 22) * 9 * shake;
+    // El bulto bueno, tocado sin arrastrar, da un tirón hacia fuera: "así no, arrástrame".
+    const sinceNudge = nudge ? search.elapsedMs - nudge.atMs : Infinity;
+    const tug = sinceNudge < NUDGE_MS ? Math.sin((sinceNudge / NUDGE_MS) * Math.PI) * 26 : 0;
 
     for (const item of search.items) {
       const dragged = held?.item === item.id ? held : undefined;
@@ -99,7 +108,7 @@ export class SearchView {
       const gone = this.goneAt.get(item.id);
       const left = gone === undefined ? 1 : Math.max(0, 1 - (timeMs - gone) / DISMISS_MS);
       const x = this.area.x + item.x + (miss?.item === item.id ? wiggle : 0);
-      const y = this.area.y + item.y;
+      const y = this.area.y + item.y - (nudge?.item === item.id ? tug : 0);
       const at = { x: this.clampX(x + (dragged?.dx ?? 0)), y: this.clampY(y + (dragged?.dy ?? 0)) };
       for (const g of [this.items[item.id], this.patillas[item.id]]) {
         g?.setPosition(at.x, at.y)

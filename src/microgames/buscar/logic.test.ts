@@ -178,10 +178,31 @@ describe('¡Busca!', () => {
     expect(sides.size).toBe(2);
   });
 
-  it('hay más trastos cuanto más difícil, y nunca más de 20', () => {
+  it('hay más trastos cuanto más difícil, y nunca más de 32', () => {
     expect(DIFFICULTIES.map((difficulty) => search({ difficulty }).items.length)).toEqual([
-      14, 17, 20,
+      22, 29, 32,
     ]);
+  });
+
+  it('los trastos están amontonados: casi todos pisan a otro', () => {
+    for (const difficulty of DIFFICULTIES) {
+      const { items } = search({ difficulty });
+      const piled = items.filter((item) =>
+        items.some((other) => other !== item && overlaps(box(item, ITEM), box(other, ITEM))),
+      );
+      expect(piled.length / items.length).toBeGreaterThan(0.8);
+    }
+  });
+
+  it('un trasto del fondo no esconde gafas ni se coge si hay otro encima', () => {
+    const game = search({ variant: UNCOVER, difficulty: 3 });
+    for (const item of game.items.filter((other) => other.buried)) {
+      expect(game.glasses.some((pair) => pair.item === item.id)).toBe(false);
+    }
+    const top = game.items.find((item) => !item.buried)!;
+    game.press(1, top);
+    game.drag(1, { x: top.x + 30, y: top.y });
+    expect(game.items[game.held!.item]!.buried).toBe(false);
   });
 
   it('en el revoltijo hay más impostoras cuanto más difícil, y se ve menos de las gafas', () => {
@@ -262,11 +283,17 @@ describe('¡Busca!', () => {
   describe('Destapa', () => {
     const uncover = () => search({ variant: UNCOVER, difficulty: 2 });
 
-    it('las gafas tapadas no se pueden tocar', () => {
+    it('tocar el bulto bueno sin arrastrarlo ni gana ni castiga: se menea para dar la pista', () => {
       const game = uncover();
+      game.update(500);
       tap(game, real(game));
       expect(game.result).toBeUndefined();
-      expect(game.errors).toBe(1);
+      expect(game.errors).toBe(0);
+      expect(host(game).gone).toBe(false);
+      expect(game.nudge).toEqual({ item: host(game).id, atMs: 500 });
+      // Tampoco bloquea los toques: se puede arrastrar enseguida.
+      pull(game, host(game), DRAG.remove);
+      expect(host(game).gone).toBe(true);
     });
 
     it('arrastrar el bulto lo aparta, y después se tocan las gafas', () => {
@@ -301,10 +328,13 @@ describe('¡Busca!', () => {
       expect(game.errors).toBe(0);
     });
 
-    it('un toque sin arrastrar es un error', () => {
-      const game = uncover();
-      pull(game, host(game), DRAG.tap - 1);
-      expect(game.errors).toBe(1);
+    it('en los demás bultos, un toque sin arrastrar es un error', () => {
+      for (const target of [plain, (game: Search) => host(game, fake(game))]) {
+        const game = uncover();
+        pull(game, target(game), DRAG.tap - 1);
+        expect(game.errors).toBe(1);
+        expect(game.nudge).toBeUndefined();
+      }
     });
 
     it('un arrastre que corta el sistema no cuenta', () => {

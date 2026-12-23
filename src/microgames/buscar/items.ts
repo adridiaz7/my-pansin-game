@@ -13,18 +13,27 @@ type Points = readonly (readonly [number, number])[];
 const INK = 4;
 const C = {
   white: 0xfff6e6,
-  yellow: 0xf2c230,
-  orange: 0xe8782a,
   grey: 0x9a949c,
   pink: 0xe58c8a,
   blue: 0x4f86c6,
   glass: 0xbfe0ea,
-  green: 0x6f9a4a,
-  teal: 0x3f9c94,
-  terracotta: 0xb8683c,
   red: 0xd0302a,
   gold: 0xf0c040,
   black: 0x2a2220,
+};
+
+/** Los trastos, en tonos apagados: el rojo y el dorado de las gafas buenas son lo único que destaca. */
+const T = {
+  white: 0xd9cdb8,
+  yellow: 0xb8985a,
+  orange: 0xa8714a,
+  grey: 0x857f80,
+  pink: 0xb58a80,
+  blue: 0x66788a,
+  green: 0x74805c,
+  teal: 0x637f7a,
+  terracotta: 0x8f6248,
+  gold: 0xa88c52,
 };
 
 const ink = (g: G, width = INK) => g.lineStyle(width, COLORS.ink);
@@ -62,8 +71,8 @@ function tube(g: G, points: Points, width: number, color: number): void {
 
 const ITEMS: Record<ItemKind, (g: G) => void> = {
   duck(g) {
-    oval(g, -6, 12, 76, 48, C.yellow);
-    oval(g, 16, -14, 44, 42, C.yellow);
+    oval(g, -6, 12, 76, 48, T.yellow);
+    oval(g, 16, -14, 44, 42, T.yellow);
     shape(
       g,
       [
@@ -71,7 +80,7 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [46, -10],
         [32, -2],
       ],
-      C.orange,
+      T.orange,
     );
     eye(g, 22, -20, 9);
     path(
@@ -93,7 +102,7 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [-34, -37],
         [-10, -22],
       ],
-      C.grey,
+      T.grey,
     );
     shape(
       g,
@@ -102,11 +111,11 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [34, -37],
         [10, -22],
       ],
-      C.grey,
+      T.grey,
     );
-    oval(g, 0, 6, 84, 62, C.grey);
-    oval(g, -17, -2, 20, 22, C.yellow);
-    oval(g, 17, -2, 20, 22, C.yellow);
+    oval(g, 0, 6, 84, 62, T.grey);
+    oval(g, -17, -2, 20, 22, T.yellow);
+    oval(g, 17, -2, 20, 22, T.yellow);
     g.fillStyle(COLORS.ink).fillEllipse(-17, -2, 6, 17).fillEllipse(17, -2, 6, 17);
     shape(
       g,
@@ -115,7 +124,7 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [6, 13],
         [0, 20],
       ],
-      C.pink,
+      T.pink,
     );
     for (const side of [-1, 1]) {
       path(
@@ -139,11 +148,11 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
     }
   },
   teeth(g) {
-    box(g, -42, -34, 84, 30, 14, C.pink);
-    box(g, -42, 6, 84, 30, 14, C.pink);
+    box(g, -42, -34, 84, 30, 14, T.pink);
+    box(g, -42, 6, 84, 30, 14, T.pink);
     for (let i = 0; i < 5; i++) {
-      box(g, -35 + i * 14, -14, 14, 15, 3, C.white);
-      box(g, -35 + i * 14, 2, 14, 14, 3, C.white);
+      box(g, -35 + i * 14, -14, 14, 15, 3, T.white);
+      box(g, -35 + i * 14, 2, 14, 14, 3, T.white);
     }
   },
   pants(g) {
@@ -158,16 +167,16 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [-10, 36],
         [-45, 32],
       ],
-      C.white,
+      T.white,
     );
-    box(g, -39, -36, 78, 13, 4, C.blue);
+    box(g, -39, -36, 78, 13, 4, T.blue);
     for (const [x, y] of [
       [-22, -6],
       [20, -8],
       [-26, 20],
       [27, 19],
     ] as const) {
-      g.fillStyle(C.pink);
+      g.fillStyle(T.pink);
       g.fillCircle(x - 4, y, 5).fillCircle(x + 4, y, 5);
       g.fillTriangle(x - 9, y + 2, x + 9, y + 2, x, y + 12);
     }
@@ -181,10 +190,10 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [40, 0],
         [46, 30],
       ],
-      C.orange,
+      T.orange,
     );
-    oval(g, -8, 0, 74, 56, C.orange);
-    oval(g, -26, -8, 22, 22, C.white);
+    oval(g, -8, 0, 74, 56, T.orange);
+    oval(g, -26, -8, 22, 22, T.white);
     eye(g, -28, -8, 9);
     path(
       g,
@@ -217,7 +226,7 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [22, 18],
       ],
       8,
-      C.white,
+      T.white,
     );
     shape(
       g,
@@ -231,12 +240,12 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [-34, 26],
         [-42, 8],
       ],
-      C.white,
+      T.white,
     );
-    oval(g, -6, -14, 84, 32, C.blue);
-    g.fillStyle(C.yellow).fillEllipse(-6, -13, 62, 17);
+    oval(g, -6, -14, 84, 32, T.blue);
+    g.fillStyle(T.yellow).fillEllipse(-6, -13, 62, 17);
     ink(g, 2).strokeEllipse(-6, -13, 62, 17);
-    g.fillStyle(C.white).fillCircle(-16, -15, 3).fillCircle(8, -12, 4);
+    g.fillStyle(T.white).fillCircle(-16, -15, 3).fillCircle(8, -12, 4);
   },
   sock(g) {
     shape(
@@ -251,7 +260,7 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [-32, 6],
         [0, 2],
       ],
-      C.green,
+      T.green,
     );
     for (const y of [-24, -8])
       path(
@@ -261,7 +270,7 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
           [38, y],
         ],
         8,
-        C.white,
+        T.white,
       );
     path(
       g,
@@ -270,13 +279,13 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [-20, 34],
       ],
       8,
-      C.white,
+      T.white,
     );
-    box(g, -3, -39, 46, 10, 4, C.white);
+    box(g, -3, -39, 46, 10, 4, T.white);
   },
   clock(g) {
-    oval(g, -27, -25, 28, 22, C.gold);
-    oval(g, 27, -25, 28, 22, C.gold);
+    oval(g, -27, -25, 28, 22, T.gold);
+    oval(g, 27, -25, 28, 22, T.gold);
     path(
       g,
       [
@@ -295,8 +304,8 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
       8,
       COLORS.ink,
     );
-    oval(g, 0, 3, 70, 68, C.teal);
-    oval(g, 0, 3, 50, 48, C.white);
+    oval(g, 0, 3, 70, 68, T.teal);
+    oval(g, 0, 3, 50, 48, T.white);
     path(
       g,
       [
@@ -316,16 +325,16 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [40, -34],
         [44, 2],
       ],
-      C.gold,
+      T.gold,
     );
-    box(g, -44, 2, 88, 32, 4, C.yellow);
+    box(g, -44, 2, 88, 32, 4, T.yellow);
     for (const [x, y, size] of [
       [-24, 18, 15],
       [6, 14, 11],
       [28, 23, 13],
       [18, -10, 10],
     ] as const) {
-      oval(g, x, y, size, size, C.orange);
+      oval(g, x, y, size, size, T.orange);
     }
   },
   cactus(g) {
@@ -337,7 +346,7 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [-32, -18],
       ],
       14,
-      C.green,
+      T.green,
     );
     tube(
       g,
@@ -347,9 +356,9 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         [32, -24],
       ],
       14,
-      C.green,
+      T.green,
     );
-    box(g, -15, -37, 30, 56, 15, C.green);
+    box(g, -15, -37, 30, 56, 15, T.green);
     for (const [x, y] of [
       [-5, -22],
       [6, -10],
@@ -366,7 +375,7 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
         COLORS.ink,
       );
     }
-    box(g, -34, 12, 68, 24, 5, C.terracotta);
+    box(g, -34, 12, 68, 24, 5, T.terracotta);
   },
 };
 

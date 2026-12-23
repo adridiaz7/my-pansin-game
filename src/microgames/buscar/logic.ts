@@ -64,6 +64,8 @@ const COLUMNS = 5;
 const GRANNY_WIDTH = 190;
 const MARGIN = { side: 22, vertical: 8 };
 const JITTER = { x: 6, y: 3 };
+/** Los del fondo rellenan los cruces de la rejilla, con más desorden y más giro. */
+const BURIED = { jitter: 14, angle: 40 };
 const ERROR_SCORE = 25;
 
 export interface Item extends Point {
@@ -71,6 +73,8 @@ export interface Item extends Point {
   kind: ItemKind;
   /** Giro del dibujo, en grados. No cambia la zona tocable. */
   angle: number;
+  /** Del fondo del montón: va debajo de los demás y nunca esconde nada. */
+  buried: boolean;
   /** Apartado: ya no está. */
   gone: boolean;
 }
@@ -106,6 +110,8 @@ export interface Search {
   readonly maxErrors: number;
   /** El último error: dónde y cuándo, para que la vista lo celebre. */
   readonly miss: (Point & { atMs: number; item?: number }) | undefined;
+  /** El bulto bueno, tocado sin arrastrar: no castiga, y la vista lo menea para enseñar el gesto. */
+  readonly nudge: { item: number; atMs: number } | undefined;
   /** El bulto que se está arrastrando y cuánto se ha movido. */
   readonly held: { item: number; dx: number; dy: number } | undefined;
   readonly elapsedMs: number;
@@ -189,9 +195,26 @@ export function createSearch(options: SearchOptions): Search {
         cellHeight * (cell.row + 0.5) +
         (rng.next() * 2 - 1) * (hosts.includes(id) ? 0 : JITTER.y),
       angle: (rng.next() * 2 - 1) * 10,
+      buried: false,
       gone: false,
     };
   });
+
+  // Entre cada cuatro casillas asoma otro trasto, por debajo: es lo que lo convierte en un montón.
+  for (let row = 1; row < level.rows; row++) {
+    for (let column = 1; column < COLUMNS; column++) {
+      const id = items.length;
+      items.push({
+        id,
+        kind: kinds[(id * 3 + row) % kinds.length]!,
+        x: pile.x + MARGIN.side + cellWidth * column + (rng.next() * 2 - 1) * BURIED.jitter,
+        y: MARGIN.vertical + cellHeight * row + (rng.next() * 2 - 1) * BURIED.jitter,
+        angle: (rng.next() * 2 - 1) * BURIED.angle,
+        buried: true,
+        gone: false,
+      });
+    }
+  }
 
   const fakes = shuffle(rng, [...FAKE_KINDS]);
   const glasses: Glasses[] = hosts.map((id, i) => {
@@ -211,6 +234,7 @@ export function createSearch(options: SearchOptions): Search {
   let lockedUntilMs = 0;
   let errors = 0;
   let miss: Search['miss'];
+  let nudge: Search['nudge'];
   let result: MicrogameResult | undefined;
   let finger: { id: number; from: Point; item: number | undefined } | undefined;
   let held: Search['held'];
@@ -229,7 +253,7 @@ export function createSearch(options: SearchOptions): Search {
 
   const exposed = (pair: Glasses) => !covered || items[pair.item]!.gone;
 
-  /** El trasto bajo el dedo. Los que esconden algo están encima de los demás. */
+  /** El trasto bajo el dedo. Los que esconden algo están encima de los demás; los del fondo, los últimos. */
   const itemAt = (point: Point): number | undefined => {
     const touches = (item: Item) => {
       if (item.gone) return false;
@@ -256,6 +280,9 @@ export function createSearch(options: SearchOptions): Search {
     },
     get miss() {
       return miss;
+    },
+    get nudge() {
+      return nudge;
     },
     get held() {
       return held;
@@ -303,7 +330,12 @@ export function createSearch(options: SearchOptions): Search {
       if (result || cancelled || item === undefined) return;
       const distance = Math.hypot(point.x - from.x, point.y - from.y);
       if (distance >= DRAG.remove) items[item]!.gone = true;
-      else if (distance < DRAG.tap) error(from, item);
+      else if (distance < DRAG.tap) {
+        // Ha acertado el bulto y solo le falta el gesto: castigarlo sería injusto.
+        if (glasses.some((pair) => pair.kind === 'real' && pair.item === item)) {
+          nudge = { item, atMs: elapsedMs };
+        } else error(from, item);
+      }
     },
   };
 }
