@@ -2,7 +2,7 @@ import { pick, randomInt, type Rng } from '../../core/rng';
 import type { Difficulty, MicrogameResult } from '../types';
 
 /**
- * Reglas de "¡Busca!": encontrar las gafas de la abuela entre trastos. Sin Phaser ni navegador.
+ * Reglas de "¡Busca!": encontrar lo que ha perdido un personaje entre trastos. Sin Phaser ni navegador.
  * Las coordenadas son las de la zona: (0, 0) es su esquina superior izquierda.
  */
 
@@ -18,9 +18,9 @@ export interface Rect extends Point {
 
 /** `ctx.variant` es la posición en la lista. */
 export const VARIANTS = [
-  /** Las gafas asoman por detrás de un trasto. */
+  /** El objeto asoma por detrás de un trasto. */
   'peek',
-  /** Están tapadas del todo: solo asoma una patilla y hay que apartar el bulto. */
+  /** Está tapado del todo: solo sobresale una punta y hay que apartar el bulto. */
   'uncover',
 ] as const;
 
@@ -38,16 +38,27 @@ export const ITEM_KINDS = [
 ] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
-const FAKE_KINDS = ['diving', 'joke', 'monocle'] as const;
-/** `chainless`: iguales que las buenas, pero sin cadenita. Salen siempre, para que el color no baste. */
-export type GlassesKind = 'real' | 'chainless' | (typeof FAKE_KINDS)[number];
+/** Qué se busca, quién lo ha perdido y qué trasto no puede salir porque se confundiría. */
+export const SOUGHT = {
+  glasses: { owner: 'granny', banned: undefined },
+  teeth: { owner: 'granny', banned: 'teeth' },
+  rosary: { owner: 'nun', banned: undefined },
+  mask: { owner: 'wrestler', banned: 'pants' },
+} as const satisfies Record<string, { owner: string; banned: ItemKind | undefined }>;
+export type Sought = keyof typeof SOUGHT;
+export type Owner = (typeof SOUGHT)[Sought]['owner'];
+const SOUGHT_IDS = Object.keys(SOUGHT) as Sought[];
+
+const DECOYS = ['decoyA', 'decoyB', 'decoyC'] as const;
+/** `twin`: casi igual que el bueno, salvo en un detalle. Sale siempre. Los `decoy`, cada objeto los suyos. */
+export type LostKind = 'real' | 'twin' | (typeof DECOYS)[number];
 
 export const ITEM = { width: 92, height: 76 };
-export const GLASSES = { width: 84, height: 40 };
-/** Zona tocable de unas gafas: más generosa que el dibujo. */
-export const GLASSES_HIT = { width: 96, height: 80 };
-/** Lo que sobresale la patilla de un bulto, y por dónde también se puede coger. */
-export const PATILLA = 38;
+export const LOST = { width: 84, height: 40 };
+/** Zona tocable de un objeto: más generosa que el dibujo. */
+export const LOST_HIT = { width: 96, height: 80 };
+/** Lo que sobresale la punta de un bulto, y por dónde también se puede coger. */
+export const TIP = 38;
 /** Menos que `tap` es un toque; desde `remove`, el bulto queda apartado. */
 export const DRAG = { tap: 20, remove: 60 };
 export const LOCK_MS = 400;
@@ -62,7 +73,7 @@ const LEVELS: Record<
 };
 
 const COLUMNS = 5;
-const GRANNY_WIDTH = 190;
+const CORNER_WIDTH = 190;
 const MARGIN = { side: 22, vertical: 8 };
 const JITTER = { x: 6, y: 3 };
 /** Los del fondo rellenan los cruces de la rejilla, con más desorden y más giro. */
@@ -80,11 +91,11 @@ export interface Item extends Point {
   gone: boolean;
 }
 
-export interface Glasses extends Point {
-  kind: GlassesKind;
+export interface Lost extends Point {
+  kind: LostKind;
   /** El trasto que las tapa. */
   item: number;
-  /** Lado del trasto por el que asoman (o su patilla): -1 izquierda, 1 derecha. */
+  /** Lado del trasto por el que asoma (o su punta): -1 izquierda, 1 derecha. */
   side: -1 | 1;
 }
 
@@ -93,20 +104,23 @@ export interface SearchOptions {
   variant: number;
   durationMs: number;
   rng: Rng;
+  /** Para los tests: si falta, se sortea. */
+  sought?: Sought;
   width: number;
   height: number;
 }
 
 export interface Search {
+  readonly sought: Sought;
   readonly covered: boolean;
-  /** Fracción de las gafas que asoma en el revoltijo. */
+  /** Fracción del objeto que asoma en el revoltijo. */
   readonly visible: number;
-  /** El rincón de la abuela. */
-  readonly granny: Rect;
+  /** El rincón del personaje. */
+  readonly corner: Rect;
   /** El montón de trastos. */
   readonly pile: Rect;
   readonly items: readonly Item[];
-  readonly glasses: readonly Glasses[];
+  readonly lost: readonly Lost[];
   readonly errors: number;
   readonly maxErrors: number;
   /** El último error: dónde y cuándo, para que la vista lo celebre. */
@@ -137,19 +151,20 @@ const inside = (point: Point, center: Point, width: number, height: number): boo
 export function createSearch(options: SearchOptions): Search {
   const { difficulty, variant, durationMs, rng, width, height } = options;
   const level = LEVELS[difficulty];
+  const sought = options.sought ?? pick(rng, SOUGHT_IDS);
   const covered = VARIANTS[variant] === 'uncover';
 
-  const grannyOnLeft = rng.next() < 0.5;
-  const granny: Rect = {
-    x: grannyOnLeft ? 0 : width - GRANNY_WIDTH,
+  const cornerOnLeft = rng.next() < 0.5;
+  const corner: Rect = {
+    x: cornerOnLeft ? 0 : width - CORNER_WIDTH,
     y: 0,
-    width: GRANNY_WIDTH,
+    width: CORNER_WIDTH,
     height,
   };
   const pile: Rect = {
-    x: grannyOnLeft ? GRANNY_WIDTH : 0,
+    x: cornerOnLeft ? CORNER_WIDTH : 0,
     y: 0,
-    width: width - GRANNY_WIDTH,
+    width: width - CORNER_WIDTH,
     height,
   };
 
@@ -164,7 +179,7 @@ export function createSearch(options: SearchOptions): Search {
     })),
   ).slice(0, level.items);
 
-  // Los que esconden gafas no van pegados en la misma fila: así unas gafas no pisan a otras.
+  // Los que esconden algo no van pegados en la misma fila: así un objeto no pisa a otro.
   const pairs = covered ? level.covers : level.fakes + 1;
   const hosts: number[] = [];
   cells.forEach((cell, i) => {
@@ -174,7 +189,10 @@ export function createSearch(options: SearchOptions): Search {
     if (hosts.length < pairs && !crowded) hosts.push(i);
   });
 
-  const kinds = shuffle(rng, [...ITEM_KINDS]);
+  const kinds = shuffle(
+    rng,
+    ITEM_KINDS.filter((kind) => kind !== SOUGHT[sought].banned),
+  );
   const sides: (-1 | 1)[] = [];
   const items: Item[] = cells.map((cell, id) => {
     let x = pile.x + MARGIN.side + cellWidth * (cell.column + 0.5);
@@ -184,13 +202,13 @@ export function createSearch(options: SearchOptions): Search {
         cell.column === 0 ? 1 : cell.column === COLUMNS - 1 ? -1 : pick(rng, [-1, 1] as const);
       sides[id] = side;
       // El trasto se aparta para dejar sitio a lo que asoma.
-      if (!covered) x -= side * (GLASSES.width * level.visible) * 0.45;
+      if (!covered) x -= side * (LOST.width * level.visible) * 0.45;
     }
     return {
       id,
       kind: kinds[id % kinds.length]!,
       x: x + (rng.next() * 2 - 1) * JITTER.x,
-      // Los que esconden gafas, sin desorden vertical: con la zona baja, dos gafas se pisarían.
+      // Los que esconden algo, sin desorden vertical: con la zona baja, dos objetos se pisarían.
       y:
         MARGIN.vertical +
         cellHeight * (cell.row + 0.5) +
@@ -217,11 +235,11 @@ export function createSearch(options: SearchOptions): Search {
     }
   }
 
-  const fakes: GlassesKind[] = ['chainless', ...shuffle(rng, [...FAKE_KINDS])];
-  const glasses: Glasses[] = hosts.map((id, i) => {
+  const fakes: LostKind[] = ['twin', ...shuffle(rng, [...DECOYS])];
+  const lost: Lost[] = hosts.map((id, i) => {
     const item = items[id]!;
     const side = sides[id]!;
-    const out = ITEM.width / 2 - GLASSES.width / 2 + GLASSES.width * level.visible;
+    const out = ITEM.width / 2 - LOST.width / 2 + LOST.width * level.visible;
     return {
       kind: i === 0 ? 'real' : fakes[(i - 1) % fakes.length]!,
       item: id,
@@ -252,29 +270,30 @@ export function createSearch(options: SearchOptions): Search {
     if (errors >= level.errors) fail();
   };
 
-  const exposed = (pair: Glasses) => !covered || items[pair.item]!.gone;
+  const exposed = (pair: Lost) => !covered || items[pair.item]!.gone;
 
   /** El trasto bajo el dedo. Los que esconden algo están encima de los demás; los del fondo, los últimos. */
   const itemAt = (point: Point): number | undefined => {
     const touches = (item: Item) => {
       if (item.gone) return false;
       if (inside(point, item, ITEM.width, ITEM.height)) return true;
-      const pair = covered ? glasses.find((other) => other.item === item.id) : undefined;
+      const pair = covered ? lost.find((other) => other.item === item.id) : undefined;
       if (!pair) return false;
-      const patilla = { x: item.x + pair.side * (ITEM.width / 2 + PATILLA / 2), y: item.y };
-      return inside(point, patilla, PATILLA, ITEM.height);
+      const tip = { x: item.x + pair.side * (ITEM.width / 2 + TIP / 2), y: item.y };
+      return inside(point, tip, TIP, ITEM.height);
     };
     const hidden = items.find((item) => hosts.includes(item.id) && touches(item));
     return (hidden ?? items.find(touches))?.id;
   };
 
   return {
+    sought,
     covered,
     visible: level.visible,
-    granny,
+    corner,
     pile,
     items,
-    glasses,
+    lost,
     maxErrors: level.errors,
     get errors() {
       return errors;
@@ -305,8 +324,8 @@ export function createSearch(options: SearchOptions): Search {
       if (elapsedMs < lockedUntilMs || !inside(point, centerOf(pile), pile.width, pile.height)) {
         return;
       }
-      const pair = glasses.find(
-        (other) => exposed(other) && inside(point, other, GLASSES_HIT.width, GLASSES_HIT.height),
+      const pair = lost.find(
+        (other) => exposed(other) && inside(point, other, LOST_HIT.width, LOST_HIT.height),
       );
       if (pair?.kind === 'real') {
         const score = Math.max(0, 100 - errors * ERROR_SCORE);
@@ -333,7 +352,7 @@ export function createSearch(options: SearchOptions): Search {
       if (distance >= DRAG.remove) items[item]!.gone = true;
       else if (distance < DRAG.tap) {
         // Ha acertado el bulto y solo le falta el gesto: castigarlo sería injusto.
-        if (glasses.some((pair) => pair.kind === 'real' && pair.item === item)) {
+        if (lost.some((pair) => pair.kind === 'real' && pair.item === item)) {
           nudge = { item, atMs: elapsedMs };
         } else error(from, item);
       }

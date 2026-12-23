@@ -208,11 +208,12 @@ export function createDay({
     announceReputation(reputation.stepFailed(warmup));
   });
 
-  bus.on('customerLost', ({ reason }) => {
+  bus.on('customerLost', ({ reason, attended }) => {
     if (phase === 'ended') return;
     if (reason === 'patience') totals.lostByPatience++;
     else totals.lostByRetries++;
-    breakStreak();
+    // Al que aún esperaba en la cola no se le podía salvar: cuesta reputación, pero no la racha.
+    if (attended) breakStreak();
     announceReputation(reputation.lose(warmup));
   });
 

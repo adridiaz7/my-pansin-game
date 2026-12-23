@@ -79,7 +79,7 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
    - Cumplir el objetivo no corta el día: desde ahí empieza la **racha** (§7.2). El día termina cuando no queda nadie, o en el acto si la reputación llega a 0.
    - Objetivo cumplido al terminar: día superado. Sin cumplirlo, o con la reputación a 0: día fallido.
    - En ambos casos se juega el **pedido especial**, que da dinero extra.
-4. **Evaluación.** Pansín puntúa el día (de 1 a 3 estrellas, o una nota absurda) y anota el dinero aportado al rescate.
+4. **Evaluación.** Pansín puntúa el día (de 1 a 3 estrellas, o una nota absurda; las tres piden el doble del objetivo, **ajustable**) y anota el dinero aportado al rescate.
 5. **Mejora.** Se ofrecen **3 mejoras al azar** y se compra una con el dinero ganado (ver §8.1).
 
 **Duración de un día:** 3 minutos de servicio, más el pedido especial **(ajustable)**. El marcador enseña el tiempo que queda y avisa en los últimos 30 segundos. Hay que probarlo para que no se haga pesado; es preferible quedarse corto.
@@ -227,9 +227,10 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 | Imprevisto | Instrucción | Mecánica |
 |---|---|---|
 | **Espantar palomas** | ¡ESPANTA! | Tocarlas antes de que piquen el pan |
-| **Las gafas de la abuela** | ¡BUSCA! | Encontrarlas en un escenario lleno de trastos |
+| **Objetos perdidos** | ¡BUSCA! | Encontrar entre trastos lo que ha perdido un personaje, al azar cada vez: las gafas o la dentadura de la abuela, el rosario de la monja o la máscara del luchador |
 | **Cobrar** | ¡COBRA! | Un cliente paga con un billete enorme: juntar el cambio exacto |
 
+- **Repetición:** el mismo imprevisto puede salir varias veces en un día.
 - **Frecuencia:** más o menos uno cada tres pedidos, nunca en dos pedidos seguidos ni en el primero del día **(ajustable)**.
 - **Si se acierta:** propina extra **(ajustable)**.
 - **Si se falla:** el cliente pierde algo de paciencia **(ajustable)** y el pedido sigue. No se repite ni gasta reintentos.
@@ -248,7 +249,7 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 - Cada producto tiene un precio base; los que llevan más pasos valen más **(ajustable)**.
 - **Multiplicador por reputación:** con reputación alta se cobra más, y con baja, menos (por ejemplo, de ×0,5 a ×1,5, **ajustable**).
 - **Propinas** por rapidez, por hacerlo perfecto o por el efecto de un cliente estrella.
-- **Racha:** cumplido el objetivo del día, cada pedido perfecto seguido paga más: +2, +4, +6… hasta +10 monedas por pedido **(ajustable)**. Fallar un paso o perder a un cliente la devuelve a cero, sin quitar lo ganado; fallar un imprevisto no la rompe. Es distinta de los pedidos perfectos seguidos que suben la reputación (§7.1), que cuentan todo el día y no se muestran.
+- **Racha:** cumplido el objetivo del día, cada pedido perfecto seguido paga más: +2, +4, +6… hasta +10 monedas por pedido **(ajustable)**. Fallar un paso o perder al cliente del mostrador la devuelve a cero, sin quitar lo ganado. No la rompen fallar un imprevisto ni perder a alguien que aún espera en la cola, aunque eso sí baja la reputación. Es distinta de los pedidos perfectos seguidos que suben la reputación (§7.1), que cuentan todo el día y no se muestran.
 - **Un único bote:** el dinero de las mejoras sale del mismo bote que el del rescate. Gestionarlo es tarea del jugador: invertir en mejoras le ayuda a ganar más en los días siguientes, pero cada moneda gastada deja de contar para el rescate.
 - Al final del día 7 se suma lo que quede en el bote y eso decide el final (§2.1).
 

@@ -131,7 +131,7 @@ export const DAY = {
   /** Monedas que hay que ganar para superar el día. */
   goal: 200,
   /** Las tres estrellas piden el objetivo multiplicado por esto. */
-  threeStarFactor: 1.5,
+  threeStarFactor: 2,
   /** Fracción inicial del día en la que se castiga menos (GDD §7.3). */
   warmupFraction: 0.2,
 };

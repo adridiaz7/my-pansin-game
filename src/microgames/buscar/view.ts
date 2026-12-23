@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
-import { drawGlasses, drawItem, drawPatilla } from './items';
-import { ITEM, PATILLA, type Search } from './logic';
+import { drawFace, type Mood } from './faces';
+import { drawItem } from './items';
+import { ITEM, TIP, type Search, type Sought } from './logic';
+import { drawLost, drawTip } from './lost';
 
 /** Dibujo de "¡Busca!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
 
@@ -12,11 +14,7 @@ const C = {
   floor: 0x6e4a32,
   plank: 0x5c3d2a,
   wall: 0x8f6f8c,
-  skin: 0xeab896,
-  hair: 0xd8d4d0,
-  shawl: 0x6d4a86,
   white: 0xfff6e6,
-  yolk: 0xf2b21c,
   red: 0xd0302a,
   broken: 0x8c8488,
 };
@@ -36,18 +34,16 @@ const MISS_MS = 350;
 const DISMISS_MS = 200;
 const NUDGE_MS = 450;
 
-type Mood = 'squint' | 'happy' | 'eggs';
-
 export class SearchView {
   private readonly objects: G[] = [];
   private readonly items: G[] = [];
-  private readonly patillas: (G | undefined)[] = [];
-  private readonly glasses: G[] = [];
+  private readonly tips: (G | undefined)[] = [];
+  private readonly lost: G[] = [];
   private readonly face: G;
   private readonly tries: G;
   private readonly burst: G;
   private readonly goneAt = new Map<number, number>();
-  /** La cabeza de la abuela, en la pantalla. */
+  /** La cabeza del personaje, en la pantalla. */
   private readonly head: { x: number; y: number };
   private mood: Mood | undefined;
 
@@ -56,37 +52,37 @@ export class SearchView {
     private readonly area: Phaser.Geom.Rectangle,
     search: Search,
   ) {
-    const { granny, pile, items, glasses } = search;
+    const { corner, pile, items, lost } = search;
     this.drawFloor(pile.x, pile.width, pile.height);
-    this.drawCorner(granny.x, granny.width, granny.height);
+    this.drawCorner(search.sought, corner.x, corner.width, corner.height);
 
-    const hidden = new Set(glasses.map((pair) => pair.item));
+    const hidden = new Set(lost.map((pair) => pair.item));
     const addItem = (id: number) => {
       const g = this.add();
       drawItem(g, items[id]!.kind);
       this.items[id] = g.setRotation((items[id]!.angle * Math.PI) / 180);
     };
-    // Los que no esconden nada van debajo, para que nunca tapen unas gafas.
+    // Los que no esconden nada van debajo, para que nunca tapen lo que se busca.
     for (const item of items) if (item.buried) addItem(item.id);
     // Una sombra sobre los del fondo: los aleja y deja leer los de encima.
     this.add()
       .fillStyle(C.floor, 0.45)
       .fillRoundedRect(area.x + pile.x + 5, area.y + 5, pile.width - 10, pile.height - 10, 12);
     for (const item of items) if (!item.buried && !hidden.has(item.id)) addItem(item.id);
-    glasses.forEach((pair, i) => {
+    lost.forEach((pair, i) => {
       const g = this.add().setPosition(area.x + pair.x, area.y + pair.y);
-      drawGlasses(g, pair.kind, pair.side);
-      this.glasses[i] = g.setVisible(!search.covered);
+      drawLost(g, search.sought, pair.kind, pair.side);
+      this.lost[i] = g.setVisible(!search.covered);
       if (search.covered) {
-        const patilla = this.add();
-        drawPatilla(patilla, pair.kind, pair.side, ITEM.width / 2 + PATILLA - 10);
-        this.hintArrows(patilla, pair.side);
-        this.patillas[pair.item] = patilla;
+        const tip = this.add();
+        drawTip(tip, search.sought, pair.kind, pair.side, ITEM.width / 2 + TIP - 10);
+        this.hintArrows(tip, pair.side);
+        this.tips[pair.item] = tip;
       }
       addItem(pair.item);
     });
 
-    this.head = { x: area.x + granny.x + granny.width / 2, y: area.y + granny.height - 128 };
+    this.head = { x: area.x + corner.x + corner.width / 2, y: area.y + corner.height - 128 };
     this.face = this.add().setPosition(this.head.x, this.head.y);
     this.tries = this.add();
     this.burst = this.add();
@@ -110,20 +106,20 @@ export class SearchView {
       const x = this.area.x + item.x + (miss?.item === item.id ? wiggle : 0);
       const y = this.area.y + item.y - (nudge?.item === item.id ? tug : 0);
       const at = { x: this.clampX(x + (dragged?.dx ?? 0)), y: this.clampY(y + (dragged?.dy ?? 0)) };
-      for (const g of [this.items[item.id], this.patillas[item.id]]) {
+      for (const g of [this.items[item.id], this.tips[item.id]]) {
         g?.setPosition(at.x, at.y)
           .setScale(left * (dragged ? 1.12 : 1))
           .setVisible(left > 0);
       }
     }
-    search.glasses.forEach((pair, i) => {
+    search.lost.forEach((pair, i) => {
       const found = result?.success === true && pair.kind === 'real';
       const shown = !search.covered || search.items[pair.item]!.gone;
-      this.glasses[i]!.setVisible(shown && !found);
+      this.lost[i]!.setVisible(shown && !found);
     });
 
-    const mood: Mood = result ? (result.success ? 'happy' : 'eggs') : 'squint';
-    if (mood !== this.mood) this.drawFace(mood);
+    const mood: Mood = result ? (result.success ? 'happy' : 'failed') : 'seeking';
+    if (mood !== this.mood) this.drawFace(search.sought, mood);
     this.face.setPosition(this.head.x + wiggle, this.head.y);
     this.drawTries(search);
     this.drawBurst(search, shake);
@@ -156,8 +152,8 @@ export class SearchView {
     g.lineStyle(INK, COLORS.ink).strokeRoundedRect(3, 3, width - 6, height - 6, 14);
   }
 
-  /** La pared de la abuela y el bocadillo con las gafas que hay que buscar. */
-  private drawCorner(x: number, width: number, height: number): void {
+  /** La pared del personaje y el bocadillo con lo que hay que buscar. */
+  private drawCorner(sought: Sought, x: number, width: number, height: number): void {
     const g = this.add().setPosition(this.area.x + x, this.area.y);
     g.fillStyle(C.wall).fillRoundedRect(3, 3, width - 6, height - 6, 14);
     g.lineStyle(INK, COLORS.ink).strokeRoundedRect(3, 3, width - 6, height - 6, 14);
@@ -170,74 +166,29 @@ export class SearchView {
     ] as const) {
       g.fillCircle(middle + dx, y, r).strokeCircle(middle + dx, y, r);
     }
-    const sought = this.add()
+    const thought = this.add()
       .setPosition(this.area.x + x + middle, this.area.y + 62)
       .setScale(1.5);
-    drawGlasses(sought, 'real', 1);
+    drawLost(thought, sought, 'real', 1);
   }
 
-  private drawFace(mood: Mood): void {
+  private drawFace(sought: Sought, mood: Mood): void {
     this.mood = mood;
-    const g = this.face.clear();
-    g.lineStyle(INK, COLORS.ink);
-    const blob = (x: number, y: number, w: number, h: number, color: number) => {
-      g.fillStyle(color).fillEllipse(x, y, w, h);
-      g.lineStyle(INK, COLORS.ink).strokeEllipse(x, y, w, h);
-    };
-    // El mantón llega hasta abajo de la zona.
-    g.fillStyle(C.shawl).fillRoundedRect(-78, 50, 156, 72, { tl: 44, tr: 44, bl: 8, br: 8 });
-    g.strokeRoundedRect(-78, 50, 156, 72, { tl: 44, tr: 44, bl: 8, br: 8 });
-    blob(0, -60, 56, 44, C.hair);
-    blob(0, 0, 112, 116, C.skin);
-    blob(-38, -40, 52, 34, C.hair);
-    blob(38, -40, 52, 34, C.hair);
-    blob(0, -48, 56, 30, C.hair);
-    if (mood === 'squint') {
-      g.lineStyle(5, COLORS.ink);
-      for (const d of [-1, 1]) {
-        g.lineBetween(d * 38, -12, d * 14, -6).lineBetween(d * 38, 0, d * 14, -6);
-      }
-      g.lineBetween(-20, 34, -7, 28).lineBetween(-7, 28, 7, 36).lineBetween(7, 36, 20, 30);
-    } else if (mood === 'happy') {
-      for (const d of [-1, 1]) {
-        g.fillStyle(C.red).fillCircle(d * 31, -8, 34);
-        blob(d * 31, -8, 54, 54, C.white);
-        g.fillStyle(COLORS.ink).fillCircle(d * 28, -6, 15);
-        g.fillStyle(C.white).fillCircle(d * 28 - 5, -12, 5);
-        g.lineStyle(INK, COLORS.ink).strokeCircle(d * 31, -8, 34);
-      }
-      blob(0, 38, 44, 26, COLORS.ink);
-    } else {
-      // Dos huevos fritos, con la clara desparramada.
-      for (const d of [-1, 1]) {
-        const white = [34, 26, 37, 25, 30, 39, 27, 33, 25].map((radius, i) => {
-          const angle = (i * Math.PI * 2) / 9;
-          const x = d * 31 + Math.cos(angle) * radius * d;
-          return new Phaser.Math.Vector2(x, -6 + Math.sin(angle) * radius * 0.85);
-        });
-        g.fillStyle(C.white).fillPoints(white, true);
-        g.lineStyle(INK, COLORS.ink).strokePoints(white, true, true);
-        blob(d * 29, -8, 28, 26, C.yolk);
-        g.fillStyle(C.white).fillCircle(d * 29 - 6, -13, 4);
-      }
-      g.lineStyle(5, COLORS.ink).lineBetween(-16, 36, 16, 36);
-    }
-    blob(0, 15, 28, 24, C.skin);
-    if (mood === 'happy') {
-      this.scene.tweens.add({
-        targets: this.face,
-        scale: { from: 0.8, to: 1 },
-        duration: 250,
-        ease: 'Back.easeOut',
-      });
-    }
+    drawFace(this.face.clear(), sought, mood);
+    if (mood !== 'happy') return;
+    this.scene.tweens.add({
+      targets: this.face,
+      scale: { from: 0.8, to: 1 },
+      duration: 250,
+      ease: 'Back.easeOut',
+    });
   }
 
   /** Los intentos: un corazón por cada error que se aguanta, roto al gastarlo. */
-  private drawTries({ granny, errors, maxErrors }: Search): void {
+  private drawTries({ corner, errors, maxErrors }: Search): void {
     const g = this.tries.clear();
-    const y = this.area.y + granny.height - 28;
-    const middle = this.area.x + granny.x + granny.width / 2;
+    const y = this.area.y + corner.height - 28;
+    const middle = this.area.x + corner.x + corner.width / 2;
     for (let i = 0; i < maxErrors; i++) {
       const x = middle + (i - (maxErrors - 1) / 2) * 40;
       const lost = i >= maxErrors - errors;
@@ -268,7 +219,7 @@ export class SearchView {
     g.lineBetween(x - 11, y - 11, x + 11, y + 11).lineBetween(x + 11, y - 11, x - 11, y + 11);
   }
 
-  /** En Destapa, dos flechas junto a la patilla: esto se arrastra. */
+  /** En Destapa, dos flechas junto a la punta: esto se arrastra. */
   private hintArrows(g: G, side: number): void {
     const x = side * (ITEM.width / 2 + 8);
     g.fillStyle(C.white).lineStyle(2, COLORS.ink);

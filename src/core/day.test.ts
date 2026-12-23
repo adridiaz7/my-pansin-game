@@ -201,12 +201,33 @@ describe('día: la racha', () => {
     expect(day.streak).toBe(0);
   });
 
-  it('perder a un cliente también la rompe', () => {
+  it('perder al que se está atendiendo la rompe', () => {
     const { day, shop, events } = setup({ goal: 1 });
     serveOne(day, shop);
     serveOne(day, shop);
     advanceUntil(day, () => events('customerLost').length > 0);
+    expect(events('customerLost')[0]!.attended).toBe(true);
     expect(day.streak).toBe(0);
+  });
+
+  it('si se va uno que aún esperaba en la cola, baja la reputación pero la racha sigue', () => {
+    const { day, shop, events } = setup({ goal: 1, clientTypes: ['abuela', 'luchador'] });
+    // Se sirve hasta tener racha y a alguien detrás que aguante menos que el del mostrador.
+    advanceUntil(day, () => {
+      const [first, ...waiting] = shop.customers;
+      const left = (customer: typeof first) =>
+        customer!.patienceRatio * CLIENT_PATIENCE_MS[customer!.type];
+      if (!first) return false;
+      if (day.streak && waiting.some((other) => left(other) + 1000 < left(first))) return true;
+      // A la abuela se la deja en el mostrador, para que tape al luchador que venga detrás.
+      if (!day.streak || first.type === 'luchador' || left(first) < 32_000) play(day, shop, true);
+      return false;
+    });
+    const { streak, reputation } = day;
+    advanceUntil(day, () => events('customerLost').length > 0);
+    expect(events('customerLost')[0]!.attended).toBe(false);
+    expect(day.streak).toBe(streak);
+    expect(day.reputation).toBeLessThan(reputation);
   });
 
   it('el resumen dice la mejor racha y lo que ha dado; sin objetivo, nada', () => {

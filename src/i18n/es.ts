@@ -84,7 +84,7 @@ export const es = {
     decorar: { name: 'Decorar', instruction: '¡DECORA!' },
     equilibrar: { name: 'Equilibrar', instruction: '¡EQUILIBRA!' },
     espantar: { name: 'Espantar palomas', instruction: '¡ESPANTA!' },
-    buscar: { name: 'Las gafas de la abuela', instruction: '¡BUSCA!' },
+    buscar: { name: 'Objetos perdidos', instruction: '¡BUSCA!' },
     cobrar: { name: 'Cobrar', instruction: '¡COBRA!' },
   },
   /** Onomatopeyas de "¡Cobra!". */
