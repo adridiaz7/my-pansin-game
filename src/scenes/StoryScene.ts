@@ -66,6 +66,10 @@ export class StoryScene extends Phaser.Scene {
   /** El rollo que se gasta al explicar la reputación, y desde cuándo. */
   private roll: { view: RollView; sinceMs: number } | undefined;
   private hand: Phaser.GameObjects.Graphics | undefined;
+  /** Lo que se mueve en este paso; van con el reloj del juego, así que la pausa los para. */
+  private moves: (() => void)[] = [];
+  private stepId = '';
+  private stepSinceMs = 0;
   private finished = false;
 
   constructor() {
@@ -83,6 +87,8 @@ export class StoryScene extends Phaser.Scene {
     this.hint = [];
     this.cue = this.roll = this.hand = undefined;
     this.finished = false;
+    this.moves = [];
+    this.stepId = '';
 
     const input = this.registry.get('input') as InputManager;
     const off = input.on('pointerDown', (position) => this.tap(position));
@@ -99,6 +105,13 @@ export class StoryScene extends Phaser.Scene {
     // La mano da toquecitos: sube hasta el bocadillo y se retira.
     this.hand?.setY(HAND_TIP.y + Math.abs(Math.sin(now / 260)) * 16);
     this.drainRoll();
+    for (const move of this.moves) move();
+  }
+
+  /** Avance de 0 a 1 desde que empezó el paso, frenando al final. */
+  private eased(durationMs: number): number {
+    const left = 1 - Math.min(1, (this.clock.nowMs - this.stepSinceMs) / durationMs);
+    return 1 - left * left;
   }
 
   /** Se gasta hasta el cartón, espera un poco y vuelve a estar entero. */
@@ -146,6 +159,10 @@ export class StoryScene extends Phaser.Scene {
     const signature = `${step.id}/${this.player.visibleSounds}`;
     if (signature === this.drawn) return;
     this.drawn = signature;
+    // Al salir otro ruido se redibuja el mismo paso: lo que se movía sigue por donde iba.
+    if (step.id !== this.stepId) this.stepSinceMs = this.clock.nowMs;
+    this.stepId = step.id;
+    this.moves = [];
 
     for (const object of [...this.objects, ...this.hint]) object.destroy();
     this.objects = [];
@@ -197,12 +214,15 @@ export class StoryScene extends Phaser.Scene {
 
   private drawLayer(layer: Layer): void {
     if (layer.kind === 'backdrop') {
-      this.objects.push(
-        this.add
-          .image(GAME_WIDTH / 2, layer.y, layer.texture)
-          .setOrigin(0.5, 0)
-          .setScale(1 / RENDER_SCALE),
-      );
+      const image = this.add
+        .image(GAME_WIDTH / 2, layer.y, layer.texture)
+        .setOrigin(0.5, 0)
+        .setScale(1 / RENDER_SCALE);
+      this.objects.push(image);
+      if (layer.approach) {
+        const { zoom, ms } = STORY.approach;
+        this.animate(() => image.setScale((1 + zoom * this.eased(ms)) / RENDER_SCALE));
+      }
       return;
     }
     if (layer.kind === 'reputationRoll') {
@@ -228,20 +248,21 @@ export class StoryScene extends Phaser.Scene {
       return;
     }
     if (layer.kind === 'sprite') {
-      this.objects.push(
-        this.add
-          .image(layer.x, layer.y, layer.texture)
-          .setOrigin(0.5, 1)
-          .setScale(1 / RENDER_SCALE),
-      );
-      return;
+      const { x, y, fromY } = layer;
+      const image = this.add
+        .image(x, y, layer.texture)
+        .setOrigin(0.5, 1)
+        .setScale(1 / RENDER_SCALE);
+      this.objects.push(image);
+      if (fromY !== undefined) {
+        this.animate(() => image.setY(fromY + (y - fromY) * this.eased(STORY.slideMs)));
+      }
     }
-    const { x, y, width, height } = layer.rect;
-    drawBox(this.graphics(), layer.rect, COLORS.counterEdge);
-    // El rótulo va arriba, para que no lo tape lo que se ponga encima.
-    this.objects.push(
-      inkText(this, x + width / 2, y + Math.min(24, height / 2), layer.label, 18, width - 20),
-    );
+  }
+
+  private animate(move: () => void): void {
+    move();
+    this.moves.push(move);
   }
 
   private drawBubble(rect: Rect, content: string, size: number, color = COLORS.bubble): void {

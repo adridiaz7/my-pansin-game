@@ -4,18 +4,15 @@ import { es } from '../../i18n/es';
 import type { Rect } from '../coords';
 
 /**
- * El guion de la historia (PLAN, hito 1B) como datos: cambiar un chiste es cambiar una línea, y meter
- * el dibujo definitivo, cambiar un recuadro por un sprite. Las capas se pintan en orden, de atrás
- * hacia delante.
+ * El guion de la historia (PLAN, hito 1B) como datos: cambiar un chiste o una pose es cambiar una línea.
+ * Las capas se pintan en orden, de atrás hacia delante.
  */
 
 export type Layer =
-  /** Un recuadro provisional con su rótulo. */
-  | { kind: 'placeholder'; label: string; rect: Rect }
-  /** `x`, `y`: el centro de su base. */
-  | { kind: 'sprite'; texture: string; x: number; y: number }
-  /** Un fondo de lado a lado; `y` es su borde superior. */
-  | { kind: 'backdrop'; texture: string; y: number }
+  /** `x`, `y`: el centro de su base. Con `fromY`, llega hasta ahí despacio desde esa altura. */
+  | { kind: 'sprite'; texture: string; x: number; y: number; fromY?: number }
+  /** Un fondo de lado a lado; `y` es su borde superior. `approach`: te acercas poco a poco. */
+  | { kind: 'backdrop'; texture: string; y: number; approach?: boolean }
   /** El rollo de la reputación, en grande y gastándose. */
   | { kind: 'reputationRoll'; x: number; y: number; scale: number }
   /** Una viñeta de cómic, con su marco de papel alrededor. */
@@ -34,7 +31,17 @@ export type StoryStep =
   | { kind: 'choice'; id: string; layers: Layer[]; text: string; options: [string, string] }
   | { kind: 'guidedOrder'; id: string; client: ClientTypeId; product: ProductId; hint: string };
 
-export const PANSIN_STORY_TEXTURE = 'pansin_historia';
+/** Pansín de cuerpo entero. Las tres de pie miden lo mismo, para que no dé saltos al cambiar. */
+export const PANSIN_POSES = {
+  calm: 'pansin_historia',
+  drama: 'historia_pansin_drama',
+  belly: 'historia_pansin_barriga',
+  toilet: 'historia_pansin_bano',
+};
+export const LETTER_TEXTURE = 'historia_carta';
+export const CRUMPLED_LETTER_TEXTURE = 'historia_carta_arrugada';
+export const EMPTY_SHOP_TEXTURE = 'historia_tienda';
+export const BATHROOM_TEXTURE = 'historia_bano';
 /** La pared de la tienda con más alto, y el mostrador de siempre. */
 export const STORY_WALL_TEXTURE = 'historia-pared';
 export const SHOP_COUNTER_TEXTURE = 'shop-counter';
@@ -48,28 +55,29 @@ export const STORY_PANEL_TEXTURES = [
 const COUNTER_Y = 310;
 
 const { story } = es;
-const { sounds, placeholders } = story;
+const { sounds } = story;
 
-const pansin = (x = 480, y = 400): Layer => ({
-  kind: 'sprite',
-  texture: PANSIN_STORY_TEXTURE,
-  x,
-  y,
-});
+/** Leyendo, la carta le tapa hasta la nariz; cuando te ve, la baja y se le ve la cara. */
+const LETTER_Y = { reading: 366, lowered: 418 };
 
-const box = (label: string, x: number, y: number, width: number, height: number): Layer => ({
-  kind: 'placeholder',
-  label,
-  rect: { x, y, width, height },
-});
+const inBathroom = (letter: { y: number; fromY?: number }): Layer[] => [
+  { kind: 'backdrop', texture: BATHROOM_TEXTURE, y: 0 },
+  { kind: 'sprite', texture: PANSIN_POSES.toilet, x: 480, y: 508 },
+  { kind: 'sprite', texture: LETTER_TEXTURE, x: 474, ...letter },
+];
 
-/** El decorado de un sitio: deja libres el botón de saltar y el texto. */
-const backdrop = (label: string): Layer => box(label, 40, 20, 800, 380);
+/** Con los brazos abiertos la imagen es más ancha: se corrige para que la cabeza no se mueva. */
+const ARMS_OFFSET = -4;
 
 /** Pansín en la tienda: el mostrador va delante y le tapa las piernas. */
-const inShop = (x?: number): Layer[] => [
+const inShop = (pose: 'calm' | 'drama' | 'belly' = 'calm', x = 480): Layer[] => [
   { kind: 'backdrop', texture: STORY_WALL_TEXTURE, y: 0 },
-  pansin(x),
+  {
+    kind: 'sprite',
+    texture: PANSIN_POSES[pose],
+    x: x + (pose === 'calm' ? 0 : ARMS_OFFSET),
+    y: 400,
+  },
   { kind: 'backdrop', texture: SHOP_COUNTER_TEXTURE, y: COUNTER_Y },
 ];
 
@@ -105,7 +113,7 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'tienda',
-    layers: [backdrop(placeholders.emptyShop)],
+    layers: [{ kind: 'backdrop', texture: EMPTY_SHOP_TEXTURE, y: 0, approach: true }],
     sounds: [
       { text: sounds.fart, x: 620, y: 170 },
       { text: sounds.plop, x: 680, y: 300 },
@@ -114,27 +122,22 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'bano-carta',
-    layers: [
-      backdrop(placeholders.bathroom),
-      pansin(),
-      box(placeholders.reading, 340, 110, 280, 170),
-    ],
+    layers: inBathroom({ y: LETTER_Y.reading }),
   },
   {
     kind: 'show',
     id: 'bano-mira',
-    layers: [
-      backdrop(placeholders.bathroom),
-      pansin(),
-      box(placeholders.letter, 340, 260, 280, 120),
-    ],
+    layers: inBathroom({ y: LETTER_Y.lowered, fromY: LETTER_Y.reading }),
     text: story.busy,
   },
   { kind: 'show', id: 'portazo', layers: [], sounds: [slam] },
   {
     kind: 'show',
     id: 'mostrador',
-    layers: [...inShop(), box(placeholders.armsUp, 600, 140, 240, 70)],
+    layers: [
+      ...inShop('drama'),
+      { kind: 'sprite', texture: CRUMPLED_LETTER_TEXTURE, x: 690, y: 380 },
+    ],
     text: story.kidnapped,
   },
   panel(0, story.dwarfs),
@@ -143,14 +146,14 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'vuelta',
-    layers: [...inShop(), box(placeholders.belly, 600, 200, 240, 70)],
+    layers: inShop('belly'),
     sounds: [{ text: sounds.cramp, x: 230, y: 220 }],
     text: story.sevenDays,
   },
   {
     kind: 'choice',
     id: 'oferta',
-    layers: inShop(230),
+    layers: inShop('calm', 230),
     text: story.offer,
     options: [story.no, story.notAtAll],
   },
@@ -171,7 +174,7 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'huida',
-    layers: [...inShop(), box(placeholders.running, 600, 200, 260, 70)],
+    layers: inShop('belly'),
     text: story.run,
   },
   { kind: 'show', id: 'portazo-final', layers: [], sounds: [slam] },

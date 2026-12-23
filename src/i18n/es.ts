@@ -63,16 +63,6 @@ export const es = {
       plop: '¡PLOF!',
       slam: '¡PLAM!',
     },
-    /** Rótulos de los recuadros que esperan su dibujo. */
-    placeholders: {
-      emptyShop: 'La tienda, vacía. Al fondo, una puerta',
-      bathroom: 'El baño, con la puerta abierta',
-      reading: 'La carta: la está leyendo',
-      letter: 'La carta',
-      armsUp: '(brazos en alto)',
-      belly: '(manos en la barriga)',
-      running: '(sale corriendo al baño)',
-    },
   },
   /** Sustitutos de los microjuegos que faltan; solo en desarrollo (`?relleno=1`). */
   standIn: { instruction: '¡ELIGE!', success: 'ACERTAR', failure: 'FALLAR' },
