@@ -7,6 +7,7 @@ import { decorar } from './decorar';
 import { equilibrar } from './equilibrar';
 import { espantar } from './espantar';
 import { hornear } from './hornear';
+import { servir } from './servir';
 import type { MicrogameDefinition } from './types';
 
 /** Los que lanza la tienda. Cada uno se registra con una línea. */
@@ -19,6 +20,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   espantar,
   buscar,
   cobrar,
+  servir,
 ];
 
 /** Solo en desarrollo: se pueden jugar por URL y pasan el test de contrato, pero no salen en la tienda. */
