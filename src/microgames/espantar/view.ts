@@ -26,6 +26,8 @@ const WOOD = { top: 0x8c5a32, grain: 0x6e4528 };
 /** El dibujo de la paloma mide unos 80 px de medio ancho: así cabe en su radio y un tercio. */
 const ART_RADIUS = 62;
 const BREAD_HEIGHT = 140;
+/** La que se ha tragado el pan: medio largo y alto de su cuerpo. */
+const GLUTTON = { half: 190, height: 136 };
 /** Desde cuánto antes del picotazo el pan entra en pánico. */
 const PANIC_MS = 900;
 
@@ -352,19 +354,51 @@ export class FlockView {
   private glutton(x: number, floor: number): Container {
     const glutton = this.container(x, floor);
     const art = this.graphics();
-    // Patitas, la barriga con forma de hogaza y los cortes marcados.
     for (const side of [-1, 1]) {
-      art.fillStyle(COLORS.ink).fillEllipse(side * 55, -2, 52, 22);
-      art.fillStyle(FOOT).fillEllipse(side * 55, -2, 42, 13);
+      art.fillStyle(COLORS.ink).fillEllipse(side * 70, -2, 52, 22);
+      art.fillStyle(FOOT).fillEllipse(side * 70, -2, 42, 13);
     }
-    paintDome(art, 270, 170, PIGEON.grey.body, -6);
+    // El cuerpo es una barra de pan con plumas: alargada, de puntas romas y con sus cortes.
+    const bar = (grow: number) =>
+      Array.from({ length: 40 }, (_, i) => {
+        const angle = (i / 40) * Math.PI * 2;
+        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+        return new Phaser.Math.Vector2(
+          Math.sign(cos) * Math.abs(cos) ** 0.75 * (GLUTTON.half + grow),
+          -GLUTTON.height / 2 -
+            6 +
+            Math.sign(sin) * Math.abs(sin) ** 0.75 * (GLUTTON.height / 2 + grow),
+        );
+      });
+    art.fillStyle(COLORS.ink).fillPoints(bar(INK), true);
+    art.fillStyle(PIGEON.grey.body).fillPoints(bar(0), true);
+    // Por los cortes, de lo tirante que está la piel, se ve la miga.
+    for (const x of [-134, -76, 76, 134]) {
+      for (const [color, size] of [
+        [COLORS.ink, 1],
+        [CRUST_LIGHT, 0.7],
+      ] as const) {
+        const cut = [
+          [34, -34],
+          [18, 14],
+          [-34, 38],
+          [-18, -10],
+        ].map(([dx, dy]) => new Phaser.Math.Vector2(x + dx! * size, -84 + dy! * size));
+        art.fillStyle(color).fillPoints(cut, true);
+      }
+    }
+    // La cara del pan, que empuja desde dentro.
+    art.lineStyle(4, COLORS.ink);
     for (const side of [-1, 1]) {
-      art.fillStyle(COLORS.ink).fillEllipse(side * 128, -72, 52, 100);
-      art.fillStyle(PIGEON.grey.wing).fillEllipse(side * 128, -72, 42, 90);
+      art.strokeCircle(side * 30, -76, 19);
+      art.lineBetween(side * 14, -106, side * 46, -98);
     }
-    art.lineStyle(INK, COLORS.ink);
-    for (const i of [-1, 0, 1]) art.lineBetween(i * 56 - 16, -52, i * 56 + 16, -100);
-    const head = this.container(0, -190).setScale(1.7);
+    art.fillStyle(PIGEON.grey.wing).fillEllipse(0, -36, 44, 34).strokeEllipse(0, -36, 44, 34);
+    for (const side of [-1, 1]) {
+      art.fillStyle(COLORS.ink).fillEllipse(side * GLUTTON.half, -72, 48, 72);
+      art.fillStyle(PIGEON.grey.wing).fillEllipse(side * GLUTTON.half, -72, 38, 62);
+    }
+    const head = this.container(0, -178).setScale(1.7);
     const skull = this.graphics();
     paintHead(skull, PIGEON.grey);
     const eyes = this.graphics();
@@ -633,21 +667,15 @@ export class FlockView {
   }
 }
 
-/** Cúpula de base plana apoyada en (0, 0): el pan, y la barriga de quien se lo come. */
-function paintDome(g: Graphics, width: number, height: number, color: number, bottom = 0): void {
+/** Cúpula de base plana apoyada en (0, 0): el pan. */
+function paintDome(g: Graphics, width: number, height: number, color: number): void {
   const shape = (grow: number) =>
-    g.fillRoundedRect(
-      -width / 2 - grow,
-      bottom - height - grow,
-      width + grow * 2,
-      height + grow * 2,
-      {
-        tl: height * 0.6 + grow,
-        tr: height * 0.6 + grow,
-        bl: 24 + grow,
-        br: 24 + grow,
-      },
-    );
+    g.fillRoundedRect(-width / 2 - grow, -height - grow, width + grow * 2, height + grow * 2, {
+      tl: height * 0.6 + grow,
+      tr: height * 0.6 + grow,
+      bl: 24 + grow,
+      br: 24 + grow,
+    });
   g.fillStyle(COLORS.ink);
   shape(INK);
   g.fillStyle(color);
