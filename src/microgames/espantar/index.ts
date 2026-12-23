@@ -1,48 +1,63 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
-import { createToast, VARIANTS } from './logic';
-import { ToastView } from './view';
+import { createFlock, VARIANTS } from './logic';
+import { FlockView } from './view';
 
-/** Provisional: es la plantilla con otro nombre, para que la tienda ya cuente con él (PLAN, T1B.5). */
+/** El bot tarda esto en ver una paloma y no da dos manotazos más seguidos. */
+const BOT = { reactionMs: 200, gapMs: 180 };
+
+/** Une la lógica y la vista de "¡Espanta!" y cumple el contrato. */
 export const espantar: MicrogameDefinition = {
   kind: 'incident',
   id: 'espantar',
   ...es.microgames.espantar,
   usesActionButton: false,
   variants: VARIANTS.length,
-  sounds: ['saltar'],
-  baseDurationMs: 5000,
+  sounds: ['zureo', 'plaf', 'aire', 'picotazo', 'suspiro'],
+  baseDurationMs: 6000,
 
   // Todo se dibuja por código: no hay assets que cargar.
   preload() {},
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
-    const toast = createToast({ difficulty, variant, durationMs, rng });
-    const view = new ToastView(scene, area);
-    view.draw(toast, 0);
+    const { width, height } = area;
+    const flock = createFlock({ difficulty, variant, durationMs, rng, width, height });
+    const view = new FlockView(scene, area, flock, playSound);
+    view.draw(0);
 
     let resolve!: (result: MicrogameResult) => void;
     const result = new Promise<MicrogameResult>((done) => (resolve = done));
-    let timeMs = 0;
     let started = false;
+    let ended = false;
 
-    const off = input.on('pointerDown', ({ x, y }) => {
-      if (!started || toast.result || !view.target.contains(x, y)) return;
-      toast.takeOut();
-      view.pop();
-      playSound('saltar');
-      resolve(toast.result!);
+    const refresh = () => {
+      if (ended) return;
+      view.draw(flock.elapsedMs);
+      if (!flock.result) return;
+      ended = true;
+      view.finish();
+      resolve(flock.result);
+    };
+
+    const off = input.on('pointerDown', (data) => {
+      if (!started || ended) return;
+      const x = data.x - area.x;
+      const y = data.y - area.y;
+      view.slap(flock.tap(x, y), x, y);
+      refresh();
     });
+
+    /** Cuándo ha visto el bot cada paloma, y cuándo dio el último manotazo. */
+    const seen = new Map<number, number>();
+    let botTapMs = -Infinity;
 
     return {
       start() {
         started = true;
       },
       update(dtMs) {
-        timeMs += dtMs;
-        toast.update(dtMs);
-        view.draw(toast, timeMs);
-        if (toast.result) resolve(toast.result);
+        flock.update(dtMs);
+        refresh();
       },
       result,
       destroy() {
@@ -50,10 +65,19 @@ export const espantar: MicrogameDefinition = {
         view.destroy();
       },
       testHooks: {
-        // El bot mira el pan, como el jugador, y lo toca cuando está dorado.
+        // El bot mira las palomas y le da a la que antes va a picar. A la mensajera la deja pasar.
         playToWin(bot) {
-          if (toast.state !== 'golden') return;
-          const position = { x: view.target.centerX, y: view.target.centerY, pointerId: 1 };
+          const now = flock.elapsedMs;
+          const out = flock.pigeons.filter((p) => p.state === 'walking' || p.state === 'aiming');
+          for (const p of out) if (!seen.has(p.id)) seen.set(p.id, now);
+          if (now - botTapMs < BOT.gapMs) return;
+          const [next] = out
+            .filter((p) => p.kind !== 'messenger' && !p.dazed)
+            .filter((p) => now - seen.get(p.id)! >= BOT.reactionMs)
+            .sort((a, b) => a.msToPeck - b.msToPeck);
+          if (!next) return;
+          botTapMs = now;
+          const position = { x: area.x + next.x, y: area.y + next.y, pointerId: 1 };
           bot.pointerDown(position);
           bot.pointerUp(position);
         },
