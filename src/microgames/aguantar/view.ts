@@ -18,6 +18,7 @@ const STINK = { cloud: 0x9dbb3e, shine: 0xd0e070 };
 const SKIN = { pansin: 0xd9946a, apprentice: 0xecb891, nose: 0xd0664a };
 const HAIR = 0x1e130f;
 const CAP = { top: 0x6e4a30, brim: 0x503422 };
+const CLOTHES = { shirt: 0xc08a30, vest: 0x4a3426, trousers: 0x5c5a5a };
 const SLEEVE = 0xf7f0e0;
 const WHITE = 0xfffaf0;
 const METAL = { light: 0xd8d0c0, dark: 0x7c7876 };
@@ -550,38 +551,42 @@ export class DoorView {
     g.fillStyle(PORCELAIN)
       .fillEllipse(x, floor - 66, 138, 46)
       .strokeEllipse(x, floor - 66, 138, 46);
-    // La silueta, a contraluz.
+    // Piernas y zapatos.
+    for (const side of [-1, 1]) {
+      const [knee, foot] = [x + side * 40, x + side * 46];
+      g.fillStyle(CLOTHES.trousers).fillRoundedRect(knee - 16, floor - 78, 32, 72, 12);
+      g.strokeRoundedRect(knee - 16, floor - 78, 32, 72, 12);
+      g.fillStyle(HAIR).fillEllipse(foot, floor - 7, 48, 18);
+    }
+    // Camisa y chaleco.
+    g.fillStyle(CLOTHES.shirt).fillEllipse(x, floor - 112, 124, 104);
+    g.strokeEllipse(x, floor - 112, 124, 104);
+    g.fillStyle(CLOTHES.vest).fillEllipse(x, floor - 108, 78, 96);
+    // La misma cara que se asoma a la rendija, con los dos ojos como platos.
+    const head = floor - 188;
     g.fillStyle(HAIR);
-    g.fillEllipse(x, floor - 116, 104, 110);
     for (const side of [-1, 1]) {
-      g.fillEllipse(x + side * 40, floor - 66, 46, 40);
-      g.fillRoundedRect(x + side * 40 - 14, floor - 66, 28, 60, 12);
-      g.fillEllipse(x + side * 46, floor - 6, 48, 18);
-      g.fillCircle(x + side * 40, floor - 192, 16);
+      g.fillCircle(x + side * 40, head - 8, 14).fillCircle(x + side * 42, head + 8, 13);
     }
-    g.fillCircle(x, floor - 188, 42);
-    g.fillEllipse(x, floor - 226, 100, 32);
-    g.fillRoundedRect(x - 56, floor - 224, 82, 13, 6);
-    // A contraluz solo se le ven los ojos, los dientes apretados y el bigote.
-    g.fillStyle(WHITE).fillRoundedRect(x - 18, floor - 172, 36, 13, 5);
-    g.lineStyle(3, COLORS.ink);
-    for (const dx of [-6, 6]) g.lineBetween(x + dx, floor - 172, x + dx, floor - 159);
-    g.fillStyle(CAP.top);
+    g.fillStyle(SKIN.pansin).fillEllipse(x, head, 84, 86);
+    g.strokeEllipse(x, head, 84, 86);
     for (const side of [-1, 1]) {
-      g.fillEllipse(x + side * 18, floor - 175, 40, 15);
-      g.fillTriangle(
-        x + side * 28,
-        floor - 174,
-        x + side * 56,
-        floor - 192,
-        x + side * 38,
-        floor - 180,
-      );
+      g.fillStyle(WHITE).fillCircle(x + side * 16, head - 9, 13);
+      g.lineStyle(4, COLORS.ink).strokeCircle(x + side * 16, head - 9, 13);
+      g.fillStyle(COLORS.ink).fillCircle(x + side * 16, head - 8, 4);
     }
+    g.fillStyle(WHITE).fillRoundedRect(x - 18, head + 24, 36, 13, 5);
+    g.lineStyle(3, COLORS.ink).strokeRoundedRect(x - 18, head + 24, 36, 13, 5);
+    for (const dx of [-6, 6]) g.lineBetween(x + dx, head + 24, x + dx, head + 37);
+    g.fillStyle(HAIR);
     for (const side of [-1, 1]) {
-      g.fillStyle(WHITE).fillCircle(x + side * 16, floor - 196, 12);
-      g.fillStyle(COLORS.ink).fillCircle(x + side * 16, floor - 196, 3);
+      const at = (dx: number) => x + side * dx;
+      g.fillEllipse(at(17), head + 19, 38, 15);
+      g.fillTriangle(at(28), head + 20, at(48), head + 4, at(36), head + 14);
     }
+    g.fillStyle(SKIN.nose).fillEllipse(x, head + 9, 25, 20);
+    g.lineStyle(4, COLORS.ink).strokeEllipse(x, head + 9, 25, 20);
+    this.paintCap(g, x, head - 38);
     g.lineStyle(4, COLORS.ink);
     g.fillStyle(SLEEVE).fillRect(x - 56, floor - 136, 112, 62);
     g.lineStyle(4, COLORS.ink).strokeRect(x - 56, floor - 136, 112, 62);

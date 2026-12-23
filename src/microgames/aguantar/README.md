@@ -2,8 +2,8 @@
 
 Imprevisto (GDD §6.7): la puerta del baño se abre desde dentro porque Pansín empuja fuera de sí, y sale una
 peste verde. El aprendiz la cierra a empujones. Por la rendija se ven sus dedos y un ojo desorbitado. Al
-cerrarla se echa el pestillo y la puerta rebota; si se abre del todo, Pansín aparece en el trono, a
-contraluz y con el periódico.
+cerrarla se echa el pestillo y la puerta rebota; si se abre del todo, Pansín aparece en el
+trono, con el periódico y cara de pocos amigos.
 
 **Para jugarlo:** `npm run dev` y abre `?microgame=aguantar&difficulty=1&variant=1`.
 
