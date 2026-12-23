@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { BOSS, BOSS_UI, DAY_UI } from '../../src/config';
 import { es } from '../../src/i18n/es';
 import type { ShopScene } from '../../src/scenes/ShopScene';
-import { openGame } from './harness';
+import { missingImages, openGame } from './harness';
 
 /** El jefe del día en el navegador: presentación, pelea, pago y evaluación. */
 type BossWindow = Window & {
@@ -67,6 +67,7 @@ test('se presenta, se construye, muerde al fallar y paga al completarla', async 
   await expect.poll(async () => (await state(page)).phase).toBe('bossIntro');
   await advance(page, 500);
   await shot(page, '01-presentacion');
+  expect(await missingImages(page), 'imágenes sin cargar').toBe(0);
   await startFight(page);
 
   for (let i = 0; i < 3; i++) await playStep(page, SUCCESS);
@@ -76,6 +77,7 @@ test('se presenta, se construye, muerde al fallar y paga al completarla', async 
   expect(await pieces(page)).toBe(before - 1);
   await advance(page, BOSS_UI.biteMs / 4);
   await shot(page, '03-mordisco');
+  expect(await missingImages(page), 'imágenes sin cargar').toBe(0);
 
   await expect
     .poll(

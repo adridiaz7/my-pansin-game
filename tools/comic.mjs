@@ -437,19 +437,27 @@ export async function generarObjeto(ficha) {
 }
 
 // ---------------- Principal ----------------
-/** Genera los estados que tenga la ficha; el tranquilo siempre. */
+/**
+ * Genera los estados que tenga la ficha (el tranquilo siempre) y sus `poses`: las que no salen de retocar
+ * el gesto, sino de otra imagen con el mismo encuadre.
+ */
 export async function generar(nombre, ficha) {
   const base = await cargar(ficha.imagen);
   const estados = ESTADOS.filter((e) => e === 'tranquilo' || ficha.estados?.[e]);
-  return Promise.all(
-    estados.map(async (estado) => ({
+  const poses = Object.entries(ficha.poses ?? {}).map(async ([pose, imagen]) => ({
+    archivo: `${nombre}_${pose}.png`,
+    png: await estiloComic(await cargar(imagen), ficha.tonos ?? 13),
+  }));
+  return Promise.all([
+    ...estados.map(async (estado) => ({
       archivo: `${nombre}_${estado}.png`,
       png: await estiloComic(
         await aplicarEstado(base, ficha, estado),
         ficha.estados?.[estado]?.tonos ?? ficha.tonos ?? 13,
       ),
     })),
-  );
+    ...poses,
+  ]);
 }
 
 /** Todos los sprites sobre los colores de la tienda, ampliados al doble y a tamaño real. */
