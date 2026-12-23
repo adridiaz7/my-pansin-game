@@ -88,4 +88,6 @@ export const es = {
     buscar: { name: 'Las gafas de la abuela', instruction: '¡BUSCA!' },
     cobrar: { name: 'Cobrar', instruction: '¡COBRA!' },
   },
+  /** Onomatopeyas de "¡Cobra!". */
+  cobrar: { achoo: '¡ACHÍS!' },
 };

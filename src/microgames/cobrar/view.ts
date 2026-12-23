@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
+import { es } from '../../i18n/es';
 import { addText } from '../../ui/text';
 import { HAND, type Change, type Coin, type Point } from './logic';
 
@@ -33,6 +34,7 @@ const METALS: Record<number, readonly [number, number]> = {
   1: [0xc4924f, 0x8c5a32],
   2: [0xc9c4bc, 0x7c7876],
   5: [0xe0c060, 0xa07a26],
+  [-1]: [0xf7dcc0, 0xa09a92],
 };
 
 const INK = 5;
@@ -41,6 +43,10 @@ const TRAY = { x: 270, width: 390, height: 74, bottom: 8, coinScale: 0.62 };
 const GHOST_MS = 1300;
 const SHAKE = { px: 16, ms: 450 };
 const FLY_MS = 420;
+/** "¡ACHÍS!": lo que se queda en pantalla tras aparecer. */
+const ACHOO_MS = 500;
+/** La moneda del dedo fantasma: sin cifra, para no decir cuál hay que coger. */
+const BLANK = -1;
 
 /** Una moneda: el disco con su cara y, encima, la cifra. */
 interface Token {
@@ -63,7 +69,7 @@ export class ChangeView {
   private readonly spray: Graphics;
   private readonly finger: Graphics;
   private readonly tokens = new Map<string, Token>();
-  private readonly extras: (Graphics | Token['root'])[] = [];
+  private readonly extras: (Graphics | Text | Token['root'])[] = [];
   private ghost: Token | undefined;
   private sneezes = 0;
   private sneezeAtMs = -Infinity;
@@ -94,6 +100,7 @@ export class ChangeView {
       this.sneezes = change.sneezes;
       this.sneezeAtMs = timeMs;
       this.scatter();
+      this.achoo(change);
     }
     const since = timeMs - this.sneezeAtMs;
     const shake = since < SHAKE.ms ? Math.sin(since / 25) * SHAKE.px * (1 - since / SHAKE.ms) : 0;
@@ -147,7 +154,8 @@ export class ChangeView {
         angle: 200,
         alpha: 0,
         duration: FLY_MS,
-        ease: 'Back.easeIn',
+        // Sin carrerilla ('Back'): hacia atrás, las del montón se saldrían de la zona.
+        ease: 'Cubic.easeIn',
       });
     }
   }
@@ -374,23 +382,28 @@ export class ChangeView {
     return radius * 1.06;
   }
 
-  /** Mientras no se haya cogido nada, un dedo enseña el gesto: coger, arrastrar y soltar. */
+  /**
+   * Mientras no se haya cogido nada, un dedo enseña el gesto: coger, arrastrar y soltar. Solo el gesto:
+   * sale siempre de en medio y con una moneda sin cifra, así no regala la respuesta.
+   */
   private drawGhost(change: Change, timeMs: number): void {
     const g = this.finger.clear();
-    const coin = change.hint();
-    if (this.grabbed || !coin) {
+    if (this.grabbed || change.coins.length === 0) {
       this.ghost?.root.setVisible(false);
       return;
     }
-    const to =
-      change.variant === 0
-        ? { x: change.hand.x, y: change.hand.y + 20 }
-        : { x: TRAY.x + 195, y: this.area.height - 45 };
+    const paying = change.variant === 0;
+    const from = paying
+      ? { x: this.area.width / 2, y: change.coins[0]!.y }
+      : { x: change.hand.x, y: change.hand.y };
+    const to = paying
+      ? { x: change.hand.x, y: change.hand.y + 20 }
+      : { x: TRAY.x + 195, y: this.area.height - 45 };
     const t = (timeMs % GHOST_MS) / GHOST_MS;
     const slide = Phaser.Math.Easing.Sine.InOut(Phaser.Math.Clamp((t - 0.15) / 0.7, 0, 1));
-    const x = this.area.x + coin.x + (to.x - coin.x) * slide;
-    const y = this.area.y + coin.y + (to.y - coin.y) * slide;
-    this.ghost ??= this.token(coin.value, coin.radius);
+    const x = this.area.x + from.x + (to.x - from.x) * slide;
+    const y = this.area.y + from.y + (to.y - from.y) * slide;
+    this.ghost ??= this.token(BLANK, 42);
     this.ghost.root.setPosition(x, y).setDepth(19).setAlpha(0.6).setVisible(true);
 
     // La mano que señala, con el índice sobre la moneda.
@@ -519,6 +532,24 @@ export class ChangeView {
       g.fillStyle(PALETTE.spray, 1 - grow).fillCircle(x, y, 9 + (i % 3) * 3);
       g.lineStyle(3, COLORS.ink, 1 - grow).strokeCircle(x, y, 9 + (i % 3) * 3);
     }
+  }
+
+  /** El estornudo, en letras de cómic, junto a la mano. */
+  private achoo({ hand }: Change): void {
+    const word = this.text(
+      this.area.x + Phaser.Math.Clamp(hand.x - 60, 200, this.area.width - 200),
+      this.area.y + this.area.height * 0.62,
+      es.cobrar.achoo,
+      76,
+      '#f7dcc0',
+    )
+      .setStroke('#1e130f', 14)
+      .setAngle(-8)
+      .setDepth(24)
+      .setScale(0.3);
+    this.extras.push(word);
+    this.scene.tweens.add({ targets: word, scale: 1, duration: 130, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: word, alpha: 0, delay: ACHOO_MS, duration: 150 });
   }
 
   private burst(x: number, y: number): void {

@@ -15,23 +15,23 @@ coinciden. Las monedas tienen cara y chillan al levantarlas.
 | Soltarla donde no cuenta, o tocar sin arrastrar | Vuelve a su sitio. |
 
 Solo puntero; no usa el botón de acción. Manda el primer dedo. Hasta que se coge la primera moneda, un dedo
-fantasma enseña el gesto.
+fantasma enseña el gesto con una moneda sin cifra: no dice cuál hay que coger.
 
 **Pasarse** (o quitar de más) hace estornudar a la mano: todo vuelve a como estaba al principio y durante 0,6 s
-no se puede coger nada. No es un fallo, solo cuesta tiempo.
+no se puede coger nada ("¡ACHÍS!"). No es un fallo, solo cuesta tiempo.
 
 ## Variantes
 
 | `variant` | Qué pasa |
 |---|---|
 | 0 | La mano está vacía. Tres montones (1, 2 y 5) que no se acaban. |
-| 1 | "Se te ha ido la mano": tiene monedas de más y hay que sacarlas. |
+| 1 | "Se te ha ido la mano": tiene monedas de más y hay que sacarlas. Solo desde la dificultad 2: en la 1 se juega la 0. |
 
 ## Dificultades
 
 | Dificultad | Duración | V0: cifra | V1: monedas / sobran | La mano | Botón trampa |
 |---|---|---|---|---|---|
-| 1 | 7,5 s | 6 a 9 | 4 / 1 o 2 | quieta | no |
+| 1 | 7,5 s | 6 a 9 | — | quieta | no |
 | 2 | 6,4 s | 8, 9, 11 o 12 (3 monedas) | 5 / 2 | se mece 40 px | no |
 | 3 | 5,25 s | 9, 11, 12 o 15 (3 monedas) | 5 y el botón / 2 | se mece 80 px | sí |
 

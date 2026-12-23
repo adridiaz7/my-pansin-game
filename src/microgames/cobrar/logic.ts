@@ -10,9 +10,12 @@ import type { Difficulty, MicrogameResult } from '../types';
 export const VARIANTS = [
   /** La mano está vacía: se le meten monedas de tres montones que no se acaban. */
   { takeBack: false },
-  /** "Se te ha ido la mano": ya tiene monedas de más y hay que sacarlas. */
+  /** "Se te ha ido la mano": ya tiene monedas de más y hay que sacarlas. Desde `TAKE_BACK_FROM`. */
   { takeBack: true },
 ] as const;
+
+/** Restar cuesta más que sumar: por debajo de esta dificultad (los primeros días) siempre se paga. */
+const TAKE_BACK_FROM: Difficulty = 2;
 
 export const BASE_DURATION_MS = 7500;
 /** Tras un estornudo, cuánto tarda en poderse coger otra moneda. */
@@ -28,7 +31,7 @@ const BUTTON = 0;
  * `sway`: lo que se mece la mano a cada lado, en píxeles.
  */
 const LEVELS = {
-  1: { targets: [6, 7, 8, 9], inHand: 4, remove: [1, 2], sway: 0, button: false },
+  1: { targets: [6, 7, 8, 9], inHand: 0, remove: [], sway: 0, button: false },
   2: { targets: [8, 9, 11, 12], inHand: 5, remove: [2], sway: 40, button: false },
   3: { targets: [9, 11, 12, 15], inHand: 5, remove: [2], sway: 80, button: true },
 } as const;
@@ -94,6 +97,7 @@ export interface ChangeOptions {
 }
 
 export interface Change {
+  /** La que se juega de verdad: en la dificultad 1, siempre la de pagar. */
   readonly variant: number;
   /** La cifra que hay que juntar. */
   readonly target: number;
@@ -127,7 +131,8 @@ export interface Change {
 }
 
 export function createChange(options: ChangeOptions): Change {
-  const { difficulty, variant, durationMs, rng, width, height } = options;
+  const { difficulty, durationMs, rng, width, height } = options;
+  const variant = difficulty < TAKE_BACK_FROM ? 0 : options.variant;
   const { takeBack } = VARIANTS[variant]!;
   const level = LEVELS[difficulty];
   /** Cuántas monedas da tiempo a mover. */

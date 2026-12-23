@@ -152,15 +152,26 @@ describe('¡Cobra!, pagar el cambio', () => {
 
 describe('¡Cobra!, se te ha ido la mano', () => {
   const take = (game: Change, coin: Coin) => move(game, coin, OUTSIDE);
+  /** La variante de sacar no sale en la dificultad 1. */
+  const takeBack = () => change({ variant: TAKE_BACK, difficulty: 2 });
 
   it('empieza con monedas de más en la mano', () => {
-    const game = change({ variant: TAKE_BACK });
-    expect(game.coins.length).toBe(4);
+    const game = takeBack();
+    expect(game.coins.length).toBe(5);
     expect(game.total).toBeGreaterThan(game.target);
   });
 
+  it('en la dificultad 1 nunca toca restar: siempre se paga', () => {
+    for (let i = 0; i < 20; i++) {
+      const game = change({ variant: TAKE_BACK, difficulty: 1, seed: `${i}` });
+      expect(game.variant).toBe(PAY);
+      expect(game.total).toBe(0);
+      expect(change({ variant: TAKE_BACK, difficulty: 2, seed: `${i}` }).variant).toBe(TAKE_BACK);
+    }
+  });
+
   it('sacar una moneda de la mano la resta; soltarla dentro, no', () => {
-    const game = change({ variant: TAKE_BACK });
+    const game = takeBack();
     const coin = game.hint()!;
     const { total } = game;
     move(game, coin, game.hand);
@@ -171,7 +182,7 @@ describe('¡Cobra!, se te ha ido la mano', () => {
   });
 
   it('quitar de más hace estornudar y la mano lo recupera todo', () => {
-    const game = change({ variant: TAKE_BACK });
+    const game = takeBack();
     const { total, coins } = game;
     while (game.sneezes === 0) {
       if (game.result) throw new Error('Semilla sin margen');
@@ -249,7 +260,7 @@ describe('¡Cobra!, tiempo, puntos y azar', () => {
       const moves = solve(game);
       expect(game.result!.success).toBe(true);
       expect(game.sneezes).toBe(0);
-      expect(moves).toBeLessThanOrEqual(options.variant === TAKE_BACK ? 2 : 3);
+      expect(moves).toBeLessThanOrEqual(game.variant === TAKE_BACK ? 2 : 3);
     });
   });
 
