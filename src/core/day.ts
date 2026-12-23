@@ -149,17 +149,18 @@ export function createDay({
     for (const change of changes) bus.emit('reputationChanged', change);
   };
 
-  bus.on('customerServed', ({ customer, failures }) => {
+  bus.on('customerServed', ({ customer, failures, incidentsSolved }) => {
     if (phase === 'ended') return;
     const result = sale({
       product: customer.product,
       reputation: reputation.value,
       patienceRatio: customer.patienceRatio,
       failures,
+      incidentsSolved,
     });
     const before = totals.earned;
     totals.earned += result.total;
-    totals.tips += result.speedTip + result.perfectTip;
+    totals.tips += result.speedTip + result.perfectTip + result.incidentTip;
     totals.served++;
     if (failures === 0) totals.perfect++;
     const changes = reputation.serve(failures === 0);

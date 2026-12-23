@@ -46,6 +46,11 @@ El momento en que empieza a dorarse se sortea entre el 40 y el 65 % del tiempo.
 
 **Puntos:** 100 en el centro del dorado y 50 en los bordes.
 
+## Sonidos
+
+`saltar`, al sacar el pan. Se declaran en `sounds` y se piden con `ctx.playSound`; hasta que haya audio no se
+oyen, pero el contrato falla si se pide uno sin declarar.
+
 ## Assets
 
 Ninguno: todo se dibuja por código con la paleta.
@@ -63,8 +68,11 @@ Ninguno: todo se dibuja por código con la paleta.
 
 1. Copia esta carpeta y ponle el `id` del microjuego.
 2. Escribe los tests de `logic.test.ts` y después `logic.ts`.
-3. Cambia `view.ts` e `index.ts`. El `id` tiene que ser igual que el nombre de la carpeta, y `products`, los
-   productos que llevan ese paso en `src/core/recipes.ts`: el contrato comprueba que coinciden.
+3. Cambia `view.ts` e `index.ts`. El `id` tiene que ser igual que el nombre de la carpeta. Según lo que sea:
+   - **Paso de una receta** (`kind: 'step'`): `products` son los productos que llevan ese paso en
+     `src/core/recipes.ts`; el contrato comprueba que coinciden.
+   - **Imprevisto** (`kind: 'incident'`): no lleva `products` ni recibe `ctx.product`, porque sale en cualquier
+     pedido. Su `id` tiene que estar en `src/core/incidents.ts`.
 4. Añade el nombre y la instrucción en `src/i18n/es.ts` y una línea en `microgames`, en `registry.ts`.
 5. Pasa `npm test` y `npx playwright test microgames`. El test de contrato lo encuentra solo.
 6. Reescribe este `README.md`.

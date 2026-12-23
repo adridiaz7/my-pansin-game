@@ -2,9 +2,10 @@ import { SHOP } from '../config';
 import { createArrivals } from './arrivals';
 import { CLIENT_TYPE_IDS, CLIENT_TYPES, type ClientTypeId } from './clients';
 import type { EventBus } from './events';
+import type { Incident, IncidentId, Incidents } from './incidents';
 import { createOrder, type Order } from './order';
 import { createPatience, type MoodState, type Patience, type PatienceChange } from './patience';
-import { PRODUCT_IDS, type ProductId, type RecipeStep } from './recipes';
+import { PRODUCT_IDS, RECIPES, type ProductId, type RecipeStep } from './recipes';
 import type { Rng } from './rng';
 
 /**
@@ -24,12 +25,19 @@ export interface Customer {
 }
 
 /** El "tique" de un microjuego lanzado: su resultado solo vale mientras siga en juego. */
-export interface Attempt {
+export type Attempt = {
   readonly id: number;
   readonly customerId: number;
+  /** Lo que ha pedido el cliente. */
   readonly product: ProductId;
-  readonly step: RecipeStep;
-}
+} & (
+  | {
+      readonly incident: false;
+      /** El `id` del microjuego que hay que lanzar. */
+      readonly step: RecipeStep;
+    }
+  | { readonly incident: true; readonly step: IncidentId }
+);
 
 export interface ShopEvents {
   customerArrived: { customer: Customer };
@@ -37,7 +45,10 @@ export interface ShopEvents {
   moodChanged: { customerId: number; from: MoodState; to: MoodState };
   stepCompleted: { customer: Customer; nextStep: RecipeStep };
   stepFailed: { customer: Customer; step: RecipeStep };
-  customerServed: { customer: Customer; failures: number };
+  /** Los imprevistos no son pasos: ni avanzan el pedido ni cuentan como fallo. */
+  incidentSolved: { customer: Customer; incident: IncidentId };
+  incidentFailed: { customer: Customer; incident: IncidentId };
+  customerServed: { customer: Customer; failures: number; incidentsSolved: number };
   customerLost: {
     customer: Customer;
     reason: 'patience' | 'retries';
@@ -52,7 +63,7 @@ export interface Shop {
   readonly attempt: Attempt | null;
   /** Pasa tiempo simulado (lo que devuelve `clock.advance`). */
   advance(dtMs: number): void;
-  /** Empieza el paso que toca al atendido; `null` si no hay nadie o ya hay uno en juego. */
+  /** Empieza lo que toca al atendido, un paso o un imprevisto; `null` si no hay nadie o ya hay uno en juego. */
   startStep(): Attempt | null;
   /** Anota el resultado; `false` si ese tique ya no vale y se ignora. */
   resolveStep(attemptId: number, success: boolean): boolean;
@@ -74,6 +85,8 @@ export interface ShopOptions {
   canChooseCustomer: boolean;
   clientTypes?: readonly ClientTypeId[];
   products?: readonly ProductId[];
+  /** Sin esto, los pedidos van sin sobresaltos. */
+  incidents?: Incidents;
 }
 
 /** Un cliente dentro de la tienda, con su estado vivo. */
@@ -82,6 +95,9 @@ interface Entry {
   type: ClientTypeId;
   order: Order;
   patience: Patience;
+  /** El imprevisto que le queda por salir; `undefined` hasta que se empieza su pedido. */
+  incident: Incident | null | undefined;
+  incidentsSolved: number;
 }
 
 export function createShop({
@@ -90,6 +106,7 @@ export function createShop({
   canChooseCustomer,
   clientTypes = CLIENT_TYPE_IDS,
   products = PRODUCT_IDS,
+  incidents,
 }: ShopOptions): Shop {
   const arrivals = createArrivals({ rng, clientTypes, products });
   const queue: Entry[] = [];
@@ -139,6 +156,8 @@ export function createShop({
       type,
       order: createOrder(product),
       patience: createPatience({ durationMs: CLIENT_TYPES[type].patienceMs }),
+      incident: undefined,
+      incidentsSolved: 0,
     };
     queue.push(entry);
     waitMs = arrivals.nextDelayMs();
@@ -162,7 +181,12 @@ export function createShop({
   };
 
   const serve = (entry: Entry) => {
-    post('customerServed', { customer: snapshot(entry), failures: entry.order.failures });
+    const { order, incidentsSolved } = entry;
+    post('customerServed', {
+      customer: snapshot(entry),
+      failures: order.failures,
+      incidentsSolved,
+    });
     remove(entry);
   };
 
@@ -186,6 +210,19 @@ export function createShop({
     post('stepFailed', { customer: snapshot(entry), step });
     if (outcome === 'exhausted') lose(entry, 'retries', null);
     else if (entry.patience.depleted) lose(entry, 'patience', null);
+  };
+
+  const resolveIncident = (entry: Entry, incident: IncidentId, success: boolean) => {
+    // Sale una sola vez, se acierte o no.
+    entry.incident = null;
+    if (success) {
+      entry.incidentsSolved++;
+      post('incidentSolved', { customer: snapshot(entry), incident });
+      return;
+    }
+    notifyMoods(entry, entry.patience.penalize(SHOP.incidentPenalty));
+    post('incidentFailed', { customer: snapshot(entry), incident });
+    if (entry.patience.depleted) lose(entry, 'patience', null);
   };
 
   /** Lo que falta para el próximo suceso: una llegada o una paciencia agotada. */
@@ -231,17 +268,25 @@ export function createShop({
     startStep() {
       const attended = queue[0];
       if (stopped || !attended || attempt) return null;
-      const { product, step } = attended.order;
-      attempt = { id: nextAttemptId++, customerId: attended.id, product, step };
+      const { product, step, stepIndex } = attended.order;
+      if (attended.incident === undefined) {
+        attended.incident = incidents?.next(RECIPES[product].length) ?? null;
+      }
+      const common = { id: nextAttemptId++, customerId: attended.id, product };
+      attempt =
+        attended.incident?.beforeStep === stepIndex
+          ? { ...common, incident: true, step: attended.incident.id }
+          : { ...common, incident: false, step };
       return attempt;
     },
     resolveStep(attemptId, success) {
       const entry = queue.find((candidate) => candidate.id === attempt?.customerId);
       if (!attempt || attempt.id !== attemptId || !entry) return false;
-      const { step } = attempt;
+      const resolved = attempt;
       attempt = null;
-      if (success) succeed(entry);
-      else fail(entry, step);
+      if (resolved.incident) resolveIncident(entry, resolved.step, success);
+      else if (success) succeed(entry);
+      else fail(entry, resolved.step);
       admit();
       flush();
       return true;

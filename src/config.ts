@@ -108,10 +108,21 @@ export const SHOP = {
   retriesPerOrder: 2,
   /** Fracción de la barra de paciencia que quita un fallo. */
   failurePenalty: 0.15,
+  /** Lo mismo por fallar un imprevisto: menos, porque no es culpa del aprendiz. */
+  incidentPenalty: 0.1,
   /** Espera hasta el primer cliente del día. */
   firstArrivalMs: 1_000,
   /** Espera entre una llegada y la siguiente. */
   arrivalIntervalMs: { min: 8_000, max: 14_000 },
+};
+
+/** Imprevistos (GDD §6.7). */
+export const INCIDENTS = {
+  /**
+   * Probabilidad en cada pedido en el que puede salir uno. Como después de cada imprevisto hay un pedido
+   * de descanso, con 1/2 sale en uno de cada tres.
+   */
+  chance: 0.5,
 };
 
 /** La jornada (GDD §4). El objetivo es dinero ganado en el día. */
@@ -146,7 +157,7 @@ export const REPUTATION = {
 /** Dinero (GDD §7.2). Todo en monedas enteras. */
 export const MONEY = {
   /** Precio base de cada producto: más pasos, más valor. */
-  prices: { pan_rebanadas: 6, barra: 10, magdalena: 10, tarta: 16 },
+  prices: { pan_rebanadas: 6, barra: 10, magdalena: 10, tarta: 16, torre_profiteroles: 10 },
   /** Multiplicador con la reputación a 0 y al máximo; entre medias, proporcional. */
   multiplier: { min: 0.5, max: 1.5 },
   /** Propina por rapidez: si al servir queda más de esta fracción de paciencia. */
@@ -154,6 +165,8 @@ export const MONEY = {
   speedTipRatio: 0.25,
   /** Propina por un pedido sin ningún fallo. */
   perfectTipRatio: 0.25,
+  /** Monedas por cada imprevisto resuelto; se cobran al servir. */
+  incidentTip: 4,
 };
 
 /** La historia del principio (ajustable: es el ritmo de los chistes). */

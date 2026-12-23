@@ -8,10 +8,12 @@ const BOT_WAIT_MS = 170;
 
 /** Une la lógica y la vista de "¡Amasa!" y cumple el contrato. */
 export const amasar: MicrogameDefinition = {
+  kind: 'step',
   id: 'amasar',
   ...es.microgames.amasar,
   usesActionButton: true,
   variants: VARIANTS.length,
+  sounds: [],
   products: PRODUCTS,
   baseDurationMs: BASE_DURATION_MS,
 

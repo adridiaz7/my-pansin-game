@@ -86,6 +86,7 @@ const firstSale = sale({
   reputation: REPUTATION.start,
   patienceRatio: 1,
   failures: 0,
+  incidentsSolved: 0,
 });
 const warmupMs = DAY.durationMs * DAY.warmupFraction;
 
@@ -297,6 +298,7 @@ describe('día: reputación a cero', () => {
         mood: 'calm',
       },
       failures: 0,
+      incidentsSolved: 0,
     });
     expect(day.summary).toEqual(summary);
     expect(day.elapsedMs).toBe(elapsed);

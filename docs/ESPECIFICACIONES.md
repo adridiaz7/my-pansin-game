@@ -74,7 +74,7 @@ Medidas en píxeles de juego, dentro de la zona segura de 960×540:
 
 | Elemento | Normal | Hora punta |
 |---|---|---|
-| Reputación | Franja superior, 960×16 | Igual |
+| Reputación | Rollo de papel, rotulado, en la esquina superior izquierda | Igual |
 | Borde superior del mostrador | y = 120 | y = 160 |
 | Zona del microjuego (`ctx.area`) sin botón | x 16, y 136, 928×388 | x 16, y 176, 928×348 |
 | Zona del microjuego (`ctx.area`) con botón | x 16, y 136, 816×388 | x 16, y 176, 816×348 |
@@ -194,19 +194,33 @@ Todo microjuego cumple esta interfaz (`src/microgames/types.ts`):
 ```ts
 export type MicrogameResult = { success: boolean; score: number; timeLeftMs: number };
 
-export interface MicrogameDefinition {
+interface BaseDefinition {
   id: string;                    // 'hornear', 'amasar'… (igual que su carpeta)
   name: string;                  // nombre visible
   instruction: string;           // 1–3 palabras en pantalla: "¡SÁCALO!", "¡AMASA!"
   usesActionButton: boolean;     // true = usa la acción "pulsar/machacar" (Espacio o botón táctil)
   variants: number;              // cuántas variantes tiene (al menos 2)
-  products: readonly ProductId[]; // productos que sabe preparar: 'barra', 'tarta'…
+  sounds: readonly string[];     // sonidos que pide con ctx.playSound; vacío si no usa ninguno
   baseDurationMs: number;        // duración a dificultad 1
   isBoss?: boolean;              // microjuego de pedido especial de fin de jornada (más largo)
   bpm?: number;                  // si va al ritmo de la música
   preload(scene: Phaser.Scene): void;      // carga sus propios assets
+}
+
+/** Un paso de una receta. */
+export interface StepDefinition extends BaseDefinition {
+  kind: 'step';
+  products: readonly ProductId[]; // productos que sabe preparar: 'barra', 'tarta'…
+  create(ctx: StepContext): MicrogameInstance;
+}
+
+/** Un imprevisto (GDD §6.7): sale en cualquier pedido y no sabe cuál es. */
+export interface IncidentDefinition extends BaseDefinition {
+  kind: 'incident';
   create(ctx: MicrogameContext): MicrogameInstance;
 }
+
+export type MicrogameDefinition = StepDefinition | IncidentDefinition;
 
 export interface MicrogameContext {
   scene: Phaser.Scene;
@@ -215,9 +229,13 @@ export interface MicrogameContext {
   rng: Rng;                      // RNG con semilla: nada de Math.random()
   input: InputSource;            // acciones abstractas: pointerDown/Move/Up y action
   area: Phaser.Geom.Rectangle;   // zona de pantalla asignada al microjuego (el resto muestra la tienda)
-  product: ProductId;            // qué se está preparando; siempre uno de los declarados en `products`
   variant: number;               // variante sorteada (dirección, obstáculos, aspecto…)
   durationMs: number;
+  playSound(name: string): void; // uno de los declarados en `sounds`; no se oye hasta la T1.13
+}
+
+export interface StepContext extends MicrogameContext {
+  product: ProductId;            // qué se está preparando; siempre uno de los declarados en `products`
 }
 
 export interface MicrogameInstance {
@@ -244,13 +262,20 @@ export interface MicrogameInstance {
 8. Tiene al menos 2 variantes y 3 niveles de dificultad, descritos en su `README.md`.
 9. Separa **lógica** (`logic.ts`, sin Phaser y escrita con TDD) y **vista** (`view.ts`). Toda regla con números ("el pan se quema a los 4 s") vive en la lógica.
 10. Implementa `testHooks.playToWin` y pasa el test de contrato (§10.3) en las 3 dificultades y con todos sus productos.
-11. **No conoce las recetas:** sabe qué producto prepara, pero no qué paso va antes o después.
+11. **No conoce las recetas:** sabe qué producto prepara, pero no qué paso va antes o después. Un imprevisto ni siquiera sabe el producto.
+12. Declara sus sonidos en `sounds` y los pide con `ctx.playSound`. Nunca usa el audio de Phaser directamente.
 
 **Productos y recetas** (GDD §6.5):
 - Una receta es un **dato**, no código: la lista ordenada de microjuegos de un producto (`barra: ['amasar', 'hornear']`). Vive en `src/core/recipes.ts`, junto al tipo `ProductId`.
 - El core lleva la cuenta de por qué paso va el pedido y qué se repite al fallar. La tienda lanza el microjuego que toca.
 - Entre pasos de un mismo producto no se muestra la pantalla de resultado completa, para no cortar el ritmo.
-- Un test comprueba que cada paso de cada receta existe en el registro y declara ese producto en `products`.
+- Un test comprueba que cada paso de cada receta existe en el registro y declara ese producto en `products`. Lo que falte se anota en `PENDING`, en ese mismo test, y la tienda no ofrece el producto mientras tanto.
+
+**Imprevistos** (GDD §6.7):
+- Cuándo sale cada uno lo decide `src/core/incidents.ts`, con un flujo de azar propio: añadir o quitar imprevistos no cambia qué clientes vienen.
+- La tienda del core los entrega como un intento más (`attempt.incident`), pero ni avanzan la receta ni cuentan como fallo. La propina y la paciencia que cuestan están en `src/config.ts`.
+- El pedido guiado de la historia no tiene imprevistos.
+- Para probarlos: `?imprevistos=todos` pone uno en cada pedido e `?imprevistos=0` los quita.
 
 ### 6.1 Microjuego plantilla
 
@@ -260,7 +285,7 @@ Es deliberadamente sencillo. Su función es ser **la referencia que se copia**, 
 - Vive en `src/microgames/_plantilla/` y está registrado solo en el modo de desarrollo, no en el sorteo de la tienda.
 - Muestra **todas** las reglas del contrato funcionando:
   - lógica y vista separadas, con `logic.test.ts` escrito con TDD;
-  - uso de `ctx.rng`, `ctx.input`, `ctx.area`, `ctx.product`, `ctx.variant` y `ctx.difficulty`;
+  - uso de `ctx.rng`, `ctx.input`, `ctx.area`, `ctx.product`, `ctx.variant`, `ctx.difficulty` y `ctx.playSound`;
   - 2 productos (pan de molde y baguette), 2 variantes (tueste constante o de golpe) y 3 dificultades;
   - `testHooks.playToWin`;
   - limpieza completa en `destroy()`;
@@ -343,7 +368,7 @@ Los tests son además el mecanismo para **verificar el trabajo de los agentes** 
 - Si una regla solo se puede probar abriendo el navegador, probablemente está en el sitio equivocado.
 
 ### 10.3 Test de contrato (todos los microjuegos)
-Se ejecuta sobre **cada microjuego del registro** y en **cada dificultad (1, 2 y 3)** y con **cada producto que declara**, con varias semillas. Comprueba que:
+Se ejecuta sobre **cada microjuego del registro** y en **cada dificultad (1, 2 y 3)** y con **cada producto que declara** (los imprevistos, sin producto), con varias semillas. Comprueba que:
 1. Carga sus assets y se crea sin errores en la consola.
 2. `result` se resuelve **exactamente una vez**:
    - sin entrada, acaba en fallo por tiempo;
@@ -352,6 +377,7 @@ Se ejecuta sobre **cada microjuego del registro** y en **cada dificultad (1, 2 y
 4. No dibuja fuera de `ctx.area`.
 5. Tras `destroy()` no quedan objetos, tweens, temporizadores, sonidos ni listeners vivos.
 6. Con la misma semilla y la misma entrada, el resultado es idéntico (determinismo).
+7. Solo pide sonidos que ha declarado.
 
 ### 10.4 Bot y entrada simulada
 - `SimulatedInput` implementa la misma interfaz que el gestor de entrada real (`pointerDown/Move/Up`, `action`). El bot juega **por el mismo camino que el jugador**: no hay atajos tipo "forzar victoria".

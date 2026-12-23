@@ -5,17 +5,19 @@ import { PRODUCTS, ToastView } from './view';
 
 /** Une la lógica y la vista de "¡Dorado!" y cumple el contrato. Es la referencia que se copia. */
 export const plantilla: MicrogameDefinition = {
+  kind: 'step',
   id: '_plantilla',
   ...es.microgames._plantilla,
   usesActionButton: false,
   variants: VARIANTS.length,
+  sounds: ['saltar'],
   products: PRODUCTS,
   baseDurationMs: 5000,
 
   // Todo se dibuja por código: no hay assets que cargar.
   preload() {},
 
-  create({ scene, difficulty, product, variant, durationMs, rng, input, area }) {
+  create({ scene, difficulty, product, variant, durationMs, rng, input, area, playSound }) {
     const toast = createToast({ difficulty, variant, durationMs, rng });
     const view = new ToastView(scene, area, product);
     view.draw(toast, 0);
@@ -29,6 +31,7 @@ export const plantilla: MicrogameDefinition = {
       if (!started || toast.result || !view.target.contains(x, y)) return;
       toast.takeOut();
       view.pop();
+      playSound('saltar');
       resolve(toast.result!);
     });
 

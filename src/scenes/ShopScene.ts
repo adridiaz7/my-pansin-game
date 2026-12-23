@@ -15,6 +15,7 @@ import type { Clock } from '../core/clock';
 import { createDay, type Day, type DayEvents } from '../core/day';
 import type { PointerPosition } from '../core/input';
 import { createEventBus } from '../core/events';
+import { createIncidents, INCIDENT_IDS } from '../core/incidents';
 import { createRng } from '../core/rng';
 import { createShop, type Shop, type ShopEvents } from '../core/shop';
 import { es } from '../i18n/es';
@@ -67,8 +68,10 @@ export interface ShopSetup {
   speed: number;
   /** false: se abre la tienda sin que Pansín presente el día. */
   intro: boolean;
-  /** Microjuegos que resuelven los pasos de las recetas. */
+  /** Microjuegos que puede lanzar la tienda: pasos de las recetas e imprevistos. */
   microgames: readonly MicrogameDefinition[];
+  /** `?imprevistos=`: ninguno, o uno en cada pedido. */
+  incidents?: 'none' | 'all';
   /** `?microgame=`: la tienda no lanza pedidos, para no pisar al que se está probando. */
   freePlay: boolean;
   /** `?client=`: todos los clientes son de este tipo. */
@@ -290,11 +293,20 @@ export class ShopScene extends Phaser.Scene {
     const { day: number, pot, reputation } = this.campaign;
     const seed = daySeed(this.campaign);
     const bus = createEventBus<ShopEvents & DayEvents>();
+    const { incidents } = this.setup;
+    const playable = INCIDENT_IDS.filter((id) =>
+      microgames.some((microgame) => microgame.kind === 'incident' && microgame.id === id),
+    );
     const shop = createShop({
       bus,
       rng: createRng(seed),
       canChooseCustomer: canChooseCustomer(number),
       products,
+      incidents: createIncidents({
+        rng: createRng(`${seed}/imprevistos`),
+        ids: incidents === 'none' ? [] : playable,
+        everyOrder: incidents === 'all',
+      }),
       ...(clientType && { clientTypes: [clientType] }),
     });
     // Antes que las vistas: cuando ellas reciban un aviso, el dinero y la reputación ya estarán al día.
@@ -338,9 +350,9 @@ export class ShopScene extends Phaser.Scene {
       log.left(day.elapsedMs, customer.id, reason, customer.patienceRatio);
       this.queue.leave(customer.id, 'lost');
     });
-    bus.on('moneyEarned', ({ total, speedTip, perfectTip }) => {
+    bus.on('moneyEarned', ({ total, speedTip, perfectTip, incidentTip }) => {
       hud.float(SLOT_X[0]!, 58, `+${total}`, 26);
-      const tip = speedTip + perfectTip;
+      const tip = speedTip + perfectTip + incidentTip;
       if (tip > 0) hud.float(SLOT_X[0]!, 82, es.day.tip(tip), 13);
     });
     bus.on('reputationChanged', ({ from, to }) => hud.flash(to > from));

@@ -7,9 +7,8 @@ import { daySeed, startCampaign } from '../../src/ui/day/campaign';
 import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import type { InputManager } from '../../src/ui/InputManager';
-import { availableProducts } from '../../src/ui/shop/availableProducts';
 import { BUBBLE, SLOT_X } from '../../src/ui/shop/queueLayout';
-import { listMicrogames, openGame } from './harness';
+import { offeredProducts, openGame } from './harness';
 
 /** La tienda jugada con fotogramas y ratón reales. Casi todo usa los sustitutos de `?relleno=todo`. */
 type ShopWindow = Window & {
@@ -193,6 +192,28 @@ test('si la paciencia se agota a media faena, el microjuego se cierra y se puede
   expect(errors).toEqual([]);
 });
 
+test('un imprevisto irrumpe en el pedido; al fallarlo se pierde paciencia y el pedido sigue', async ({
+  page,
+}) => {
+  const errors = await openWith(page, 'pan_rebanadas', 'todo', '&imprevistos=todos');
+  await tap(page, bubble);
+  await expect.poll(async () => (await shop(page)).attempt?.incident).toBe(true);
+  await expect.poll(async () => (await microgame(page))?.phase).toBe('playing');
+  await shot(page, '09-imprevisto');
+  const before = (await shop(page)).customers[0]!;
+  await tap(page, STAND_IN.failure);
+
+  await waitForStep(page, 'cortar');
+  const after = (await shop(page)).customers[0]!;
+  expect(after).toMatchObject({ id: before.id, stepIndex: 0, retriesLeft: before.retriesLeft });
+  expect(after.patienceRatio).toBeLessThan(before.patienceRatio - SHOP.incidentPenalty / 2);
+  await tap(page, STAND_IN.success);
+  await expect
+    .poll(async () => (await shop(page)).customers.map(({ id }) => id))
+    .not.toContain(before.id);
+  expect(errors).toEqual([]);
+});
+
 test('el día 1 la cola es estricta', async ({ page }) => {
   const errors = await openWith(page, 'magdalena');
   await advance(page, SHOP.arrivalIntervalMs.max * 3);
@@ -230,7 +251,7 @@ test('desde el día 3 se elige entre pedidos, pero no con uno a medias', async (
 test('sin ?relleno solo se piden los productos que se pueden preparar', async ({ page }) => {
   await openGame(page);
   // Lo que se puede preparar depende de los microjuegos que ya estén registrados.
-  const available = availableProducts(await listMicrogames(page));
+  const available = await offeredProducts(page);
   const seed = seedFor('pan_rebanadas', available);
   const errors = await openShop(page, `/?client=abuela&intro=0&seed=${seed}`);
   await advance(page, SHOP.arrivalIntervalMs.max * 3);
@@ -290,7 +311,9 @@ test.describe('en un móvil', () => {
 
   test('en un paso con botón, el botón táctil aparece junto al mostrador', async ({ page }) => {
     // Con el microjuego de verdad: es el que declara el botón.
-    const errors = await openWith(page, 'tarta', '1');
+    await openGame(page);
+    const seed = seedFor('tarta', await offeredProducts(page));
+    const errors = await openShop(page, `/?client=abuela&intro=0&seed=${seed}`);
     await tap(page, bubble);
     await waitForStep(page, 'amasar');
     await shot(page, 'movil-amasar');

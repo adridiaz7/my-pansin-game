@@ -13,8 +13,8 @@ export interface MicrogameResult {
   timeLeftMs: number;
 }
 
-/** Ficha de un microjuego: qué es y cómo se crea. */
-export interface MicrogameDefinition {
+/** Lo que tienen en común todas las fichas. */
+interface BaseDefinition {
   /** Igual que el nombre de su carpeta: 'hornear', 'amasar'… */
   id: string;
   /** Nombre visible. */
@@ -25,8 +25,8 @@ export interface MicrogameDefinition {
   usesActionButton: boolean;
   /** Cuántas variantes tiene (al menos 2); `ctx.variant` va de 0 a `variants - 1`. */
   variants: number;
-  /** Productos que sabe preparar; la tienda no le pedirá otros. */
-  products: readonly ProductId[];
+  /** Nombres de los sonidos que pide con `ctx.playSound`; vacío si no usa ninguno. */
+  sounds: readonly string[];
   /** Duración a dificultad 1. */
   baseDurationMs: number;
   /** Pedido especial de fin de jornada (más largo). */
@@ -35,8 +35,24 @@ export interface MicrogameDefinition {
   bpm?: number;
   /** Carga sus propios assets. */
   preload(scene: Phaser.Scene): void;
+}
+
+/** Un paso de una receta: prepara algo, así que declara qué sabe preparar. */
+export interface StepDefinition extends BaseDefinition {
+  kind: 'step';
+  /** La tienda no le pedirá otros. */
+  products: readonly ProductId[];
+  create(ctx: StepContext): MicrogameInstance;
+}
+
+/** Un imprevisto (GDD §6.7): irrumpe en cualquier pedido y no sabe cuál es. */
+export interface IncidentDefinition extends BaseDefinition {
+  kind: 'incident';
   create(ctx: MicrogameContext): MicrogameInstance;
 }
+
+/** Ficha de un microjuego: qué es y cómo se crea. `kind` dice de cuál de los dos tipos es. */
+export type MicrogameDefinition = StepDefinition | IncidentDefinition;
 
 /** Todo lo que el juego le presta al microjuego. */
 export interface MicrogameContext {
@@ -50,11 +66,16 @@ export interface MicrogameContext {
   input: InputSource;
   /** Única zona donde puede dibujar; el resto muestra la tienda. */
   area: Phaser.Geom.Rectangle;
-  /** Qué se está preparando: siempre uno de los declarados en `products`. */
-  product: ProductId;
   /** Variante sorteada (dirección, obstáculos, aspecto…). */
   variant: number;
   durationMs: number;
+  /** Hace sonar uno de los declarados en `sounds`. Hasta la T1.13 no se oye nada. */
+  playSound(name: string): void;
+}
+
+export interface StepContext extends MicrogameContext {
+  /** Qué se está preparando: siempre uno de los declarados en `products`. */
+  product: ProductId;
 }
 
 /** Una partida concreta de un microjuego. */

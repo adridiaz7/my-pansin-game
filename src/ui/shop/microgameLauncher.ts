@@ -89,7 +89,8 @@ export function createMicrogameLauncher({
         open({
           ...order,
           definition,
-          introMs: INTRO_MS[kind],
+          // Un imprevisto no se espera: su instrucción se ve entera, vaya donde vaya.
+          introMs: attempt.incident ? MICROGAME.introMs : INTRO_MS[kind],
           settle: (success, playedMs) => {
             report?.({ attempt, success: aborted ? null : success, playedMs, durationMs });
             return resultStyle(settle(success));

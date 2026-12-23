@@ -72,10 +72,14 @@ export function createOrderRunner({
     guardLeftMs = guardMs;
   };
 
-  bus.on('stepCompleted', () => {
+  const goOn = () => {
     outcome = 'next';
     kind = 'next';
-  });
+  };
+  bus.on('stepCompleted', goOn);
+  // Un imprevisto no se repite: se acierte o no, después viene el paso que tocaba.
+  bus.on('incidentSolved', goOn);
+  bus.on('incidentFailed', goOn);
   bus.on('stepFailed', () => {
     outcome = 'retry';
     kind = 'retry';

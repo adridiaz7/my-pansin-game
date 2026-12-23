@@ -9,12 +9,15 @@ export interface SaleInput {
   /** Paciencia que le quedaba al cliente, de 0 a 1. */
   patienceRatio: number;
   failures: number;
+  /** Imprevistos resueltos durante el pedido. */
+  incidentsSolved: number;
 }
 
 export interface Sale {
   readonly price: number;
   readonly speedTip: number;
   readonly perfectTip: number;
+  readonly incidentTip: number;
   readonly total: number;
 }
 
@@ -23,11 +26,19 @@ export function reputationMultiplier(reputation: number): number {
   return min + (max - min) * (reputation / REPUTATION.max);
 }
 
-export function sale({ product, reputation, patienceRatio, failures }: SaleInput): Sale {
+export function sale({
+  product,
+  reputation,
+  patienceRatio,
+  failures,
+  incidentsSolved,
+}: SaleInput): Sale {
   const base = MONEY.prices[product];
   const price = Math.round(base * reputationMultiplier(reputation));
   // Las propinas van sobre el precio base: no las toca el multiplicador.
   const speedTip = patienceRatio > MONEY.speedTipAbove ? Math.round(base * MONEY.speedTipRatio) : 0;
   const perfectTip = failures === 0 ? Math.round(base * MONEY.perfectTipRatio) : 0;
-  return { price, speedTip, perfectTip, total: price + speedTip + perfectTip };
+  const incidentTip = incidentsSolved * MONEY.incidentTip;
+  const total = price + speedTip + perfectTip + incidentTip;
+  return { price, speedTip, perfectTip, incidentTip, total };
 }

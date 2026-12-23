@@ -1,7 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { MICROGAME } from '../../src/config';
-import { PRODUCT_IDS, RECIPES, type RecipeStep } from '../../src/core/recipes';
+import { INCIDENT_IDS } from '../../src/core/incidents';
+import { PRODUCT_IDS, RECIPES, type ProductId, type RecipeStep } from '../../src/core/recipes';
 import {
   expectClean,
   listMicrogames,
@@ -23,6 +24,14 @@ const STEPS = [...new Set(Object.values(RECIPES).flat())];
 const productsWith = (step: RecipeStep) =>
   PRODUCT_IDS.filter((product) => RECIPES[product].includes(step));
 
+/**
+ * Lo que un paso aún no sabe preparar. La tienda no ofrece esos productos mientras tanto. Al ampliarlo,
+ * se borra de aquí.
+ */
+const PENDING: Partial<Record<RecipeStep, readonly ProductId[]>> = {
+  decorar: ['torre_profiteroles'],
+};
+
 const DIFFICULTIES = [1, 2, 3] as const;
 const SEEDS = ['a', 'b', 'c'];
 /** Un fotograma de más, por el redondeo. */
@@ -30,6 +39,13 @@ const FRAME_MS = 17;
 
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `tests/e2e/screenshots/microjuego-${name}.png` });
+
+/** Con qué se prueba cada uno: un paso, con sus productos; un imprevisto, sin ninguno. */
+const orders = ({ products }: { products: readonly ProductId[] }) =>
+  (products.length > 0 ? products : [undefined]).map((product) => ({
+    label: product ?? 'imprevisto',
+    ...(product && { product }),
+  }));
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -39,9 +55,11 @@ test('cada carpeta de microjuego está registrada con su nombre, y cumple los m�
   const errors = await openGame(page);
   const list = await listMicrogames(page);
   expect(list.map((item) => item.id).sort()).toEqual([...ids].sort());
-  for (const { id, instruction, variants, products } of list) {
+  for (const { kind, id, instruction, variants, products } of list) {
     expect(variants, `variantes de ${id}`).toBeGreaterThanOrEqual(2);
-    expect(products.length, `productos de ${id}`).toBeGreaterThanOrEqual(1);
+    if (kind === 'step') {
+      expect(products.length, `productos de ${id}`).toBeGreaterThanOrEqual(1);
+    }
     expect(instruction.split(/\s+/).length, `palabras de ${id}`).toBeLessThanOrEqual(3);
   }
   expect(errors).toEqual([]);
@@ -56,12 +74,20 @@ test('los microjuegos de las recetas declaran justo los productos que llevan ese
     // Los que aún no existen los reclama el test siguiente.
     const microgame = list.find(({ id }) => id === step);
     if (microgame) {
-      expect([...microgame.products].sort(), step).toEqual(productsWith(step).sort());
+      const declared = [...microgame.products, ...(PENDING[step] ?? [])];
+      expect(declared.sort(), step).toEqual(productsWith(step).sort());
     }
   }
 });
 
-// Sin los cuatro, la tienda no podría preparar todos los productos.
+test('los imprevistos del core son justo los microjuegos de ese tipo', async ({ page }) => {
+  await openGame(page);
+  const list = await listMicrogames(page);
+  const incidents = list.filter(({ kind }) => kind === 'incident').map(({ id }) => id);
+  expect(incidents.sort()).toEqual([...INCIDENT_IDS].sort());
+});
+
+// Sin todos, la tienda no podría preparar todos los productos.
 test('todos los pasos de las recetas tienen su microjuego', () => {
   expect(ids).toEqual(expect.arrayContaining(STEPS));
 });
@@ -73,11 +99,11 @@ for (const id of ids) {
         page,
       }) => {
         const errors = await openGame(page);
-        const { products } = (await listMicrogames(page)).find((item) => item.id === id)!;
-        const cases = products.flatMap((product) => SEEDS.map((seed, i) => ({ product, seed, i })));
-        for (const { product, seed, i } of cases) {
-          await openMicrogame(page, { id, product, difficulty, seed, rush: i === 1 });
-          if (i === 0) await shot(page, `${id}-${difficulty}-${product}-inicio`);
+        const products = orders((await listMicrogames(page)).find((item) => item.id === id)!);
+        const cases = products.flatMap((order) => SEEDS.map((seed, i) => ({ order, seed, i })));
+        for (const { order, seed, i } of cases) {
+          await openMicrogame(page, { id, ...order, difficulty, seed, rush: i === 1 });
+          if (i === 0) await shot(page, `${id}-${difficulty}-${order.label}-inicio`);
           expect(await pixelsOutside(page), 'píxeles fuera al empezar').toBe(0);
           const { durationMs } = await play(page, { bot: false, untilMs: 0 });
           await play(page, { bot: false, untilMs: durationMs / 2 });
@@ -86,7 +112,7 @@ for (const id of ids) {
           const end = await play(page, { bot: false });
           expect(end.result).toMatchObject({ success: false });
           expect(end.playedMs).toBeLessThanOrEqual(durationMs + MICROGAME.overtimeMs);
-          if (i === 0) await shot(page, `${id}-${difficulty}-${product}-fallo`);
+          if (i === 0) await shot(page, `${id}-${difficulty}-${order.label}-fallo`);
           expect(await pixelsOutside(page), 'píxeles fuera al acabar').toBe(0);
           await expectClean(page);
         }
@@ -97,21 +123,26 @@ for (const id of ids) {
         page,
       }) => {
         const errors = await openGame(page);
-        const { variants, products } = (await listMicrogames(page)).find((item) => item.id === id)!;
-        const cases = products.flatMap((product) =>
-          Array.from({ length: variants }, (_, variant) => ({ product, variant })),
+        const microgame = (await listMicrogames(page)).find((item) => item.id === id)!;
+        const { variants } = microgame;
+        const products = orders(microgame);
+        const cases = products.flatMap((order) =>
+          Array.from({ length: variants }, (_, variant) => ({ order, variant })),
         );
-        for (const { product, variant } of cases) {
+        for (const { order, variant } of cases) {
           for (const seed of SEEDS) {
-            const options = { id, product, difficulty, seed, variant };
+            const options = { id, ...order, difficulty, seed, variant };
             await openMicrogame(page, options);
             const first = await play(page, { bot: true });
-            expect(first.result, `${product}, variante ${variant}, semilla ${seed}`).toMatchObject({
+            expect(
+              first.result,
+              `${order.label}, variante ${variant}, semilla ${seed}`,
+            ).toMatchObject({
               success: true,
             });
             expect(first.playedMs).toBeLessThanOrEqual(first.durationMs + FRAME_MS);
             if (seed === SEEDS[0]) {
-              await shot(page, `${id}-${difficulty}-${product}-acierto-${variant}`);
+              await shot(page, `${id}-${difficulty}-${order.label}-acierto-${variant}`);
               expect(await pixelsOutside(page), 'píxeles fuera al acertar').toBe(0);
             }
             await expectClean(page);

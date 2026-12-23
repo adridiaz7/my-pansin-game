@@ -6,13 +6,15 @@ import { expectClean, leaks, openGame, pixelsOutside, play, type PansinWindow } 
  * Prueba el propio test de contrato: con microjuegos rotos a propósito, cada comprobación tiene que
  * saltar. Un detector que nunca falla no detecta nada.
  */
-type Defect = 'none' | 'outside' | 'leaks' | 'hangs';
+type Defect = 'none' | 'outside' | 'leaks' | 'hangs' | 'sound';
 
 async function openFake(page: Page, defect: Defect) {
   await page.evaluate(async (kind) => {
     const { microgames } = (window as unknown as PansinWindow).__pansin!;
     const definition: MicrogameDefinition = {
+      kind: 'step',
       id: 'falso',
+      sounds: ['bien'],
       name: 'Falso',
       instruction: '¡FALSO!',
       usesActionButton: true,
@@ -20,7 +22,7 @@ async function openFake(page: Page, defect: Defect) {
       products: ['barra'],
       baseDurationMs: 1000,
       preload() {},
-      create({ scene, area, input, durationMs }) {
+      create({ scene, area, input, durationMs, playSound }) {
         const x = kind === 'outside' ? area.x - 10 : area.x;
         const box = scene.add.graphics().fillStyle(0xffffff).fillRect(x, area.y, 50, 50);
         let elapsed = 0;
@@ -32,7 +34,7 @@ async function openFake(page: Page, defect: Defect) {
         const tween = scene.tweens.add({ targets: box, alpha: 0.5, duration: 200, repeat: -1 });
         const timer = scene.time.addEvent({ delay: 50, loop: true });
         return {
-          start() {},
+          start: () => playSound(kind === 'sound' ? 'mal' : 'bien'),
           update(dtMs) {
             elapsed += dtMs;
             if (kind !== 'hangs' && elapsed >= durationMs) {
@@ -81,6 +83,12 @@ test('detecta objetos, tweens, temporizadores y suscripciones sin limpiar', asyn
     timers: 1,
     listeners: 1,
   });
+});
+
+test('detecta un sonido sin declarar', async ({ page }) => {
+  const errors = await openGame(page);
+  await openFake(page, 'sound');
+  expect(errors.join()).toContain('no declara el sonido "mal"');
 });
 
 test('si no se resuelve nunca, la escena lo corta como fallo y avisa', async ({ page }) => {

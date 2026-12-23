@@ -98,6 +98,20 @@ describe('el pedido', () => {
     ]);
   });
 
+  it.each([true, false])('tras un imprevisto el pedido sigue, se acierte o no (%s)', (success) => {
+    const t = setup({ incidents: { next: () => ({ id: 'espantar', beforeStep: 1 }) } });
+    arrive(t);
+    t.runner.start();
+    t.runner.tick(16);
+    t.finish(true);
+    expect(t.finish(success)).toBe('next');
+    expect(t.launched.map((r) => [r.attempt.step, r.kind])).toEqual([
+      ['amasar', 'first'],
+      ['espantar', 'next'],
+      ['hornear', 'next'],
+    ]);
+  });
+
   it('sin reintentos el cliente se pierde y no se lanza nada más', () => {
     const t = setup();
     arrive(t);

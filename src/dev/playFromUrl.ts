@@ -17,10 +17,13 @@ export function playFromUrl(game: Phaser.Game): void {
     console.error(`No existe el microjuego "${id}"`);
     return;
   }
-  const product = (params.get('product') ?? definition.products[0]) as ProductId;
-  if (!definition.products.includes(product)) {
-    console.error(`El microjuego "${id}" no sabe preparar "${product}"`);
-    return;
+  let product: ProductId | undefined;
+  if (definition.kind === 'step') {
+    product = (params.get('product') ?? definition.products[0]) as ProductId;
+    if (!definition.products.includes(product)) {
+      console.error(`El microjuego "${id}" no sabe preparar "${product}"`);
+      return;
+    }
   }
   const difficulty = Phaser.Math.Clamp(Number(params.get('difficulty') ?? 1), 1, 3) as Difficulty;
   const variant = params.get('variant');
@@ -28,7 +31,7 @@ export function playFromUrl(game: Phaser.Game): void {
   const play = () =>
     openMicrogame(game, {
       definition,
-      product,
+      ...(product && { product }),
       difficulty,
       speed: Number(params.get('speed') ?? 1),
       rush: params.get('rush') === '1',

@@ -83,5 +83,9 @@ export const es = {
     cortar: { name: 'Cortar', instruction: '¡CORTA!' },
     hornear: { name: 'Hornear', instruction: '¡SÁCALO!' },
     decorar: { name: 'Decorar', instruction: '¡DECORA!' },
+    equilibrar: { name: 'Equilibrar', instruction: '¡EQUILIBRA!' },
+    espantar: { name: 'Espantar palomas', instruction: '¡ESPANTA!' },
+    buscar: { name: 'Las gafas de la abuela', instruction: '¡BUSCA!' },
+    cobrar: { name: 'Cobrar', instruction: '¡COBRA!' },
   },
 };

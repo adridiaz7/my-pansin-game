@@ -1,8 +1,9 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../config';
+import { INCIDENT_IDS } from '../core/incidents';
 import { PRODUCT_IDS, RECIPES, type RecipeStep } from '../core/recipes';
 import { es } from '../i18n/es';
-import type { MicrogameDefinition, MicrogameResult } from '../microgames/types';
+import type { IncidentDefinition, MicrogameDefinition, MicrogameResult } from '../microgames/types';
 import { addText } from '../ui/text';
 
 /**
@@ -19,17 +20,26 @@ export const STAND_IN_OFFSET = (BUTTON.width + BUTTON.gap) / 2;
 
 export function standInSteps(real: readonly MicrogameDefinition[]): MicrogameDefinition[] {
   const steps = new Set<RecipeStep>(PRODUCT_IDS.flatMap((product) => RECIPES[product]));
-  return [...steps].filter((step) => !real.some(({ id }) => id === step)).map(standIn);
+  const isMissing = (wanted: string) => !real.some(({ id }) => id === wanted);
+  return [
+    ...[...steps].filter(isMissing).map((step): MicrogameDefinition => {
+      const products = PRODUCT_IDS.filter((product) => RECIPES[product].includes(step));
+      return { ...standIn(step), kind: 'step', products };
+    }),
+    ...INCIDENT_IDS.filter(isMissing).map(standIn),
+  ];
 }
 
-function standIn(step: RecipeStep): MicrogameDefinition {
+/** Los dos botones valen para todo; un paso de receta, además, declara sus productos. */
+function standIn(step: string): IncidentDefinition {
   return {
+    kind: 'incident',
+    sounds: [],
     id: step,
     name: step,
     instruction: es.standIn.instruction,
     usesActionButton: false,
     variants: 2,
-    products: PRODUCT_IDS.filter((product) => RECIPES[product].includes(step)),
     baseDurationMs: DURATION_MS,
     preload() {},
     create({ scene, area, input, durationMs }) {

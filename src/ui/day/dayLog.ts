@@ -1,6 +1,7 @@
 import { SHOP } from '../../config';
 import type { ClientTypeId } from '../../core/clients';
 import type { DaySummary } from '../../core/day';
+import type { IncidentId } from '../../core/incidents';
 import type { ProductId, RecipeStep } from '../../core/recipes';
 
 /**
@@ -18,7 +19,7 @@ export interface DayLogHeader {
 
 export interface StepRecord {
   customerId: number;
-  step: RecipeStep;
+  step: RecipeStep | IncidentId;
   product: ProductId;
   /** `null`: cortado antes de acabar. */
   success: boolean | null;

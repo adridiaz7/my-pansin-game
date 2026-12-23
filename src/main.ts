@@ -93,6 +93,7 @@ const shopSetup: ShopSetup = {
   speed,
   intro,
   microgames: steps,
+  ...(dayParams.incidents && { incidents: dayParams.incidents }),
   freePlay,
   ...(previewClient && {
     clientType: previewClient.clientType,

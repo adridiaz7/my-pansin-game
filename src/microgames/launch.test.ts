@@ -3,6 +3,7 @@ import { ACTION_BUTTON, COUNTER_TOP } from '../config';
 import { planMicrogame } from './launch';
 
 const definition = {
+  kind: 'step',
   id: 'falso',
   usesActionButton: false,
   baseDurationMs: 6000,
@@ -54,5 +55,16 @@ describe('preparar un microjuego', () => {
     expect(() => planMicrogame(definition, { ...order, product: 'magdalena' })).toThrow(
       /falso.*magdalena/,
     );
+  });
+
+  it('un imprevisto vale para cualquier pedido', () => {
+    const incident = {
+      kind: 'incident',
+      id: 'susto',
+      usesActionButton: false,
+      baseDurationMs: 6000,
+      variants: 3,
+    } as const;
+    expect(planMicrogame(incident, { ...order, product: 'magdalena' }).durationMs).toBe(6000);
   });
 });

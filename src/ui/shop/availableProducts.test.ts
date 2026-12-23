@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRODUCT_IDS } from '../../core/recipes';
+import { PRODUCT_IDS, RECIPES } from '../../core/recipes';
 import { availableProducts } from './availableProducts';
 
 const step = (id: string, ...products: (typeof PRODUCT_IDS)[number][]) => ({ id, products });
@@ -19,8 +19,16 @@ describe('productos que ofrece la tienda', () => {
     expect(availableProducts(steps)).toEqual([]);
   });
 
-  it('todos con los cuatro completos', () => {
-    const steps = ['amasar', 'hornear', 'cortar', 'decorar'].map((id) => step(id, ...PRODUCT_IDS));
+  it('los imprevistos no son pasos: ni cuentan ni estorban', () => {
+    expect(availableProducts([step('cortar', 'pan_rebanadas'), { id: 'espantar' }])).toEqual([
+      'pan_rebanadas',
+    ]);
+  });
+
+  it('todos cuando no falta ningún paso', () => {
+    const steps = Object.values(RECIPES)
+      .flat()
+      .map((id) => step(id, ...PRODUCT_IDS));
     expect(availableProducts(steps)).toEqual([...PRODUCT_IDS]);
   });
 });

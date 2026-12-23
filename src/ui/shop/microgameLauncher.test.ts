@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MICROGAME } from '../../config';
+import type { ProductId } from '../../core/recipes';
 import type { MicrogameDefinition } from '../../microgames/types';
 import type { MicrogameLaunch } from '../../scenes/MicrogameScene';
 import { createMicrogameLauncher, type StepReport } from './microgameLauncher';
 
-const definition = (products: MicrogameDefinition['products']): MicrogameDefinition => ({
+const definition = (products: readonly ProductId[]): MicrogameDefinition => ({
+  kind: 'step',
+  sounds: [],
   id: 'amasar',
   name: 'Amasar',
   instruction: '¡AMASA!',
@@ -17,7 +21,13 @@ const definition = (products: MicrogameDefinition['products']): MicrogameDefinit
   },
 });
 
-const attempt = { id: 1, customerId: 1, product: 'barra', step: 'amasar' } as const;
+const attempt = {
+  id: 1,
+  customerId: 1,
+  product: 'barra',
+  incident: false,
+  step: 'amasar',
+} as const;
 
 function setup(microgames = [definition(['barra'])]) {
   const opened: MicrogameLaunch[] = [];
@@ -88,6 +98,18 @@ describe('el lanzador de microjuegos', () => {
     t.launch();
     t.opened[0]!.settle!(true, 1200);
     expect(t.reports).toEqual([{ attempt, success: true, playedMs: 1200, durationMs: 4000 }]);
+  });
+
+  it('un imprevisto pilla por sorpresa: su instrucción se ve entera aunque vaya entre dos pasos', () => {
+    const espantar: MicrogameDefinition = { ...definition([]), kind: 'incident', id: 'espantar' };
+    const t = setup([definition(['barra']), espantar]);
+    t.launcher.launch({ attempt, kind: 'next', settle: t.settle });
+    const incident = { ...attempt, id: 2, incident: true, step: 'espantar' } as const;
+    t.launcher.launch({ attempt: incident, kind: 'next', settle: t.settle });
+    expect(t.opened.map(({ introMs }) => introMs)).toEqual([
+      MICROGAME.chain.nextIntroMs,
+      MICROGAME.introMs,
+    ]);
   });
 
   it('un paso cortado desde fuera se apunta como cortado, no como fallo', () => {

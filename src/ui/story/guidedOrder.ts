@@ -29,7 +29,7 @@ export function createGuidedOrder(
       if (success) return shop.resolveStep(attemptId, true);
       const attempt = shop.attempt;
       const customer = shop.customers[0];
-      if (!customer || attempt?.id !== attemptId) return false;
+      if (!customer || attempt?.id !== attemptId || attempt.incident) return false;
       // El aviso que daría la tienda: con él, el camarero sabe que toca un reintento.
       bus.emit('stepFailed', { customer, step: attempt.step });
       return true;

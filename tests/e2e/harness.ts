@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import type { HarnessOptions, MicrogameHarness } from '../../src/dev/microgameHarness';
+import { availableProducts } from '../../src/ui/shop/availableProducts';
 
 export type PansinWindow = Window & {
   __pansin?: {
@@ -41,6 +42,9 @@ export const play = (page: Page, options: { bot: boolean; untilMs?: number }) =>
   page.evaluate(inPage.play, options);
 export const pixelsOutside = (page: Page) => page.evaluate(inPage.pixelsOutside);
 export const leaks = (page: Page) => page.evaluate(inPage.leaks);
+
+/** Lo que ofrece la tienda sin `?relleno`: depende de los microjuegos ya hechos. */
+export const offeredProducts = async (page: Page) => availableProducts(await listMicrogames(page));
 
 /** Destruye el microjuego y comprueba que no se deja nada vivo. */
 export async function expectClean(page: Page): Promise<void> {

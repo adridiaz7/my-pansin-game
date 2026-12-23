@@ -3,7 +3,12 @@ import { COLORS, MICROGAME } from '../config';
 import type { Clock } from '../core/clock';
 import { es } from '../i18n/es';
 import { planMicrogame, type MicrogameOrder, type MicrogamePlan } from '../microgames/launch';
-import type { MicrogameDefinition, MicrogameInstance, MicrogameResult } from '../microgames/types';
+import type {
+  MicrogameContext,
+  MicrogameDefinition,
+  MicrogameInstance,
+  MicrogameResult,
+} from '../microgames/types';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
 import { createScopedInput, type ScopedInput } from '../ui/scopedInput';
@@ -136,17 +141,22 @@ export class MicrogameScene extends Phaser.Scene {
     // Avisa a quien quiera mirar la escena antes de que exista el microjuego (test de contrato).
     this.events.emit('before-microgame');
     try {
-      this.instance = definition.create({
+      const context: MicrogameContext = {
         scene: this,
         difficulty,
         speed,
         rng,
-        product,
         variant,
         durationMs,
         input: this.scopedInput,
         area: new Phaser.Geom.Rectangle(area.x, area.y, area.width, area.height),
-      });
+        playSound: (name) => this.playSound(name),
+      };
+      // El plan ya ha comprobado que un paso trae su producto.
+      this.instance =
+        definition.kind === 'step'
+          ? definition.create({ ...context, product: product! })
+          : definition.create(context);
     } catch (error) {
       console.error(`El microjuego ${definition.id} no se ha podido crear`, error);
       this.scene.stop();
@@ -233,6 +243,15 @@ export class MicrogameScene extends Phaser.Scene {
   private setPhase(phase: Phase): void {
     this.phase = phase;
     this.phaseMs = 0;
+  }
+
+  /**
+   * Aún no hay audio (T1.13): solo se comprueba el nombre, para que los microjuegos lleguen con sus
+   * sonidos ya puestos y el test de contrato cace los que estén mal escritos.
+   */
+  private playSound(name: string): void {
+    const { id, sounds } = this.launch.definition;
+    if (!sounds.includes(name)) console.error(`El microjuego ${id} no declara el sonido "${name}"`);
   }
 
   /** Superficie común bajo cualquier microjuego, directamente sobre la madera del mostrador. */

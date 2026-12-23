@@ -9,6 +9,7 @@ const plain: SaleInput = {
   reputation: REPUTATION.start,
   patienceRatio: MONEY.speedTipAbove / 2,
   failures: 1,
+  incidentsSolved: 0,
 };
 
 describe('dinero', () => {
@@ -42,12 +43,29 @@ describe('dinero', () => {
     expect(sale({ ...plain, failures: 0 }).perfectTip).toBeGreaterThan(0);
   });
 
+  it('cada imprevisto resuelto da su propina, sin contar la reputación', () => {
+    expect(sale(plain).incidentTip).toBe(0);
+    for (const reputation of [1, REPUTATION.max]) {
+      expect(sale({ ...plain, reputation, incidentsSolved: 1 }).incidentTip).toBe(
+        MONEY.incidentTip,
+      );
+    }
+  });
+
   it('el dinero siempre son monedas enteras y el total suma sus partes', () => {
     for (const product of PRODUCT_IDS) {
       for (let reputation = 0; reputation <= REPUTATION.max; reputation++) {
-        const result = sale({ product, reputation, patienceRatio: 1, failures: 0 });
+        const result = sale({
+          product,
+          reputation,
+          patienceRatio: 1,
+          failures: 0,
+          incidentsSolved: 1,
+        });
         for (const amount of Object.values(result)) expect(Number.isInteger(amount)).toBe(true);
-        expect(result.total).toBe(result.price + result.speedTip + result.perfectTip);
+        expect(result.total).toBe(
+          result.price + result.speedTip + result.perfectTip + result.incidentTip,
+        );
       }
     }
   });

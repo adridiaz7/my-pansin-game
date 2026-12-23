@@ -9,10 +9,12 @@ const BOT_STEPS = 7;
 
 /** Une la lógica y la vista de "¡Corta!" y cumple el contrato. */
 export const cortar: MicrogameDefinition = {
+  kind: 'step',
   id: 'cortar',
   ...es.microgames.cortar,
   usesActionButton: false,
   variants: VARIANTS.length,
+  sounds: [],
   products: ['pan_rebanadas'],
   baseDurationMs: 4000,
 

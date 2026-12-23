@@ -21,6 +21,14 @@ describe('parámetros de desarrollo del día', () => {
   });
 });
 
+describe('los imprevistos en desarrollo', () => {
+  it('se pueden quitar o pedir uno en cada pedido', () => {
+    expect(parse('imprevistos=0').values).toEqual({ incidents: 'none' });
+    expect(parse('imprevistos=todos').values).toEqual({ incidents: 'all' });
+    expect(parse('imprevistos=quizá').errors).toHaveLength(1);
+  });
+});
+
 describe('la historia en desarrollo', () => {
   it('`historia=0` la quita', () => {
     expect(parse('historia=0').values).toEqual({ story: false });

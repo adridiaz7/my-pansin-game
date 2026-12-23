@@ -5,10 +5,12 @@ import { OvenView, preloadOven, PRODUCTS } from './view';
 
 /** Une la lógica y la vista de "¡Sácalo!" y cumple el contrato. */
 export const hornear: MicrogameDefinition = {
+  kind: 'step',
   id: 'hornear',
   ...es.microgames.hornear,
   usesActionButton: false,
   variants: VARIANTS.length,
+  sounds: [],
   products: PRODUCTS,
   baseDurationMs: BASE_DURATION_MS,
 

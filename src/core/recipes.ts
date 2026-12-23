@@ -5,11 +5,17 @@
  */
 
 /** Lo que puede pedir un cliente. */
-export const PRODUCT_IDS = ['pan_rebanadas', 'barra', 'magdalena', 'tarta'] as const;
+export const PRODUCT_IDS = [
+  'pan_rebanadas',
+  'barra',
+  'magdalena',
+  'tarta',
+  'torre_profiteroles',
+] as const;
 export type ProductId = (typeof PRODUCT_IDS)[number];
 
 /** Un paso de una receta: el `id` del microjuego que lo resuelve. */
-export type RecipeStep = 'amasar' | 'hornear' | 'cortar' | 'decorar';
+export type RecipeStep = 'amasar' | 'hornear' | 'cortar' | 'decorar' | 'equilibrar';
 
 /** Pasos de cada producto, en orden. */
 export const RECIPES: Readonly<Record<ProductId, readonly RecipeStep[]>> = {
@@ -17,4 +23,5 @@ export const RECIPES: Readonly<Record<ProductId, readonly RecipeStep[]>> = {
   barra: ['amasar', 'hornear'],
   magdalena: ['hornear', 'decorar'],
   tarta: ['amasar', 'hornear', 'decorar'],
+  torre_profiteroles: ['equilibrar', 'decorar'],
 };

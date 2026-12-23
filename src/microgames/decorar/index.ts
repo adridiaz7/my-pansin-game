@@ -8,10 +8,12 @@ const BOT_SHARE = 0.65;
 
 /** Une la lógica y la vista de "¡Decora!" y cumple el contrato. */
 export const decorar: MicrogameDefinition = {
+  kind: 'step',
   id: 'decorar',
   ...es.microgames.decorar,
   usesActionButton: false,
   variants: VARIANTS.length,
+  sounds: [],
   products: ['magdalena', 'tarta'],
   baseDurationMs: BASE_DURATION_MS,
 

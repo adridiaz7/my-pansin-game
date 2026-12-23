@@ -15,7 +15,8 @@ const PIXEL_TOLERANCE = 8;
 
 export interface HarnessOptions {
   id: string;
-  product: ProductId;
+  /** Solo los pasos de receta. */
+  product?: ProductId;
   difficulty: Difficulty;
   seed: string;
   variant?: number;
@@ -55,13 +56,11 @@ export function createMicrogameHarness(game: Phaser.Game) {
 
   return {
     list: () =>
-      allMicrogames.map(({ id, instruction, variants, products, usesActionButton }) => ({
-        id,
-        instruction,
-        variants,
-        products,
-        usesActionButton,
-      })),
+      allMicrogames.map((definition) => {
+        const { kind, id, instruction, variants, usesActionButton } = definition;
+        const products = definition.kind === 'step' ? definition.products : [];
+        return { kind, id, instruction, variants, products, usesActionButton };
+      }),
 
     /** Añade un microjuego solo para esta página: sirve para probar el propio test de contrato. */
     register(definition: MicrogameDefinition): void {
