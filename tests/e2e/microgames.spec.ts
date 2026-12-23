@@ -28,9 +28,7 @@ const productsWith = (step: RecipeStep) =>
  * Lo que un paso aún no sabe preparar. La tienda no ofrece esos productos mientras tanto. Al ampliarlo,
  * se borra de aquí.
  */
-const PENDING: Partial<Record<RecipeStep, readonly ProductId[]>> = {
-  decorar: ['torre_profiteroles'],
-};
+const PENDING: Partial<Record<RecipeStep, readonly ProductId[]>> = {};
 
 const DIFFICULTIES = [1, 2, 3] as const;
 const SEEDS = ['a', 'b', 'c'];

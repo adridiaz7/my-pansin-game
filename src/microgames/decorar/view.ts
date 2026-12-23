@@ -14,6 +14,8 @@ const PALETTE = {
   plate: 0xa09a92,
   candle: 0x7c9cb0,
   filling: 0x7a2a20,
+  dough: 0xc4924f,
+  doughShine: 0xe8bf7c,
   tongue: 0xb04a34,
   flame: 0xe0c060,
   flameCore: 0xf7dcc0,
@@ -31,11 +33,18 @@ const GIGGLE_MS = 180;
  */
 const BAG = { size: 90, tip: { x: 7, y: 82 }, left: 3, right: 79, up: 78, down: 4 };
 
+/**
+ * La torre no tiene imagen todavía: se dibuja por código. Pisos de profiteroles, cada uno con uno más
+ * que el de arriba.
+ */
+const TOWER = { rows: 6, top: 100, rowHeight: 49, spacing: 56, radius: 32 };
+
 /** Imagen de cada pastel y altura de diseño de su borde superior. */
 const PASTRIES = {
-  magdalena: { key: 'decorar-magdalena', url: muffinUrl, top: 40, plate: 380 },
-  tarta: { key: 'decorar-tarta', url: cakeUrl, top: 72, plate: 850 },
+  magdalena: { key: 'decorar-magdalena', url: muffinUrl, top: 40 },
+  tarta: { key: 'decorar-tarta', url: cakeUrl, top: 72 },
 } as const;
+const PLATES = { magdalena: 380, tarta: 850, torre_profiteroles: 440 } as const;
 const BAG_TEXTURE = { key: 'decorar-manga', url: bagUrl };
 const TEXTURES = [...Object.values(PASTRIES), BAG_TEXTURE];
 
@@ -43,9 +52,10 @@ const TEXTURES = [...Object.values(PASTRIES), BAG_TEXTURE];
 const FACES = {
   magdalena: { y: 292, gap: 38, eye: 19 },
   tarta: { y: 297, gap: 62, eye: 24 },
+  torre_profiteroles: { y: 322, gap: 40, eye: 17 },
 } as const;
 /** Donde cae la guinda, y las velas de la tarta (lejos del rótulo, que sale en el centro). */
-const CHERRY = { y: 102, radius: 22 };
+const CHERRY = { y: { magdalena: 102, tarta: 102, torre_profiteroles: 62 }, radius: 22 };
 const CANDLES = { xs: [-275, -150, 150, 275], top: 54, bottom: 96 };
 
 export function preloadPiping(scene: Phaser.Scene): void {
@@ -62,6 +72,8 @@ export class PipingView {
    */
   private readonly lean: Phaser.GameObjects.Container;
   private readonly turn: Phaser.GameObjects.Container;
+  /** Los profiteroles de la torre; vacío en los demás. */
+  private readonly pile: Phaser.GameObjects.Graphics;
   private readonly candles: Phaser.GameObjects.Graphics;
   private readonly cream: Phaser.GameObjects.Graphics;
   private readonly face: Phaser.GameObjects.Graphics;
@@ -81,16 +93,21 @@ export class PipingView {
     private readonly area: Phaser.Geom.Rectangle,
     private readonly product: PipedProduct,
   ) {
-    const { key, top } = PASTRIES[product];
     // El orden en que se crean es el orden en que se pintan.
     this.plate = scene.add.graphics();
-    // Los archivos se guardan al doble de su tamaño en el juego.
-    const pastry = scene.add
-      .image(0, top - DESIGN.baseY, key)
-      .setOrigin(0.5, 0)
-      .setScale(0.5);
-    this.turn = scene.add.container(0, 0, [pastry]);
+    this.turn = scene.add.container(0, 0);
+    if (product !== 'torre_profiteroles') {
+      const { key, top } = PASTRIES[product];
+      // Los archivos se guardan al doble de su tamaño en el juego.
+      this.turn.add(
+        scene.add
+          .image(0, top - DESIGN.baseY, key)
+          .setOrigin(0.5, 0)
+          .setScale(0.5),
+      );
+    }
     this.lean = scene.add.container(0, 0, [this.turn]);
+    this.pile = scene.add.graphics();
     this.candles = scene.add.graphics();
     this.cream = scene.add.graphics();
     this.face = scene.add.graphics();
@@ -143,8 +160,9 @@ export class PipingView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    const drawn = [this.plate, this.lean, this.candles, this.cream, this.face, this.tip, this.bag];
-    for (const object of [...drawn, ...this.extras]) {
+    const drawn = [this.plate, this.lean, this.pile, this.candles, this.cream, this.face];
+    drawn.push(this.tip);
+    for (const object of [...drawn, this.bag, ...this.extras]) {
       this.scene.tweens.killTweensOf(object);
       // Un contenedor destruye también lo que lleva dentro.
       object.destroy();
@@ -179,9 +197,27 @@ export class PipingView {
   }
 
   private drawPastry(piping: Piping): void {
-    this.drawPlate(this.plate.clear(), piping, PASTRIES[this.product].plate);
+    this.drawPlate(this.plate.clear(), piping, PLATES[this.product]);
     this.leanPastry(piping);
     if (this.product === 'tarta') this.drawCandles(this.candles.clear(), piping);
+    if (this.product === 'torre_profiteroles') this.drawTower(this.pile.clear(), piping);
+  }
+
+  /** De arriba abajo, para que cada piso tape al de encima. Se mece con `toScreen`, como la crema. */
+  private drawTower(g: Phaser.GameObjects.Graphics, piping: Piping): void {
+    const { rows, top, rowHeight, spacing, radius } = TOWER;
+    for (let row = 0; row < rows; row++) {
+      for (let i = 0; i <= row; i++) {
+        const [cx, cy] = [(i - row / 2) * spacing, top + row * rowHeight];
+        const ring = (r: number, dx = 0, dy = 0) =>
+          Array.from({ length: 14 }, (_, k) => {
+            const a = (k / 14) * Math.PI * 2;
+            return [cx + dx + Math.cos(a) * r, cy + dy + Math.sin(a) * r] as const;
+          });
+        this.shape(g, piping, PALETTE.dough, ring(radius));
+        this.shape(g, piping, PALETTE.doughShine, ring(radius * 0.3, -11, -11), false);
+      }
+    }
   }
 
   /**
@@ -346,7 +382,7 @@ export class PipingView {
   }
 
   private dropCherry(piping: Piping): void {
-    const to = this.place(piping, 0, CHERRY.y);
+    const to = this.place(piping, 0, CHERRY.y[this.product]);
     const r = CHERRY.radius * piping.scale;
     const g = this.extra(to.x, this.area.y + r + 6);
     g.fillStyle(PALETTE.filling).fillCircle(0, 0, r);

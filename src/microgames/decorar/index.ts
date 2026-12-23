@@ -14,7 +14,7 @@ export const decorar: MicrogameDefinition = {
   usesActionButton: false,
   variants: VARIANTS.length,
   sounds: [],
-  products: ['magdalena', 'tarta'],
+  products: ['magdalena', 'tarta', 'torre_profiteroles'],
   baseDurationMs: BASE_DURATION_MS,
 
   preload: preloadPiping,

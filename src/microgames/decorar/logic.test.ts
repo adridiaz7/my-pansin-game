@@ -7,7 +7,7 @@ const DURATION = 4000;
 const AREA = { width: 928, height: 388 };
 const RUSH_AREA = { width: 928, height: 348 };
 const DIFFICULTIES: readonly Difficulty[] = [1, 2, 3];
-const PRODUCTS: readonly PipedProduct[] = ['magdalena', 'tarta'];
+const PRODUCTS: readonly PipedProduct[] = ['magdalena', 'tarta', 'torre_profiteroles'];
 const [STILL, WOBBLY] = [0, 1];
 
 interface Options {
@@ -284,6 +284,18 @@ describe('¡Decora!', () => {
     };
     expect(shape('a')).toEqual(shape('a'));
     expect(new Set(['a', 'b', 'c', 'd', 'e'].map((s) => JSON.stringify(shape(s)))).size).toBe(5);
+  });
+
+  it('el trazo de la torre baja en zigzag, abriéndose hacia la base', () => {
+    for (const difficulty of DIFFICULTIES) {
+      const path = piping({ product: 'torre_profiteroles', difficulty }).path;
+      for (let i = 1; i < path.length; i++) expect(path[i]!.y).toBeGreaterThan(path[i - 1]!.y);
+      const reach = (from: number, to: number) =>
+        Math.max(
+          ...path.slice(path.length * from, path.length * to).map((point) => Math.abs(point.x)),
+        );
+      expect(reach(0.6, 1)).toBeGreaterThan(reach(0, 0.3) * 1.4);
+    }
   });
 
   it('el sentido del trazo se sortea', () => {
