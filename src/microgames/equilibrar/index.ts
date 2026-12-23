@@ -1,62 +1,91 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
-import { createToast, VARIANTS } from './logic';
-import { PRODUCTS, ToastView } from './view';
+import { createAutopilot, createTower, VARIANTS } from './logic';
+import { TowerView } from './view';
 
-/** Provisional: es la plantilla con otro nombre, para que la tienda ya cuente con él (PLAN, T1B.5). */
+/** Duración a dificultad 1. */
+const BASE_DURATION_MS = 6000;
+/** Fotograma que supone el bot: el banco de pruebas avanza a 60 por segundo. */
+const BOT_FRAME_MS = 1000 / 60;
+
+/** Une la lógica y la vista de "¡Equilibra!" y cumple el contrato. */
 export const equilibrar: MicrogameDefinition = {
   kind: 'step',
   id: 'equilibrar',
   ...es.microgames.equilibrar,
   usesActionButton: false,
   variants: VARIANTS.length,
-  sounds: ['saltar'],
-  products: PRODUCTS,
-  baseDurationMs: 5000,
+  sounds: ['plop', 'chof', 'derrumbe'],
+  products: ['torre_profiteroles'],
+  baseDurationMs: BASE_DURATION_MS,
 
   // Todo se dibuja por código: no hay assets que cargar.
   preload() {},
 
-  create({ scene, difficulty, product, variant, durationMs, rng, input, area, playSound }) {
-    const toast = createToast({ difficulty, variant, durationMs, rng });
-    const view = new ToastView(scene, area, product);
-    view.draw(toast, 0);
+  create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
+    const { width, height } = area;
+    const tower = createTower({ difficulty, variant, durationMs, rng, width, height });
+    const view = new TowerView(scene, area);
+    view.draw(tower, 0);
 
     let resolve!: (result: MicrogameResult) => void;
     const result = new Promise<MicrogameResult>((done) => (resolve = done));
     let timeMs = 0;
     let started = false;
+    let ended = false;
+    let caught = 0;
+    let missed = 0;
 
-    const off = input.on('pointerDown', ({ x, y }) => {
-      if (!started || toast.result || !view.target.contains(x, y)) return;
-      toast.takeOut();
-      view.pop();
-      playSound('saltar');
-      resolve(toast.result!);
-    });
+    const offs = [
+      input.on('pointerDown', ({ x, pointerId }) => {
+        if (!started || ended) return;
+        tower.press(pointerId, x - area.x);
+        view.touch();
+      }),
+      input.on('pointerMove', ({ x, pointerId }) => {
+        if (!ended) tower.drag(pointerId, x - area.x);
+      }),
+      input.on('pointerUp', ({ pointerId }) => tower.release(pointerId)),
+    ];
+
+    const pilot = createAutopilot(tower);
+    let botX = area.centerX;
+    let botDown = false;
 
     return {
       start() {
         started = true;
       },
       update(dtMs) {
+        if (ended) return;
         timeMs += dtMs;
-        toast.update(dtMs);
-        view.draw(toast, timeMs);
-        if (toast.result) resolve(toast.result);
+        tower.update(dtMs);
+        if (tower.stack.length > caught) playSound('plop');
+        if (tower.missed > missed) playSound('chof');
+        caught = tower.stack.length;
+        missed = tower.missed;
+        if (!tower.result) return view.draw(tower, timeMs);
+        ended = true;
+        if (tower.collapsed) playSound('derrumbe');
+        view.finish(tower, tower.result.success, timeMs);
+        resolve(tower.result);
       },
       result,
       destroy() {
-        off();
+        for (const off of offs) off();
         view.destroy();
       },
       testHooks: {
-        // El bot mira el pan, como el jugador, y lo toca cuando está dorado.
+        // El bot pone el dedo y lo desliza sin tirones hacia el siguiente profiterol.
         playToWin(bot) {
-          if (toast.state !== 'golden') return;
-          const position = { x: view.target.centerX, y: view.target.centerY, pointerId: 1 };
-          bot.pointerDown(position);
-          bot.pointerUp(position);
+          if (tower.result) return;
+          const position = () => ({ x: botX, y: area.bottom - 20, pointerId: 1 });
+          if (!botDown) {
+            botDown = true;
+            bot.pointerDown(position());
+          }
+          botX += pilot.move(BOT_FRAME_MS);
+          bot.pointerMove(position());
         },
       },
     };

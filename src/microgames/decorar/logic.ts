@@ -18,21 +18,26 @@ export const VARIANTS = [
   { wobbles: true },
 ] as const;
 
-export type PipedProduct = 'magdalena' | 'tarta';
+export type PipedProduct = 'magdalena' | 'tarta' | 'torre_profiteroles';
 
 export const BASE_DURATION_MS = 4000;
 
 /** Dificultad: margen a cada lado, inclinación máxima del tambaleo y ondas de cada trazo. */
 const LEVELS = {
-  1: { tolerance: 46, swayDeg: 4, waves: { magdalena: 2, tarta: 3 } },
-  2: { tolerance: 40, swayDeg: 6, waves: { magdalena: 3, tarta: 4 } },
-  3: { tolerance: 34, swayDeg: 8, waves: { magdalena: 3, tarta: 4 } },
+  1: { tolerance: 46, swayDeg: 4, waves: { magdalena: 2, tarta: 3, torre_profiteroles: 3 } },
+  2: { tolerance: 40, swayDeg: 6, waves: { magdalena: 3, tarta: 4, torre_profiteroles: 4 } },
+  3: { tolerance: 34, swayDeg: 8, waves: { magdalena: 3, tarta: 4, torre_profiteroles: 4 } },
 } as const;
 
-/** Forma de cada trazo, en diseño: una onda de ancho `span` sobre un arco. */
+/**
+ * Forma de cada trazo, en diseño. Magdalena y tarta: una onda de ancho `span` sobre un arco. Torre: un
+ * hilo que baja de `top` a `bottom` en zigzag, hasta `span` de ancho; arriba solo ocupa `narrow` de eso.
+ * En la torre, las `waves` son pasadas de lado a lado.
+ */
 const TRACES = {
   magdalena: { span: 280, base: 165, arch: 20, amplitude: 52 },
   tarta: { span: 640, base: 190, arch: 8, amplitude: 50 },
+  torre_profiteroles: { span: 190, top: 92, bottom: 296, narrow: 0.45 },
 } as const;
 
 /** Alto de diseño y altura de la base del pastel, que no se mueve. */
@@ -142,15 +147,21 @@ export function createPiping(options: PipingOptions): Piping {
   }
 
   /** Puntos repartidos a distancias iguales a lo largo de la curva. */
-  function buildPath(
-    { base, arch, amplitude }: (typeof TRACES)[PipedProduct],
-    span: number,
-    count: number,
-  ): Point[] {
-    const curve = (t: number): Point => ({
-      x: direction * span * (t - 0.5),
-      y: base - arch * Math.sin(Math.PI * t) - amplitude * Math.sin(Math.PI * 2 * count * t),
-    });
+  function buildPath(trace: (typeof TRACES)[PipedProduct], span: number, count: number): Point[] {
+    const curve = (t: number): Point => {
+      if ('top' in trace) {
+        const half = (span / 2) * (trace.narrow + (1 - trace.narrow) * t);
+        return {
+          x: direction * half * Math.sin(Math.PI * count * t),
+          y: trace.top + (trace.bottom - trace.top) * t,
+        };
+      }
+      const { base, arch, amplitude } = trace;
+      return {
+        x: direction * span * (t - 0.5),
+        y: base - arch * Math.sin(Math.PI * t) - amplitude * Math.sin(Math.PI * 2 * count * t),
+      };
+    };
     const points = [curve(0)];
     let last = points[0]!;
     let walked = 0;

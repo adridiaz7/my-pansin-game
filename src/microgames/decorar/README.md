@@ -30,6 +30,7 @@ El producto cambia el aspecto y el largo del trazo.
 |---|---|---|
 | `magdalena` | Bizcocho en cápsula azul | Zigzag corto, sobre el bizcocho |
 | `tarta` | Dos pisos y cuatro velas | Guirnalda larga, cruzando de un piso al otro |
+| `torre_profiteroles` | Cuatro profiteroles apilados, como en Equilibrar (por código) | Hilo que baja en zigzag, cada vez más ancho |
 
 ## Variantes
 
@@ -42,11 +43,11 @@ El sentido del trazo y el momento del vaivén se sortean con `ctx.rng`.
 
 ## Dificultades
 
-| Dificultad | Duración | Margen a cada lado | Magdalena | Tarta | Vaivén (variante 1) |
-|---|---|---|---|---|---|
-| 1 | 4 s | 46 px | 2 ondas, 520 px | 3 ondas, 900 px | ±4° |
-| 2 | 3,4 s | 40 px | 3 ondas, 700 px | 4 ondas, 1060 px | ±6° |
-| 3 | 2,8 s | 34 px | 3 ondas, 700 px | 4 ondas, 1060 px | ±8° |
+| Dificultad | Duración | Margen a cada lado | Magdalena | Tarta | Torre | Vaivén (variante 1) |
+|---|---|---|---|---|---|---|
+| 1 | 4 s | 46 px | 2 ondas, 520 px | 3 ondas, 900 px | 3 pasadas | ±4° |
+| 2 | 3,4 s | 40 px | 3 ondas, 700 px | 4 ondas, 1060 px | 4 pasadas | ±6° |
+| 3 | 2,8 s | 34 px | 3 ondas, 700 px | 4 ondas, 1060 px | 4 pasadas | ±8° |
 
 Si al subir `speed` el trazo exigiera más de 500 px por segundo (descontando 0,5 s de reacción), pierde
 ondas y, si hace falta, ancho. En hora punta se dibuja al 90 %.
