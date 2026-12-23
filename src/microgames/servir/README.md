@@ -15,7 +15,7 @@ para que el nivel acabe en la línea. Es el paso de la receta del café (`cafe`)
 
 - Nivel dentro de la franja: acierto. Por debajo: no pasa nada, se puede volver a pulsar.
 - Si el café pasa de la franja, aunque sea un instante, rebosa y es fallo en el acto.
-- Agotar el tiempo es fallo, también si el chorro aún está cayendo.
+- Agotar el tiempo es fallo, salvo que ya se haya soltado y el café esté en la franja: el goteo no hace perder.
 - Solo cuenta el primer dedo, y los toques anteriores a `start()` no cuentan. Si el sistema cancela el toque,
   el chorro se corta igual.
 

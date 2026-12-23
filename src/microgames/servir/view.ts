@@ -189,11 +189,21 @@ export class CupView {
 
     // Resoplidos de la cafetera al toser.
     if (!coughing) return;
-    for (let i = 0; i < 3; i++) {
-      const x = cx + (112 + i * 30 + Math.sin(timeMs / 60 + i) * 5) * s;
-      const y = this.y(64 - i * 17);
-      g.fillStyle(PALETTE.metalShine).fillCircle(x, y, (11 + i * 4) * s);
-      g.lineStyle(3, COLORS.ink).strokeCircle(x, y, (11 + i * 4) * s);
+    // Una sola nube pegada a la máquina: sueltas parecerían un bocadillo de pensamiento.
+    const puff = Math.sin(timeMs / 60) * 4;
+    for (const [grow, color] of [
+      [INK, COLORS.ink],
+      [0, PALETTE.metalShine],
+    ] as const) {
+      g.fillStyle(color);
+      for (const [x, y, radius] of [
+        [94, 52, 13],
+        [116, 44, 19],
+        [142, 50, 16],
+        [120, 62, 15],
+      ] as const) {
+        g.fillCircle(cx + (x + puff) * s, this.y(y), radius * s + grow);
+      }
     }
   }
 

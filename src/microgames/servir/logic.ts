@@ -167,12 +167,12 @@ export function createCup({ difficulty, variant, durationMs, rng }: CupOptions):
         tailLeftMs -= step;
         if (tailLeftMs > EPSILON) continue;
         state = 'idle';
-        // Si el tiempo se ha acabado justo ahora, manda el tiempo.
-        if (level >= bandBottom - EPSILON && elapsedMs < durationMs - EPSILON) finish('filled');
+        if (level >= bandBottom - EPSILON) finish('filled');
       }
       if (!result && elapsedMs >= durationMs - EPSILON) {
         elapsedMs = durationMs;
-        finish('timeout');
+        // Quien ha soltado a tiempo no pierde porque aún caigan unas gotas.
+        finish(state === 'dripping' && level >= bandBottom - EPSILON ? 'filled' : 'timeout');
       }
     },
   };

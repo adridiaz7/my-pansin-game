@@ -232,14 +232,37 @@ describe('Servir café: acierto y fallo', () => {
     expect(game.result).toEqual({ success: false, score: 0, timeLeftMs: 0 });
   });
 
-  it('si el tiempo acaba con el chorro aún cayendo, es fallo', () => {
+  /** Suelta para quedar en `level` cuando solo queda tiempo para la mitad del goteo. */
+  function releaseAtTheEnd(level: (game: Cup) => number): Cup {
+    const measure = cup();
+    const held = pourTo(measure, level(measure));
+    const game = cup();
+    advance(game, BASE_DURATION_MS - held - TAIL_MS / 2);
+    pourTo(game, level(game));
+    settle(game);
+    return game;
+  }
+
+  it('si se soltó a tiempo y el café ya está en la franja, el goteo no lo estropea', () => {
+    const game = releaseAtTheEnd(({ target }) => target);
+    expect(game.state).toBe('filled');
+    expect(game.result).toMatchObject({ success: true, timeLeftMs: 0 });
+  });
+
+  it('si el tiempo acaba goteando y aún no llega a la franja, es fallo', () => {
+    const game = releaseAtTheEnd(({ bandBottom }) => bandBottom - 0.02);
+    expect(game.state).toBe('timeout');
+  });
+
+  it('si el tiempo acaba sin soltar, es fallo aunque el café esté en la franja', () => {
     const measure = cup();
     const held = pourTo(measure, measure.target);
     const game = cup();
-    advance(game, BASE_DURATION_MS - held - TAIL_MS / 2);
-    pourTo(game, game.target);
-    settle(game);
-    expect(game.result).toMatchObject({ success: false });
+    advance(game, BASE_DURATION_MS - held - TAIL_MS);
+    game.press(FINGER);
+    advance(game, held + TAIL_MS);
+    expect(game.level).toBeGreaterThan(game.bandBottom);
+    expect(game.state).toBe('timeout');
   });
 
   it('cuanto más cerca del centro, más puntos', () => {
