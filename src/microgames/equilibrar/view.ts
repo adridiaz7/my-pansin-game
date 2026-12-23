@@ -26,6 +26,8 @@ const PANIC_AT = 0.55;
 /** Lo que dura el aplastón al aterrizar. */
 const SQUASH_MS = 160;
 const FALL_APART_MS = 420;
+/** A qué altura (en radios) se quedan las cosas en el suelo: el calcetín girado es lo que más baja. */
+const FLOOR = 1.75;
 
 type Mood = 'falling' | 'calm' | 'panic' | 'happy' | 'sad';
 
@@ -83,11 +85,14 @@ export class TowerView {
     this.finished = true;
     this.front.clear();
     this.back.clear();
+    // Lo que aún caía desaparece: no se queda colgado en el aire.
+    tower.items.forEach((item, i) => {
+      if (item.state === 'falling') this.sprite(i).g.setVisible(false);
+    });
     if (tower.collapsed) return this.fallApart(tower, tower.collapsed);
     tower.items.forEach((item, i) => {
       if (item.state === 'caught')
         this.redraw(this.sprite(i), item, tower, success ? 'happy' : 'sad');
-      if (item.state === 'falling') this.sprite(i).g.setVisible(false);
     });
     if (success) this.burst(tower);
   }
@@ -127,7 +132,7 @@ export class TowerView {
     g.setVisible(item.state !== 'waiting');
     if (item.state === 'waiting') return;
     const r = this.radius(tower);
-    const floor = this.area.height - r * 0.7;
+    const floor = this.area.height - r * FLOOR;
     let [x, angle, squash] = [item.x, 0, 0];
     let y: number;
     let mood: Mood = 'falling';
@@ -231,7 +236,8 @@ export class TowerView {
     for (const item of tower.items) {
       if (item.kind !== 'sock' || (item.state !== 'falling' && item.state !== 'dodged')) continue;
       const x = this.x(item.x, r * 2);
-      const y = this.area.y + (item.state === 'falling' ? tower.itemY(item) : this.area.height - r);
+      const y =
+        this.area.y + (item.state === 'falling' ? tower.itemY(item) : this.area.height - r * FLOOR);
       for (const side of [-1, 1]) {
         const points = Array.from({ length: 8 }, (_, k) => {
           const px = x + side * r * 1.3 + Math.sin(k * 1.4 + timeMs / 90) * 5;
@@ -271,7 +277,7 @@ export class TowerView {
       this.scene.tweens.add({
         targets: g,
         x: this.x(g.x - this.area.x + side * reach, r + 14),
-        y: this.area.bottom - r - 8,
+        y: this.area.bottom - r * FLOOR,
         rotation: side * (2.5 + level),
         duration: FALL_APART_MS,
         ease: 'Bounce.easeOut',

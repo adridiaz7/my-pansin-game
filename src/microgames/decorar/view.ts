@@ -52,10 +52,10 @@ const TEXTURES = [...Object.values(PASTRIES), BAG_TEXTURE];
 const FACES = {
   magdalena: { y: 292, gap: 38, eye: 19 },
   tarta: { y: 297, gap: 62, eye: 24 },
-  torre_profiteroles: { y: 322, gap: 40, eye: 17 },
+  torre_profiteroles: { y: 332, gap: 40, eye: 16 },
 } as const;
 /** Donde cae la guinda, y las velas de la tarta (lejos del rótulo, que sale en el centro). */
-const CHERRY = { y: { magdalena: 102, tarta: 102, torre_profiteroles: 62 }, radius: 22 };
+const CHERRY = { y: { magdalena: 102, tarta: 102, torre_profiteroles: 84 }, radius: 22 };
 const CANDLES = { xs: [-275, -150, 150, 275], top: 54, bottom: 96 };
 
 export function preloadPiping(scene: Phaser.Scene): void {
@@ -210,8 +210,8 @@ export class PipingView {
       for (let i = 0; i <= row; i++) {
         const [cx, cy] = [(i - row / 2) * spacing, top + row * rowHeight];
         const ring = (r: number, dx = 0, dy = 0) =>
-          Array.from({ length: 14 }, (_, k) => {
-            const a = (k / 14) * Math.PI * 2;
+          Array.from({ length: 20 }, (_, k) => {
+            const a = (k / 20) * Math.PI * 2;
             return [cx + dx + Math.cos(a) * r, cy + dy + Math.sin(a) * r] as const;
           });
         this.shape(g, piping, PALETTE.dough, ring(radius));
