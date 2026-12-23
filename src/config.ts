@@ -97,7 +97,16 @@ export const DEFAULT_SETTINGS = {
 } as const;
 
 /** Paciencia de cada cliente normal (GDD §5.4). */
-export const CLIENT_PATIENCE_MS = { abuela: 60_000, monja: 45_000, luchador: 40_000 };
+export const CLIENT_PATIENCE_MS = {
+  abuela: 60_000,
+  rana: 55_000,
+  bailarina: 50_000,
+  vater: 50_000,
+  monja: 45_000,
+  gallina: 45_000,
+  luchador: 40_000,
+  hamster: 40_000,
+};
 
 /** Mostrador y cola (GDD §4 y §5.3). */
 export const SHOP = {

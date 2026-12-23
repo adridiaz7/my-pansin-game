@@ -85,10 +85,14 @@ function porManchas(marcado, ancho, fn) {
 }
 
 // ---------------- 1) Recorte y fondo ----------------
-/** Carga la franja y deja transparente el fondo, también el atrapado entre brazos o tras un cristal. */
-async function cargar(imagen) {
-  const top = Math.round(ORIGINAL.alto * RECORTE.desde);
-  const height = Math.round(ORIGINAL.alto * RECORTE.hasta) - top;
+/**
+ * Carga la franja y deja transparente el fondo, también el atrapado entre brazos o tras un cristal.
+ * `aire` (ficha): píxeles que sube la franja si el personaje roza el borde de arriba.
+ */
+async function cargar(imagen, aire = 0) {
+  const desde = Math.round(ORIGINAL.alto * RECORTE.desde);
+  const height = Math.round(ORIGINAL.alto * RECORTE.hasta) - desde;
+  const top = desde - aire;
   const width = ORIGINAL.ancho;
   const data = await sharp(imagen)
     .resize(ORIGINAL.ancho, ORIGINAL.alto, { fit: 'fill' })
@@ -442,11 +446,11 @@ export async function generarObjeto(ficha) {
  * el gesto, sino de otra imagen con el mismo encuadre.
  */
 export async function generar(nombre, ficha) {
-  const base = await cargar(ficha.imagen);
+  const base = await cargar(ficha.imagen, ficha.aire);
   const estados = ESTADOS.filter((e) => e === 'tranquilo' || ficha.estados?.[e]);
   const poses = Object.entries(ficha.poses ?? {}).map(async ([pose, imagen]) => ({
     archivo: `${nombre}_${pose}.png`,
-    png: await estiloComic(await cargar(imagen), ficha.tonos ?? 13),
+    png: await estiloComic(await cargar(imagen, ficha.aire), ficha.tonos ?? 13),
   }));
   return Promise.all([
     ...estados.map(async (estado) => ({

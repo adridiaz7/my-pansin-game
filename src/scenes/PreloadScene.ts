@@ -31,7 +31,7 @@ const BAR = { width: 320, height: 16 };
 /** Sprites de la tienda: los de cada cliente y los de cada producto. */
 const SPRITES = import.meta.glob<string>(
   [
-    '../../assets/sprites/{abuela,monja,luchador,alcalde}_*.png',
+    '../../assets/sprites/{abuela,monja,luchador,bailarina,gallina,hamster,rana,vater,alcalde}_*.png',
     '../../assets/sprites/pansin_tranquilo.png',
     '../../assets/sprites/{producto,alcalde}_*.webp',
     '../../assets/sprites/pansin_historia.webp',

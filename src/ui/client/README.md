@@ -32,7 +32,7 @@ nunca se mueve hacia arriba, así su base no asoma por encima del mostrador.
 ## Ver un personaje sin programar nada
 
 Con `npm run dev`, abre `?client=monja`: todos los clientes son de ese tipo. Con un personaje que aún no es
-cliente (`?client=gallina`), ocupa el sitio de la abuela; el estado que no esté dibujado usa el tranquilo, y sin
+cliente (`?client=alcalde`), ocupa el sitio de la abuela; el estado que no esté dibujado usa el tranquilo, y sin
 ficha no salen el sudor ni el humo. Se combina con `?relleno=1` y `?microgame=_plantilla`.
 
 ## Añadir un cliente

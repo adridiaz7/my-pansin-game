@@ -4,7 +4,16 @@
  */
 import { CLIENT_PATIENCE_MS } from '../config';
 
-export const CLIENT_TYPE_IDS = ['abuela', 'monja', 'luchador'] as const;
+export const CLIENT_TYPE_IDS = [
+  'abuela',
+  'monja',
+  'luchador',
+  'bailarina',
+  'gallina',
+  'hamster',
+  'rana',
+  'vater',
+] as const;
 export type ClientTypeId = (typeof CLIENT_TYPE_IDS)[number];
 
 export interface ClientType {
@@ -13,8 +22,16 @@ export interface ClientType {
   readonly patienceMs: number;
 }
 
+const client = (id: ClientTypeId): ClientType => ({ id, patienceMs: CLIENT_PATIENCE_MS[id] });
+
+/** Escrita a mano, y no generada de la lista: así, si falta un cliente, no compila. */
 export const CLIENT_TYPES: Readonly<Record<ClientTypeId, ClientType>> = {
-  abuela: { id: 'abuela', patienceMs: CLIENT_PATIENCE_MS.abuela },
-  monja: { id: 'monja', patienceMs: CLIENT_PATIENCE_MS.monja },
-  luchador: { id: 'luchador', patienceMs: CLIENT_PATIENCE_MS.luchador },
+  abuela: client('abuela'),
+  monja: client('monja'),
+  luchador: client('luchador'),
+  bailarina: client('bailarina'),
+  gallina: client('gallina'),
+  hamster: client('hamster'),
+  rana: client('rana'),
+  vater: client('vater'),
 };
