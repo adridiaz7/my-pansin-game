@@ -17,8 +17,8 @@ la cabeza atrás (aviso) y pica: se traga el pan y se le queda la forma en la ba
 No usa el botón de acción. Valen dos dedos.
 
 - **Acierto:** espantar todas las que atacan.
-- **Fallo:** que una pique, o tocar a la mensajera. Sin tocar nada, se pierde.
-- **Puntos:** 50, más hasta 50 por el tiempo que sobre, menos 8 por manotazo al aire; como mínimo 40.
+- **Fallo:** que una pique, o tocar dos veces a la mensajera (la primera solo avisa: "¡ESA NO!"). Sin tocar nada, se pierde.
+- **Puntos:** 50, más hasta 50 por el tiempo que sobre, menos 8 por manotazo al aire o por el aviso de la mensajera; como mínimo 40.
 
 ## Variantes
 
@@ -26,7 +26,7 @@ No usa el botón de acción. Valen dos dedos.
 |---|---|
 | 0 | La marcha: llegan por los dos lados, un manotazo cada una. |
 | 1 | La gorda: una enorme (más lenta) aguanta varios golpes; cada uno la hace retroceder y la atonta 350 ms. |
-| 2 | La mensajera: una paloma blanca con gorra y carta anónima cruza entre las demás. No se toca. |
+| 2 | La mensajera: una paloma blanca con gorra y carta anónima cruza entre las demás. No se toca: al primer toque avisa y se queda atontada 0,6 s; al segundo, se pierde. |
 
 ## Dificultades
 

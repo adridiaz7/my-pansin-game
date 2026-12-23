@@ -133,6 +133,13 @@ export class FlockView {
     }
     const bird = this.birds.find((b) => b.pigeon.id === outcome.pigeon.id)!;
     this.playSound('plaf');
+    if (outcome.type === 'warning') {
+      this.star(x, y, 0.9);
+      this.word(es.espantar.notThatOne, x, y - 105, 50, false, 700);
+      this.feathers(bird.pigeon.x, bird.pigeon.y, true);
+      this.bounce(bird);
+      return;
+    }
     this.star(x, y, outcome.type === 'knock' ? 0.9 : 1.15);
     this.word(es.espantar.plaf, x, y - 105, outcome.type === 'knock' ? 44 : 58);
     this.feathers(bird.pigeon.x, bird.pigeon.y, bird.pigeon.kind === 'messenger');
@@ -557,10 +564,17 @@ export class FlockView {
     });
   }
 
-  /** Letras de cómic. Si `stays`, se quedan hasta el final. */
-  private word(text: string, x: number, y: number, size: number, stays = false): void {
+  /** Letras de cómic. Si `stays`, se quedan hasta el final; si no, `holdMs`. */
+  private word(
+    text: string,
+    x: number,
+    y: number,
+    size: number,
+    stays = false,
+    holdMs = 220,
+  ): void {
     const { width, height } = this.area;
-    const [sideways, upright] = [size * 2.2, size];
+    const [sideways, upright] = [size * Math.max(2.2, text.length * 0.36), size];
     const word = this.track(
       this.scene.add.text(
         Phaser.Math.Clamp(x, sideways, width - sideways),
@@ -590,7 +604,7 @@ export class FlockView {
         this.tween({
           targets: word,
           alpha: 0,
-          delay: 220,
+          delay: holdMs,
           duration: 130,
           onComplete: () => this.discard(word),
         });

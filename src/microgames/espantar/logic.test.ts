@@ -193,7 +193,7 @@ describe('¡Espanta!', () => {
     expect(fat.state).toBe('gone');
   });
 
-  it('tocar a la mensajera hace perder', () => {
+  it('el primer toque a la mensajera solo avisa; el segundo hace perder', () => {
     const game = flock({ variant: MESSENGER });
     const messenger = game.pigeons.find((p) => p.kind === 'messenger')!;
     // Sin atacantes encima, para que el dedo solo la encuentre a ella.
@@ -201,9 +201,30 @@ describe('¡Espanta!', () => {
       for (const p of active(game)) if (p.kind !== 'messenger') tap(game, p);
       return messenger.state === 'walking';
     });
+    expect(tap(game, messenger).type).toBe('warning');
+    expect(game.result).toBeUndefined();
+    // Un doble toque sin querer no cuenta: está atontada un momento.
+    expect(tap(game, messenger).type).toBe('ignored');
+    advanceUntil(game, () => {
+      for (const p of active(game)) if (p.kind !== 'messenger' && !p.dazed) tap(game, p);
+      return !messenger.dazed;
+    });
     expect(tap(game, messenger).type).toBe('messenger');
     expect(game.result).toMatchObject({ success: false, score: 0 });
     expect(game.loser).toMatchObject({ reason: 'messenger' });
+  });
+
+  it('tras el aviso todavía se puede ganar, con menos puntos', () => {
+    const play = (touch: boolean) => {
+      const game = flock({ variant: MESSENGER });
+      const messenger = game.pigeons.find((p) => p.kind === 'messenger')!;
+      advanceUntil(game, () => messenger.state === 'walking');
+      if (touch) expect(tap(game, messenger).type).toBe('warning');
+      playLikeAPerson(game);
+      return game.result!;
+    };
+    expect(play(true)).toMatchObject({ success: true });
+    expect(play(true).score).toBeLessThan(play(false).score);
   });
 
   it('a la mensajera basta con dejarla pasar, y solo sale en su variante', () => {

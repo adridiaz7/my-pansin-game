@@ -12,7 +12,7 @@ export const VARIANTS = [
   { fat: false, messenger: false },
   /** La gorda: una paloma enorme que aguanta varios toques. */
   { fat: true, messenger: false },
-  /** La mensajera: lleva una carta y no se toca. */
+  /** La mensajera: lleva una carta y no se toca. La primera vez se perdona. */
   { fat: false, messenger: true },
 ] as const;
 
@@ -30,7 +30,7 @@ const LEVELS = {
 export const MISS_LOCK_MS = 250;
 const FAT = { size: 1.6, walk: 1.4, knockback: 0.3, dazeMs: 350 };
 /** La mensajera cruza de lado a lado, sin prisa. */
-const MESSENGER = { walk: 2, spawn: { min: 0.15, max: 0.4 } };
+const MESSENGER = { walk: 2, spawn: { min: 0.15, max: 0.4 }, touches: 2, dazeMs: 600 };
 const SCORE = { base: 50, time: 50, miss: 8, min: 40 };
 /** La mitad del ancho del pan: donde se plantan a picarlo. */
 export const BREAD_HALF_WIDTH = 115;
@@ -63,7 +63,8 @@ export interface Pigeon {
 }
 
 export type TapOutcome =
-  { type: 'ko' | 'knock' | 'messenger'; pigeon: Pigeon } | { type: 'miss' | 'locked' | 'ignored' };
+  | { type: 'ko' | 'knock' | 'warning' | 'messenger'; pigeon: Pigeon }
+  | { type: 'miss' | 'locked' | 'ignored' };
 
 export interface FlockOptions {
   difficulty: Difficulty;
@@ -141,7 +142,7 @@ export function createFlock(options: FlockOptions): Flock {
       endX: kind === 'messenger' ? width - edge : center + side * (BREAD_HALF_WIDTH + radius * 0.5),
       progress: 0,
       aimedMs: 0,
-      hitsLeft: kind === 'fat' ? level.fatHits : 1,
+      hitsLeft: kind === 'fat' ? level.fatHits : kind === 'messenger' ? MESSENGER.touches : 1,
       dazeMs: 0,
       gone: false,
     };
@@ -270,6 +271,13 @@ export function createFlock(options: FlockOptions): Flock {
       }
       const b = target.bird;
       if (b.kind === 'messenger') {
+        b.hitsLeft--;
+        if (b.hitsLeft > 0) {
+          // Aún no se sabe que esa no se toca: avisa y resta como un manotazo al aire.
+          b.dazeMs = MESSENGER.dazeMs * scale;
+          misses++;
+          return { type: 'warning', pigeon: target };
+        }
         lose('messenger', target);
         return { type: 'messenger', pigeon: target };
       }
