@@ -1,4 +1,4 @@
-import { DAY_UI, REPUTATION, STORY_DAYS } from '../../config';
+import { DAY_UI, REPUTATION, STORY_DAYS, WEEK, type DayPlan } from '../../config';
 import type { DaySummary } from '../../core/day';
 import { nextDayReputation } from '../../core/reputation';
 
@@ -51,6 +51,9 @@ export const isWeekOver = ({ day }: Campaign): boolean => day > STORY_DAYS;
 /** Cada día y cada intento tienen sus clientes. */
 export const daySeed = ({ seed, day, attempt }: Campaign): string =>
   `${seed}/dia-${day}${attempt > 1 ? `/intento-${attempt}` : ''}`;
+
+/** Con qué se juega ese día. Pasada la semana, vale el último. */
+export const dayPlan = (day: number): DayPlan => WEEK[Math.min(day, WEEK.length) - 1]!;
 
 /** De momento solo tiene jefe el primer día; si funciona, lo tendrán los siete (PLAN, T1B.10). */
 export const hasBoss = (day: number): boolean => day === 1;

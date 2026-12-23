@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { REPUTATION, STORY_DAYS } from '../../config';
+import { REPUTATION, STORY_DAYS, WEEK } from '../../config';
 import { nextDayReputation } from '../../core/reputation';
 import {
   canChooseCustomer,
+  dayPlan,
   daySeed,
   isWeekOver,
   nextDay,
@@ -12,6 +13,28 @@ import {
 } from './campaign';
 
 const summary = { potEnd: 120, reputationEnd: 90 };
+
+describe('la curva de la semana', () => {
+  const plans = Array.from({ length: STORY_DAYS }, (_, i) => dayPlan(i + 1));
+  const pairs = plans.slice(1).map((plan, i) => [plans[i]!, plan] as const);
+
+  it('tiene un plan por día, y pasada la semana vale el último', () => {
+    expect(WEEK).toHaveLength(STORY_DAYS);
+    expect(dayPlan(STORY_DAYS + 1)).toEqual(dayPlan(STORY_DAYS));
+  });
+
+  it('cada día pide más monedas que el anterior', () => {
+    for (const [before, after] of pairs) expect(after.goal).toBeGreaterThan(before.goal);
+  });
+
+  it('ni la dificultad ni el ritmo aflojan de un día a otro', () => {
+    for (const [before, after] of pairs) {
+      expect(after.difficulty).toBeGreaterThanOrEqual(before.difficulty);
+      expect(after.arrivalIntervalMs.min).toBeLessThanOrEqual(before.arrivalIntervalMs.min);
+      expect(after.arrivalIntervalMs.max).toBeLessThanOrEqual(before.arrivalIntervalMs.max);
+    }
+  });
+});
 
 describe('la semana en memoria', () => {
   it('empieza el día 1, sin bote y con la reputación inicial', () => {

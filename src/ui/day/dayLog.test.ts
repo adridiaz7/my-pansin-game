@@ -25,7 +25,15 @@ const summary: DaySummary = {
   elapsedMs: 310_000,
 };
 
-const header = { day: 2, seed: 's/dia-2', durationMs: 300_000, goal: 300, difficulty: 1, speed: 1 };
+const header = {
+  day: 2,
+  seed: 's/dia-2',
+  durationMs: 300_000,
+  goal: 300,
+  difficulty: 1,
+  speed: 1,
+  arrivalIntervalMs: { min: 5_000, max: 9_000 },
+};
 
 describe('el resumen copiable', () => {
   it('lleva la semilla y los valores usados', () => {
@@ -34,6 +42,7 @@ describe('el resumen copiable', () => {
     expect(text).toContain('semilla s/dia-2');
     expect(text).toContain('objetivo 300');
     expect(text).toContain('dificultad 1');
+    expect(text).toContain('llegadas cada 5-9s');
     expect(text).toContain('racha 20 con máximo 4');
     expect(text).toContain('Jefe: 5/7 trozos, 57 monedas');
     expect(createDayLog(header).text({ ...summary, boss: null })).toContain('Jefe: no ha venido');

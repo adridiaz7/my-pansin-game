@@ -139,11 +139,34 @@ export const DAY = {
   durationMs: 180_000,
   /** Monedas que hay que ganar para superar el día. */
   goal: 200,
-  /** Las tres estrellas piden el objetivo multiplicado por esto. */
-  threeStarFactor: 2.25,
+  /** Las tres estrellas piden el objetivo por esto: sin jefe, menos, porque falta lo que él paga. */
+  threeStarFactor: { boss: 2.25, noBoss: 1.4 },
   /** Fracción inicial del día en la que se castiga menos (GDD §7.3). */
   warmupFraction: 0.2,
 };
+
+/**
+ * La semana (GDD §8.3): lo que cambia de un día a otro. El objetivo sube poco porque con microjuegos
+ * más difíciles también se gana menos.
+ */
+export const WEEK: readonly DayPlan[] = [
+  { goal: DAY.goal, difficulty: 1, arrivalIntervalMs: SHOP.arrivalIntervalMs },
+  { goal: 230, difficulty: 1, arrivalIntervalMs: { min: 5_000, max: 9_000 } },
+  { goal: 260, difficulty: 2, arrivalIntervalMs: { min: 5_000, max: 9_000 } },
+  { goal: 290, difficulty: 2, arrivalIntervalMs: { min: 5_000, max: 9_000 } },
+  { goal: 320, difficulty: 2, arrivalIntervalMs: { min: 4_000, max: 8_000 } },
+  { goal: 350, difficulty: 3, arrivalIntervalMs: { min: 4_000, max: 8_000 } },
+  { goal: 380, difficulty: 3, arrivalIntervalMs: { min: 4_000, max: 8_000 } },
+];
+
+export interface DayPlan {
+  /** Monedas para superar el día. */
+  goal: number;
+  /** La de todos los microjuegos de ese día. */
+  difficulty: 1 | 2 | 3;
+  /** Espera entre una llegada y la siguiente. */
+  arrivalIntervalMs: { min: number; max: number };
+}
 
 /** El jefe del día (GDD §6.3). */
 export const BOSS = {

@@ -78,7 +78,7 @@ const game = new Phaser.Game({
 game.registry.set('input', input);
 game.registry.set('clock', clock);
 game.registry.set('previewClient', previewClient);
-const { day: firstDay, durationMs, goal, difficulty = 1, speed = 1, intro = true } = dayParams;
+const { day: firstDay, durationMs, goal, difficulty, speed = 1, intro = true } = dayParams;
 const freePlay = import.meta.env.DEV && params.has('microgame');
 game.registry.set(
   'storyPending',
@@ -89,7 +89,7 @@ game.registry.set('campaign', startCampaign(params.get('seed') ?? String(Date.no
 const shopSetup: ShopSetup = {
   ...(durationMs !== undefined && { durationMs }),
   ...(goal !== undefined && { goal }),
-  difficulty,
+  ...(difficulty !== undefined && { difficulty }),
   speed,
   intro,
   microgames: steps,

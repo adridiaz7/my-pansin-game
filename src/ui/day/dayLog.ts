@@ -1,4 +1,3 @@
-import { SHOP } from '../../config';
 import type { ClientTypeId } from '../../core/clients';
 import type { DaySummary } from '../../core/day';
 import type { IncidentId } from '../../core/incidents';
@@ -15,6 +14,7 @@ export interface DayLogHeader {
   goal: number;
   difficulty: number;
   speed: number;
+  arrivalIntervalMs: { min: number; max: number };
 }
 
 export interface StepRecord {
@@ -76,7 +76,7 @@ export function createDayLog(header: DayLogHeader): DayLog {
     },
     text(summary) {
       const { day, seed, durationMs, goal, difficulty, speed } = header;
-      const { min, max } = SHOP.arrivalIntervalMs;
+      const { min, max } = header.arrivalIntervalMs;
       return [
         `Pansín, día ${day} · semilla ${seed}`,
         `Valores: duración ${durationMs / 1000}s, objetivo ${goal}, dificultad ${difficulty}, ` +

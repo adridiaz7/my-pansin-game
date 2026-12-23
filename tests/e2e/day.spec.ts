@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLIENT_PATIENCE_MS, DAY_UI, REPUTATION, SHOP } from '../../src/config';
+import { CLIENT_PATIENCE_MS, DAY_UI, REPUTATION, SHOP, WEEK } from '../../src/config';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { createArrivals } from '../../src/core/arrivals';
 import { CLIENT_TYPE_IDS } from '../../src/core/clients';
@@ -250,6 +250,20 @@ test('tras el objetivo sale la racha, crece con cada pedido perfecto y se cae al
   await shot(page, '09-racha-cae');
   await expect.poll(async () => (await hud()).notice).toBe(es.day.streakBroken);
   await shot(page, '09-racha-rota');
+  expect(errors).toEqual([]);
+});
+
+test('cada día se juega con su objetivo y su dificultad, y la dirección manda si los fija', async ({
+  page,
+}) => {
+  const errors = await openGame(page, '/?intro=0&seed=curva&dia=6');
+  expect(await state(page)).toMatchObject({
+    day: 6,
+    goal: WEEK[5]!.goal,
+    difficulty: WEEK[5]!.difficulty,
+  });
+  await openGame(page, '/?intro=0&seed=curva&dia=6&objetivo=50&dificultad=1');
+  expect(await state(page)).toMatchObject({ day: 6, goal: 50, difficulty: 1 });
   expect(errors).toEqual([]);
 });
 

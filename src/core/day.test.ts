@@ -316,7 +316,19 @@ describe('día: cierre', () => {
     const earned = firstSale.total;
     expect(starsWith(earned + 1)).toBe(1);
     expect(starsWith(earned)).toBe(2);
-    expect(starsWith(Math.floor(earned / DAY.threeStarFactor))).toBe(3);
+    expect(starsWith(Math.floor(earned / DAY.threeStarFactor.noBoss))).toBe(3);
+  });
+
+  it('con jefe, las tres estrellas piden más: él también paga', () => {
+    const { day, shop } = setup({
+      durationMs: 5_000,
+      goal: Math.floor(firstSale.total / DAY.threeStarFactor.noBoss),
+      boss: true,
+    });
+    serveOne(day, shop);
+    advanceUntil(day, () => day.phase === 'boss');
+    day.finishBoss({ coins: 0, pieces: 0, total: 7 });
+    expect(day.summary!.stars).toBe(2);
   });
 });
 

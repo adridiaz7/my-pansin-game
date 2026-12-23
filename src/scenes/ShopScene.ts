@@ -5,6 +5,7 @@ import {
   COLORS,
   COUNTER_TOP,
   DAY,
+  type DayPlan,
   DAY_UI,
   GAME_WIDTH,
   MAX_GAME_WIDTH,
@@ -33,6 +34,7 @@ import { CLIENT_ART } from '../ui/client/clients';
 import { isInside } from '../ui/coords';
 import {
   canChooseCustomer,
+  dayPlan,
   daySeed,
   hasBoss,
   isWeekOver,
@@ -72,7 +74,8 @@ export const SHOP_COUNTER = SHOP_COUNTER_TEXTURE;
 export interface ShopSetup {
   durationMs?: number;
   goal?: number;
-  difficulty: Difficulty;
+  /** `?dificultad=`: en lugar de la del día. */
+  difficulty?: Difficulty;
   speed: number;
   /** false: se abre la tienda sin que Pansín presente el día. */
   intro: boolean;
@@ -228,6 +231,7 @@ export class ShopScene extends Phaser.Scene {
       earned: day?.earned,
       streak: day?.streak ?? null,
       goal: day?.goal,
+      difficulty: this.plan.difficulty,
       summary: day?.summary ?? null,
       hud: this.hud?.texts,
       boss: this.boss
@@ -324,10 +328,17 @@ export class ShopScene extends Phaser.Scene {
     this.scene.restart();
   }
 
+  /** Los valores del día, salvo los que fije la dirección de la página. */
+  private get plan(): DayPlan {
+    const plan = dayPlan(this.campaign.day);
+    const { goal = plan.goal, difficulty = plan.difficulty } = this.setup;
+    return { ...plan, goal, difficulty };
+  }
+
   /** Monta la jornada: la tienda del core, el día que la gobierna y quien lanza los microjuegos. */
   private openDay(): void {
-    const { microgames, freePlay, clientType, difficulty, speed } = this.setup;
-    const { goal = DAY.goal, intro } = this.setup;
+    const { microgames, freePlay, clientType, intro, speed } = this.setup;
+    const { goal, difficulty, arrivalIntervalMs } = this.plan;
     const straightToBoss = this.setup.boss === 'now';
     // Cerrar antes de que llegue el primer cliente deja la tienda vacía, y al vaciarse viene el jefe.
     const durationMs = straightToBoss ? 1 : (this.setup.durationMs ?? DAY.durationMs);
@@ -347,6 +358,7 @@ export class ShopScene extends Phaser.Scene {
       rng: createRng(seed),
       canChooseCustomer: canChooseCustomer(number),
       products,
+      arrivalIntervalMs,
       incidents: createIncidents({
         rng: createRng(`${seed}/imprevistos`),
         ids: incidents === 'none' ? [] : playable,
@@ -357,7 +369,15 @@ export class ShopScene extends Phaser.Scene {
     // Antes que las vistas: cuando ellas reciban un aviso, el dinero y la reputación ya estarán al día.
     const boss = !freePlay && this.setup.boss !== 'none' && (straightToBoss || hasBoss(number));
     const day = createDay({ bus, shop, pot, reputation, durationMs, goal, boss });
-    const log = createDayLog({ day: number, seed, durationMs, goal, difficulty, speed });
+    const log = createDayLog({
+      day: number,
+      seed,
+      durationMs,
+      goal,
+      difficulty,
+      speed,
+      arrivalIntervalMs,
+    });
     const launcher = createMicrogameLauncher({
       microgames,
       seed,
@@ -459,7 +479,8 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private openBoss(): void {
-    const { microgames, difficulty, speed } = this.setup;
+    const { microgames, speed } = this.setup;
+    const { difficulty } = this.plan;
     const seed = `${daySeed(this.campaign)}/jefe`;
     const bus = createEventBus<BossEvents>();
     const products = availableProducts(microgames);

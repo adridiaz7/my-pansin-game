@@ -155,7 +155,8 @@ export function createDay({
   const end = () => {
     phase = 'ended';
     const passed = reputation.value > 0 && totals.earned >= goal;
-    const stars = !passed ? 1 : totals.earned >= goal * DAY.threeStarFactor ? 3 : 2;
+    const threeStars = goal * DAY.threeStarFactor[boss ? 'boss' : 'noBoss'];
+    const stars = !passed ? 1 : totals.earned >= threeStars ? 3 : 2;
     summary = {
       outcome: passed ? 'passed' : 'failed',
       reason: reputation.value === 0 ? 'reputation' : passed ? 'goal' : 'goalMissed',
