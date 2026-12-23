@@ -1,7 +1,7 @@
 # Prompts de imágenes — Pansín
 
 > Listos para copiar y pegar. Las reglas y sus porqués están en `docs/GUIA-ARTE.md` §4.3.
-> Contiene personajes (§1–7), objetos (§8), fondos (§9), microjuegos (§10) e intro (§11). Se amplía según se añaden cosas al juego.
+> Contiene personajes (§1–7), objetos (§8), fondos (§9), microjuegos (§10), intro (§11) y jefes (§12). Se amplía según se añaden cosas al juego.
 
 ## Cómo usarlos (personajes)
 1. Abre un **chat nuevo** en Gemini por cada personaje.
@@ -1326,6 +1326,71 @@ No sepia tint, no film grain, no paper texture. Wide image, 16:9 aspect ratio.
 ```
 
 Las viñetas se convierten con su ficha de `tools/fondos/`: `node tools/comic.mjs --fondo=historia_vineta_1`.
+
+---
+
+## 12. Jefes
+
+Se generan como los clientes: **chat nuevo** con `ref/personajes/pansin.png` adjunta. Cada jefe lleva una segunda imagen con su sabotaje, que se pide **en el mismo chat** para que no cambien la cara, la ropa ni el tamaño.
+
+### 12.1 El alcalde
+Guardar como `alcalde.jpeg` · imagen ya generada
+
+El chiste es el contraste: cara de unos 30 años y ropa de un señor de 70.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a pompous small-town mayor, a young man of about 30 who dresses like a
+70-year-old grandfather. His face is clearly young: smooth very fair skin, no wrinkles,
+no beard, no mustache. Two very exaggerated features: huge round chubby rosy cheeks, and
+a deeply receding dark-blond hairline with a very big shiny forehead and a small tuft of
+hair neatly combed back. Large, clearly visible bright blue eyes, big round nose, thick
+dark-blond eyebrows, darker than his hair. Medium height, average build with a small
+round potbelly. Oversized head, about one third of the total height. Eyebrows and mouth
+area clear and unobstructed. No hat, no glasses.
+Clothing: an elegant but very old-fashioned grandfather's three-piece suit in thick
+mustard-brown tweed, slightly too big for him, trousers pulled up absurdly high over the
+belly, buttoned dark brown knitted waistcoat, cream shirt buttoned up to the neck, big
+burgundy bow tie, golden pocket watch chain, a wide burgundy mayor's sash with golden
+edges across the chest, polished dark brown old-man shoes.
+Expression: calm, deadpan, solemn and very self-important, relaxed eyebrows, closed
+mouth, completely serious despite looking ridiculous.
+
+Framing: a single character, standing very upright, chest out, both hands proudly
+holding the lapels of his jacket, three-quarter view turned slightly to the left, both
+eyes visible, whole body visible from head to shoes, centered, filling about 85% of the
+image height, small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with burgundy as the accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 12.2 El alcalde, comiéndose la estatua
+Guardar como `alcalde_comiendo.jpeg` · en el mismo chat que 12.1 · imagen ya generada
+
+```
+Same character, same clothes, same style, lighting, framing, size and plain light grey
+background. Change only the pose and the face: he is holding a big broken chunk of dark
+chocolate in one chunky hand, close to his chest and not covering his face. His cheeks
+are enormously stuffed with food, his closed mouth is smeared with chocolate, and his
+blue eyes are wide open, looking sideways as if caught red-handed, still trying to look
+dignified. No text.
+```
 
 ---
 
