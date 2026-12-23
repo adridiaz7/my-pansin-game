@@ -75,11 +75,11 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 | ID | Tarea | Quién | Rama | Depende de | Terminado cuando… | Estado |
 |---|---|---|---|---|---|---|
 | T1B.1 | **Guion de la intro:** qué cuenta Pansín, en frases cortas, y si hacen falta viñetas (partiendo de PROMPTS §11) | Autor y sesión principal | — | — | Guion aprobado por el autor | ✅ |
-| T1B.2 | **Imágenes de la intro:** generarlas (PROMPTS §11.1 a §11.6, más las 3 viñetas, sin prompt todavía) y convertirlas a cómic retro | Autor (imágenes) y art-pipeline | `agente/art/intro` | T1B.1 | El autor da el visto bueno | 🔄 |
+| T1B.2 | **Imágenes de la intro:** generarlas (PROMPTS §11.1 a §11.6, más las 3 viñetas, sin prompt todavía) y convertirlas a cómic retro | Autor (imágenes) y art-pipeline | `agente/art/intro` | T1B.1 | El autor da el visto bueno | ✅ |
 | T1B.3 | **Escena de la intro:** el guion de abajo, primero con imágenes provisionales y los sonidos escritos en pantalla. Se puede saltar siempre | presentation-dev | `agente/presentation/intro` | T1B.1; las imágenes definitivas, de T1B.2 | Se ve entera, se salta y enlaza con el día 1; capturas | ✅ |
 | T1B.4 | **Elegir microjuegos y recetas:** mecánicas distintas entre sí y productos que no pasen siempre por Hornear. Los absurdos entran como **imprevistos**: a veces, uno irrumpe entre dos pasos de un pedido. Elegidos: Equilibrar (torre de profiteroles) y tres imprevistos, Espantar, Buscar y Cobrar | Autor y sesión principal | — | — | Lista cerrada y GDD §6 al día | ✅ |
-| T1B.11 | **Imprevistos y torre de profiteroles en las reglas:** cuándo salen, propina y paciencia (GDD §6.7), la receta nueva y el contrato, que hoy ata cada microjuego a sus productos | Sesión principal (contrato) y core-dev | `agente/core/imprevistos` | T1B.4 | Tests en verde; la tienda puede lanzar un imprevisto | ⬜ |
-| T1B.5 | **Microjuegos nuevos:** Equilibrar, Espantar, Buscar y Cobrar, uno por agente y rama | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.11 | Pasan el contrato y el bot; README | ⬜ |
+| T1B.11 | **Imprevistos y torre de profiteroles en las reglas:** cuándo salen, propina y paciencia (GDD §6.7), la receta nueva y el contrato, que hoy ata cada microjuego a sus productos | Sesión principal (contrato) y core-dev | `agente/core/imprevistos` | T1B.4 | Tests en verde; la tienda puede lanzar un imprevisto | ✅ |
+| T1B.5 | **Microjuegos nuevos:** Equilibrar, Espantar, Buscar y Cobrar, uno por agente y rama | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.11 | Pasan el contrato y el bot; README | ✅ |
 | T1B.6 | **Ritmo del día:** servicio de 3 minutos antes del jefe, con el objetivo de monedas ajustado; algo que ganar después del objetivo y tiempo restante en minutos | game-designer (propuesta), core-dev y presentation-dev | `agente/core/ritmo-dia` | — | El autor juega un día y no se le hace largo | ⬜ |
 | T1B.9 | **Jefe del día, diseño:** concretar el concepto de abajo: objeto y sabotaje de cada jefe, qué paga y qué pasa si se falla | Autor y sesión principal | — | T1B.1 | Diseño aprobado y GDD §4, §5.5 y §6.3 al día | ⬜ |
 | T1B.10 | **Jefe del día, con skin provisional:** llega a la hora de cierre y hace el pedido especial. Su aspecto va separado de su pedido, para cambiar solo la skin en el hito 7. Primero un jefe; si funciona, el resto de días | core-dev y presentation-dev | `agente/core/jefe` y `agente/presentation/jefe` | T1B.6, T1B.9 | El día se cierra con el jefe; el bot lo completa; capturas | ⬜ |
@@ -108,7 +108,8 @@ Aprobado por el autor. El jugador entra a comprar y acaba contratado por la cara
 | Oferta | Dos respuestas: "No, la verdad" y "Para nada" | "¡Eh, tú! ¿Te gustaría trabajar aquí?" |
 | Da igual la respuesta | — | "Me la suda, a currar." |
 | Primer pedido guiado | La abuela pide pan en rebanadas; no pierde paciencia y, si se falla, se repite | "¡Toca el bocadillo, coño!" |
-| Pedido hecho | Huida al baño, portazo y empieza el día 1 | "Pues ya sabes. ¡ME CAGO!" |
+| Pedido hecho | El rollo de la reputación, en grande, se va gastando | "Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos." |
+| Final | Huida al baño, portazo y empieza el día 1 | "Pues ya sabes. ¡ME CAGO!" |
 
 Los ruidos del baño volverán a sonar de vez en cuando durante los días, espaciados y sin tapar los de acierto y fallo (T1.13).
 
@@ -117,6 +118,14 @@ Decidido por el autor; los detalles se cierran en la T1B.9, con la intro ya clar
 - Pide un **objeto final único**, más grande que un pedido normal, que se monta con **varios pedidos seguidos**.
 - Se juega con los **microjuegos que ya existen**, sin crear ninguno exclusivo, pero **saboteados** por el jefe.
 - El jefe tiene una **barra de "vida"**: cada pedido completado la baja, y al vaciarla el objeto queda terminado.
+
+### Pulido general
+Pedido por el autor; falta decidir cuándo entra cada cosa.
+- **Interfaz integrada con la estética del juego:** botones, tipografía, marcador de monedas y tiempo, el rótulo de la reputación y todo lo que hoy parezca ajeno.
+- **Reputación** *(hecho)*: un rollo de papel higiénico rotulado, a la izquierda de la cola, que se va gastando. Pansín lo explica en la intro.
+- **Sonido de abrir la puerta** cuando Pansín sale del baño (T1.13).
+- **Animar a Pansín** en toda la intro y cuando grita "¡Toca el bocadillo, coño!".
+- **Resaltar el bocadillo** en el pedido guiado *(hecho)*: la tienda se oscurece y una mano enseña dónde tocar.
 
 ---
 
@@ -149,3 +158,4 @@ Decidido por el autor; los detalles se cierran en la T1B.9, con la intro ya clar
 | 2026-12-22 | El servicio baja a 3 minutos, porque el día se cierra con el jefe. El bocadillo cambiará de forma con el humor del cliente. |
 | 2026-12-22 | Los microjuegos absurdos entran como imprevistos entre los pasos de un pedido. |
 | 2026-12-22 | Primera tanda de microjuegos nuevos: Equilibrar, con la torre de profiteroles, y los imprevistos Espantar, Buscar y Cobrar. |
+| 2026-12-23 | Intro con sus dibujos, imprevistos y los cuatro microjuegos nuevos, en `main`. El autor los prueba: gustan y se nota más variedad, aunque quiere muchos más. Su día: 588 monedas de 300, 27 de 28 pedidos perfectos y ningún cliente perdido, así que falta tensión (T1B.6). |
