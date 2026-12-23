@@ -4,6 +4,7 @@ import { buscar } from './buscar';
 import { cobrar } from './cobrar';
 import { cortar } from './cortar';
 import { decorar } from './decorar';
+import { empaquetar } from './empaquetar';
 import { equilibrar } from './equilibrar';
 import { espantar } from './espantar';
 import { hornear } from './hornear';
@@ -15,6 +16,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   cortar,
   hornear,
   decorar,
+  empaquetar,
   equilibrar,
   espantar,
   buscar,
