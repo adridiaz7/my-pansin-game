@@ -135,7 +135,7 @@ Pedido por el autor; falta decidir cuándo entra cada cosa.
 
 | Hito | Contenido |
 |---|---|
-| 2 | Semana completa: mejoras roguelite, bote del rescate, 3 finales y recetario (colección de productos desbloqueados) |
+| 2 | Semana completa: 7 días con la estructura del primero, cada uno más difícil y con más monedas que ganar; objetivo secundario del día 2 al 7 (GDD §4); mejoras roguelite, bote del rescate, 3 finales y recetario (colección de productos desbloqueados) |
 | 3 | Eventos (sabotajes, positivos, hora punta) y resto de clientes |
 | 4 | Música por capas, voces sintéticas y "jugo" completo |
 | 5 | 10 o más microjuegos en paralelo |
@@ -163,3 +163,4 @@ Pedido por el autor; falta decidir cuándo entra cada cosa.
 | 2026-12-23 | Intro con sus dibujos, imprevistos y los cuatro microjuegos nuevos, en `main`. El autor los prueba: gustan y se nota más variedad, aunque quiere muchos más. Su día: 588 monedas de 300, 27 de 28 pedidos perfectos y ningún cliente perdido, así que falta tensión (T1B.6). |
 | 2026-12-23 | Ritmo del día (T1B.6), a falta de que lo pruebe el autor: servicio de 3 minutos, objetivo de 200 monedas, clientes más seguidos y racha tras el objetivo. |
 | 2026-12-23 | El autor prueba el día de 3 minutos: 404 monedas, 18 de 19 pedidos perfectos y 3 clientes perdidos. Hay más tensión, pero tras el objetivo aún se le hace largo: falta el jefe. Tres estrellas a 400, la racha aguanta si se va alguien de la cola y Buscar tiene cuatro objetos. Después del jefe, la estructura se repite los 7 días, cada vez más difícil. |
+| 2026-12-23 | Decidido: las monedas que pide el día suben a lo largo de la semana y, del día 2 al 7, hay un objetivo secundario opcional con premio. Se hace después del jefe, con los 7 días. |

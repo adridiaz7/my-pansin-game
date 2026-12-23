@@ -66,7 +66,9 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
 →  Pedido especial (microjuego jefe)  →  Evaluación de Pansín  →  Elegir mejora  →  Siguiente día
 ```
 
-1. **Inicio.** Pansín presenta el **objetivo del día** en una o dos frases (por ejemplo: "Gana 200 monedas", "Que no se vaya ningún niño enfadado", "Sobrevive a la hora punta").
+1. **Inicio.** Pansín presenta el **objetivo del día** en una o dos frases.
+   - El principal es siempre **ganar monedas**, y pide más cada día, a la vez que sube la dificultad (§8.4).
+   - Del día 2 al 7 hay además un **objetivo secundario** opcional: cumplirlo da monedas y fallarlo no suspende el día. *Ideas:* una racha de 6, 12 pedidos perfectos, 3 imprevistos resueltos o servir a 5 monjas. Se evitan los que se pierden con un solo fallo, como "que no se vaya nadie".
 2. **Servicio.**
    - Llegan clientes, cada uno con su **pedido** y su **paciencia**.
    - En el mostrador hay **un único cliente**, el que se atiende. El resto espera en una **cola visible** que muestra su paciencia en la cara.
