@@ -1,5 +1,6 @@
 import { MICROGAME } from '../../config';
 import type { Attempt } from '../../core/shop';
+import { createRng } from '../../core/rng';
 import { planMicrogame, type MicrogameOrder } from '../../microgames/launch';
 import type { Difficulty, MicrogameDefinition } from '../../microgames/types';
 import type { MicrogameLaunch } from '../../scenes/MicrogameScene';
@@ -24,12 +25,22 @@ export interface StepReport {
   success: boolean | null;
   playedMs: number;
   durationMs: number;
+  difficulty: Difficulty;
 }
+
+/** Un nivel fijo, o la parte de los pasos (de 0 a 1) que sale en el nivel 2. */
+export type StepDifficulty = Difficulty | { hardShare: number };
+
+/** Con su propia semilla por intento: el sorteo no altera los clientes ni los pedidos. */
+const levelOf = (difficulty: StepDifficulty, seed: string, attemptId: number): Difficulty => {
+  if (typeof difficulty === 'number') return difficulty;
+  return createRng(`${seed}/nivel-${attemptId}`).next() < difficulty.hardShare ? 2 : 1;
+};
 
 export interface MicrogameLauncherOptions {
   microgames: readonly MicrogameDefinition[];
   seed: string;
-  difficulty: Difficulty;
+  difficulty: StepDifficulty;
   speed: number;
   /** Abre y cierra la pantalla: se inyectan para poder probar esto sin Phaser. */
   open(launch: MicrogameLaunch): void;
@@ -71,7 +82,7 @@ export function createMicrogameLauncher({
       }
       const order: MicrogameOrder = {
         product: attempt.product,
-        difficulty,
+        difficulty: levelOf(difficulty, seed, attempt.id),
         speed,
         rush: false,
         seed: `${seed}/intento-${attempt.id}`,
@@ -92,7 +103,13 @@ export function createMicrogameLauncher({
           // Un imprevisto no se espera: su instrucción se ve entera, vaya donde vaya.
           introMs: attempt.incident ? MICROGAME.introMs : INTRO_MS[kind],
           settle: (success, playedMs) => {
-            report?.({ attempt, success: aborted ? null : success, playedMs, durationMs });
+            report?.({
+              attempt,
+              success: aborted ? null : success,
+              playedMs,
+              durationMs,
+              difficulty: order.difficulty,
+            });
             return resultStyle(settle(success));
           },
           onClosed: () => (busy = false),

@@ -260,7 +260,7 @@ test('cada día se juega con su objetivo y su dificultad, y la dirección manda 
   expect(await state(page)).toMatchObject({
     day: 6,
     goal: WEEK[5]!.goal,
-    difficulty: WEEK[5]!.difficulty,
+    difficulty: { hardShare: WEEK[5]!.hardShare },
   });
   await openGame(page, '/?intro=0&seed=curva&dia=6&objetivo=50&dificultad=1');
   expect(await state(page)).toMatchObject({ day: 6, goal: 50, difficulty: 1 });

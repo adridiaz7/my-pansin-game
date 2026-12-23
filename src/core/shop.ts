@@ -87,8 +87,6 @@ export interface ShopOptions {
   canChooseCustomer: boolean;
   clientTypes?: readonly ClientTypeId[];
   products?: readonly ProductId[];
-  /** Espera entre una llegada y la siguiente; cambia según el día. */
-  arrivalIntervalMs?: { min: number; max: number };
   /** Sin esto, los pedidos van sin sobresaltos. */
   incidents?: Incidents;
 }
@@ -110,14 +108,12 @@ export function createShop({
   canChooseCustomer,
   clientTypes = CLIENT_TYPE_IDS,
   products = PRODUCT_IDS,
-  arrivalIntervalMs = SHOP.arrivalIntervalMs,
   incidents,
 }: ShopOptions): Shop {
   const arrivals = createArrivals({
     rng,
     clientTypes,
     products,
-    intervalMs: arrivalIntervalMs,
   });
   const queue: Entry[] = [];
   /** Lo que falta para que llegue el siguiente; a 0 y con la cola llena, espera fuera. */

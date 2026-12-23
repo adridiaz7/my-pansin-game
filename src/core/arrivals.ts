@@ -26,16 +26,9 @@ export interface ArrivalsOptions {
   rng: Rng;
   clientTypes: readonly ClientTypeId[];
   products: readonly ProductId[];
-  /** Espera entre una llegada y la siguiente. */
-  intervalMs?: { min: number; max: number };
 }
 
-export function createArrivals({
-  rng,
-  clientTypes,
-  products,
-  intervalMs = SHOP.arrivalIntervalMs,
-}: ArrivalsOptions): Arrivals {
+export function createArrivals({ rng, clientTypes, products }: ArrivalsOptions): Arrivals {
   if (clientTypes.length === 0 || products.length === 0) {
     throw new RangeError('Hacen falta al menos un cliente y un producto');
   }
@@ -62,7 +55,8 @@ export function createArrivals({
       return { type, product: draw(type) };
     },
     nextDelayMs() {
-      return randomInt(rng, intervalMs.min, intervalMs.max);
+      const { min, max } = SHOP.arrivalIntervalMs;
+      return randomInt(rng, min, max);
     },
   };
 }

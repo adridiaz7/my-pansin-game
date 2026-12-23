@@ -52,7 +52,7 @@ import { RESTART_BUTTON } from '../ui/day/panelLayout';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
 import { availableProducts } from '../ui/shop/availableProducts';
-import { createMicrogameLauncher } from '../ui/shop/microgameLauncher';
+import { createMicrogameLauncher, type StepDifficulty } from '../ui/shop/microgameLauncher';
 import type { StepLauncher } from '../ui/shop/orderRunner';
 import { OrderBubble } from '../ui/shop/OrderBubble';
 import { createOrderRunner, type OrderRunner } from '../ui/shop/orderRunner';
@@ -329,16 +329,16 @@ export class ShopScene extends Phaser.Scene {
   }
 
   /** Los valores del día, salvo los que fije la dirección de la página. */
-  private get plan(): DayPlan {
+  private get plan(): DayPlan & { difficulty: StepDifficulty } {
     const plan = dayPlan(this.campaign.day);
-    const { goal = plan.goal, difficulty = plan.difficulty } = this.setup;
+    const { goal = plan.goal, difficulty = { hardShare: plan.hardShare } } = this.setup;
     return { ...plan, goal, difficulty };
   }
 
   /** Monta la jornada: la tienda del core, el día que la gobierna y quien lanza los microjuegos. */
   private openDay(): void {
     const { microgames, freePlay, clientType, intro, speed } = this.setup;
-    const { goal, difficulty, arrivalIntervalMs } = this.plan;
+    const { goal, difficulty } = this.plan;
     const straightToBoss = this.setup.boss === 'now';
     // Cerrar antes de que llegue el primer cliente deja la tienda vacía, y al vaciarse viene el jefe.
     const durationMs = straightToBoss ? 1 : (this.setup.durationMs ?? DAY.durationMs);
@@ -358,7 +358,6 @@ export class ShopScene extends Phaser.Scene {
       rng: createRng(seed),
       canChooseCustomer: canChooseCustomer(number),
       products,
-      arrivalIntervalMs,
       incidents: createIncidents({
         rng: createRng(`${seed}/imprevistos`),
         ids: incidents === 'none' ? [] : playable,
@@ -374,9 +373,11 @@ export class ShopScene extends Phaser.Scene {
       seed,
       durationMs,
       goal,
-      difficulty,
+      difficulty:
+        typeof difficulty === 'number'
+          ? `${difficulty}`
+          : `1, con ${Math.round(difficulty.hardShare * 100)} % en 2`,
       speed,
-      arrivalIntervalMs,
     });
     const launcher = createMicrogameLauncher({
       microgames,
@@ -385,7 +386,7 @@ export class ShopScene extends Phaser.Scene {
       speed,
       open: (launch) => openMicrogame(this.game, launch),
       stop: () => this.game.scene.stop(MicrogameScene.KEY),
-      report: ({ attempt, success, playedMs, durationMs: available }) =>
+      report: ({ attempt, success, playedMs, durationMs: available, difficulty: level }) =>
         log.step(day.elapsedMs, {
           customerId: attempt.customerId,
           step: attempt.step,
@@ -393,6 +394,7 @@ export class ShopScene extends Phaser.Scene {
           success,
           playedMs,
           durationMs: available,
+          difficulty: level,
         }),
     });
     const runner = createOrderRunner({
@@ -492,7 +494,7 @@ export class ShopScene extends Phaser.Scene {
       speed,
       open: (launch) => openMicrogame(this.game, launch),
       stop: () => this.game.scene.stop(MicrogameScene.KEY),
-      report: ({ attempt, success, playedMs, durationMs }) =>
+      report: ({ attempt, success, playedMs, durationMs, difficulty: level }) =>
         this.log!.step(this.day!.elapsedMs + BOSS.durationMs - boss.leftMs, {
           customerId: attempt.customerId,
           step: attempt.step,
@@ -500,6 +502,7 @@ export class ShopScene extends Phaser.Scene {
           success,
           playedMs,
           durationMs,
+          difficulty: level,
         }),
     });
     const bossView = new BossView(this, DEPTH.client);

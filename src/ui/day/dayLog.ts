@@ -1,6 +1,8 @@
+import { SHOP } from '../../config';
 import type { ClientTypeId } from '../../core/clients';
 import type { DaySummary } from '../../core/day';
 import type { IncidentId } from '../../core/incidents';
+import type { Difficulty } from '../../microgames/types';
 import type { ProductId, RecipeStep } from '../../core/recipes';
 
 /**
@@ -12,9 +14,9 @@ export interface DayLogHeader {
   seed: string;
   durationMs: number;
   goal: number;
-  difficulty: number;
+  /** Cómo se reparte: "1" o "1, con 30 % en 2". */
+  difficulty: string;
   speed: number;
-  arrivalIntervalMs: { min: number; max: number };
 }
 
 export interface StepRecord {
@@ -25,6 +27,7 @@ export interface StepRecord {
   success: boolean | null;
   playedMs: number;
   durationMs: number;
+  difficulty: Difficulty;
 }
 
 export interface DayLog {
@@ -76,7 +79,7 @@ export function createDayLog(header: DayLogHeader): DayLog {
     },
     text(summary) {
       const { day, seed, durationMs, goal, difficulty, speed } = header;
-      const { min, max } = header.arrivalIntervalMs;
+      const { min, max } = SHOP.arrivalIntervalMs;
       return [
         `Pansín, día ${day} · semilla ${seed}`,
         `Valores: duración ${durationMs / 1000}s, objetivo ${goal}, dificultad ${difficulty}, ` +
@@ -98,7 +101,7 @@ export function createDayLog(header: DayLogHeader): DayLog {
         ...steps.map(
           (record) =>
             `  ${seconds(record.atMs)}s ${record.step} ${record.product} c${record.customerId} ` +
-            `${RESULT[`${record.success}`]} ${seconds(record.playedMs)}/${seconds(record.durationMs)}s`,
+            `${RESULT[`${record.success}`]} ${seconds(record.playedMs)}/${seconds(record.durationMs)}s n${record.difficulty}`,
         ),
       ].join('\n');
     },

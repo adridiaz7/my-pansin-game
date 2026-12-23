@@ -55,8 +55,11 @@ export const PATIENCE_THRESHOLDS = { calmAbove: 0.6, angryBelow: 0.3 };
 
 /** Microjuegos: tiempos comunes a todos (ajustables). */
 export const MICROGAME = {
-  /** Fracción de la duración base en cada dificultad. */
-  durationByDifficulty: { 1: 1, 2: 0.85, 3: 0.7 },
+  /**
+   * Fracción de la duración base en cada dificultad. Casi no baja, porque cada nivel ya pide más: con
+   * menos tiempo además, apretaba dos veces.
+   */
+  durationByDifficulty: { 1: 1, 2: 1, 3: 0.9 },
   /** Cuánto se ve la instrucción antes de empezar. */
   introMs: 700,
   /** Cuánto se ve el resultado antes de volver a la tienda. */
@@ -146,26 +149,25 @@ export const DAY = {
 };
 
 /**
- * La semana (GDD §8.3): lo que cambia de un día a otro. El objetivo sube poco porque con microjuegos
- * más difíciles también se gana menos.
+ * La semana (GDD §8.3): lo que cambia de un día a otro. El objetivo sube poco porque con más microjuegos
+ * difíciles se gana menos: jugando igual de bien, el día 7 da casi un tercio menos que el 1. El ritmo de llegadas
+ * no cambia: acelerarlo solo hacía perder clientes.
  */
 export const WEEK: readonly DayPlan[] = [
-  { goal: DAY.goal, difficulty: 1, arrivalIntervalMs: SHOP.arrivalIntervalMs },
-  { goal: 230, difficulty: 1, arrivalIntervalMs: { min: 5_000, max: 9_000 } },
-  { goal: 260, difficulty: 2, arrivalIntervalMs: { min: 5_000, max: 9_000 } },
-  { goal: 290, difficulty: 2, arrivalIntervalMs: { min: 5_000, max: 9_000 } },
-  { goal: 320, difficulty: 2, arrivalIntervalMs: { min: 4_000, max: 8_000 } },
-  { goal: 350, difficulty: 3, arrivalIntervalMs: { min: 4_000, max: 8_000 } },
-  { goal: 380, difficulty: 3, arrivalIntervalMs: { min: 4_000, max: 8_000 } },
+  { goal: DAY.goal, hardShare: 0 },
+  { goal: 205, hardShare: 0.1 },
+  { goal: 210, hardShare: 0.2 },
+  { goal: 220, hardShare: 0.25 },
+  { goal: 230, hardShare: 0.3 },
+  { goal: 240, hardShare: 0.4 },
+  { goal: 250, hardShare: 0.5 },
 ];
 
 export interface DayPlan {
   /** Monedas para superar el día. */
   goal: number;
-  /** La de todos los microjuegos de ese día. */
-  difficulty: 1 | 2 | 3;
-  /** Espera entre una llegada y la siguiente. */
-  arrivalIntervalMs: { min: number; max: number };
+  /** Parte de los microjuegos que sale en el nivel 2, de 0 a 1; el resto, en el 1. El 3 no se usa aún. */
+  hardShare: number;
 }
 
 /** El jefe del día (GDD §6.3). */

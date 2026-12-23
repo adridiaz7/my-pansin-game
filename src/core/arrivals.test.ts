@@ -87,20 +87,6 @@ describe('llegadas', () => {
     }
   });
 
-  it('cada día puede traer su propio ritmo', () => {
-    const arrivals = createArrivals({
-      rng: createRng('a'),
-      clientTypes: CLIENT_TYPE_IDS,
-      products: PRODUCT_IDS,
-      intervalMs: { min: 1_000, max: 2_000 },
-    });
-    for (let i = 0; i < 30; i++) {
-      const delayMs = arrivals.nextDelayMs();
-      expect(delayMs).toBeGreaterThanOrEqual(1_000);
-      expect(delayMs).toBeLessThanOrEqual(2_000);
-    }
-  });
-
   it('no repite un cliente que ya está en la cola si hay otro disponible', () => {
     const arrivals = make('a');
     const present = CLIENT_TYPE_IDS.filter((id) => id !== 'luchador');

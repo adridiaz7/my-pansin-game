@@ -27,11 +27,9 @@ describe('la curva de la semana', () => {
     for (const [before, after] of pairs) expect(after.goal).toBeGreaterThan(before.goal);
   });
 
-  it('ni la dificultad ni el ritmo aflojan de un día a otro', () => {
+  it('la dificultad no afloja de un día a otro', () => {
     for (const [before, after] of pairs) {
-      expect(after.difficulty).toBeGreaterThanOrEqual(before.difficulty);
-      expect(after.arrivalIntervalMs.min).toBeLessThanOrEqual(before.arrivalIntervalMs.min);
-      expect(after.arrivalIntervalMs.max).toBeLessThanOrEqual(before.arrivalIntervalMs.max);
+      expect(after.hardShare).toBeGreaterThanOrEqual(before.hardShare);
     }
   });
 });
