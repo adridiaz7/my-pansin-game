@@ -86,14 +86,7 @@ export interface SlingOptions {
 
 export type Sling = ReturnType<typeof createSling>;
 
-export function createSling({
-  difficulty,
-  variant,
-  durationMs,
-  rng,
-  width,
-  height,
-}: SlingOptions) {
+export function createSling({ difficulty, variant, durationMs, rng, width, height }: SlingOptions) {
   const level = LEVELS[difficulty];
   const { burnt } = VARIANTS[variant]!;
   // Tirachinas y boca, a los lados del centro: ahí llega la luz fija del apagón.
