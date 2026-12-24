@@ -1,4 +1,5 @@
 import { ACTION_BUTTON } from '../config';
+import type { Direction } from '../core/input';
 import {
   canvasView,
   clampToSafeZone,
@@ -9,11 +10,21 @@ import {
 } from './coords';
 import { InputHub } from './InputHub';
 
+/** Teclas que dan una dirección. Por posición en el teclado, no por letra. */
+const STEER_KEYS: Readonly<Record<string, Direction>> = {
+  ArrowLeft: -1,
+  KeyA: -1,
+  ArrowRight: 1,
+  KeyD: 1,
+};
+
 /** Entrada real: traduce los eventos del navegador a acciones abstractas (ESPECIFICACIONES §3.1). */
 export class InputManager extends InputHub {
   private blocked = false;
   private touch = window.matchMedia('(pointer: coarse)').matches;
   private buttonDeclared = false;
+  /** Teclas de dirección pulsadas, por orden: manda la última. */
+  private steering: string[] = [];
   private abort: AbortController | undefined;
   private tapZones = new Set<{ rect: Rect; onTap(): void }>();
 
@@ -77,6 +88,12 @@ export class InputManager extends InputHub {
     window.addEventListener(
       'keydown',
       (event) => {
+        // Ctrl+A y compañía son del navegador.
+        if (event.code in STEER_KEYS && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          event.preventDefault();
+          if (!event.repeat && !this.blocked) this.holdKey(event.code);
+          return;
+        }
         if (event.code !== 'Space') return;
         event.preventDefault();
         // Mantener la tecla no machaca: una pulsación, una acción.
@@ -84,6 +101,7 @@ export class InputManager extends InputHub {
       },
       { signal },
     );
+    window.addEventListener('keyup', (event) => this.dropKey(event.code), { signal });
     window.addEventListener('blur', () => this.releaseAll(), { signal });
     document.addEventListener(
       'visibilitychange',
@@ -96,6 +114,22 @@ export class InputManager extends InputHub {
 
   detach(): void {
     this.abort?.abort();
+  }
+
+  override releaseAll(): void {
+    this.steering = [];
+    super.releaseAll();
+  }
+
+  private holdKey(code: string): void {
+    this.steering.push(code);
+    this.steer(STEER_KEYS[code]!);
+  }
+
+  private dropKey(code: string): void {
+    if (!this.steering.includes(code)) return;
+    this.steering = this.steering.filter((held) => held !== code);
+    this.steer(STEER_KEYS[this.steering.at(-1) ?? ''] ?? 0);
   }
 
   private onDown(canvas: HTMLCanvasElement, event: PointerEvent): void {

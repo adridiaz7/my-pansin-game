@@ -41,6 +41,15 @@ describe('entrada de un microjuego', () => {
     expect(log).toEqual(['pointerMove']);
   });
 
+  it('recibe la dirección del teclado, aunque haya una pulsación de fuera', () => {
+    const { hub, scoped } = setup();
+    const seen: number[] = [];
+    scoped.on('steer', ({ direction }) => seen.push(direction));
+    hub.pointerDown(outside);
+    hub.steer(1);
+    expect(seen).toEqual([1]);
+  });
+
   it('recibe el movimiento sin pulsar y la acción', () => {
     const { hub, log } = setup();
     hub.pointerMove(inside);
