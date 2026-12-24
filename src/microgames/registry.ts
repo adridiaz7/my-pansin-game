@@ -11,6 +11,7 @@ import { espantar } from './espantar';
 import { espolvorear } from './espolvorear';
 import { hornear } from './hornear';
 import { servir } from './servir';
+import { trile } from './trile';
 import type { MicrogameDefinition } from './types';
 
 /** Los que lanza la tienda. Cada uno se registra con una línea. */
@@ -27,6 +28,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   buscar,
   cobrar,
   servir,
+  trile,
 ];
 
 /** Solo en desarrollo: se pueden jugar por URL y pasan el test de contrato, pero no salen en la tienda. */
