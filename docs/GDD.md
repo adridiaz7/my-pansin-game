@@ -213,7 +213,7 @@ Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario
 | **Torre de profiteroles** *(hito 1B)* | Equilibrar → Decorar |
 | **Café** *(hito 1B)* | Servir |
 | **Caja de rosquillas** *(hito 1B)* | Espolvorear → Empaquetar |
-| **Brocheta de rosquillas** *(elegido, sin hacer)* | Ensartar → Espolvorear *(idea)* |
+| **Brocheta de rosquillas** *(elegido, sin hacer)* | Ensartar. *Idea:* añadirle Espolvorear detrás |
 
 | Microjuego | Instrucción | Mecánica | Ideas de variantes |
 |---|---|---|---|
@@ -259,7 +259,7 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 | **Trile de váteres** | ¿DÓNDE ESTÁ? | Seguir con la vista tres váteres que se cambian de sitio y tocar el de Pansín | Los váteres saltan | 7 |
 | **Baguette a la fuga** | ¡SALTA! | Tocar para que la baguette con patas salte los charcos marrones; dos caídas y se pierde | Se sube a un monociclo | 7 |
 
-- **Que se vean los nuevos** *(idea)*: en un día salen unos 4 o 5 imprevistos, así que los recién desbloqueados tendrían preferencia. Si no, los del día 7 apenas se verían.
+- **Que se vean los nuevos:** en un día salen unos 4 o 5 imprevistos, así que los del último desbloqueo salen antes que los demás. Si no, los del día 7 apenas se verían.
 - **Repetición:** el mismo imprevisto puede salir varias veces en un día.
 - **Frecuencia:** más o menos uno cada tres pedidos, nunca en dos pedidos seguidos ni en el primero del día **(ajustable)**.
 - **Si se acierta:** propina extra **(ajustable)**.

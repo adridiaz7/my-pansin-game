@@ -5,7 +5,21 @@
 import { INCIDENTS } from '../config';
 import { pick, randomInt, type Rng } from './rng';
 
-export const INCIDENT_IDS = ['espantar', 'buscar', 'cobrar', 'aguantar'] as const;
+export const INCIDENT_IDS = [
+  'espantar',
+  'buscar',
+  'cobrar',
+  'aguantar',
+  'clasificar',
+  'alimentar',
+  'abanicar',
+  'proteger',
+  'esconder',
+  'esquivar',
+  'pilotar',
+  'trile',
+  'saltar',
+] as const;
 export type IncidentId = (typeof INCIDENT_IDS)[number];
 
 export interface Incident {
@@ -24,11 +38,14 @@ export interface IncidentsOptions {
   rng: Rng;
   /** Los que se pueden jugar. */
   ids: readonly IncidentId[];
+  /** Los que se estrenan: salen antes que los demás. En un día caben 4 o 5, y podrían no verse. */
+  fresh?: readonly IncidentId[];
   /** Solo para probarlos: uno en cada pedido, también en el primero. */
   everyOrder?: boolean;
 }
 
-export function createIncidents({ rng, ids, everyOrder = false }: IncidentsOptions): Incidents {
+export function createIncidents(options: IncidentsOptions): Incidents {
+  const { rng, ids, fresh = [], everyOrder = false } = options;
   let bag: IncidentId[] = [];
   /** El primer pedido y el que sigue a un imprevisto van siempre tranquilos. */
   let rest = true;
@@ -45,7 +62,8 @@ export function createIncidents({ rng, ids, everyOrder = false }: IncidentsOptio
         rest = true;
       }
       if (bag.length === 0) bag = [...ids];
-      const id = pick(rng, bag);
+      const first = bag.filter((id) => fresh.includes(id));
+      const id = pick(rng, first.length > 0 ? first : bag);
       bag.splice(bag.indexOf(id), 1);
       return { id, beforeStep: randomInt(rng, 0, stepCount - 1) };
     },

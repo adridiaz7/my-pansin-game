@@ -166,6 +166,35 @@ export const INCIDENTS = {
   chance: 0.5,
 };
 
+/** Desde qué día de la semana puede salir cada cosa (GDD §6.7 y §8.3): de lo normal a lo delirante. */
+export const UNLOCK_DAY = {
+  incidents: {
+    espantar: 1,
+    buscar: 1,
+    cobrar: 1,
+    aguantar: 1,
+    clasificar: 1,
+    alimentar: 3,
+    abanicar: 3,
+    proteger: 5,
+    esconder: 5,
+    esquivar: 5,
+    pilotar: 7,
+    trile: 7,
+    saltar: 7,
+  },
+  products: {
+    pan_rebanadas: 1,
+    barra: 1,
+    magdalena: 1,
+    tarta: 1,
+    torre_profiteroles: 1,
+    cafe: 1,
+    caja_rosquillas: 1,
+    brocheta: 2,
+  },
+};
+
 /** La jornada (GDD §4). El objetivo es dinero ganado en el día. */
 export const DAY = {
   /** Hora de cierre: a partir de aquí no entra nadie. */
@@ -343,6 +372,7 @@ export const MONEY = {
     torre_profiteroles: 10,
     cafe: 6,
     caja_rosquillas: 10,
+    brocheta: 6,
   },
   /** Multiplicador con la reputación a 0 y al máximo; entre medias, proporcional. */
   multiplier: { min: 0.5, max: 1.5 },

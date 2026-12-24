@@ -37,6 +37,17 @@ describe('imprevistos', () => {
     }
   });
 
+  it('los nuevos salen antes que los demás, y sin repetirse', () => {
+    const fresh = ['buscar', 'cobrar'] as const;
+    const ids = draw(400, { fresh }).flatMap((incident) => (incident ? [incident.id] : []));
+    const all = [...INCIDENT_IDS].sort();
+    for (let i = 0; i + all.length <= ids.length; i += all.length) {
+      const round = ids.slice(i, i + all.length);
+      expect(round.slice(0, fresh.length).sort()).toEqual([...fresh]);
+      expect(round.sort()).toEqual(all);
+    }
+  });
+
   it('irrumpe antes de cualquiera de los pasos del pedido, y nunca fuera de ellos', () => {
     const before = draw(400).flatMap((incident) => (incident ? [incident.beforeStep] : []));
     expect(new Set(before)).toEqual(new Set([0, 1, 2]));

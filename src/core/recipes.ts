@@ -13,6 +13,7 @@ export const PRODUCT_IDS = [
   'torre_profiteroles',
   'cafe',
   'caja_rosquillas',
+  'brocheta',
 ] as const;
 export type ProductId = (typeof PRODUCT_IDS)[number];
 
@@ -25,7 +26,8 @@ export type RecipeStep =
   | 'equilibrar'
   | 'servir'
   | 'espolvorear'
-  | 'empaquetar';
+  | 'empaquetar'
+  | 'ensartar';
 
 /** Pasos de cada producto, en orden. */
 export const RECIPES: Readonly<Record<ProductId, readonly RecipeStep[]>> = {
@@ -36,4 +38,5 @@ export const RECIPES: Readonly<Record<ProductId, readonly RecipeStep[]>> = {
   torre_profiteroles: ['equilibrar', 'decorar'],
   cafe: ['servir'],
   caja_rosquillas: ['espolvorear', 'empaquetar'],
+  brocheta: ['ensartar'],
 };

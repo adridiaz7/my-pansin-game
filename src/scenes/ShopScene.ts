@@ -17,6 +17,7 @@ import {
   RENDER_SCALE,
   SHOP_UI,
   STORY,
+  UNLOCK_DAY,
 } from '../config';
 import { createBoss, type Boss, type BossEvents } from '../core/boss';
 import type { ClientTypeId } from '../core/clients';
@@ -26,8 +27,10 @@ import type { PointerPosition } from '../core/input';
 import { createAgenda, type DayEvent, type DayEventKind } from '../core/dayEvents';
 import { createEventBus } from '../core/events';
 import { createIncidents, INCIDENT_IDS } from '../core/incidents';
+import { newestOn, unlockedOn } from '../core/unlocks';
 import { createRng } from '../core/rng';
 import { endingFor, ransomPrice } from '../core/ransom';
+import type { ProductId } from '../core/recipes';
 import { createShop, type Shop, type ShopEvents } from '../core/shop';
 import { es } from '../i18n/es';
 import type { Difficulty, MicrogameDefinition } from '../microgames/types';
@@ -440,6 +443,12 @@ export class ShopScene extends Phaser.Scene {
     return { ...plan, goal, difficulty };
   }
 
+  /** Lo que se puede pedir hoy: lo que se sabe preparar y ya está desbloqueado. */
+  private productsToday(): ProductId[] {
+    const products = availableProducts(this.setup.microgames);
+    return unlockedOn(this.campaign.day, products, UNLOCK_DAY.products);
+  }
+
   /** Monta la jornada: la tienda del core, el día que la gobierna y quien lanza los microjuegos. */
   private openDay(): void {
     const { microgames, freePlay, clientType, intro, speed } = this.setup;
@@ -447,7 +456,7 @@ export class ShopScene extends Phaser.Scene {
     const straightToBoss = this.setup.boss === 'now';
     // Cerrar antes de que llegue el primer cliente deja la tienda vacía, y al vaciarse viene el jefe.
     const durationMs = straightToBoss ? 1 : (this.setup.durationMs ?? DAY.durationMs);
-    const products = availableProducts(microgames);
+    const products = this.productsToday();
     // Sin ningún producto completo no hay nada que pedir: la tienda se queda vacía.
     if (products.length === 0) return;
 
@@ -455,9 +464,12 @@ export class ShopScene extends Phaser.Scene {
     const seed = daySeed(this.campaign);
     const bus = createEventBus<ShopEvents & DayEvents>();
     const { incidents } = this.setup;
-    const playable = INCIDENT_IDS.filter((id) =>
+    const existing = INCIDENT_IDS.filter((id) =>
       microgames.some((microgame) => microgame.kind === 'incident' && microgame.id === id),
     );
+    // Con `?imprevistos=todos` salen también los de otros días: es para probarlos.
+    const playable =
+      incidents === 'all' ? existing : unlockedOn(number, existing, UNLOCK_DAY.incidents);
     const shop = createShop({
       bus,
       rng: createRng(seed),
@@ -466,6 +478,7 @@ export class ShopScene extends Phaser.Scene {
       incidents: createIncidents({
         rng: createRng(`${seed}/imprevistos`),
         ids: incidents === 'none' ? [] : playable,
+        fresh: newestOn(number, playable, UNLOCK_DAY.incidents),
         everyOrder: incidents === 'all',
       }),
       ...(clientType && { clientTypes: [clientType] }),
@@ -640,7 +653,7 @@ export class ShopScene extends Phaser.Scene {
     const { difficulty } = this.plan;
     const seed = `${daySeed(this.campaign)}/jefe`;
     const bus = createEventBus<BossEvents>();
-    const products = availableProducts(microgames);
+    const products = this.productsToday();
     const boss = createBoss({ bus, rng: createRng(seed), products });
     const launcher = createMicrogameLauncher({
       microgames,
