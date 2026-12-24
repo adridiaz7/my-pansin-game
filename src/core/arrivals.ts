@@ -28,13 +28,21 @@ export interface ArrivalsOptions {
   rng: Rng;
   clientTypes: readonly ClientTypeId[];
   products: readonly ProductId[];
+  /** Los que se estrenan hoy: entran los primeros, para que nadie se los pierda. */
+  debuts?: readonly ClientTypeId[];
 }
 
-export function createArrivals({ rng, clientTypes, products }: ArrivalsOptions): Arrivals {
+export function createArrivals({
+  rng,
+  clientTypes,
+  products,
+  debuts = [],
+}: ArrivalsOptions): Arrivals {
   if (clientTypes.length === 0 || products.length === 0) {
     throw new RangeError('Hacen falta al menos un cliente y un producto');
   }
 
+  const waiting = new Set(debuts);
   let bag: ProductId[] = [];
   let previous: ProductId | undefined;
   const lastOrder = new Map<ClientTypeId, ProductId>();
@@ -53,7 +61,9 @@ export function createArrivals({ rng, clientTypes, products }: ArrivalsOptions):
   return {
     next(present) {
       const free = clientTypes.filter((type) => !present.includes(type));
-      const type = pick(rng, free.length > 0 ? free : clientTypes);
+      const first = free.filter((type) => waiting.has(type));
+      const type = pick(rng, first.length > 0 ? first : free.length > 0 ? free : clientTypes);
+      waiting.delete(type);
       return { type, product: draw(type) };
     },
     invited: (type) => ({ type, product: draw(type) }),

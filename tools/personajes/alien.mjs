@@ -31,9 +31,11 @@ const OJOS = [
   [445, 301, 34, 30],
 ];
 
-/** Toda la cara, sin llegar al pelo ni al collar. */
-const CARA =
-  'M262,215 Q300,150 380,130 Q470,140 505,230 Q515,330 500,410 Q470,500 360,512 Q250,500 225,410 Q215,300 262,215 Z';
+/** Solo los mofletes y la nariz: el rojo en toda la cara, sobre piel verde, parecía un parche naranja. */
+const MOFLETES =
+  'M236,372 Q246,340 280,344 Q312,350 306,384 Q292,414 260,408 Q236,400 236,372 Z ' +
+  'M428,384 Q432,350 466,346 Q498,352 496,386 Q484,416 454,412 Q430,408 428,384 Z ' +
+  'M336,350 Q360,330 386,350 Q396,380 360,384 Q328,380 336,350 Z';
 
 export default {
   imagen: 'ref/personajes/alien.jpeg',
@@ -91,7 +93,7 @@ export default {
       encima: trazo('M298,442 Q324,416 358,416 Q396,417 424,444', 6),
     },
     enfadado: {
-      debajo: sofoco(CARA, { opacidad: 0.5, ojos: OJOS }) + parpados(5, '#b8642c'),
+      debajo: sofoco(MOFLETES, { opacidad: 0.6, ojos: OJOS }) + parpados(5, '#7d8c30'),
       cejas: [
         { giro: 52, escala: 1.5, dx: 4, dy: 28, brillo: 0.5 },
         { giro: 0, escala: 1.6, dx: 0, dy: 28, brillo: 0.5 },

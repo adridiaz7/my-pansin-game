@@ -65,3 +65,7 @@ export const CLIENT_TYPES: Readonly<Record<ClientTypeId, ClientType>> = {
 /** Los que entran en el sorteo ese día (GDD §8.3). Los invitados no: vienen solo si se les llama. */
 export const clientsOn = (day: number): ClientTypeId[] =>
   unlockedOn(day, CLIENT_TYPE_IDS, UNLOCK_DAY.clients);
+
+/** Los que se estrenan ese día. El primero no cuenta: allí todos son nuevos. */
+export const debutsOn = (day: number): ClientTypeId[] =>
+  day === 1 ? [] : CLIENT_TYPE_IDS.filter((id) => UNLOCK_DAY.clients[id] === day);
