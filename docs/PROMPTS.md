@@ -17,6 +17,16 @@ node tools/comic.mjs rana
 
 ---
 
+## Aprovechar el límite de Gemini
+Cada cuenta tiene un número limitado de imágenes, y un retoque gasta lo mismo que una imagen nueva. Por eso **la primera versión se queda tal cual** salvo que tenga un fallo técnico que el código no pueda arreglar.
+
+- **Se deja y se arregla al pasarla a cómic** (ficha y `tools/comic.mjs`) **o al montarla en el juego:** color, contraste, brillo, tamaño, márgenes, posición, giro y detalles que sobran.
+- **Se repite solo si no se puede usar:** falta una pieza o una pose, algo sale cortado o pegado a otra cosa, no se reconoce, o el fondo no se puede separar del dibujo.
+- **En una lámina con una pieza mala**, antes de repetir se mira si el juego puede pasar sin ella o sacarla de otra.
+- **Ante la duda, no se repite:** se apunta y se decide al verla en el juego. Los puntos de «Comprueba» de cada prompt se juzgan con este mismo criterio.
+
+---
+
 ## Plantilla general (personajes)
 Cambia lo que va entre corchetes.
 
