@@ -409,7 +409,8 @@ export class SortingView {
   }
 
   private burst(x: number, y: number): void {
-    const reach = BURST * 1.15;
+    // El rebote de `Back.easeOut` la agranda un 10 %, y hay que sumar el trazo.
+    const reach = BURST * 1.22;
     const g = this.graphics().setPosition(
       Phaser.Math.Clamp(x, reach, this.width - reach),
       Phaser.Math.Clamp(y, reach, this.height - reach),

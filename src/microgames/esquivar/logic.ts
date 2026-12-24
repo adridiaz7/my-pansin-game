@@ -15,13 +15,14 @@ export const FACE = { speed: 700, margin: 80 } as const;
 
 /**
  * Por dificultad: tartas (la última es la de vuelta), aviso, vuelo, giro y regreso de la de vuelta, y
- * distancia entre centros a la que te da. El payaso apunta en el aviso y en el giro; en el vuelo y en el
- * regreso la tarta va recta, y eso es lo que tienes para apartarte.
+ * distancia entre centros a la que te da. En el aviso y en el giro el payaso te sigue; en el
+ * vuelo y en el regreso la tarta va recta, y eso es lo que tienes para apartarte: da tiempo a verlo y
+ * reaccionar en 0,4 s.
  */
 export const LEVELS = {
-  1: { pies: 2, warnMs: 950, flightMs: 500, loopMs: 570, backMs: 500, hit: 95 },
-  2: { pies: 3, warnMs: 760, flightMs: 460, loopMs: 480, backMs: 460, hit: 105 },
-  3: { pies: 3, warnMs: 610, flightMs: 430, loopMs: 390, backMs: 430, hit: 115 },
+  1: { pies: 2, warnMs: 950, flightMs: 650, loopMs: 570, backMs: 650, hit: 95 },
+  2: { pies: 3, warnMs: 700, flightMs: 620, loopMs: 480, backMs: 620, hit: 105 },
+  3: { pies: 3, warnMs: 600, flightMs: 590, loopMs: 390, backMs: 590, hit: 115 },
 } as const;
 
 /** Lo que corre la marca (px/s): más que la cara, así siempre la alcanza. */

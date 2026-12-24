@@ -38,18 +38,22 @@ La tarta **no corrige en el aire**: así se jugó al principio y se sentía raro
 
 | Dificultad | Duración | Tartas | Aviso | Vuelo | Giro + regreso | Te da a menos de |
 |---|---|---|---|---|---|---|
-| 1 | 5,5 s | 2 | 0,95 s | 0,5 s | 0,57 + 0,5 s | 95 px |
-| 2 | 5,5 s | 3 | 0,76 s | 0,46 s | 0,48 + 0,46 s | 105 px |
-| 3 | 4,95 s | 3 | 0,61 s | 0,43 s | 0,39 + 0,43 s | 115 px |
+| 1 | 5,5 s | 2 | 0,95 s | 0,65 s | 0,57 + 0,65 s | 95 px |
+| 2 | 5,5 s | 3 | 0,7 s | 0,62 s | 0,48 + 0,62 s | 105 px |
+| 3 | 4,95 s | 3 | 0,6 s | 0,59 s | 0,39 + 0,59 s | 115 px |
+
+El vuelo da para verlo y reaccionar en 0,4 s en las tres dificultades (lo comprueba `logic.test.ts`).
 
 Si sube `speed`, todo se encoge en proporción **menos el vuelo y el regreso**: lo que se tarda en
 reaccionar no cambia. En hora punta se dibuja al 90 %.
 
 ## Jugar sin mirar
 
-El payaso apunta adonde estás justo al lanzar, así que quedarse quieto o en una esquina no gana nunca. Menearse a ciegas gana de
-media un 17 % de las veces, y algún ritmo exacto llega al 86 %. Lo mide `logic.test.ts`. Hubo un «mareo» que
-lo bajaba al 4 %, pero castigaba a quien se movía deprisa y el autor lo quitó.
+El payaso apunta adonde estás justo al lanzar, así que quedarse quieto o en una esquina no gana nunca. Un
+vaivén amplio y con el ritmo justo sí puede ganar: con un vuelo tan largo, moverse de lado a lado ya es
+esquivar. Se probó a que apuntara adonde vas, a donde estabas y a mezclarlo, y no lo evitaba. Los porcentajes
+los saca `logic.test.ts`. Hubo un «mareo» que lo frenaba, pero castigaba a quien se movía deprisa y el autor
+lo quitó.
 
 ## Sonidos
 

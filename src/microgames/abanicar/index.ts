@@ -1,4 +1,6 @@
+import type { PointerPosition } from '../../core/input';
 import { es } from '../../i18n/es';
+import { trackHeld } from '../heldPointer';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createFanning, planSweep, VARIANTS, type Point } from './logic';
 import { FanView } from './view';
@@ -51,12 +53,14 @@ export const abanicar: MicrogameDefinition = {
       resolve(game.result);
     };
 
+    const held = trackHeld(input);
+    const onDown = (data: PointerPosition) => {
+      if (!started || ended) return;
+      game.press(data.pointerId, local(data));
+      if (game.activePointer === data.pointerId) view.pointAt(local(data));
+    };
     const offs = [
-      input.on('pointerDown', (data) => {
-        if (!started || ended) return;
-        game.press(data.pointerId, local(data));
-        if (game.activePointer === data.pointerId) view.pointAt(local(data));
-      }),
+      input.on('pointerDown', onDown),
       input.on('pointerMove', (data) => {
         if (!started || ended) return;
         // Con el ratón, el calzoncillo sigue al puntero también sin pulsar.
@@ -73,6 +77,8 @@ export const abanicar: MicrogameDefinition = {
     return {
       start() {
         started = true;
+        const finger = held.take();
+        if (finger) onDown(finger);
       },
       update(dtMs) {
         if (ended) return;
@@ -83,6 +89,7 @@ export const abanicar: MicrogameDefinition = {
       },
       result,
       destroy() {
+        held.take();
         for (const off of offs) off();
         view.destroy();
       },

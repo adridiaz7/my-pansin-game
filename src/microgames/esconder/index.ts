@@ -1,4 +1,6 @@
+import type { PointerPosition } from '../../core/input';
 import { es } from '../../i18n/es';
+import { trackHeld } from '../heldPointer';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createHiding, VARIANTS, type InspectorState, type Point } from './logic';
 import { HidingView, preloadHiding } from './view';
@@ -55,13 +57,15 @@ export const esconder: MicrogameDefinition = {
       view.draw(hiding, timeMs);
     };
 
+    const held = trackHeld(input);
+    const onDown = (data: PointerPosition) => {
+      if (ended || hiding.activePointer !== undefined) return;
+      hiding.press(data.pointerId, local(data));
+      if (hiding.activePointer !== undefined) playSound('coger');
+      refresh();
+    };
     const offs = [
-      input.on('pointerDown', (data) => {
-        if (ended || hiding.activePointer !== undefined) return;
-        hiding.press(data.pointerId, local(data));
-        if (hiding.activePointer !== undefined) playSound('coger');
-        refresh();
-      }),
+      input.on('pointerDown', onDown),
       input.on('pointerMove', (data) => {
         if (ended || hiding.activePointer !== data.pointerId) return;
         hiding.drag(data.pointerId, local(data));
@@ -77,6 +81,8 @@ export const esconder: MicrogameDefinition = {
     return {
       start() {
         hiding.start();
+        const finger = held.take();
+        if (finger) onDown(finger);
       },
       update(dtMs) {
         timeMs += dtMs;
@@ -85,6 +91,7 @@ export const esconder: MicrogameDefinition = {
       },
       result,
       destroy() {
+        held.take();
         for (const off of offs) off();
         view.destroy();
       },

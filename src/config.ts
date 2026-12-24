@@ -352,9 +352,17 @@ export const BLACKOUT = {
     'ensartar',
     'abanicar',
   ] as readonly string[],
-  /** Aquí el dedo se aleja de lo que hay que mirar: la luz se queda en el centro, y más grande. */
-  fixed: ['alimentar'] as readonly string[],
-  fixedRadius: 300,
+  /**
+   * Aquí el dedo se aleja de lo que hay que mirar: la luz se queda en el centro, con el radio que hace falta
+   * para llegar a todo lo imprescindible.
+   */
+  fixed: {
+    alimentar: 300,
+    trile: 380,
+    proteger: 560,
+    esconder: 540,
+    esquivar: 540,
+  } as Readonly<Record<string, number>>,
   /** Cuánto tapa. En táctil menos, porque para mirar hay que tocar, y tocar es jugar. */
   alpha: { mouse: 0.9, touch: 0.8 },
   /** Penumbra sobre la cola: se la sigue viendo. */

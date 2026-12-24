@@ -5,6 +5,7 @@ import {
   BASE_DURATION_MS,
   createFanning,
   planSweep,
+  TANGLE_MS,
   VARIANTS,
   type Cloud,
   type Fanning,
@@ -370,9 +371,62 @@ describe('¡Abanica!', () => {
     for (let i = 0; i < 10; i++) game.drag(1, { x: 20, y: i % 2 ? 20 : 200 });
     expect(game.rubbing).toBe(true);
     game.release(1);
+    advance(game, TANGLE_MS + STEP);
     sweep(game, game.clouds[0]!, 0, -1);
     expect(game.rubbing).toBe(false);
     expect(game.pushes).toBe(1);
+  });
+
+  it('un barrido al aire enreda el calzoncillo un momento', () => {
+    const game = create();
+    const cloud = game.clouds[0]!;
+    const far = game.mirrored ? 60 : 868;
+    stroke(game, [
+      { x: far, y: 380 },
+      { x: far, y: 300 },
+      { x: far, y: 200 },
+    ]);
+    expect(game.rubbing).toBe(true);
+    sweep(game, cloud, 0, -1);
+    expect(game.pushes).toBe(0);
+    advance(game, TANGLE_MS + STEP);
+    expect(game.rubbing).toBe(false);
+    sweep(game, cloud, 0, -1);
+    expect(game.pushes).toBe(1);
+  });
+
+  it('un toque sin barrer no enreda, ni un barrido que roza la nube', () => {
+    const game = create();
+    stroke(game, [
+      { x: 464, y: 380 },
+      { x: 464, y: 370 },
+    ]);
+    expect(game.rubbing).toBe(false);
+    sweep(game, game.clouds[0]!, 0, -1);
+    expect(game.rubbing).toBe(false);
+  });
+
+  it('barrer a ciegas por columnas, levantando el dedo, no gana', () => {
+    for (const difficulty of DIFFICULTIES) {
+      let wins = 0;
+      for (let i = 0; i < 200; i++) {
+        const game = create({ difficulty, variant: i % 2, seed: `ciego-${i}` });
+        // Cinco columnas de abajo arriba, 90 ms por barrido y 60 para volver.
+        for (let n = 0; !game.result; n++) {
+          const x = 120 + (n % 5) * 172;
+          game.press(1, { x, y: 380 });
+          for (let y = 320; y >= 20; y -= 60) {
+            game.drag(1, { x, y });
+            game.update(STEP);
+          }
+          game.release(1);
+          advance(game, 60);
+        }
+        if (game.result.success) wins++;
+      }
+      console.log(`columnas a ciegas, dificultad ${difficulty}: ${wins / 200}`);
+      expect(wins / 200).toBeLessThan(0.15);
+    }
   });
 
   it('con la misma semilla y los mismos gestos, el mismo resultado', () => {

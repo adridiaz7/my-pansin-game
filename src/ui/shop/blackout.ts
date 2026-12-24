@@ -42,14 +42,14 @@ export function lightSpot(
 ): Point & { radius: number } {
   if (!microgame) return { ...pointer, radius: BLACKOUT.radius };
   const { id, usesActionButton, area } = microgame;
-  const fixed = BLACKOUT.fixed.includes(id);
-  if (!fixed && !usesActionButton) {
+  const fixed = BLACKOUT.fixed[id];
+  if (fixed === undefined && !usesActionButton) {
     const wide = BLACKOUT.wide.includes(id);
     return { ...pointer, radius: wide ? BLACKOUT.wideRadius : BLACKOUT.radius };
   }
   return {
     x: area.x + area.width / 2,
     y: area.y + area.height / 2,
-    radius: fixed ? BLACKOUT.fixedRadius : BLACKOUT.wideRadius,
+    radius: fixed ?? BLACKOUT.wideRadius,
   };
 }

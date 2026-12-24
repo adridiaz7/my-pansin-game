@@ -32,8 +32,14 @@ describe('el apagón en pantalla', () => {
     expect(lightSpot(lights, { id: 'alimentar', usesActionButton: false, area: full })).toEqual({
       x: full.x + full.width / 2,
       y: full.y + full.height / 2,
-      radius: BLACKOUT.fixedRadius,
+      radius: BLACKOUT.fixed.alimentar,
     });
+    // En estos hay que ver a la vez sitios muy separados: la luz no se va con el dedo.
+    for (const id of ['trile', 'proteger', 'esconder', 'esquivar']) {
+      const spot = lightSpot(lights, { id, usesActionButton: false, area: full });
+      expect(spot).toMatchObject({ x: full.x + full.width / 2, y: full.y + full.height / 2 });
+      expect(spot.radius).toBeGreaterThan(BLACKOUT.wideRadius);
+    }
     expect(lightSpot(lights, { id: 'amasar', usesActionButton: true, area: withButton })).toEqual({
       x: withButton.x + withButton.width / 2,
       y: withButton.y + withButton.height / 2,

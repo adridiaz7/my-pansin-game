@@ -1,4 +1,6 @@
+import type { PointerPosition } from '../../core/input';
 import { es } from '../../i18n/es';
+import { trackHeld } from '../heldPointer';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { aimAt, createSling, VARIANTS, type Outcome } from './logic';
 import { preloadSling, SlingView } from './view';
@@ -39,13 +41,15 @@ export const alimentar: MicrogameDefinition = {
     let fired = 0;
     let landed = 0;
 
+    const held = trackHeld(input);
+    const onDown = ({ x, y, pointerId }: PointerPosition) => {
+      if (!started || ended) return;
+      sling.press(pointerId, x - area.x, y - area.y);
+      view.touch();
+      view.draw();
+    };
     const offs = [
-      input.on('pointerDown', ({ x, y, pointerId }) => {
-        if (!started || ended) return;
-        sling.press(pointerId, x - area.x, y - area.y);
-        view.touch();
-        view.draw();
-      }),
+      input.on('pointerDown', onDown),
       input.on('pointerMove', ({ x, y, pointerId }) => {
         if (ended) return;
         sling.drag(pointerId, x - area.x, y - area.y);
@@ -61,6 +65,8 @@ export const alimentar: MicrogameDefinition = {
     return {
       start() {
         started = true;
+        const finger = held.take();
+        if (finger) onDown(finger);
       },
       update(dtMs) {
         if (ended) return;
@@ -79,6 +85,7 @@ export const alimentar: MicrogameDefinition = {
       },
       result,
       destroy() {
+        held.take();
         for (const off of offs) off();
         view.destroy();
       },

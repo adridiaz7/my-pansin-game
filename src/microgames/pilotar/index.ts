@@ -1,4 +1,6 @@
+import type { PointerPosition } from '../../core/input';
 import { es } from '../../i18n/es';
+import { trackHeld } from '../heldPointer';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createPilot, createRocket, VARIANTS, type DoorState } from './logic';
 import { preloadRocket, RocketView } from './view';
@@ -34,13 +36,15 @@ export const pilotar: MicrogameDefinition = {
     let bounces = 0;
     let door: DoorState = 'waiting';
 
+    const held = trackHeld(input);
+    const onDown = ({ x, y, pointerId }: PointerPosition) => {
+      if (!started || rocket.result || rocket.thrusting) return;
+      rocket.press(pointerId, x - area.x, y - area.y);
+      playSound('chorro');
+      jetMs = timeMs;
+    };
     const offs = [
-      input.on('pointerDown', ({ x, y, pointerId }) => {
-        if (!started || rocket.result || rocket.thrusting) return;
-        rocket.press(pointerId, x - area.x, y - area.y);
-        playSound('chorro');
-        jetMs = timeMs;
-      }),
+      input.on('pointerDown', onDown),
       input.on('pointerMove', ({ x, y, pointerId }) => {
         rocket.drag(pointerId, x - area.x, y - area.y);
       }),
@@ -53,6 +57,8 @@ export const pilotar: MicrogameDefinition = {
     return {
       start() {
         started = true;
+        const finger = held.take();
+        if (finger) onDown(finger);
       },
       update(dtMs) {
         if (rocket.result) return;
@@ -81,6 +87,7 @@ export const pilotar: MicrogameDefinition = {
       },
       result,
       destroy() {
+        held.take();
         for (const off of offs) off();
         view.destroy();
       },

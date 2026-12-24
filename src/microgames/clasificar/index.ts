@@ -1,4 +1,6 @@
+import type { PointerPosition } from '../../core/input';
 import { es } from '../../i18n/es';
+import { trackHeld } from '../heldPointer';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { binFor, createSorting, VARIANTS, type SortEvent } from './logic';
 import { SortingView } from './view';
@@ -41,12 +43,14 @@ export const clasificar: MicrogameDefinition = {
       resolve(sorting.result);
     };
 
+    const held = trackHeld(input);
+    const onDown = ({ pointerId, x, y }: PointerPosition) => {
+      if (!started || ended) return;
+      sorting.press(pointerId, x, y);
+      view.grab();
+    };
     const offs = [
-      input.on('pointerDown', ({ pointerId, x, y }) => {
-        if (!started || ended) return;
-        sorting.press(pointerId, x, y);
-        view.grab();
-      }),
+      input.on('pointerDown', onDown),
       input.on('pointerMove', ({ pointerId, x, y }) => {
         if (started && !ended) refresh(sorting.move(pointerId, x, y));
       }),
@@ -58,6 +62,8 @@ export const clasificar: MicrogameDefinition = {
     return {
       start() {
         started = true;
+        const finger = held.take();
+        if (finger) onDown(finger);
       },
       update(dtMs) {
         sorting.update(dtMs);
@@ -65,6 +71,7 @@ export const clasificar: MicrogameDefinition = {
       },
       result,
       destroy() {
+        held.take();
         for (const off of offs) off();
         view.destroy();
       },

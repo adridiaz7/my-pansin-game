@@ -14,6 +14,7 @@ Al primer golpe la nube se parte en nubecitas.
 | Arrastrar atravesando una nube (40 px o más) | Sale disparada en la dirección del barrido. |
 | Tocar o dejar el dedo quieto | Nada. |
 | Frotar o dar círculos | El calzoncillo se hace un gurruño y no hace aire hasta que se para. |
+| Barrer sin tocar ninguna nube | El calzoncillo se enreda 0,6 s y no hace aire. |
 
 No usa el botón de acción. Solo cuenta el primer dedo.
 
@@ -23,6 +24,8 @@ No usa el botón de acción. Solo cuenta el primer dedo.
 - Un empujón por cada vez que se entra en la nube, y como mucho uno cada 250 ms por nube.
 - **Frotar** es girar más de 315 grados en medio segundo (dos cambios de sentido seguidos o un círculo).
   Preparar un barrido bajando y subiendo son 180 grados y no penaliza.
+- **Barrer al aire** se castiga al levantar el dedo, y solo si hay nubes: sin esto, barrer por columnas sin
+  mirar ganaba siempre.
 - La pared de arriba solo tiene el hueco de la ventana; contra las paredes la nube rebota.
 - **Acierto:** todas fuera. **Fallo:** una toca los pasteles (en el acto) o se acaba el tiempo.
 - **Puntos:** de 50 a 100 según el tiempo que sobre.

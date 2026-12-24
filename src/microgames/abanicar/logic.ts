@@ -64,6 +64,8 @@ const REARM_MS = 250;
  * seguidos o dar círculos pasan de `limit` y el calzoncillo deja de hacer aire.
  */
 const RUB = { step: 24, windowMs: 500, limit: Math.PI * 1.75 };
+/** Un barrido al aire enreda el calzoncillo este rato: hay que mirar dónde está la nube. */
+export const TANGLE_MS = 600;
 const PUFF = { atFraction: 0.4, warnMs: 500, soonMs: 300 };
 const SCORE = { min: 50, max: 100 };
 
@@ -106,7 +108,7 @@ export interface Fanning {
   readonly puffs: number;
   /** La puerta tiembla: viene otra. */
   readonly warning: boolean;
-  /** Está frotando: no hace aire. */
+  /** Está hecho un gurruño, por frotar o por barrer al aire: no hace aire. */
   readonly rubbing: boolean;
   /** true si una nube ha llegado a los pasteles. */
   readonly spoiled: boolean;
@@ -165,6 +167,7 @@ export function createFanning(options: FanningOptions): Fanning {
   let pointer: number | undefined;
   /** Puntos desde que se apoyó o desde el último cambio de sentido. */
   let trail: Point[] = [];
+  let start: Point = { x: 0, y: 0 };
   let mark: Point = { x: 0, y: 0 };
   let heading: number | undefined;
   let turns: { atMs: number; angle: number }[] = [];
@@ -173,7 +176,11 @@ export function createFanning(options: FanningOptions): Fanning {
     turns = turns.filter(({ atMs }) => elapsedMs - atMs < RUB.windowMs);
     return turns.reduce((sum, { angle }) => sum + angle, 0);
   };
-  const rubbing = () => turned() > RUB.limit;
+  /** El trazo en curso: lo más lejos que ha llegado y si ha tocado alguna nube. */
+  let reach = 0;
+  let touched = false;
+  let tangledUntilMs = 0;
+  const rubbing = () => elapsedMs < tangledUntilMs || turned() > RUB.limit;
 
   /** Apunta por dónde va el trazo y cuánto ha girado. */
   function follow(point: Point): void {
@@ -308,18 +315,23 @@ export function createFanning(options: FanningOptions): Fanning {
       mark = point;
       heading = undefined;
       turns = [];
+      start = point;
+      reach = 0;
+      touched = false;
       for (const cloud of clouds) cloud.armed = true;
     },
     drag(pointerId, point) {
       if (result || pointer !== pointerId) return;
       const from = trail.at(-1)!;
       follow(point);
+      reach = Math.max(reach, Math.hypot(point.x - start.x, point.y - start.y));
       const dir = direction();
       for (const cloud of [...clouds]) {
         if (!touches(cloud, from, point)) {
           cloud.armed = true;
           continue;
         }
+        touched = true;
         if (!cloud.armed || !dir || rubbing()) continue;
         if (elapsedMs - cloud.pushedAtMs < REARM_MS) continue;
         pushes++;
@@ -328,7 +340,12 @@ export function createFanning(options: FanningOptions): Fanning {
       }
     },
     release(pointerId) {
-      if (pointer === pointerId) pointer = undefined;
+      if (pointer !== pointerId) return;
+      pointer = undefined;
+      // Sin nubes a la vista (esperando la segunda bocanada) no se castiga.
+      if (!touched && reach >= MIN_STROKE && clouds.length > 0) {
+        tangledUntilMs = elapsedMs + TANGLE_MS;
+      }
     },
     update(dtMs) {
       if (result) return;
