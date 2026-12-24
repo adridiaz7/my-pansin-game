@@ -11,7 +11,7 @@ import {
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { createArrivals } from '../../src/core/arrivals';
 import { paperRect } from '../../src/ui/shop/paperLayout';
-import { CLIENT_TYPE_IDS } from '../../src/core/clients';
+import { clientsOn } from '../../src/core/clients';
 import type { ProductId } from '../../src/core/recipes';
 import { nextDayReputation } from '../../src/core/reputation';
 import { createRng } from '../../src/core/rng';
@@ -51,7 +51,7 @@ const SHORT = '/?duracion=60&objetivo=60&seed=dia-corto';
 const firstArrival = (campaign: Campaign, products: readonly ProductId[]) =>
   createArrivals({
     rng: createRng(daySeed(campaign)),
-    clientTypes: CLIENT_TYPE_IDS,
+    clientTypes: clientsOn(1),
     products,
   }).next([]);
 

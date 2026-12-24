@@ -139,6 +139,18 @@ export const CLIENT_PATIENCE_MS = {
   luchador: 40_000,
   hamster: 40_000,
   enanos: 45_000,
+  // Segunda ronda: valores de partida, a ajustar jugando.
+  caballero: 60_000,
+  funcionaria: 55_000,
+  abueloRadio: 55_000,
+  buzo: 55_000,
+  mago: 50_000,
+  alien: 50_000,
+  centauro: 50_000,
+  momia: 45_000,
+  medioSenor: 45_000,
+  opera: 40_000,
+  dibujo: 40_000,
 };
 
 /** Mostrador y cola (GDD §4 y §5.3). */
@@ -192,6 +204,28 @@ export const UNLOCK_DAY = {
     cafe: 1,
     caja_rosquillas: 1,
     brocheta: 2,
+  },
+  /** Los enanos no están: son invitados y vienen cuando los llama la agenda del día. */
+  clients: {
+    abuela: 1,
+    monja: 1,
+    luchador: 1,
+    bailarina: 1,
+    gallina: 1,
+    hamster: 1,
+    rana: 1,
+    vater: 1,
+    funcionaria: 2,
+    abueloRadio: 2,
+    opera: 3,
+    caballero: 3,
+    momia: 4,
+    mago: 4,
+    buzo: 5,
+    medioSenor: 5,
+    alien: 6,
+    dibujo: 6,
+    centauro: 7,
   },
 };
 

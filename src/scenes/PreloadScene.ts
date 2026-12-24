@@ -36,6 +36,8 @@ const BAR = { width: 320, height: 16 };
 const SPRITES = import.meta.glob<string>(
   [
     '../../assets/sprites/{abuela,monja,luchador,bailarina,gallina,hamster,rana,vater,alcalde,enanos}_*.png',
+    '../../assets/sprites/{funcionaria,abuelo_radio,opera,caballero,momia,mago}_*.png',
+    '../../assets/sprites/{buzo,medio_senor,alien,dibujo,centauro}_*.png',
     '../../assets/sprites/pansin_tranquilo.png',
     '../../assets/sprites/{producto,alcalde}_*.webp',
     '../../assets/sprites/pansin_historia.webp',

@@ -20,7 +20,7 @@ import {
   UNLOCK_DAY,
 } from '../config';
 import { createBoss, type Boss, type BossEvents } from '../core/boss';
-import type { ClientTypeId } from '../core/clients';
+import { clientsOn, type ClientTypeId } from '../core/clients';
 import type { Clock } from '../core/clock';
 import { createDay, type Day, type DayEvents } from '../core/day';
 import type { PointerPosition } from '../core/input';
@@ -481,7 +481,8 @@ export class ShopScene extends Phaser.Scene {
         fresh: newestOn(number, playable, UNLOCK_DAY.incidents),
         everyOrder: incidents === 'all',
       }),
-      ...(clientType && { clientTypes: [clientType] }),
+      // `?client=` se salta los días: es para mirar cualquier personaje.
+      clientTypes: clientType ? [clientType] : clientsOn(number),
     });
     // Antes que las vistas: cuando ellas reciban un aviso, el dinero y la reputación ya estarán al día.
     // Todos los días acaban con un jefe; de momento, siempre el alcalde (GDD §6.3).

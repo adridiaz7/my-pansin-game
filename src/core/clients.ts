@@ -2,7 +2,8 @@
  * Fichas de los clientes normales (GDD §5.4). Son skins: el mismo código para todos, sin reglas
  * propias. El aspecto y la voz los pone la presentación a partir del `id`.
  */
-import { CLIENT_PATIENCE_MS } from '../config';
+import { CLIENT_PATIENCE_MS, UNLOCK_DAY } from '../config';
+import { unlockedOn } from './unlocks';
 
 export const CLIENT_TYPE_IDS = [
   'abuela',
@@ -13,6 +14,17 @@ export const CLIENT_TYPE_IDS = [
   'hamster',
   'rana',
   'vater',
+  'funcionaria',
+  'abueloRadio',
+  'opera',
+  'caballero',
+  'momia',
+  'mago',
+  'buzo',
+  'medioSenor',
+  'alien',
+  'dibujo',
+  'centauro',
 ] as const;
 /** Los que no salen en el sorteo: solo vienen cuando se les invita (`shop.invite`). */
 export type GuestId = 'enanos';
@@ -36,5 +48,20 @@ export const CLIENT_TYPES: Readonly<Record<ClientTypeId, ClientType>> = {
   hamster: client('hamster'),
   rana: client('rana'),
   vater: client('vater'),
+  funcionaria: client('funcionaria'),
+  abueloRadio: client('abueloRadio'),
+  opera: client('opera'),
+  caballero: client('caballero'),
+  momia: client('momia'),
+  mago: client('mago'),
+  buzo: client('buzo'),
+  medioSenor: client('medioSenor'),
+  alien: client('alien'),
+  dibujo: client('dibujo'),
+  centauro: client('centauro'),
   enanos: client('enanos'),
 };
+
+/** Los que entran en el sorteo ese día (GDD §8.3). Los invitados no: vienen solo si se les llama. */
+export const clientsOn = (day: number): ClientTypeId[] =>
+  unlockedOn(day, CLIENT_TYPE_IDS, UNLOCK_DAY.clients);

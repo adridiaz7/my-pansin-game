@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CLIENT_PATIENCE_MS, SHOP } from '../../src/config';
-import { CLIENT_TYPE_IDS } from '../../src/core/clients';
+import { CLIENT_TYPE_IDS, clientsOn } from '../../src/core/clients';
 import type { Clock } from '../../src/core/clock';
 import type { ShopScene } from '../../src/scenes/ShopScene';
+import { CLIENT_ART } from '../../src/ui/client/clients';
 
 /** La cara y la paciencia de los clientes de la tienda, con el tiempo en la mano. */
 type PansinWindow = Window & {
@@ -21,6 +22,8 @@ type PansinWindow = Window & {
 };
 
 const PATIENCE = CLIENT_PATIENCE_MS.abuela;
+/** Sin `?client`, el primer día solo entran los de siempre. */
+const CALM = clientsOn(1).map((id) => CLIENT_ART[id].sprites.calm);
 
 async function openShop(page: Page, url = '/?client=abuela&seed=cara&intro=0') {
   const errors: string[] = [];
@@ -117,12 +120,14 @@ for (const name of CLIENT_TYPE_IDS.filter((id) => id !== 'abuela')) {
   test(`${name}: los tres estados con su sudor y su humo`, async ({ page }) => {
     const errors = await openShop(page, `/?client=${name}&seed=cara&intro=0`);
     const patience = CLIENT_PATIENCE_MS[name];
-    expect((await client(page)).texture).toBe(`${name}_tranquilo`);
+    // El archivo no se llama siempre como el id (`abuelo_radio`): manda la ficha.
+    const { sprites } = CLIENT_ART[name];
+    expect((await client(page)).texture).toBe(sprites.calm);
     await advance(page, patience * 0.5);
-    expect((await client(page)).texture).toBe(`${name}_alterado`);
+    expect((await client(page)).texture).toBe(sprites.upset);
     await shot(page, `${name}-alterado`);
     await advance(page, patience * 0.3);
-    expect((await client(page)).texture).toBe(`${name}_enfadado`);
+    expect((await client(page)).texture).toBe(sprites.angry);
     await shot(page, `${name}-enfadado`);
     expect(errors).toEqual([]);
   });
@@ -142,9 +147,7 @@ test('?client pone a otro personaje, y lo que le falte por dibujar usa el tranqu
 test('?client con un nombre que no existe avisa y deja los clientes normales', async ({ page }) => {
   const errors = await openShop(page, '/?client=nadie&seed=cara&intro=0');
   expect(errors.join()).toContain('No existe el cliente "nadie"');
-  expect((await client(page)).texture).toMatch(
-    new RegExp(`^(${CLIENT_TYPE_IDS.join('|')})_tranquilo$`),
-  );
+  expect((await client(page)).texture).toMatch(new RegExp(`^(${CALM.join('|')})$`));
 });
 
 test('al agotarse la paciencia se hunde tras el mostrador y avanza el siguiente', async ({
