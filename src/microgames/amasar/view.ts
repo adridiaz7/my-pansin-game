@@ -230,7 +230,10 @@ export class DoughView {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
     }
-    for (const key of [DOUGH, FIST]) this.scene.textures.remove(key);
+    // Puede llamarse dos veces: la segunda ya no encuentra las texturas.
+    for (const key of [DOUGH, FIST]) {
+      if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    }
   }
 
   /** Medidas de la masa: `amount` va del pegote a la forma final. */
