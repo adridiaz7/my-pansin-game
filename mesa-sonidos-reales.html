@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mesa de sonidos reales · Pansín (desarrollo)</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 980px;
+        padding: 16px;
+        font-family: system-ui, sans-serif;
+        background: #fff7e6;
+        color: #2b1d0e;
+        line-height: 1.4;
+      }
+      #barra {
+        position: sticky;
+        top: 0;
+        background: #fff7e6;
+        padding: 8px 0;
+        border-bottom: 2px solid #2b1d0e;
+        z-index: 1;
+      }
+      #estado {
+        margin: 6px 0;
+        min-height: 1.4em;
+      }
+      #texto-manual {
+        width: 100%;
+        font-family: monospace;
+      }
+      .grupo {
+        border-top: 1px dashed #b8a089;
+        padding: 8px 0;
+      }
+      .uso,
+      .licencia {
+        margin: 2px 0;
+        color: #6b5a48;
+      }
+      .aviso {
+        margin: 4px 0;
+        padding: 4px 8px;
+        background: #ffe9b3;
+        border-left: 4px solid #c47a00;
+      }
+      .candidato {
+        margin: 6px 0 6px 12px;
+        padding-left: 8px;
+        border-left: 3px solid #e0b96b;
+      }
+      .favorita {
+        margin-right: 10px;
+      }
+      .ninguna {
+        white-space: nowrap;
+      }
+      .reproductor iframe {
+        max-width: 100%;
+      }
+      button {
+        font: inherit;
+        padding: 3px 8px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="mesa">Cargando la mesa de sonidos reales…</main>
+    <script type="module" src="/src/dev/mesaSonidosReales.ts"></script>
+  </body>
+</html>
