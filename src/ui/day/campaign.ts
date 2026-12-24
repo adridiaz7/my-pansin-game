@@ -3,8 +3,7 @@ import type { DaySummary } from '../../core/day';
 import { nextDayReputation } from '../../core/reputation';
 
 /**
- * La semana, de momento solo en memoria: con qué se abre cada día. No se guarda (todavía): al cerrar
- * la página se empieza de nuevo.
+ * La semana: con qué se abre cada día. Se guarda al terminar cada uno (`ui/save/`).
  */
 export interface Campaign {
   /** De 1 a `STORY_DAYS`; uno más cuando la semana ha terminado. */

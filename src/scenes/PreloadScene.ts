@@ -14,6 +14,7 @@ import { CLIENT_ART } from '../ui/client/clients';
 import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
 import { ROLL_TEXTURE } from '../ui/day/reputationRoll';
 import { followSafeZone } from '../ui/safeZone';
+import type { GameSave } from '../ui/save/gameSave';
 import {
   BATHROOM_TEXTURE,
   CRUMPLED_LETTER_TEXTURE,
@@ -24,6 +25,8 @@ import {
   STORY_WALL_TEXTURE,
 } from '../ui/story/storySteps';
 import { addText } from '../ui/text';
+import { SaveMenuScene } from './SaveMenuScene';
+import { SaveNoticeScene } from './SaveNoticeScene';
 import { SHOP_COUNTER, SHOP_WALL } from './ShopScene';
 
 const BAR = { width: 320, height: 16 };
@@ -98,6 +101,9 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.scene.start('shop');
+    const save = this.registry.get('save') as GameSave;
+    if (save.enabled) this.scene.launch(SaveNoticeScene.KEY);
+    // Con partida guardada se pregunta antes de abrir la tienda.
+    this.scene.start(save.saved ? SaveMenuScene.KEY : 'shop');
   }
 }

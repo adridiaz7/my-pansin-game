@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH, RENDER_SCALE } from '../../config';
 import { es } from '../../i18n/es';
-import { RESTART_BUTTON } from './panelLayout';
+import { RESTART_BUTTON, RESTART_CONFIRM } from './panelLayout';
 import { button, drawBox, inkText } from './panelParts';
 
 export const PANSIN_TEXTURE = 'pansin_tranquilo';
@@ -16,7 +16,7 @@ export function showPansinPanel(
   content: {
     title: string;
     lines: string[];
-    action: 'open' | 'restart';
+    action: 'open' | 'restart' | 'confirm';
     /** false: sin Pansín, con el texto centrado. */
     portrait?: boolean;
   },
@@ -38,10 +38,19 @@ export function showPansinPanel(
     inkText(scene, textX, PANEL.y + 46, content.title, 30, 360),
     inkText(scene, textX, PANEL.y + 135, content.lines.join('\n\n'), 18, 340),
   );
-  if (content.action !== 'restart') {
+  const buttons = {
+    open: [],
+    restart: [[RESTART_BUTTON, es.day.restart]],
+    confirm: [
+      [RESTART_CONFIRM.erase, es.save.erase],
+      [RESTART_CONFIRM.cancel, es.save.cancel],
+    ],
+  } as const;
+  if (content.action === 'open') {
     objects.push(inkText(scene, textX, PANEL.y + 250, es.day.open, 20));
-  } else {
-    const { back: box, text } = button(scene, RESTART_BUTTON, es.day.restart);
+  }
+  for (const [rect, label] of buttons[content.action]) {
+    const { back: box, text } = button(scene, rect, label);
     objects.push(box, text);
   }
   for (const object of objects) (object as Phaser.GameObjects.Image).setDepth(depth);

@@ -5,6 +5,11 @@ import type { Rect } from '../coords';
 
 /** Botón de "Empezar de nuevo", al acabar la semana. */
 export const RESTART_BUTTON: Rect = { x: 410, y: 320, width: 260, height: 80 };
+/** Su confirmación, en el mismo panel. */
+export const RESTART_CONFIRM: { erase: Rect; cancel: Rect } = {
+  erase: { x: 355, y: 320, width: 185, height: 80 },
+  cancel: { x: 555, y: 320, width: 185, height: 80 },
+};
 
 const BUTTON = { y: 396, width: 190, height: 80, gap: 15 };
 

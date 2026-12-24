@@ -48,12 +48,13 @@ import {
   restartCampaign,
   type Campaign,
 } from '../ui/day/campaign';
+import type { GameSave } from '../ui/save/gameSave';
 import { createDayFlow, type DayFlow } from '../ui/day/dayFlow';
 import { createDayLog, type DayLog } from '../ui/day/dayLog';
 import { remainingText } from '../ui/day/dayText';
 import { Hud } from '../ui/day/Hud';
 import { showPansinPanel } from '../ui/day/IntroPanel';
-import { RESTART_BUTTON } from '../ui/day/panelLayout';
+import { RESTART_BUTTON, RESTART_CONFIRM } from '../ui/day/panelLayout';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone, shakeView } from '../ui/safeZone';
 import { availableProducts } from '../ui/shop/availableProducts';
@@ -160,6 +161,8 @@ export class ShopScene extends Phaser.Scene {
   private servedMs: number | null = null;
   /** Tras la historia, cuánto se ignoran los toques sobre la presentación del día. */
   private panelGuardMs = 0;
+  /** En el final, si se está preguntando antes de borrar la partida. */
+  private confirmingRestart = false;
 
   constructor() {
     super('shop');
@@ -176,6 +179,7 @@ export class ShopScene extends Phaser.Scene {
     this.inStory = false;
     this.servedMs = null;
     this.panelGuardMs = 0;
+    this.confirmingRestart = false;
     this.sinceLightsMs = this.sinceQuakeMs = Infinity;
     this.paperView = undefined;
 
@@ -667,13 +671,14 @@ export class ShopScene extends Phaser.Scene {
     this.panelGuardMs = DAY_UI.pressGuardMs;
   }
 
-  private showWeekOver(): void {
+  /** El final o, con `confirming`, la pregunta antes de borrarlo. */
+  private showWeekOver(confirming = false): void {
     const { pot, clue } = this.campaign;
     const { title, text } = es.day.endings[endingFor(pot, clue)];
     this.closePanel = showPansinPanel(this, DEPTH.panel, {
       title,
-      lines: [text, es.day.ransom(pot, ransomPrice(clue))],
-      action: 'restart',
+      lines: confirming ? [es.save.confirm] : [text, es.day.ransom(pot, ransomPrice(clue))],
+      action: confirming ? 'confirm' : 'restart',
     });
   }
 
@@ -681,17 +686,32 @@ export class ShopScene extends Phaser.Scene {
     this.resultsShown = true;
     const { day, log, flow, campaign } = this;
     const summary = day!.summary!;
+    const save = this.registry.get('save') as GameSave;
+    save.dayEnded(campaign, summary);
+    // Lo que se elija manda sobre lo guardado al cerrar: repetir lo devuelve a este día.
+    const goOn = (next: Campaign, kept = next) => {
+      save.store(kept);
+      this.startDay(next);
+    };
     const data: ResultsData = {
       day: campaign.day,
       summary,
       clue: campaign.clue || summary.clue,
       ...(import.meta.env.DEV && { report: log!.text(summary) }),
       canPress: () => flow!.canPress,
-      onRepeat: () => this.startDay(repeatDay(campaign)),
-      onNext: () => this.startDay(nextDay(campaign, summary)),
+      onRepeat: () => goOn(repeatDay(campaign), campaign),
+      onNext: () => goOn(nextDay(campaign, summary)),
     };
     if (data.report) console.log(data.report);
     this.scene.launch('results', data);
+  }
+
+  private askRestart(confirming: boolean): void {
+    this.closePanel?.();
+    this.confirmingRestart = confirming;
+    this.showWeekOver(confirming);
+    // Que un doble toque no conteste a la pregunta.
+    this.panelGuardMs = DAY_UI.pressGuardMs;
   }
 
   private startDay(campaign: Campaign): void {
@@ -711,7 +731,15 @@ export class ShopScene extends Phaser.Scene {
       return;
     }
     if (isWeekOver(this.campaign)) {
-      if (isInside(position, RESTART_BUTTON)) this.startDay(restartCampaign(this.campaign));
+      if (this.panelGuardMs > 0) return;
+      if (!this.confirmingRestart) {
+        if (isInside(position, RESTART_BUTTON)) this.askRestart(true);
+      } else if (isInside(position, RESTART_CONFIRM.cancel)) {
+        this.askRestart(false);
+      } else if (isInside(position, RESTART_CONFIRM.erase)) {
+        (this.registry.get('save') as GameSave).erase();
+        this.startDay(restartCampaign(this.campaign));
+      }
       return;
     }
     if (this.flow?.phase === 'intro') {

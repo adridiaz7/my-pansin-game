@@ -22,6 +22,8 @@ export interface SaveData {
   day: number;
   /** Monedas del bote. */
   pot: number;
+  /** Si los enanos soltaron la pista, que abarata el rescate. */
+  clue: boolean;
   reputation: number;
   seed: string;
   /** Ids de las mejoras compradas. */
@@ -81,14 +83,16 @@ const isIdList = (value: unknown): value is string[] =>
 
 export const SAVE_SCHEMA: SaveSchema<SaveData> = {
   key: 'pansin.save',
-  version: 1,
-  migrations: {},
-  parse({ version, day, pot, reputation, seed, upgrades, unlocks }) {
+  version: 2,
+  // La versión 1 no guardaba la pista.
+  migrations: { 1: (old) => ({ ...old, clue: false }) },
+  parse({ version, day, pot, clue, reputation, seed, upgrades, unlocks }) {
     if (
       !isCount(day) ||
       day < 1 ||
       day > STORY_FINISHED_DAY ||
       !isCount(pot) ||
+      typeof clue !== 'boolean' ||
       typeof reputation !== 'number' ||
       !Number.isFinite(reputation) ||
       reputation < 0 ||
@@ -100,7 +104,7 @@ export const SAVE_SCHEMA: SaveSchema<SaveData> = {
       return null;
     }
     return {
-      data: { version: Number(version), day, pot, reputation, seed, upgrades, unlocks },
+      data: { version: Number(version), day, pot, clue, reputation, seed, upgrades, unlocks },
       repaired: false,
     };
   },

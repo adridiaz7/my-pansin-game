@@ -77,6 +77,26 @@ export const es = {
       reputation: 'Hay una denuncia y una pintada. Cerramos.',
     },
   },
+  /** La partida guardada: el panel del principio y sus avisos. Frases provisionales. */
+  save: {
+    title: 'Pansín',
+    saved: 'Tienes una partida a medias.',
+    finished: 'La semana ya ha terminado.',
+    continue: (day: number) => `Continuar (día ${day})`,
+    ending: 'Ver el final',
+    newGame: 'Partida nueva',
+    confirm: 'Se borrará la partida guardada. ¿Seguro?',
+    erase: 'Sí, borrar',
+    cancel: 'No, volver',
+    notices: {
+      damaged: 'La partida guardada estaba rota. Se ha apartado una copia y toca empezar de cero.',
+      damagedNoBackup:
+        'La partida guardada estaba rota y no se ha podido copiar. Toca empezar de cero.',
+      future:
+        'Tu partida es de una versión más nueva del juego. No se toca: ahora no se guarda nada.',
+      noStorage: 'El navegador no deja guardar: se puede jugar, pero se perderá al cerrar.',
+    },
+  },
   /** El jefe del día 1 (GDD §5.5). Textos provisionales: las frases las pone el autor. */
   boss: {
     name: 'EL ALCALDE',

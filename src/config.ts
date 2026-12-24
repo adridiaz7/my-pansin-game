@@ -90,6 +90,11 @@ export const DAY_UI = {
   floatMs: 900,
 };
 
+export const SAVE_UI = {
+  /** Lo que se ve un aviso sobre el guardado: más que los de la tienda, que hay que leerlo. */
+  noticeMs: 6_000,
+};
+
 /** Días del modo historia. */
 export const STORY_DAYS = 7;
 
