@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { DAY_UI, STORY_DAYS } from '../../src/config';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { es } from '../../src/i18n/es';
-import { RESTART_BUTTON, resultButtons } from '../../src/ui/day/panelLayout';
+import { RESTART_BUTTON, RESTART_CONFIRM, resultButtons } from '../../src/ui/day/panelLayout';
 import { MENU_BUTTONS } from '../../src/ui/save/saveMenuLayout';
 import { openGame } from './harness';
 
@@ -201,7 +201,21 @@ test('con la semana terminada se puede volver a ver el final', async ({ page }) 
   expect(await texts(page, 'shop')).toContain(es.day.endings.full.title);
   await shot(page, '05-final');
 
+  // Un doble toque no borra: hay que contestar a la pregunta.
   await tap(page, RESTART_BUTTON);
+  await tap(page, RESTART_CONFIRM.erase);
+  await settle(page);
+  expect(await texts(page, 'shop')).toContain(es.save.confirm);
+  expect(await stored(page)).not.toBeNull();
+  await shot(page, '10-final-confirmar');
+  await tap(page, RESTART_CONFIRM.cancel);
+  await settle(page);
+  expect(await texts(page, 'shop')).toContain(es.day.restart);
+  expect(await stored(page)).not.toBeNull();
+
+  await tap(page, RESTART_BUTTON);
+  await settle(page);
+  await tap(page, RESTART_CONFIRM.erase);
   await expect.poll(async () => (await state(page)).day).toBe(1);
   expect(await stored(page)).toBeNull();
 });
