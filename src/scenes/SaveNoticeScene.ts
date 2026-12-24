@@ -6,8 +6,8 @@ import { drawBox, inkText } from '../ui/day/panelParts';
 import { followSafeZone } from '../ui/safeZone';
 import type { GameSave } from '../ui/save/gameSave';
 
-/** Abajo del todo: no tapa los botones de ningún panel y no atiende a los toques. */
-const BOX: Rect = { x: 160, y: 478, width: 640, height: 56 };
+/** Arriba, entre el rollo y el marcador: abajo taparía el texto de la historia. No atiende a los toques. */
+const BOX: Rect = { x: 160, y: 6, width: 640, height: 56 };
 
 /** Los avisos cortos sobre el guardado, uno detrás de otro y por encima de cualquier pantalla. */
 export class SaveNoticeScene extends Phaser.Scene {
