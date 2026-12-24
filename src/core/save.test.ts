@@ -28,9 +28,10 @@ function memoryStore(writable = true): KeyValueStore & { data: Map<string, strin
 }
 
 const game: SaveData = {
-  version: 1,
+  version: 2,
   day: 3,
   pot: 120,
+  clue: true,
   reputation: 45.5,
   seed: 'semilla',
   upgrades: ['horno'],
@@ -91,7 +92,7 @@ describe('cargar y guardar', () => {
 
   it('guardar datos inválidos lanza un error y no escribe', () => {
     const store = memoryStore();
-    for (const changes of [{ pot: Number.NaN }, { day: 0 }, { version: 2 }]) {
+    for (const changes of [{ pot: Number.NaN }, { day: 0 }, { version: 3 }]) {
       expect(() => saveSlot(store, SAVE_SCHEMA, { ...game, ...changes })).toThrow();
     }
     expect(store.data.size).toBe(0);
@@ -118,6 +119,8 @@ describe('partida: valores', () => {
       { day: '3' },
       { pot: -1 },
       { pot: 2.5 },
+      { clue: undefined },
+      { clue: 'true' },
       { reputation: -1 },
       { reputation: null },
       { seed: '' },
@@ -162,7 +165,7 @@ describe('guardado dañado', () => {
 
 describe('versiones futuras', () => {
   it('no se cargan ni se copian', () => {
-    for (const version of [2, 99]) {
+    for (const version of [3, 99]) {
       const { store, result } = loadGame({ version });
       expect(result).toEqual({ status: 'unsupported', version });
       expect(store.data.size).toBe(1);
@@ -171,7 +174,7 @@ describe('versiones futuras', () => {
 
   it('guardar encima queda bloqueado aunque no se haya cargado antes', () => {
     const store = memoryStore();
-    const future = '{"version":2,"algo":"nuevo"}';
+    const future = '{"version":3,"algo":"nuevo"}';
     store.data.set('pansin.save', future);
     expect(saveSlot(store, SAVE_SCHEMA, game)).toBe('blocked');
     expect(store.data.get('pansin.save')).toBe(future);
@@ -181,7 +184,7 @@ describe('versiones futuras', () => {
 describe('versiones imposibles (guardado dañado)', () => {
   const impossible = ['0', '-1', '1.5', '2.5', '1e999', '-1e999'];
   const withVersion = (version: string) =>
-    JSON.stringify(game).replace('"version":1', `"version":${version}`);
+    JSON.stringify(game).replace('"version":2', `"version":${version}`);
 
   it('se copian y se recuperan', () => {
     for (const version of impossible) {
@@ -273,7 +276,21 @@ describe('ajustes', () => {
   });
 });
 
-/** Esquema inventado solo para los tests: en producción aún no hay migraciones. */
+describe('partida de la versión 1', () => {
+  const { clue: _clue, ...old } = game;
+
+  it('se carga sin la pista de los enanos', () => {
+    const { result } = loadRaw(JSON.stringify({ ...old, version: 1 }));
+    expect(result).toEqual({ status: 'ok', data: { ...game, clue: false } });
+  });
+
+  it('no inventa la pista aunque el texto antiguo trajera una', () => {
+    const { result } = loadRaw(JSON.stringify({ ...old, version: 1, clue: true }));
+    expect(result).toEqual({ status: 'ok', data: { ...game, clue: false } });
+  });
+});
+
+/** Esquema inventado solo para los tests, con dos pasos seguidos. */
 interface Toy {
   version: number;
   trail: string;
