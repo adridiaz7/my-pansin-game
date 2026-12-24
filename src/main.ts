@@ -11,15 +11,20 @@ import type { DayParams } from './dev/dayParams';
 import { es } from './i18n/es';
 import { microgames } from './microgames/registry';
 import { attachScreen } from './platform/screen';
+import { createStorage } from './platform/storage';
 import { watchVisibility } from './platform/visibility';
 import { BootScene } from './scenes/BootScene';
 import { MicrogameScene } from './scenes/MicrogameScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { ResultsScene } from './scenes/ResultsScene';
+import { SaveMenuScene } from './scenes/SaveMenuScene';
+import { SaveNoticeScene } from './scenes/SaveNoticeScene';
 import { ShopScene, type ShopSetup } from './scenes/ShopScene';
 import { StoryScene } from './scenes/StoryScene';
 import { startCampaign } from './ui/day/campaign';
 import { InputManager } from './ui/InputManager';
+import { createGameSave } from './ui/save/gameSave';
+import { isTestRun } from './ui/save/testRun';
 import { createLights } from './ui/shop/blackout';
 import { shouldPlayStory } from './ui/story/storyPlayer';
 
@@ -74,7 +79,17 @@ const game = new Phaser.Game({
   // La entrada la gestiona ui/InputManager, no Phaser.
   input: { keyboard: false, mouse: false, touch: false, gamepad: false },
   // El orden es el de pintado: el microjuego va encima de la tienda, y la historia, de los dos.
-  scene: [BootScene, PreloadScene, ShopScene, MicrogameScene, StoryScene, ResultsScene],
+  // Los avisos del guardado, encima de todo.
+  scene: [
+    BootScene,
+    PreloadScene,
+    SaveMenuScene,
+    ShopScene,
+    MicrogameScene,
+    StoryScene,
+    ResultsScene,
+    SaveNoticeScene,
+  ],
 });
 game.registry.set('input', input);
 game.registry.set('clock', clock);
@@ -86,7 +101,10 @@ game.registry.set(
   'storyPending',
   shouldPlayStory({ wanted: dayParams.story ?? true, intro, day: firstDay ?? 1, freePlay }),
 );
-// La semana vive en memoria. La hora solo elige la semilla: con `?seed=` la partida es repetible.
+// Con los parámetros de prueba no se toca la partida guardada (ui/save/testRun.ts).
+const testRun = isTestRun(params, import.meta.env.DEV);
+game.registry.set('save', createGameSave(testRun ? null : createStorage()));
+// Si hay partida guardada, SaveMenuScene cambia esta semana por ella. La hora solo elige la semilla: con `?seed=` la partida es repetible.
 const campaign = startCampaign(params.get('seed') ?? String(Date.now()), firstDay);
 game.registry.set('campaign', { ...campaign, pot: dayParams.pot ?? campaign.pot });
 const shopSetup: ShopSetup = {

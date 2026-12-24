@@ -277,7 +277,8 @@ describe('ajustes', () => {
 });
 
 describe('partida de la versión 1', () => {
-  const { clue: _clue, ...old } = game;
+  // Sin `clue`: undefined no llega al JSON.
+  const old = { ...game, clue: undefined };
 
   it('se carga sin la pista de los enanos', () => {
     const { result } = loadRaw(JSON.stringify({ ...old, version: 1 }));

@@ -48,6 +48,7 @@ import {
   restartCampaign,
   type Campaign,
 } from '../ui/day/campaign';
+import type { GameSave } from '../ui/save/gameSave';
 import { createDayFlow, type DayFlow } from '../ui/day/dayFlow';
 import { createDayLog, type DayLog } from '../ui/day/dayLog';
 import { remainingText } from '../ui/day/dayText';
@@ -681,14 +682,21 @@ export class ShopScene extends Phaser.Scene {
     this.resultsShown = true;
     const { day, log, flow, campaign } = this;
     const summary = day!.summary!;
+    const save = this.registry.get('save') as GameSave;
+    save.dayEnded(campaign, summary);
+    // Lo que se elija manda sobre lo guardado al cerrar: repetir lo devuelve a este día.
+    const goOn = (next: Campaign, kept = next) => {
+      save.store(kept);
+      this.startDay(next);
+    };
     const data: ResultsData = {
       day: campaign.day,
       summary,
       clue: campaign.clue || summary.clue,
       ...(import.meta.env.DEV && { report: log!.text(summary) }),
       canPress: () => flow!.canPress,
-      onRepeat: () => this.startDay(repeatDay(campaign)),
-      onNext: () => this.startDay(nextDay(campaign, summary)),
+      onRepeat: () => goOn(repeatDay(campaign), campaign),
+      onNext: () => goOn(nextDay(campaign, summary)),
     };
     if (data.report) console.log(data.report);
     this.scene.launch('results', data);
@@ -711,7 +719,10 @@ export class ShopScene extends Phaser.Scene {
       return;
     }
     if (isWeekOver(this.campaign)) {
-      if (isInside(position, RESTART_BUTTON)) this.startDay(restartCampaign(this.campaign));
+      if (isInside(position, RESTART_BUTTON)) {
+        (this.registry.get('save') as GameSave).erase();
+        this.startDay(restartCampaign(this.campaign));
+      }
       return;
     }
     if (this.flow?.phase === 'intro') {
