@@ -2,6 +2,7 @@ import { plantilla } from './_plantilla';
 import { aguantar } from './aguantar';
 import { amasar } from './amasar';
 import { buscar } from './buscar';
+import { clasificar } from './clasificar';
 import { cobrar } from './cobrar';
 import { cortar } from './cortar';
 import { decorar } from './decorar';
@@ -26,6 +27,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   espolvorear,
   buscar,
   cobrar,
+  clasificar,
   servir,
 ];
 
