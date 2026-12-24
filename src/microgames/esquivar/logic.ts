@@ -13,15 +13,20 @@ export const BASE_DURATION_MS = 5500;
 export const FACE = { speed: 700, margin: 80 } as const;
 
 /**
- * Por dificultad: tartas (la última es la de vuelta), aviso, vuelo, giro y regreso de la de vuelta,
- * lo que dura la marca fija antes del golpe (el tiempo para apartarse) y distancia entre centros a la
- * que te da. Mientras la marca no se fija, la tarta te sigue.
+ * Por dificultad: tartas (la última es la de vuelta), aviso, vuelo, giro y regreso de la de vuelta, y
+ * distancia entre centros a la que te da. El payaso apunta en el aviso y en el giro; en el vuelo y en el
+ * regreso la tarta va recta, y eso es lo que tienes para apartarte.
  */
 export const LEVELS = {
-  1: { pies: 2, warnMs: 550, flightMs: 900, loopMs: 420, backMs: 650, lockMs: 500, hit: 95 },
-  2: { pies: 3, warnMs: 450, flightMs: 770, loopMs: 360, backMs: 580, lockMs: 460, hit: 105 },
-  3: { pies: 3, warnMs: 380, flightMs: 660, loopMs: 300, backMs: 520, lockMs: 430, hit: 115 },
+  1: { pies: 2, warnMs: 950, flightMs: 500, loopMs: 570, backMs: 500, hit: 95 },
+  2: { pies: 3, warnMs: 760, flightMs: 460, loopMs: 480, backMs: 460, hit: 105 },
+  3: { pies: 3, warnMs: 610, flightMs: 430, loopMs: 390, backMs: 430, hit: 115 },
 } as const;
+
+/** Lo que corre la marca (px/s): más que la cara, así siempre la alcanza. */
+export const MARK_SPEED = 2100;
+/** Lo que se desvía la última antes de dar la vuelta. */
+const TURN = 150;
 
 /** El amago (variante 1) y lo que tarda la tarta esquivada en llegar a la cara del payaso. */
 export const FEINT_MS = 300;
@@ -77,8 +82,10 @@ export interface Dodge {
   readonly faceX: number;
   /** Adónde apunta la marca. */
   readonly markX: number;
-  /** Adónde va la tarta en vuelo: hasta que se fija, adonde estás. */
+  /** Adónde va la tarta en vuelo: donde estaba la marca al lanzarla. */
   readonly aimX: number;
+  /** Dónde da la vuelta la última. */
+  readonly turnX: number;
   /** La marca ya no se mueve: es el momento de apartarse. */
   readonly locked: boolean;
   readonly dizzy: boolean;
@@ -97,6 +104,9 @@ export interface Dodge {
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** La tarta va recta hacia la marca, que ya no se mueve. */
+const isStraight = (phase: Phase) => phase === 'flight' || phase === 'back';
 
 interface Step {
   phase: Phase;
@@ -121,11 +131,13 @@ export function createDodge(options: DodgeOptions): Dodge {
     { phase: 'back', ms: level.backMs },
     { phase: 'revenge', ms: REVENGE_MS },
   );
-  // Con menos tiempo (o `speed` alto), todo se encoge en la misma proporción, menos el rato con la
-  // marca fija: lo que se tarda en reaccionar no cambia.
-  const total = script.reduce((sum, { ms }) => sum + ms, 0);
-  const squeeze = Math.min(1, (durationMs - 2 * STEP_MS) / total);
-  for (const step of script) step.ms *= squeeze;
+  // Con menos tiempo (o `speed` alto), todo se encoge en la misma proporción, menos el vuelo y el
+  // regreso: lo que se tarda en reaccionar no cambia.
+  const sum = (steps: Step[]) => steps.reduce((total, { ms }) => total + ms, 0);
+  const elastic = script.filter(({ phase: name }) => !isStraight(name));
+  const fixedMs = sum(script) - sum(elastic);
+  const squeeze = Math.min(1, (durationMs - 2 * STEP_MS - fixedMs) / sum(elastic));
+  for (const step of elastic) step.ms *= squeeze;
 
   let index = 0;
   let phaseMs = 0;
@@ -140,6 +152,7 @@ export function createDodge(options: DodgeOptions): Dodge {
   let dodged = 0;
   let aimX = faceX;
   let markX = faceX;
+  let turnX = faceX;
   let clearance = Infinity;
   let splatted = false;
   let done = false;
@@ -187,12 +200,7 @@ export function createDodge(options: DodgeOptions): Dodge {
     };
   }
 
-  /** La marca se fija al final del vuelo (o del regreso de la última). */
-  const locked = () => {
-    const { phase: name, ms } = script[index]!;
-    if (name !== 'flight' && name !== 'back') return false;
-    return ms - phaseMs <= level.lockMs + 1e-6;
-  };
+  const locked = () => isStraight(script[index]!.phase);
 
   /** Lo que pasa al acabar cada fase. */
   function leave(finished: Phase): void {
@@ -202,7 +210,12 @@ export function createDodge(options: DodgeOptions): Dodge {
     } else if (finished === 'flight') {
       if (hitBy(aimX)) return splat();
       // La última aún no está esquivada: le queda volver.
-      if (script[index + 1]?.phase === 'loop') dodged--;
+      if (script[index + 1]?.phase === 'loop') {
+        dodged--;
+        turnX = clamp(aimX + hand * TURN, left, right);
+      }
+    } else if (finished === 'loop') {
+      aimX = markX;
     } else if (finished === 'back') {
       if (hitBy(aimX)) return splat();
     } else if (finished === 'revenge') {
@@ -219,8 +232,10 @@ export function createDodge(options: DodgeOptions): Dodge {
     move(STEP_MS);
     const current = script[index]!;
     const name = current.phase;
-    if (name === 'warn' || name === 'feint' || name === 'loop') markX = faceX;
-    else if ((name === 'flight' || name === 'back') && !locked()) aimX = markX = faceX;
+    if (name === 'warn' || name === 'feint' || name === 'loop') {
+      const reach = (MARK_SPEED * STEP_MS) / 1000;
+      markX += clamp(faceX - markX, -reach, reach);
+    }
     if (phaseMs >= current.ms - 1e-6) leave(name);
   }
 
@@ -251,6 +266,9 @@ export function createDodge(options: DodgeOptions): Dodge {
     },
     get aimX() {
       return aimX;
+    },
+    get turnX() {
+      return turnX;
     },
     get locked() {
       return !done && locked();

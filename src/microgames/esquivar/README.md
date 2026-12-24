@@ -20,9 +20,10 @@ fija y debajo queda sitio para el dedo.
 ## Cómo se juega
 
 1. El payaso levanta la tarta (aviso). Una marca **amarilla** te sigue.
-2. La lanza. La marca sigue amarilla y la tarta va corrigiendo hacia ti.
-3. La marca se pone **roja** y ya no se mueve: es el momento de apartarse.
-4. La última (rosa y con cara) pasa, gira y vuelve: otra vez amarilla y luego roja.
+2. La lanza. La marca se pone **roja** y ya no se mueve, y la tarta va recta hacia ella: apártate.
+3. La última (rosa y con cara) pasa y gira (marca amarilla otra vez) y vuelve recta (roja).
+
+La tarta **no corrige en el aire**: así se jugó al principio y se sentía raro.
 
 **Puntos:** de 50 (la más justa por los pelos) a 100 (todas con 100 px de sobra).
 
@@ -35,18 +36,18 @@ fija y debajo queda sitio para el dedo.
 
 ## Dificultades
 
-| Dificultad | Duración | Tartas | Aviso | Vuelo | Giro + regreso | Marca fija | Te da a menos de |
-|---|---|---|---|---|---|---|---|
-| 1 | 5,5 s | 2 | 0,55 s | 0,9 s | 0,42 + 0,65 s | 0,5 s | 95 px |
-| 2 | 5,5 s | 3 | 0,45 s | 0,77 s | 0,36 + 0,58 s | 0,46 s | 105 px |
-| 3 | 4,95 s | 3 | 0,38 s | 0,66 s | 0,3 + 0,52 s | 0,43 s | 115 px |
+| Dificultad | Duración | Tartas | Aviso | Vuelo | Giro + regreso | Te da a menos de |
+|---|---|---|---|---|---|---|
+| 1 | 5,5 s | 2 | 0,95 s | 0,5 s | 0,57 + 0,5 s | 95 px |
+| 2 | 5,5 s | 3 | 0,76 s | 0,46 s | 0,48 + 0,46 s | 105 px |
+| 3 | 4,95 s | 3 | 0,61 s | 0,43 s | 0,39 + 0,43 s | 115 px |
 
-Si sube `speed`, todo se encoge en proporción **menos el rato con la marca fija**: lo que se tarda en
+Si sube `speed`, todo se encoge en proporción **menos el vuelo y el regreso**: lo que se tarda en
 reaccionar no cambia. En hora punta se dibuja al 90 %.
 
 ## Jugar sin mirar
 
-La tarta te sigue hasta el final, así que quedarse quieto o en una esquina no gana nunca. Menearse gana de
+El payaso apunta adonde estás justo al lanzar, así que quedarse quieto o en una esquina no gana nunca. Menearse gana de
 media un 4 % de las veces; algún ritmo exacto llega al 50 %. Lo mide `logic.test.ts`. Si cambias `LEVELS`
 o `DIZZY`, ese test avisa.
 

@@ -295,7 +295,7 @@ export class DodgeView {
     }
   }
 
-  /** Dónde va a caer: amarilla mientras te sigue, roja y con aspa cuando ya no se mueve. */
+  /** Dónde va a caer: amarilla mientras te sigue, roja en cuanto la lanza. */
   private drawMark(dodge: Dodge): void {
     const g = this.mark.clear();
     const { phase, locked, scale: s, elapsedMs } = dodge;
@@ -392,7 +392,7 @@ export class DodgeView {
     const aim = { x: dodge.aimX, y: dodge.faceY };
     // Por donde da la vuelta: por debajo y hacia un lado.
     const turn = {
-      x: Phaser.Math.Clamp(dodge.aimX + hand * 150, 80, dodge.width - 80),
+      x: dodge.turnX,
       y: dodge.faceY + 60 * s,
     };
     let x: number;

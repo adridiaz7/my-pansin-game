@@ -8,6 +8,7 @@ import {
   createPilot,
   FACE,
   LEVELS,
+  MARK_SPEED,
   VARIANTS,
   type Dodge,
   type DodgeOptions,
@@ -98,21 +99,37 @@ describe('las tartas', () => {
     }
   });
 
-  it('te siguen hasta que la marca se fija, y entonces ya no se mueven', () => {
+  it('la marca te sigue mientras el payaso apunta, y al lanzar ya no se mueve nada', () => {
     const dodge = make();
-    dodge.point(1, 250);
-    until(dodge, () => dodge.phase === 'flight');
-    expect(dodge.locked).toBe(false);
-    expect(dodge.aimX).toBeCloseTo(250, 0);
+    until(dodge, () => dodge.phase === 'warn');
     dodge.point(1, 320);
-    wait(dodge, 150);
-    expect(dodge.markX).toBeCloseTo(320, 0);
-    until(dodge, () => dodge.locked);
+    until(dodge, () => dodge.phase === 'flight');
+    expect(dodge.locked).toBe(true);
+    expect(dodge.aimX).toBeCloseTo(320, 0);
     const aim = dodge.aimX;
     dodge.point(1, 700);
-    wait(dodge, 200);
-    expect(dodge.aimX).toBe(aim);
-    expect(dodge.markX).toBe(aim);
+    until(
+      dodge,
+      () => dodge.phase !== 'flight',
+      () => expect([dodge.aimX, dodge.markX]).toEqual([aim, aim]),
+    );
+    expect(dodge.splatted).toBe(false);
+  });
+
+  it('la marca va hacia ti deslizándose, sin aparecer de golpe', () => {
+    const dodge = make({ difficulty: 2 });
+    until(dodge, () => dodge.locked);
+    flee(dodge);
+    let last = dodge.markX;
+    until(
+      dodge,
+      () => dodge.thrown === 2,
+      () => {
+        expect(Math.abs(dodge.markX - last)).toBeLessThanOrEqual((MARK_SPEED * FRAME) / 1000 + 11);
+        last = dodge.markX;
+      },
+    );
+    expect(dodge.aimX).toBeCloseTo(dodge.faceX, 0);
   });
 
   it('si te apartas cuando se fija, pasa de largo', () => {
@@ -151,7 +168,7 @@ describe('las tartas', () => {
   });
 
   it('cada dificultad aprieta más', () => {
-    for (const key of ['warnMs', 'flightMs', 'loopMs', 'backMs', 'lockMs'] as const) {
+    for (const key of ['warnMs', 'flightMs', 'loopMs', 'backMs'] as const) {
       expect(LEVELS[2][key]).toBeLessThan(LEVELS[1][key]);
       expect(LEVELS[3][key]).toBeLessThan(LEVELS[2][key]);
     }
@@ -186,10 +203,21 @@ describe('la de vuelta', () => {
       expect(dodge.dodged).toBe(dodge.pies - 1);
       const before = dodge.aimX;
       until(dodge, () => dodge.phase === 'back');
-      expect(dodge.locked).toBe(false);
+      expect(dodge.locked).toBe(true);
       expect(Math.abs(dodge.aimX - dodge.faceX)).toBeLessThan(1);
       expect(Math.abs(dodge.aimX - before)).toBeGreaterThan(100);
     }
+  });
+
+  it('gira en un punto fijo, te muevas o no', () => {
+    const dodge = toLoop(0);
+    const turn = dodge.turnX;
+    dodge.point(1, 100);
+    until(
+      dodge,
+      () => dodge.phase === 'revenge',
+      () => expect(dodge.turnX).toBe(turn),
+    );
   });
 
   it('si no te apartas de la vuelta, pierdes', () => {
