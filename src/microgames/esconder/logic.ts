@@ -195,7 +195,8 @@ export function createHiding(options: HidingOptions): Hiding {
   /** Lleva el bicho del dedo hasta allí: le pueden ver, o puede caer en el gorro. */
   const move = (to: Point) => {
     const { bug, grab } = held!;
-    const clamp = (value: number, max: number) => Math.min(max - BUG_HALF, Math.max(BUG_HALF, value));
+    const clamp = (value: number, max: number) =>
+      Math.min(max - BUG_HALF, Math.max(BUG_HALF, value));
     bug.x = clamp(to.x - grab.x, width);
     bug.y = clamp(to.y - grab.y, height);
     const anchor = anchors?.[bug.id];
