@@ -10,6 +10,7 @@ import { equilibrar } from './equilibrar';
 import { espantar } from './espantar';
 import { espolvorear } from './espolvorear';
 import { hornear } from './hornear';
+import { saltar } from './saltar';
 import { servir } from './servir';
 import type { MicrogameDefinition } from './types';
 
@@ -27,6 +28,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   buscar,
   cobrar,
   servir,
+  saltar,
 ];
 
 /** Solo en desarrollo: se pueden jugar por URL y pasan el test de contrato, pero no salen en la tienda. */
