@@ -77,10 +77,10 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
    - Durante el servicio pueden ocurrir **eventos**.
 3. **Cierre.**
    - El día tiene **objetivo + hora de cierre**.
-   - A la hora de cierre no entra nadie más, pero se termina de atender la cola y **lo cobrado cuenta para el objetivo**.
-   - Cumplir el objetivo no corta el día: desde ahí empieza la **racha** (§7.2). El día termina cuando no queda nadie, o en el acto si la reputación llega a 0.
+   - A la hora de cierre **se corta el servicio**: el microjuego en curso termina solo y los clientes que quedan huyen, porque llega el jefe. No quitan reputación, y lo que quede a medias no se cobra.
+   - Cumplir el objetivo no corta el día: desde ahí empieza la **racha** (§7.2). El día termina después del jefe, o en el acto si la reputación llega a 0.
    - Objetivo cumplido al terminar: día superado. Sin cumplirlo, o con la reputación a 0: día fallido.
-   - Con la cola vacía llega el **jefe** con su pedido especial (§6.3), y lo que paga **cuenta para el objetivo**: puede salvar el día. No viene si la reputación ha llegado a 0.
+   - Entonces llega el **jefe** con su pedido especial (§6.3), y lo que paga **cuenta para el objetivo**: puede salvar el día. No viene si la reputación ha llegado a 0.
 4. **Evaluación.** Pansín puntúa el día (de 1 a 3 estrellas, o una nota absurda; las tres piden 2,25 veces el objetivo, **ajustable**) y anota el dinero aportado al rescate.
 5. **Mejora.** Se ofrecen **3 mejoras al azar** y se compra una con el dinero ganado (ver §8.1).
 
@@ -152,7 +152,7 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 ### 5.5 Clientes estrella
 - **Concepto fusionado:** los clientes estrella son **personajes con nombre** que vuelven a lo largo de la semana y que, al aparecer, **activan un efecto especial** (lo que antes se llamaba "visita especial"). Cada aparición puede hacer avanzar la historia.
 - **Los diseña el autor**, inspirados en la apariencia de sus amigos y conocidos: adaptará el prompt general de personaje (GUIA-ARTE) a cada uno y decidirá sus reglas especiales. Se hará al final del proyecto.
-- **Hacen de jefe de cada día** (§6.3). El primero, el alcalde, ya está definido.
+- **Hacen de jefe de cada día** (§6.3). Hay seis definidos; falta el séptimo.
 - **Son los únicos clientes con reglas propias**, para que destaquen sobre los normales (§5.4).
 - Ideas de efectos por si le sirven al autor (ninguna decidida):
   - **Vigilancia:** cada fallo cuenta doble, pero hay un bonus si no fallas nada.
@@ -186,17 +186,42 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 Tres niveles por microjuego: más velocidad, menos margen y más distracciones. El nivel sube según el día, la velocidad de la jornada y los eventos.
 
 ### 6.3 Pedido especial (microjuego jefe)
-Al cierre, con la cola ya vacía, llega el **jefe del día**: un cliente estrella (§5.5) que pide un **objeto enorme** hecho de trozos.
-- **Construir:** se encadenan pedidos normales, variados y sin imprevistos. Cada paso acertado pone un trozo; al fallar, se repite.
+A la hora de cierre llega el **jefe del día**: un cliente estrella (§5.5) que pide un **objeto enorme** hecho de trozos.
+- **Construir:** se encadenan **microjuegos propios de cada jefe**, sin imprevistos. *Mientras no existan, se usan pedidos normales.* Cada paso acertado pone un trozo; al fallar, se repite.
 - **Sabotaje:** cada jefe tiene **una manía propia**, que no depende de los microjuegos.
 - **Tiempo:** es una contrarreloj de 45 s **(ajustable)**. Si se acaba, paga en proporción a lo que quede en pie.
 - **Dinero:** el objeto entero paga 80 monedas **(ajustable)** y cuenta para el objetivo y las estrellas. La racha y la reputación no cambian.
-- **En pantalla:** entra con una cinemática corta que se puede saltar, y la tienda se oscurece. Se le ve en grande al entrar y al final, cuando suelta su frase; mientras se juega, él y su objeto ocupan la franja de arriba, sin hablar, para no cortar el ritmo.
+- **En pantalla:** cada jefe te lleva a **su mundo**, para que no se parezca a la tienda. Él ocupa la izquierda, enorme, y reacciona a lo que pasa; a la derecha van su pedido, el tiempo y el microjuego. Mientras se juega no habla, para no cortar el ritmo.
 
-| Día | Jefe | Pide | Manía |
+**La persiana** (unos 7 s, se puede saltar): es el paso de la tienda al jefe.
+1. El reloj llega a cero, el microjuego se cierra y todos se quedan quietos.
+2. Tiembla el suelo y los clientes que quedan salen corriendo.
+3. La persiana metálica cae de golpe y tapa la pantalla. Silencio.
+4. Tres golpes la abollan.
+5. El jefe la abre a su manera y detrás está su mundo.
+6. Se presenta en grande, con su nombre y su frase, y pasa a la izquierda.
+
+Al acabar, la persiana vuelve a caer y sale la evaluación del día.
+
+| Jefe | Pide | Manía |
+|---|---|---|
+| **El alcalde:** joven, vestido de señor mayor. Preside también la asociación de vecinos | Una estatua suya de chocolate, de 7 trozos | Se la come: un trozo cada 12 s y otro con cada fallo, nunca uno recién puesto **(ajustable)** |
+| **El bohemio:** cuarentón alegre y peludo, con bata de leopardo fucsia | Un cubo gigante de pollo frito. No se vende, pero por él se hace la excepción | **La carcajada:** tiembla todo, las cosas se mueven de sitio y vuelan pelos |
+| **El escritor:** psicólogo elegante y sereno | Una bellota rellena de crema de caramelo, con tres capas de chocolates distintos | **Escribe personajes** que aparecen en el microjuego y distraen o sabotean |
+| **El gigante verde,** con pinzas por manos, y su compañera bajita | Un manual de juego de rol y un dado de 20 caras | **Lanza palomas:** les arranca la cabeza y te las tira |
+| **El pirata:** cansado de la vida y siempre fumando | Un canuto enorme y mucho chocolate | **El humo:** tapa la vista y se aparta con la mano; las toses sacuden la pantalla |
+| **El informático otaku:** alegre y mofletudo | Un ramen gigante | **Ventanas emergentes** con guiños frikis, sin nombres de marcas, que se cierran con la X |
+
+| Jefe | Su mundo | Cómo abre la persiana | Microjuegos propios (*ideas*) |
 |---|---|---|---|
-| 1 | **El alcalde:** joven, vestido de señor mayor | Una estatua suya de chocolate, de 7 trozos | Se la come: un trozo cada 12 s y otro con cada fallo, nunca uno recién puesto **(ajustable)** |
-| 2 a 7 | Por definir por el autor. **Mientras tanto, repite el alcalde** | | |
+| **Alcalde** | La asociación de vecinos | Con su llave, despacio y muy digno | Por pensar |
+| **Bohemio** | Una aldea de la India, con gente menuda al fondo | Su carcajada la hace vibrar hasta que se cae | Rebozar el pollo · Sacarlo a tiempo de la freidora · Llenar el cubo |
+| **Escritor** | Dentro de su novela | Una pluma dibuja una puerta en ella | Rellenar la bellota sin pasarse · Bañarla en los tres chocolates en orden |
+| **Gigante** | Una taberna de fantasía | Dos pinzas la rasgan | Ordenar y grapar el manual · Parar el dado en el 20 |
+| **Pirata** | Un barco entre la niebla | El humo entra por debajo y lo tapa todo | Enrollar el canuto parejo · Fundir el chocolate sin quemarlo |
+| **Informático** | Su cuarto a oscuras | «Cargando… 99 %» y se deshace a cuadraditos | Escurrir los fideos · Colocar los ingredientes |
+
+**Por decidir:** el séptimo jefe, qué día sale cada uno y las frases de los nuevos. **Mientras no estén hechos, repite el alcalde.**
 
 **Frases del alcalde:**
 
@@ -445,7 +470,7 @@ Pansín **no está siempre en pantalla**. Sus intervenciones dan vida a la tiend
 | Reputación | ¿Cuánta se arrastra de un día al siguiente? |
 | Finales | Contenido concreto de cada final. ¿Rescate parcial cómico? |
 | Clientes | Orden de desbloqueo a lo largo de la semana y paciencia de los que aún no la tienen. |
-| Clientes estrella | Diseño de los personajes inspirados en amigos y conocidos (al final del proyecto). |
+| Clientes estrella | El séptimo jefe, el orden de los seis que ya hay y sus frases (§6.3). |
 | Microjuegos | ¿Funcionan los 4 microjuegos y productos de la fase 1 o hay que cambiar alguno? Se decide tras jugar el hito 1. |
 | Pansín | Resto de dolencias. |
 | Aprendiz | ¿Se ve al jugador? ¿Tiene nombre o aspecto? |

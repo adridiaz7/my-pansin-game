@@ -1343,6 +1343,10 @@ Las viñetas se convierten con su ficha de `tools/fondos/`: `node tools/comic.mj
 
 Se generan como los clientes: **chat nuevo** con `ref/personajes/pansin.png` adjunta. Cada jefe lleva una segunda imagen con su sabotaje, que se pide **en el mismo chat** para que no cambien la cara, la ropa ni el tamaño.
 
+Cada uno tiene además su **mundo** (§12.8 a §12.13): un fondo propio, en un chat nuevo y con la misma imagen adjunta, que se guarda en `ref/fondos/`.
+
+**Con código, no en la imagen:** el humo, los pelos que vuelan, las palomas sin cabeza y los avisos del informático.
+
 ### 12.1 El alcalde
 Guardar como `alcalde.jpeg` · imagen ya generada
 
@@ -1400,6 +1404,470 @@ chocolate in one chunky hand, close to his chest and not covering his face. His 
 are enormously stuffed with food, his closed mouth is smeared with chocolate, and his
 blue eyes are wide open, looking sideways as if caught red-handed, still trying to look
 dignified. No text.
+```
+
+### 12.3 El bohemio
+Guardar como `bohemio.jpeg`
+
+Los pelos que vuelan se ponen con código: sueltos en la imagen estropearían el recorte.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a cheerful bohemian man in his forties, a bit battered by life. Deep tan brown
+skin, medium height, chubby arms and a soft middle-aged belly, out of shape but not
+obese. Slightly curly black hair, a little messy, in a subtle bowl shape. Three-day
+stubble. Very exaggerated feature: thick black body hair on his chest, belly and forearms.
+Oversized head, about one third of the total height. Large, clearly visible eyes.
+Eyebrows and mouth area clear and unobstructed.
+Clothing: a flamboyant fuchsia leopard-print dressing gown with large simple spots, half
+open over his bare hairy chest and belly, loose mustard swim shorts down to mid-thigh, brown
+flip-flops.
+Expression: joyful, laughing out loud with his mouth wide open, warm and likeable.
+
+Framing: a single character, standing, one hand resting on his belly as he laughs, the
+other arm relaxed at his side.
+Three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to shoes, centered, filling about 85% of the image height, small margin above
+and below, nothing cropped. No patches of background enclosed between arms and body.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm colors: dark
+browns, mustard, cream, with fuchsia as the accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+#### 12.3b Con su manía
+Guardar como `bohemio_mania.jpeg`
+
+```
+Same character, same clothes, same style, lighting, framing, size and plain light grey
+background. Change only the pose and the face: he is roaring with uncontrollable laughter, head tilted back a little,
+mouth enormously open, eyes squeezed almost shut with a tear of joy, both hands
+holding his shaking belly. No loose hairs in the air. No text.
+```
+
+### 12.4 El escritor
+Guardar como `escritor.jpeg`
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: an elegant, successful writer and psychologist, a self-assured man of 30. Tall and
+slim with broad shoulders, slender face, slightly aquiline nose, medium tan skin. Dark
+hair, short on the sides and longer on top, neatly styled but natural. Clean, no glasses.
+Two exaggerated features: a very long, slim figure and very long, elegant hands.
+Oversized head, about one third of the total height. Large, clearly visible eyes.
+Eyebrows and mouth area clear and unobstructed.
+Clothing: an elegant bright orange turtleneck sweater, black dress trousers, dark brown shoes.
+Expression: serene and attentive, a faint closed-mouth smile, as if listening to you and
+understanding you completely.
+
+Framing: a single character, standing upright, holding an open novel with cream pages and a
+dark brown cover in one hand at chest height, and a fountain pen in the other hand,
+writing in the book. The book does not cover his face. No readable writing.
+Three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to shoes, centered, filling about 85% of the image height, small margin above
+and below, nothing cropped. No patches of background enclosed between arms and body.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, long expressive hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm colors: dark
+browns, mustard, cream, with orange as the accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+#### 12.4b Con su manía
+Guardar como `escritor_mania.jpeg`
+
+```
+Same character, same clothes, same style, lighting, framing, size and plain light grey
+background. Change only the pose and the face: he is writing very fast in the open book, leaning slightly over it, looking
+straight at the viewer with one raised eyebrow and a sly, mischievous closed-mouth smile,
+like someone who has just invented a problem for you. No text.
+```
+
+### 12.5 El gigante verde y su compañera
+Guardar como `gigante.jpeg`
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw completely different characters.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: two characters together. First, a gigantic man, extremely tall and extremely wide,
+filling most of the image, with two huge crab-like pincers instead of hands. Healthy
+skin in a soft, muted olive green, close to a natural skin tone, not sickly. Round face,
+goatee joined to the mustache in a circle, square glasses with clear lenses, short,
+slightly curly dark brown hair. Second, a very short ordinary human woman with normal
+skin, slightly chubby cheeks and brown hair in a ponytail, reaching only his waist.
+Oversized head, about one third of the total height. Large, clearly visible eyes.
+Eyebrows and mouth area clear and unobstructed.
+Clothing: he wears a plain dark green shirt, dark green trousers and orange boots, his
+pincers are orange-brown. She wears a simple mustard sweater, brown trousers and brown shoes.
+Expression: he is annoyed and impatient, frowning, mouth closed, he wants his order right now.
+She is calm and patient, completely used to it.
+
+Framing: exactly two characters, standing side by side and slightly overlapping, she is in
+front of him on the left. He holds both pincers raised at chest height, fully visible.
+Three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to shoes, centered, filling about 85% of the image height, small margin above
+and below, nothing cropped. No patches of background enclosed between arms and body.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large heads, big noses, huge simple pincers.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm colors: dark
+browns, mustard, cream, with orange as the accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The characters float on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+#### 12.5b Con su manía
+Guardar como `gigante_mania.jpeg`
+
+```
+Same characters, same clothes, same style, lighting, framing, size and plain light grey
+background. Change only the pose and the face: he now holds one plump grey pigeon gently in one raised pincer, away from his face.
+The pigeon is unharmed, with round, surprised eyes. He looks at the viewer with a
+mischievous glare, about to throw it. She covers her eyes with one hand, embarrassed. No text.
+```
+
+### 12.6 El pirata
+Guardar como `pirata.jpeg`
+
+Si Gemini rechaza el porro, en los dos prompts: `joint` pasa a `cigarette`.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a weary modern pirate, an adult man of 33 who looks clearly older. Medium height,
+normal build with a slight potbelly. Fair skin, lightly tanned. Black shoulder-length
+hair parted in the middle, falling like two curtains at the sides of his face. Only a
+goatee and mustache, medium length and a little scruffy, bare cheeks. Brown eyes, normal
+nose with a very slightly flattened tip. No hat. Two exaggerated features: the curtain
+hair and droopy, tired eyelids.
+Oversized head, about one third of the total height. Large, clearly visible eyes.
+Eyebrows and mouth area clear and unobstructed.
+Clothing: dark grey shirt under a black waistcoat, black trousers, a burgundy sash at the
+waist with a small rum bottle tucked in it, worn black boots. No earrings, no jewelry.
+Expression: subtly sad and tired of life, deadpan, relaxed.
+
+Framing: a single character, standing, a hand-rolled joint hanging from the corner of his
+mouth, both hands at chest height rolling another one. Absolutely no smoke.
+Three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to shoes, centered, filling about 85% of the image height, small margin above
+and below, nothing cropped. No patches of background enclosed between arms and body.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm colors: dark
+browns, mustard, cream, with burgundy as the accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+#### 12.6b Con su manía
+Guardar como `pirata_mania.jpeg`
+
+```
+Same character, same clothes, same style, lighting, framing, size and plain light grey
+background. Change only the pose and the face: he has taken the joint out of his mouth and holds it in one hand at chest height.
+His cheeks are puffed out and his lips are pursed, about to blow towards the viewer, eyes
+half closed. Absolutely no smoke in the image. No text.
+```
+
+### 12.7 El informático otaku
+Guardar como `otaku.jpeg`
+
+El dibujo de la sudadera es inventado: un gato espadachín, sin parecido con ningún anime real.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a cheerful computer programmer and anime fan, an adult man of 30 who looks slightly
+younger. Medium height, chubby body, clearly noticeable under his clothes but not obese.
+Fair skin, brown eyes, short brown hair in soft, subtle spikes. No beard, only a few tiny
+stubble dots on the chin. Two exaggerated features: round rosy cheeks and a big round belly.
+Oversized head, about one third of the total height. Large, clearly visible eyes.
+Eyebrows and mouth area clear and unobstructed.
+Clothing: a plain purple hoodie with one large, simple, original anime-style print in the
+center of the chest: a cute cat swordsman, no letters. Ordinary blue jeans, dark sneakers.
+Expression: happy and enthusiastic, bright eyes, closed-mouth smile.
+
+Framing: a single character, standing, both fists raised with excitement at shoulder
+height, not covering the print on his chest or his face.
+Three-quarter view turned slightly to the left, both eyes visible, whole body visible
+from head to shoes, centered, filling about 85% of the image height, small margin above
+and below, nothing cropped. No patches of background enclosed between arms and body.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm colors: dark
+browns, mustard, cream, with purple as the accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+#### 12.7b Con su manía
+Guardar como `otaku_mania.jpeg`
+
+```
+Same character, same clothes, same style, lighting, framing, size and plain light grey
+background. Change only the pose and the face: he holds a small open dark laptop at belly height, below the print on his chest,
+seen from the side, and types on it with one hand while looking straight at the viewer
+with a mischievous closed-mouth grin. The laptop lid has three large, simple, original
+geek stickers: a twenty-sided die, a pixel-art sword and a small smiling robot. Generic
+designs, no logos, no existing characters, no letters. No text.
+```
+
+### 12.8 Alcalde: la asociación de vecinos
+Guardar como `jefe_alcalde.jpeg`
+
+Su retrato, repetido en la pared, se pone con código: así es siempre su misma cara.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume and
+side lighting. Draw only the scenery described below. Do not copy its character, clothes,
+sepia tint, background or cropping.
+
+Background scenery for a 2D video game.
+Scene: inside of a humble small-town neighbourhood association hall, a little too solemn for
+its size. Cream and burgundy walls, a small low stage with burgundy curtains at the far
+right, faded paper bunting along the top, a row of folding chairs against the wall, a cork
+board with blank papers, and one empty marble pedestal waiting for a statue.
+
+Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
+The right two thirds are calm and uncluttered, with their details only near the top and
+the far right edge, because the game is played on top of them. Nothing important in the
+top 10% or the bottom 10% of the image.
+
+Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
+slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
+cel shading: shapes are separated by light and shadow. Few big simple shapes, no tiny
+details. Warm colors: cream, burgundy, mustard and dark brown. Slightly muted colors and low contrast, because
+colorful characters will be placed in front of it.
+
+Lighting: warm, slightly dim indoor light from the left, the right side falling into warm shadow.
+
+No people, no animals, no characters, no text, no letters, no signs, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Wide image, 16:9 aspect ratio.
+```
+
+### 12.9 Bohemio: la aldea de la India
+Guardar como `jefe_bohemio.jpeg`
+
+Es el único fondo con gente: figuras pequeñas y lejanas, sin detalle. Si salen grandes o en primer plano, no vale.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume and
+side lighting. Draw only the scenery described below. Do not copy its character, clothes,
+sepia tint, background or cropping.
+
+Background scenery for a 2D video game.
+Scene: a lively, welcoming rural village in India at golden hour. Simple houses with painted
+ochre and turquoise walls and tiled roofs in the distance, a big leafy banyan tree, strings
+of marigold flowers along the top, and a wooden street-food stall with a big frying pan at
+the far right. Far away, along the middle, a few tiny villagers, adults and children in
+colorful everyday clothes, stand chatting and smiling: small, distant, simple shapes, drawn
+with warmth and dignity, never as a joke.
+
+Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
+The right two thirds are calm and uncluttered, with their details only near the top and
+the far right edge, because the game is played on top of them. Nothing important in the
+top 10% or the bottom 10% of the image.
+
+Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
+slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
+cel shading: shapes are separated by light and shadow. Few big simple shapes, no tiny
+details. Colors: ochre, marigold orange, turquoise and dark brown, with fuchsia as a small accent. Slightly muted colors and low contrast, because
+colorful characters will be placed in front of it.
+
+Lighting: low golden light from the left, long soft shadows.
+
+No people in the foreground, no large figures, no animals, no text, no letters, no signs, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Wide image, 16:9 aspect ratio.
+```
+
+### 12.10 Escritor: dentro de su novela
+Guardar como `jefe_escritor.jpeg`
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume and
+side lighting. Draw only the scenery described below. Do not copy its character, clothes,
+sepia tint, background or cropping.
+
+Background scenery for a 2D video game.
+Scene: the inside of a novel, as if we had fallen into the book. The ground is a huge open cream
+page, gently curved. Folded paper hills and paper trees in the distance, a giant inkwell
+and a giant fountain pen standing like a tower at the far right, soft ink stains in the
+cream sky.
+
+Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
+The right two thirds are calm and uncluttered, with their details only near the top and
+the far right edge, because the game is played on top of them. Nothing important in the
+top 10% or the bottom 10% of the image.
+
+Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
+slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
+cel shading: shapes are separated by light and shadow. Few big simple shapes, no tiny
+details. Restrained colors: cream paper, deep ink blue, with orange as a small accent. Slightly muted colors and low contrast, because
+colorful characters will be placed in front of it.
+
+Lighting: soft light from the left, like a reading lamp, gentle paper shadows.
+
+No people, no animals, no characters, no text, no letters, no signs, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Wide image, 16:9 aspect ratio.
+```
+
+### 12.11 Gigante: la taberna de fantasía
+Guardar como `jefe_gigante.jpeg`
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume and
+side lighting. Draw only the scenery described below. Do not copy its character, clothes,
+sepia tint, background or cropping.
+
+Background scenery for a 2D video game.
+Scene: inside of a big fantasy tavern used for role-playing games. Dark stone and thick wooden
+beams, a round green stained-glass window without figures, a large blank parchment map on
+the wall, a shelf with thick closed books and one giant twenty-sided die with blank faces
+at the far right.
+
+Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
+The right two thirds are calm and uncluttered, with their details only near the top and
+the far right edge, because the game is played on top of them. Nothing important in the
+top 10% or the bottom 10% of the image.
+
+Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
+slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
+cel shading: shapes are separated by light and shadow. Few big simple shapes, no tiny
+details. Colors: dark greens, dark browns and stone grey, with orange as a small accent. Slightly muted colors and low contrast, because
+colorful characters will be placed in front of it.
+
+Lighting: flickering candlelight from the left, deep greenish shadows on the right.
+
+No people, no animals, no characters, no text, no letters, no signs, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Wide image, 16:9 aspect ratio.
+```
+
+### 12.12 Pirata: el barco en la niebla
+Guardar como `jefe_pirata.jpeg`
+
+La niebla del fondo es quieta: el humo de su manía va aparte, con código.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume and
+side lighting. Draw only the scenery described below. Do not copy its character, clothes,
+sepia tint, background or cropping.
+
+Background scenery for a 2D video game.
+Scene: the deck of an old wooden sailing ship at night, lost in calm thick fog. A simple wooden
+rail across the back, a thick mast and hanging ropes at the far right, two rum barrels, a
+hanging lantern, and a pale blurry moon behind the fog.
+
+Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
+The right two thirds are calm and uncluttered, with their details only near the top and
+the far right edge, because the game is played on top of them. Nothing important in the
+top 10% or the bottom 10% of the image.
+
+Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
+slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
+cel shading: shapes are separated by light and shadow. Few big simple shapes, no tiny
+details. Colors: dark greys, blue-grey and dark brown, with burgundy as a small accent. Slightly muted colors and low contrast, because
+colorful characters will be placed in front of it.
+
+Lighting: pale moonlight from the left and a small warm glow from the lantern on the right.
+
+No people, no animals, no characters, no text, no letters, no signs, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Wide image, 16:9 aspect ratio.
+```
+
+### 12.13 Informático: su cuarto
+Guardar como `jefe_otaku.jpeg`
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume and
+side lighting. Draw only the scenery described below. Do not copy its character, clothes,
+sepia tint, background or cropping.
+
+Background scenery for a 2D video game.
+Scene: a messy bedroom of a computer programmer and anime fan at night. A desk with three
+glowing blank monitors and an old arcade machine with a blank screen at the far right, a
+shelf with simple invented toy robots, empty noodle cups, and a window with a dark city
+outside.
+
+Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
+The right two thirds are calm and uncluttered, with their details only near the top and
+the far right edge, because the game is played on top of them. Nothing important in the
+top 10% or the bottom 10% of the image.
+
+Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
+slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
+cel shading: shapes are separated by light and shadow. Few big simple shapes, no tiny
+details. Colors: deep purple, dark blue and dark brown, with cyan and pink glows as accents. Slightly muted colors and low contrast, because
+colorful characters will be placed in front of it.
+
+Lighting: dark room lit by the soft glow of the screens, gentle purple shadows.
+
+No people, no animals, no characters, no text, no letters, no signs, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Wide image, 16:9 aspect ratio.
 ```
 
 ---
