@@ -18,3 +18,6 @@
 *.woff2 binary
 *.aseprite binary
 *.ase binary
+
+# Cada microjuego añade aquí su línea: si dos ramas tocan el mismo sitio, Git se queda con las dos.
+src/microgames/registry.ts merge=union
