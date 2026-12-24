@@ -1,0 +1,94 @@
+import { describe, expect, it, vi } from 'vitest';
+import { AUDIO } from '../config';
+import { createRng } from '../core/rng';
+import { createMemoryStorage } from '../platform/storage';
+import { createGameAudio, createSilentBackend, MUTE_KEY } from './gameAudio';
+import { PITCH_VARIATION } from './sfx';
+
+function setup(storage = createMemoryStorage()) {
+  const backend = createSilentBackend();
+  const warn = vi.fn();
+  const audio = createGameAudio({ backend, storage, rng: createRng('prueba'), warn });
+  return { audio, backend, warn, storage };
+}
+
+const ids = (backend: ReturnType<typeof createSilentBackend>) =>
+  backend.played.map(({ source }) => (source.kind === 'zzfx' ? source.variant.id : source.url));
+
+describe('audio del juego', () => {
+  it('no suena nada antes del primer gesto, y el gesto reanuda el audio', () => {
+    const { audio, backend } = setup();
+    audio.play('acierto');
+    expect(backend.played).toEqual([]);
+    audio.unlock();
+    expect(backend.resumes).toBe(1);
+    audio.play('acierto', 150);
+    expect(ids(backend)).toEqual(['acierto-1']);
+    expect(backend.played[0]!.delayMs).toBe(150);
+  });
+
+  it('un nombre sin efecto avisa una sola vez y no lanza', () => {
+    const { audio, backend, warn } = setup();
+    audio.unlock();
+    expect(() => audio.play('inventado')).not.toThrow();
+    audio.play('inventado');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toContain('inventado');
+    expect(backend.played).toEqual([]);
+  });
+
+  it('en silencio no suena nada y se corta lo que había', () => {
+    const { audio, backend } = setup();
+    audio.unlock();
+    audio.toggleMuted();
+    expect(audio.muted).toBe(true);
+    expect(backend.stops).toBe(1);
+    audio.play('acierto');
+    expect(backend.played).toEqual([]);
+    audio.toggleMuted();
+    audio.play('acierto');
+    expect(backend.played).toHaveLength(1);
+  });
+
+  it('el silencio se recuerda con su propia clave', () => {
+    const { audio, storage } = setup();
+    audio.toggleMuted();
+    expect(storage.get(MUTE_KEY)).toBe('1');
+    expect(MUTE_KEY).not.toBe('pansin.save');
+    expect(setup(storage).audio.muted).toBe(true);
+    audio.toggleMuted();
+    expect(setup(storage).audio.muted).toBe(false);
+  });
+
+  it('solo los sonidos repetitivos varían de tono, y con su semilla', () => {
+    const rates = () => {
+      const { audio, backend } = setup();
+      audio.unlock();
+      for (let i = 0; i < 20; i++) audio.play(AUDIO.repetitive[0]!);
+      audio.play('acierto');
+      return backend.played.map(({ rate }) => rate);
+    };
+    const first = rates();
+    expect(first.at(-1)).toBe(1);
+    expect(new Set(first.slice(0, -1)).size).toBeGreaterThan(1);
+    for (const rate of first) expect(Math.abs(rate - 1)).toBeLessThanOrEqual(PITCH_VARIATION);
+    expect(rates()).toEqual(first);
+  });
+
+  it('un fallo al reproducir no rompe el juego', () => {
+    const backend = createSilentBackend();
+    backend.play = () => {
+      throw new Error('sin audio');
+    };
+    const warn = vi.fn();
+    const audio = createGameAudio({
+      backend,
+      storage: createMemoryStorage(),
+      rng: createRng(1),
+      warn,
+    });
+    audio.unlock();
+    expect(() => audio.play('acierto')).not.toThrow();
+    expect(warn).toHaveBeenCalled();
+  });
+});

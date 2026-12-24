@@ -67,16 +67,16 @@ function bufferDe(ctx: AudioContext, variante: SfxVariant): AudioBuffer {
 
 /**
  * Suena una variante. `rate` es la velocidad de reproducción: la variación de tono de los
- * sonidos repetitivos (`pitchVariation(rng)`); con 1 suena tal cual.
+ * sonidos repetitivos (`pitchVariation(rng)`); con 1 suena tal cual. `retrasoS`: cuánto espera.
  */
-export function reproducirVariante(variante: SfxVariant, rate = 1): void {
+export function reproducirVariante(variante: SfxVariant, rate = 1, retrasoS = 0): void {
   const ctx = contextoAudio();
   const fuente = ctx.createBufferSource();
   fuente.buffer = bufferDe(ctx, variante);
   fuente.playbackRate.value = rate;
   fuente.connect(salidaGeneral());
   registrar(fuente);
-  fuente.start();
+  fuente.start(ctx.currentTime + retrasoS);
 }
 
 /**
