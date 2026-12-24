@@ -1,7 +1,7 @@
 # Prompts de imágenes — Pansín
 
 > Listos para copiar y pegar. Las reglas y sus porqués están en `docs/GUIA-ARTE.md` §4.3.
-> Contiene personajes (§1–7), objetos (§8), fondos (§9), microjuegos (§10), intro (§11), jefes (§12) y la segunda tanda de microjuegos (§13). Se amplía según se añaden cosas al juego.
+> Contiene personajes (§1–7), objetos (§8), fondos (§9), microjuegos (§10), intro (§11), jefes (§12), la segunda tanda de microjuegos (§13) y la segunda ronda de clientes (§14). Se amplía según se añaden cosas al juego.
 
 ## Cómo usarlos (personajes)
 1. Abre un **chat nuevo** en Gemini por cada personaje.
@@ -2530,6 +2530,467 @@ aspect ratio.
 ```
 
 La guinda de Decorar también está pendiente: su prompt es el 10.13.
+
+---
+
+## 14. Clientes, segunda ronda
+Los once elegidos (GDD §5.4). Se usan **como los personajes**: un chat nuevo por cliente, con `ref/personajes/pansin.png` adjunto. La excepción es el dibujo de un niño (§14.11), que va **sin adjunto**.
+
+- **Todos salen tranquilos y con la boca cerrada**, también la cantante: el enfado y los gritos los dibuja el script (GUIA-ARTE §4.2).
+- **Lo gracioso va de cintura para arriba**, porque el mostrador tapa el resto. El medio señor se colocará más alto, flotando, para que se vea dónde acaba.
+- **Orden recomendado:** empezar por la funcionaria y la momia, que son las más sencillas, y ajustar con ellas lo que haga falta antes de seguir.
+
+### 14.1 Funcionaria
+Guardar como `ref/personajes/funcionaria.jpeg`
+
+**Comprueba:** la ventanilla es un marco abierto, sin cristal ni letras, y no le tapa las cejas ni la boca.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a bored middle-aged female civil servant who carries her own office counter
+window everywhere: a chunky wooden service-window frame hangs from two shoulder straps
+in front of her chest, like a tray, with a tiny brass bell on its ledge. Enormous stiff
+brown beehive hairdo. Oversized head, about one third of the total height. Large,
+clearly visible eyes. Eyebrows and mouth area clear and unobstructed.
+Clothing: mustard cardigan buttoned to the neck, cream blouse, dark brown skirt,
+sensible shoes, reading glasses hanging from a cord on her chest.
+Expression: calm, deadpan, infinitely bored, heavy eyelids, closed mouth, relaxed
+eyebrows, not angry.
+
+Framing: a single character, standing, one hand holding a big wooden rubber stamp at
+chest height, the frame below her chin and never covering her face, three-quarter view
+turned slightly to the left, both eyes visible, whole body visible from head to feet,
+centered, filling about 85% of the image height, small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with brick red on the lips as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no letters, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 14.2 Abuelo de la radio
+Guardar como `ref/personajes/abuelo_radio.jpeg`
+
+**Comprueba:** el transistor se ve entero junto a la oreja, sin tapar la cara.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a tiny skinny old man with gigantic ears, holding an absurdly large old
+transistor radio pressed against one ear, its long antenna bent. Bald head, bushy white
+eyebrows, huge nose. Oversized head, about one third of the total height. Large, clearly
+visible eyes. Eyebrows and mouth area clear and unobstructed.
+Clothing: knitted mustard vest, cream shirt, dark brown trousers pulled up to his
+armpits with a belt, brown flat slippers, brick red football scarf.
+Expression: calm, deadpan, extremely concentrated on the match, closed mouth, relaxed
+eyebrows, not angry.
+
+Framing: a single character, standing, one hand holding the radio against his far ear,
+the other hand raised at chest height asking for silence, three-quarter view turned
+slightly to the left, both eyes visible, whole body visible from head to feet, centered,
+filling about 85% of the image height, small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with brick red as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no letters, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 14.3 Buzo
+Guardar como `ref/personajes/buzo.jpeg`
+
+**Comprueba:** el pez es la única cara, grande y centrada en el cristal. Los enfados se le dibujan a él.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: an old-fashioned deep-sea diver whose huge round brass helmet is full of
+water, and inside, instead of a human head, there is one big fat orange fish that is
+clearly in charge of the suit. The fish is the only face: large, facing the viewer in
+three-quarter view, filling most of the big round front window. Oversized head, about
+one third of the total height. The fish has large, clearly visible human-like eyes,
+thick dark eyebrows and a wide mouth, all clear and unobstructed. The front window is
+clean, with no bars and almost no reflections.
+Clothing: heavy baggy canvas diving suit in mustard brown, big brass collar with a few
+chunky bolts, thick gloves, lead boots.
+Expression: calm, deadpan, very dignified, closed mouth, relaxed eyebrows, not angry.
+
+Framing: a single character, standing, holding a small shopping basket at chest height
+with both gloves, three-quarter view turned slightly to the left, both eyes of the fish
+visible, whole body visible from head to feet, centered, filling about 85% of the image
+height, small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with muted teal water as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no letters, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 14.4 Momia de papel higiénico
+Guardar como `ref/personajes/momia.jpeg`
+
+**Comprueba:** el papel es crema cálido, no blanco: si se parece al gris del fondo, el recorte se lo come.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: an egyptian mummy wrapped entirely in toilet paper instead of bandages, with
+a large toilet paper roll still attached and hanging from one wrist, a loose end
+trailing. Chubby body. The face is an open gap in the wrapping. Oversized head, about
+one third of the total height. Large, clearly visible eyes. Eyebrows and mouth area
+clear and unobstructed.
+Clothing: only wide, loose, soft strips of warm cream-beige toilet paper, clearly darker
+and warmer than the background, with deep brown shadows between the strips; one strip
+tied as a neat bow on top of the head.
+Expression: calm, deadpan, slightly suspicious, protective of its paper, closed mouth,
+relaxed eyebrows, not angry.
+
+Framing: a single character, standing, hugging the hanging toilet paper roll against its
+chest with both hands, three-quarter view turned slightly to the left, both eyes
+visible, whole body visible from head to feet, centered, filling about 85% of the image
+height, small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with mustard as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no letters, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 14.5 Mago al revés
+Guardar como `ref/personajes/mago.jpeg`
+
+**Comprueba:** manda el conejo. El mago es pequeño, asoma del sombrero y su cara no compite con la del conejo.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a large, plump, self-important cream-brown rabbit standing upright like a
+stage magician, long ears, pulling a tiny embarrassed human magician out of a black top
+hat by the collar. The rabbit is the main character and by far the biggest; the tiny
+magician is only a small prop peeking out of the hat. Oversized head, about one third of
+the total height. Large, clearly visible eyes. Eyebrows and mouth area clear and
+unobstructed.
+Clothing: the rabbit wears a dark brown tailcoat, cream shirt, mustard bow tie and a
+brick red cape.
+Expression: the rabbit is calm, deadpan, professional and proud, closed mouth, relaxed
+eyebrows, not angry.
+
+Framing: a single character, the rabbit standing, holding the upside-down top hat at
+chest height with one paw and lifting the tiny magician by the collar with the other,
+well below its own face, three-quarter view turned slightly to the left, both eyes of
+the rabbit visible, whole body visible from head to feet, centered, filling about 85% of
+the image height, small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with brick red as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no letters, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 14.6 Cantante de ópera
+Guardar como `ref/personajes/opera.jpeg`
+
+**Comprueba:** la boca está cerrada (el grito lo dibuja el script) y las cejas quedan por encima de las gafas.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: an enormous, majestic opera singer lady with a gigantic chest, no neck and a
+towering braided hairdo. She wears small round glasses low on her big nose, one lens
+cracked by her own voice. Oversized head, about one third of the total height. Large,
+clearly visible eyes above the glasses. Eyebrows and mouth area clear and unobstructed.
+Clothing: imposing brick red velvet gown fully covering her, big mustard shawl, chunky
+cream pearl necklace.
+Expression: calm, deadpan, solemn, saving her voice, closed mouth, relaxed eyebrows, not
+angry.
+
+Framing: a single character, standing, one hand resting on her chest, the other holding
+a small folded fan at chest height, three-quarter view turned slightly to the left, both
+eyes visible, whole body visible from head to feet, centered, filling about 85% of the
+image height, small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with brick red as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no letters, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 14.7 Caballero
+Guardar como `ref/personajes/caballero.jpeg`
+
+**Comprueba:** el colador va levantado, como un sombrero, con la cara entera a la vista.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a skinny, noble medieval knight whose whole armor is made of kitchenware,
+with a very long face, a huge drooping mustard mustache and a big nose. A large metal
+colander is worn pushed up on top of his head like a hat, never covering the forehead or
+eyebrows. Oversized head, about one third of the total height. Large, clearly visible
+eyes. Eyebrows and mouth clear; the mustache is parted so the mouth is visible.
+Clothing: chest plate made from a big dented copper pot, saucepan lids as shoulder pads,
+oven mitts as gauntlets, brown leggings, a brick red dishcloth as a cape.
+Expression: calm, deadpan, heroic and dignified, closed mouth, relaxed eyebrows, not
+angry.
+
+Framing: a single character, standing, holding a wooden rolling pin upright at chest
+height like a sword, three-quarter view turned slightly to the left, both eyes visible,
+whole body visible from head to feet, centered, filling about 85% of the image height,
+small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with brick red as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no letters, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 14.8 Alien disfrazado de señora
+Guardar como `ref/personajes/alien.jpeg`
+
+**Comprueba:** tiene tres ojos y una ceja sobre cada uno; la peluca no las tapa.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: an alien badly disguised as an elderly lady: smooth olive-green skin, three
+big eyes in a row, and a crooked grey curly wig sliding to one side of the huge bald
+head, showing one small antenna. Oversized head, about one third of the total height.
+Three large, clearly visible eyes, one short thick dark eyebrow above each. Eyebrows and
+mouth area clear and unobstructed.
+Clothing: flowered brown housecoat with large simple mustard flowers, cream pearl
+necklace, brick red lipstick badly applied, a handbag.
+Expression: calm, deadpan, trying very hard to look normal, closed mouth, relaxed
+eyebrows, not angry.
+
+Framing: a single character, standing, clutching the handbag at chest height with two
+three-fingered hands, three-quarter view turned slightly to the left, all three eyes
+visible, whole body visible from head to feet, centered, filling about 85% of the image
+height, small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with olive green as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no letters, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 14.9 Centauro al revés
+Guardar como `ref/personajes/centauro.jpeg`
+
+**Comprueba:** es una cabeza de caballo sobre un señor de dos piernas, no un centauro normal.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a reversed centaur: a big realistic-comic brown horse head with a messy dark
+mane on the body of an ordinary, chubby, middle-aged man. Two human arms and two human
+legs. Not a normal centaur, no horse body. Oversized head, about one third of the total
+height. Large, clearly visible eyes, both on the front of the face, with thick dark
+eyebrows. Eyebrows and muzzle clear and unobstructed, no bridle.
+Clothing: striped pajamas in cream and mustard with big buttons, slightly open over a
+round belly, brown checked slippers.
+Expression: calm, deadpan, sleepy, just out of bed, closed mouth, relaxed eyebrows, not
+angry.
+
+Framing: a single character, standing, holding a small cup of coffee at chest height
+with human hands, three-quarter view turned slightly to the left, both eyes visible,
+whole body visible from head to feet, centered, filling about 85% of the image height,
+small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with brick red on the slippers as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no letters, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 14.10 Medio señor
+Guardar como `ref/personajes/medio_senor.jpeg`
+
+**Comprueba:** termina limpio en el cinturón, como una figura de madera: nada de sangre ni de heridas.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: an elegant gentleman who is only the top half of a man: he ends cleanly at
+the belt with a smooth flat bottom, like a wooden toy figure separated in two, and
+simply floats in the air. Absolutely no blood, no wound, nothing gory. Big nose, thin
+mustache, neatly combed hair. Oversized head, about one third of the total height.
+Large, clearly visible eyes. Eyebrows and mouth area clear and unobstructed.
+Clothing: dark brown suit jacket, cream shirt, mustard tie, brown belt at the very
+bottom edge, small bowler hat.
+Expression: calm, deadpan, polite, as if nothing were missing, closed mouth, relaxed
+eyebrows, not angry.
+
+Framing: a single character, floating upright, checking a pocket watch held at chest
+height, three-quarter view turned slightly to the left, both eyes visible, only the
+upper half from hat to belt, the flat bottom edge fully visible, no legs, centered,
+filling about 85% of the image height, small margin above and below.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm earthy colors:
+dark browns, mustard, cream, with brick red pocket handkerchief as a small accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no text, no letters, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+**La otra mitad (opcional):** en el mismo chat, para que haga la otra cola. Guardar como `ref/personajes/medio_senor_piernas.jpeg`.
+
+```
+Continue with the same character and exactly the same style, colors and lighting.
+Now draw only his other half: the lower half of the same gentleman, standing on its own.
+Dark brown suit trousers, brown belt at the very top edge, shiny brown shoes. It starts
+cleanly at the belt with a smooth flat top, like a wooden toy figure separated in two.
+Absolutely no blood, no wound, nothing gory. No torso, no arms, no head.
+Pose: standing patiently, one foot tapping, three-quarter view turned slightly to the left.
+Background: completely flat, uniform light grey (#D8D8D8), no shadow, no floor, no text.
+Vertical image, 2:3 aspect ratio.
+```
+
+### 14.11 Dibujo de un niño
+Guardar como `ref/personajes/dibujo.jpeg`
+
+**Comprueba:** parece de ceras de verdad, el contorno está cerrado y tiene siete dedos en cada mano. No pasará por el filtro de cómic completo: solo recorte.
+
+```
+A drawing made by a six-year-old child with thick wax crayons, used as a character in a 2D
+video game. It must really look like a clumsy, charming child's drawing: wobbly thick
+strokes, uneven scribbled coloring that goes outside the lines, no perspective, no shading.
+
+Character: a smiling stick-like man seen from the front, standing. Huge round head, two
+big round eyes of different sizes with visible dot pupils, two short thick eyebrows, a
+simple closed mouth, five hairs standing up. Triangle-shaped body scribbled in mustard,
+brick red buttons. Stick arms raised at chest height with enormous hands: seven fingers on
+each hand. Two short stick legs with big brown shoes.
+
+Colors: dark brown outline crayon, mustard, brick red, muted blue. The inside of the head
+and body is fully filled with solid cream or crayon color, with no transparent gaps, and
+the outer outline is thick and completely closed.
+
+Framing: a single character, whole body visible, centered, filling about 85% of the image
+height, small margin above and below.
+Background: completely flat, uniform light grey (#D8D8D8). No paper texture, no gradient,
+no shadow, no sun, no house, no grass, no text, no letters, no signature, no frame.
+Vertical image, 2:3 aspect ratio.
+```
 
 ---
 
