@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createDodge, createPilot, VARIANTS, type Phase } from './logic';
-import { DodgeView } from './view';
+import { DodgeView, preloadDodge } from './view';
 
 /** Une la lógica y la vista de "¡Esquiva!" y cumple el contrato. */
 export const esquivar: MicrogameDefinition = {
@@ -13,8 +13,7 @@ export const esquivar: MicrogameDefinition = {
   sounds: ['plop', 'aire', 'chof', 'plaf'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadDodge,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;

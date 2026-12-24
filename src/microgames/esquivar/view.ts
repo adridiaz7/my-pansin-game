@@ -1,46 +1,80 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
+import faceCalmUrl from './assets/aprendiz_tranquilo.webp';
+import facePiedUrl from './assets/aprendiz_entartado.webp';
+import faceHappyUrl from './assets/aprendiz_rie.webp';
+import faceScaredUrl from './assets/aprendiz_susto.webp';
+import clownAngryUrl from './assets/payaso_enfadado.webp';
+import clownPiedUrl from './assets/payaso_entartado.webp';
+import clownThrowsUrl from './assets/payaso_lanza.webp';
+import clownLaughsUrl from './assets/payaso_rie.webp';
+import pieAngryUrl from './assets/tarta_enfadada.webp';
+import pieUrl from './assets/tarta_nata.webp';
 import type { Dodge } from './logic';
 
 /**
- * Dibujo de "¡Esquiva!": el payaso, las tartas y la cara del aprendiz, todo por código hasta que haya
- * imágenes. Lee la lógica y la pinta: aquí no se decide nada. El reloj de las muecas es `elapsedMs`,
+ * Dibujo de "¡Esquiva!": el payaso, las tartas y la cara del aprendiz. Lee la lógica y la pinta: aquí no se decide nada. El reloj de las muecas es `elapsedMs`,
  * así se paran con la pausa.
  */
 
 const PALETTE = {
-  cream: 0xf7dcc0,
   white: 0xfff6ea,
-  skin: 0xe8b08a,
+  /** La nata que salpica por detrás: más oscura, para que la cara se distinga. */
+  creamShade: 0xe4cfa8,
   red: 0xb04a34,
-  darkRed: 0x7a2a20,
-  orange: 0xd9772e,
   yellow: 0xe0c060,
-  purple: 0x6a4a78,
   crust: 0xc4924f,
   tin: 0x9a948c,
-  mouth: 0x45170f,
 };
 const INK = 4;
-/** La cara del aprendiz: el radio con que se dibuja y lo que se encoge para no tapar al payaso. */
+/** Radio de la cara del aprendiz, para la marca. */
 const FACE_R = 50;
-const FACE_SCALE = 0.88;
 const PIE_R = 44;
-/** El payaso: altura de su cabeza y radio. */
-const CLOWN = { y: 98, r: 44 };
+/** Ancho de la tarta dibujada, sin su margen: así mide `PIE_R` a escala 1. */
+const PIE_ART = 216;
+/** El payaso: altura de su nariz, y su mano en alto desde ella. */
+const CLOWN = { y: 100, handX: 84, handY: -18 };
 
 type Mood = 'calm' | 'scared' | 'happy' | 'pied';
-type ClownMood = 'angry' | 'throwing' | 'tease' | 'laugh' | 'pied';
+type ClownMood = 'angry' | 'throwing' | 'laugh' | 'pied';
 type G = Phaser.GameObjects.Graphics;
+type Image = Phaser.GameObjects.Image;
+/** Una pose: su ancla es la nariz (o el centro de la cara), para que al cambiar no dé saltos. */
+type Pose = { key: string; url: string; x: number; y: number };
+
+/** Los sprites están guardados al doble de su tamaño en el juego. */
+const ART_SCALE = 0.5;
+const CLOWNS: Record<ClownMood, Pose> = {
+  angry: { key: 'esquivar-payaso-enfadado', url: clownAngryUrl, x: 0.478, y: 0.443 },
+  throwing: { key: 'esquivar-payaso-lanza', url: clownThrowsUrl, x: 0.578, y: 0.432 },
+  laugh: { key: 'esquivar-payaso-rie', url: clownLaughsUrl, x: 0.448, y: 0.44 },
+  pied: { key: 'esquivar-payaso-entartado', url: clownPiedUrl, x: 0.502, y: 0.458 },
+};
+const FACES: Record<Mood, Pose> = {
+  calm: { key: 'esquivar-cara-tranquila', url: faceCalmUrl, x: 0.5, y: 0.678 },
+  scared: { key: 'esquivar-cara-susto', url: faceScaredUrl, x: 0.504, y: 0.655 },
+  happy: { key: 'esquivar-cara-rie', url: faceHappyUrl, x: 0.53, y: 0.673 },
+  pied: { key: 'esquivar-cara-entartada', url: facePiedUrl, x: 0.501, y: 0.669 },
+};
+/** La tarta normal y la que da la vuelta. */
+const PIE = { key: 'esquivar-tarta', url: pieUrl };
+const ANGRY_PIE = { key: 'esquivar-tarta-enfadada', url: pieAngryUrl };
+
+export function preloadDodge(scene: Phaser.Scene): void {
+  const all = [...Object.values(CLOWNS), ...Object.values(FACES), PIE, ANGRY_PIE];
+  for (const { key, url } of all) scene.load.image(key, url);
+}
 
 export class DodgeView {
   private readonly stains: G;
   private readonly arrows: G;
   private readonly counter: G;
-  private readonly clown: G;
+  private readonly clown: Image;
+  private readonly held: Image;
+  private readonly rays: G;
   private readonly mark: G;
-  private readonly face: G;
-  private readonly pie: G;
+  private readonly face: Image;
+  private readonly pie: Image;
   private readonly extras: G[] = [];
   private stained = 0;
   private destroyed = false;
@@ -53,10 +87,12 @@ export class DodgeView {
     this.stains = scene.add.graphics();
     this.arrows = scene.add.graphics();
     this.counter = scene.add.graphics();
-    this.clown = scene.add.graphics();
+    this.rays = scene.add.graphics();
+    this.clown = scene.add.image(0, 0, CLOWNS.angry.key);
+    this.held = scene.add.image(0, 0, PIE.key).setVisible(false);
     this.mark = scene.add.graphics();
-    this.face = scene.add.graphics();
-    this.pie = scene.add.graphics();
+    this.face = scene.add.image(0, 0, FACES.calm.key);
+    this.pie = scene.add.image(0, 0, PIE.key).setVisible(false);
   }
 
   draw(dodge: Dodge): void {
@@ -66,7 +102,7 @@ export class DodgeView {
     this.drawCounter(dodge);
     this.drawClown(
       dodge,
-      phase === 'flight' && progress < 0.4 ? 'throwing' : phase === 'feint' ? 'tease' : 'angry',
+      phase === 'flight' && progress < 0.4 ? 'throwing' : phase === 'feint' ? 'laugh' : 'angry',
     );
     this.drawMark(dodge);
     this.drawFace(dodge, dodge.locked || (flying && progress > 0.5) ? 'scared' : 'calm');
@@ -85,7 +121,9 @@ export class DodgeView {
   finish(dodge: Dodge): void {
     this.draw(dodge);
     this.mark.clear();
-    this.pie.clear();
+    this.pie.setVisible(false);
+    this.held.setVisible(false);
+    this.rays.clear();
     this.arrows.clear();
     const s = dodge.scale;
     const won = !dodge.splatted;
@@ -94,23 +132,16 @@ export class DodgeView {
     const x = won ? this.area.centerX : this.x(dodge.faceX, 80);
     const y = this.area.y + (won ? CLOWN.y : dodge.height / s - 138) * s;
 
-    // La nata estalla, con lo que asoma de quien la recibe.
+    // La nata estalla por detrás de quien la recibe, que da un respingo.
     const burst = this.extra(x, y).setScale(s);
-    drawSplat(burst, 0, 0, won ? 54 : 58, 1, 0);
-    drawPeeking(burst, won);
+    drawSplat(burst, 0, 0, won ? 72 : 78, 1, 0, PALETTE.creamShade);
     this.pop(burst, 0.3 * s, s);
-    // Los goterones siguen cayendo.
-    for (const [dx, length] of [
-      [-34, 46],
-      [6, 66],
-      [36, 38],
-    ] as const) {
-      const drip = this.extra(x + dx * s, y + 30 * s);
-      drip.fillStyle(COLORS.ink).fillRoundedRect(-10, -4, 20, length + 8, 10);
-      drip.fillStyle(PALETTE.white).fillRoundedRect(-6, 0, 12, length, 6);
-      drip.setScale(s, 0);
-      this.tween(drip, { scaleY: s, delay: 180, duration: 500, ease: 'Sine.easeIn' });
-    }
+    const hit = won ? this.clown : this.face;
+    burst.setDepth(hit.depth);
+    this.scene.children.moveBelow(burst, hit);
+    const size = ART_SCALE * s;
+    hit.setScale(hit.scaleX * 1.25, size * 0.75);
+    this.tween(hit, { scaleX: size, scaleY: size, duration: 260, ease: 'Sine.easeOut' });
 
     const tin = this.extra(x, y);
     tin.fillStyle(PALETTE.tin).fillEllipse(0, 0, 80 * s, 52 * s);
@@ -152,7 +183,9 @@ export class DodgeView {
       this.stains,
       this.arrows,
       this.counter,
+      this.rays,
       this.clown,
+      this.held,
       this.mark,
       this.face,
       this.pie,
@@ -174,7 +207,10 @@ export class DodgeView {
     return g;
   }
 
-  private tween(target: G, config: Omit<Phaser.Types.Tweens.TweenBuilderConfig, 'targets'>): void {
+  private tween(
+    target: G | Image,
+    config: Omit<Phaser.Types.Tweens.TweenBuilderConfig, 'targets'>,
+  ): void {
     this.scene.tweens.add({ targets: target, ...config });
   }
 
@@ -227,71 +263,35 @@ export class DodgeView {
 
   private drawClown(dodge: Dodge, mood: ClownMood): void {
     const { scale: s, elapsedMs, phase, progress, hand } = dodge;
-    const r = CLOWN.r;
-    const shake = mood === 'laugh' || mood === 'tease' ? Math.sin(elapsedMs / 35) * 4 : 0;
-    const g = this.clown.clear().setPosition(this.area.centerX + shake, this.area.y + CLOWN.y * s);
-    g.setScale(s);
-    const blob = (color: number, x: number, y: number, radius: number) => {
-      g.fillStyle(color).fillCircle(x, y, radius);
-      g.lineStyle(INK, COLORS.ink).strokeCircle(x, y, radius);
-    };
-    // Traje y gorguera.
-    g.fillStyle(PALETTE.purple).fillRoundedRect(-58, 30, 116, 66, 24);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(-58, 30, 116, 66, 24);
-    blob(PALETTE.yellow, 0, 70, 8);
-    for (let i = -3; i <= 3; i++) blob(PALETTE.cream, i * 15, 40 - Math.abs(i) * 2, 11);
-    // Pelo, cabeza y sombrerito.
-    for (const side of [-1, 1]) {
-      blob(PALETTE.orange, side * r, -8, 20);
-      blob(PALETTE.orange, side * (r + 4), 12, 14);
-    }
-    blob(PALETTE.white, 0, 0, r);
-    g.fillStyle(PALETTE.red).fillTriangle(-20, -r + 4, 24, -r + 2, 8, -r - 40);
-    g.lineStyle(INK, COLORS.ink).strokeTriangle(-20, -r + 4, 24, -r + 2, 8, -r - 40);
-    blob(PALETTE.yellow, 8, -r - 40, 7);
-    // Ojos y cejas de venganza.
-    g.lineStyle(5, COLORS.ink);
-    for (const side of [-1, 1]) {
-      const x = side * 16;
-      if (mood === 'laugh' || (mood === 'tease' && side === hand)) {
-        g.lineBetween(x - 8, -8, x, -14).lineBetween(x, -14, x + 8, -8);
-      } else {
-        g.fillStyle(COLORS.ink).fillCircle(x, -9, 5);
-        g.lineBetween(x - side * 10, -17, x + side * 11, -28);
-      }
-    }
-    // Boca.
-    if (mood === 'laugh' || mood === 'throwing') {
-      g.fillStyle(PALETTE.mouth).slice(0, 14, mood === 'laugh' ? 24 : 16, 0, Math.PI);
-      g.fillPath().lineStyle(INK, COLORS.ink).strokePath();
-    } else {
-      g.lineStyle(6, PALETTE.darkRed).beginPath();
-      g.arc(0, 32, 18, Math.PI + 0.5, Math.PI * 2 - 0.5).strokePath();
-      if (mood === 'tease') blob(PALETTE.red, 6, 26, 9);
-    }
-    blob(PALETTE.red, 0, 4, 12);
-    g.fillStyle(0xffffff, 0.7).fillCircle(-4, 0, 3);
-    if (mood === 'pied') {
-      drawSplat(g, 0, 2, r * 0.95, 1, 0);
-      return;
-    }
-    // La mano, con la tarta en alto mientras avisa o amaga.
+    const shake = mood === 'laugh' ? Math.sin(elapsedMs / 35) * 4 : 0;
+    const [cx, cy] = [this.area.centerX + shake, this.area.y + CLOWN.y * s];
+    // Lanzando, el brazo sale hacia la izquierda del dibujo; en las demás, la mano está a la derecha.
+    this.pose(this.clown, CLOWNS[mood], (mood === 'throwing' ? -1 : 1) !== hand);
+    this.clown.setPosition(cx, cy).setScale(ART_SCALE * s);
+    // La tarta sube a la mano mientras avisa o amaga.
+    const g = this.rays.clear();
     const winding = phase === 'warn' || phase === 'feint';
-    const lift = winding ? Math.min(1, progress * 2) : 0;
-    const tremble = winding ? Math.sin(elapsedMs / 25) * 3 : 0;
-    const [hx, hy] = [hand * (92 + tremble), 44 - lift * 54];
-    g.lineStyle(20, COLORS.ink).lineBetween(hand * 48, 56, hx, hy + 14);
-    g.lineStyle(12, PALETTE.purple).lineBetween(hand * 48, 56, hx, hy + 14);
-    blob(PALETTE.white, hx, hy + 14, 14);
-    if (winding) {
-      pieShape(g, hx, hy - 4, 0.8, dodge.thrown === dodge.pies - 1);
-      // Rayas de "¡que va!".
-      g.lineStyle(5, COLORS.ink);
-      for (const a of [-0.7, 0, 0.7]) {
-        const [cx, cy] = [hx + hand * 48 * Math.cos(a), hy - 8 + 48 * Math.sin(a)];
-        g.lineBetween(cx, cy, cx + hand * 16 * Math.cos(a), cy + 16 * Math.sin(a));
-      }
+    this.held.setVisible(winding);
+    if (!winding) return;
+    const lift = Math.min(1, progress * 2);
+    const x = cx + (hand * CLOWN.handX + Math.sin(elapsedMs / 25) * 3) * s;
+    const y = cy + (CLOWN.handY + (1 - lift) * 54) * s;
+    this.held.setTexture(dodge.thrown === dodge.pies - 1 ? ANGRY_PIE.key : PIE.key);
+    this.held.setPosition(x, y).setScale(pieScale(0.8 * s));
+    // Rayas de "¡que va!".
+    g.lineStyle(5 * s, COLORS.ink);
+    for (const a of [-0.7, 0, 0.7]) {
+      const [cos, sin] = [hand * Math.cos(a) * s, Math.sin(a) * s];
+      g.lineBetween(x + cos * 48, y + sin * 48, x + cos * 64, y + sin * 64);
     }
+  }
+
+  private pose(image: Image, { key, x, y }: Pose, flip = false): void {
+    // Al voltear, Phaser no voltea el ancla.
+    image
+      .setTexture(key)
+      .setFlipX(flip)
+      .setOrigin(flip ? 1 - x : x, y);
   }
 
   /** Dónde va a caer: amarilla mientras te sigue, roja en cuanto la lanza. */
@@ -317,68 +317,20 @@ export class DodgeView {
   }
 
   private drawFace(dodge: Dodge, mood: Mood): void {
-    const { scale: s } = dodge;
-    const r = FACE_R;
-    const g = this.face.clear().setScale(s * FACE_SCALE);
-    g.setPosition(this.x(dodge.faceX, 72), this.area.y + dodge.faceY);
-    const blob = (color: number, x: number, y: number, radius: number) => {
-      g.fillStyle(color).fillCircle(x, y, radius);
-      g.lineStyle(INK, COLORS.ink).strokeCircle(x, y, radius);
-    };
-    const { skin } = PALETTE;
-    for (const side of [-1, 1]) blob(skin, side * r, 4, 12);
-    blob(skin, 0, 0, r);
-    // Gorro de panadero.
-    for (const [x, y, radius] of [
-      [-28, -58, 21],
-      [28, -58, 21],
-      [0, -68, 27],
-    ] as const) {
-      blob(PALETTE.white, x, y, radius);
-    }
-    g.fillStyle(PALETTE.white).fillRoundedRect(-38, -60, 76, 30, 8);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(-38, -60, 76, 30, 8);
-    // Ojos, que miran a lo que viene.
-    const look = mood === 'scared' ? -4 : 0;
-    g.lineStyle(INK, COLORS.ink);
-    for (const side of [-1, 1]) {
-      const x = side * 19;
-      if (mood === 'happy') {
-        g.beginPath();
-        g.arc(x, -3, 10, Math.PI, 0).strokePath();
-      } else {
-        blob(0xffffff, x, -6, mood === 'scared' ? 15 : 11);
-        g.fillStyle(COLORS.ink).fillCircle(x, -6 + look, mood === 'scared' ? 4 : 5);
-      }
-    }
-    blob(PALETTE.red, 0, 10, 7);
-    if (mood === 'scared') {
-      g.fillStyle(PALETTE.mouth).fillEllipse(0, 30, 20, 24);
-      g.strokeEllipse(0, 30, 20, 24);
-    } else if (mood === 'happy') {
-      g.fillStyle(PALETTE.mouth).slice(0, 22, 20, 0, Math.PI).fillPath();
-      g.strokePath();
-    } else {
-      g.beginPath();
-      g.arc(0, 20, 14, 0.5, Math.PI - 0.5).strokePath();
-    }
-    if (mood === 'pied') {
-      drawSplat(g, 0, 0, r * 1.08, 1, 0);
-      // Solo asoman los ojos.
-      for (const side of [-1, 1]) {
-        blob(0xffffff, side * 19, -8, 11);
-        g.fillStyle(COLORS.ink).fillCircle(side * 19, -8, 4);
-      }
-    }
+    this.pose(this.face, FACES[mood]);
+    this.face.setPosition(this.x(dodge.faceX, 72), this.area.y + dodge.faceY);
+    this.face.setScale(ART_SCALE * dodge.scale);
   }
 
   private drawPie(dodge: Dodge): void {
     const { phase, progress, scale: s, elapsedMs, hand, thrown, pies } = dodge;
-    const g = this.pie.clear();
-    if (phase !== 'flight' && phase !== 'loop' && phase !== 'back' && phase !== 'revenge') return;
+    const flying =
+      phase === 'flight' || phase === 'loop' || phase === 'back' || phase === 'revenge';
+    this.pie.setVisible(flying);
+    if (!flying) return;
     const last = thrown === pies;
     const cx = dodge.width / 2;
-    const from = { x: cx + hand * 92 * s, y: (CLOWN.y - 14) * s };
+    const from = { x: cx + hand * CLOWN.handX * s, y: (CLOWN.y + CLOWN.handY) * s };
     const aim = { x: dodge.aimX, y: dodge.faceY };
     // Por donde da la vuelta: por debajo y hacia un lado.
     const turn = {
@@ -413,60 +365,24 @@ export class DodgeView {
     const half = PIE_R * size * s + 14;
     const px = this.x(x, half);
     const py = this.area.y + Phaser.Math.Clamp(y, half, dodge.height - half);
-    g.setPosition(px, py)
-      .setScale(size * s)
-      .setRotation(angle);
-    pieShape(g, 0, 0, 1, last);
+    this.pie.setTexture(last ? ANGRY_PIE.key : PIE.key).setPosition(px, py);
+    this.pie.setScale(pieScale(size * s)).setRotation(angle);
   }
 }
 
-/** Lo que asoma entre la nata: tus ojos de susto, o los del payaso en aspa y su nariz. */
-function drawPeeking(g: G, clown: boolean): void {
-  for (const side of [-1, 1]) {
-    const x = side * 19;
-    if (clown) {
-      g.lineStyle(6, COLORS.ink);
-      g.lineBetween(x - 9, -20, x + 9, -4).lineBetween(x - 9, -4, x + 9, -20);
-      continue;
-    }
-    g.fillStyle(0xffffff).fillCircle(x, -10, 13);
-    g.lineStyle(INK, COLORS.ink).strokeCircle(x, -10, 13);
-    g.fillStyle(COLORS.ink).fillCircle(x, -10, 4);
-  }
-  const nose = clown ? { y: 10, r: 15 } : { y: -52, r: 13 };
-  g.fillStyle(PALETTE.red).fillCircle(0, nose.y, nose.r);
-  g.lineStyle(INK, COLORS.ink).strokeCircle(0, nose.y, nose.r);
-  g.fillStyle(0xffffff, 0.7).fillCircle(-4, nose.y - 4, 3);
-}
-
-/** Tarta de nata vista de frente; la de vuelta es de fresa y lleva cara de mala leche. */
-function pieShape(g: G, x: number, y: number, k: number, angry: boolean): void {
-  g.fillStyle(PALETTE.crust).fillCircle(x, y, PIE_R * k);
-  g.lineStyle(INK, COLORS.ink).strokeCircle(x, y, PIE_R * k);
-  const cream = angry ? 0xe58a86 : PALETTE.white;
-  g.fillStyle(cream).fillCircle(x, y, PIE_R * k * 0.74);
-  g.strokeCircle(x, y, PIE_R * k * 0.74);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const [dx, dy] = [Math.cos(a) * PIE_R * k * 0.74, Math.sin(a) * PIE_R * k * 0.74];
-    g.fillStyle(cream).fillCircle(x + dx, y + dy, 8 * k);
-  }
-  if (!angry) {
-    g.fillStyle(PALETTE.red).fillCircle(x, y, 10 * k);
-    g.strokeCircle(x, y, 10 * k);
-    return;
-  }
-  g.lineStyle(5 * k, COLORS.ink);
-  g.lineBetween(x - 20 * k, y - 16 * k, x - 5 * k, y - 6 * k);
-  g.lineBetween(x + 20 * k, y - 16 * k, x + 5 * k, y - 6 * k);
-  g.fillStyle(COLORS.ink)
-    .fillCircle(x - 11 * k, y, 4 * k)
-    .fillCircle(x + 11 * k, y, 4 * k);
-  g.fillEllipse(x, y + 15 * k, 26 * k, 14 * k);
-}
+/** Escala del sprite para que la tarta mida `k` veces su radio normal. */
+const pieScale = (k: number) => (k * PIE_R * 2) / PIE_ART;
 
 /** Un manchurrón de nata con contorno. */
-function drawSplat(g: G, x: number, y: number, r: number, flat: number, seed: number): void {
+function drawSplat(
+  g: G,
+  x: number,
+  y: number,
+  r: number,
+  flat: number,
+  seed: number,
+  color = PALETTE.white,
+): void {
   const blobs = [
     [0, 0, 0.82],
     [-0.75, -0.35, 0.42],
@@ -480,6 +396,6 @@ function drawSplat(g: G, x: number, y: number, r: number, flat: number, seed: nu
   g.fillStyle(COLORS.ink);
   for (const [bx, by, k] of blobs)
     g.fillCircle(x + turn * bx * r, y + by * r * flat, r * k * flat + 4);
-  g.fillStyle(PALETTE.white);
+  g.fillStyle(color);
   for (const [bx, by, k] of blobs) g.fillCircle(x + turn * bx * r, y + by * r * flat, r * k * flat);
 }

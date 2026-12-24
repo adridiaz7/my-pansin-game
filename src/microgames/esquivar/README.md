@@ -58,8 +58,9 @@ lo bajaba al 4 %, pero castigaba a quien se movía deprisa y el autor lo quitó.
 
 ## Assets
 
-Ninguno: todo se dibuja por código. Faltan imágenes del payaso (preparando y entartado), la tarta normal y
-la de vuelta, y la cara del aprendiz (normal, susto y entartada).
+En `assets/`: las cuatro poses del payaso, las cuatro caras del aprendiz y las dos tartas, sacadas de
+`ref/objetos/` con las fichas de `tools/objetos/`. La nata que salpica, la marca y el contador se dibujan por
+código. En el amago el payaso se ríe: es lo que lo distingue de un lanzamiento.
 
 ## Archivos
 
