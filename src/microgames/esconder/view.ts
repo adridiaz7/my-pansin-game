@@ -1,32 +1,40 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
+import bugUrl from './assets/cucaracha.webp';
+import hatUrl from './assets/gorro.webp';
+import warningUrl from './assets/inspector_avisa.webp';
+import backUrl from './assets/inspector_espaldas.webp';
+import sneezingUrl from './assets/inspector_estornuda.webp';
+import lookingUrl from './assets/inspector_mira.webp';
 import type { Bug, Hiding, InspectorState } from './logic';
 
 /**
- * Dibujo de "¡Escóndelas!": el inspector enano, las cucarachas y el gorro, en estilo cómic. Todo por código y
- * provisional. Lee la lógica y la pinta: aquí no se decide nada.
+ * Dibujo de "¡Escóndelas!": el inspector enano, las cucarachas y el gorro. Lee la lógica y la pinta: aquí no se decide nada.
  */
 
 type Graphics = Phaser.GameObjects.Graphics;
 type Container = Phaser.GameObjects.Container;
+type Image = Phaser.GameObjects.Image;
+
+/** Los sprites están guardados al doble de su tamaño en el juego. */
+const ART_SCALE = 0.5;
+/** Cada pose del inspector. El ancla está entre los pies: al girarse no se mueve del sitio. */
+const POSES: Record<InspectorState, { key: string; url: string; x: number; y: number }> = {
+  back: { key: 'esconder-espaldas', url: backUrl, x: 0.498, y: 0.97 },
+  warning: { key: 'esconder-avisa', url: warningUrl, x: 0.453, y: 0.965 },
+  looking: { key: 'esconder-mira', url: lookingUrl, x: 0.5, y: 0.968 },
+  sneezing: { key: 'esconder-estornuda', url: sneezingUrl, x: 0.547, y: 0.968 },
+};
+const BUG = { key: 'esconder-cucaracha', url: bugUrl };
+const HAT = { key: 'esconder-gorro', url: hatUrl, x: 0.497, y: 0.684 };
+
+export function preloadHiding(scene: Phaser.Scene): void {
+  for (const { key, url } of [...Object.values(POSES), BUG, HAT]) scene.load.image(key, url);
+}
 
 const PALETTE = {
-  skin: 0xe0a878,
-  skinDark: 0xc4885c,
-  hair: 0x6b3822,
-  coat: 0x7a8450,
-  coatDark: 0x59623a,
-  cap: 0x4a5568,
-  capDark: 0x343c4c,
-  gold: 0xe0c060,
   white: 0xfaf4e0,
   red: 0xb04a34,
-  tape: 0xe8d8a8,
-  glass: 0xd8ecec,
-  bug: 0x8c4a26,
-  bugShine: 0xb8703c,
-  hat: 0xfaf4e0,
-  hatShade: 0xe4d4b4,
   gaze: 0xffd850,
   drop: 0x9cc4d8,
 };
@@ -37,11 +45,12 @@ const DEPTH = { gaze: 1, inspector: 2, bug: 4, hat: 6, held: 10 };
 const EYE_Y = 74;
 /** El inspector sube un poco, para que en hora punta el gorro no le tape los pies. */
 const LIFT = 6;
+/** Dónde pisa, desde el borde de arriba de la zona. */
+const FEET_Y = 207;
 const TURN_MS = 90;
 const CRAWL_MS = 220;
 const SWALLOW_MS = 90;
 const WALK_MS = 700;
-const FLY_MS = 320;
 /** Lo que engorda el gorro con cada cucaracha. */
 const GROWTH = 0.05;
 
@@ -53,8 +62,7 @@ interface BugSprite {
 export class HidingView {
   private readonly gaze: Graphics;
   private readonly inspector: Container;
-  private readonly poses: Record<InspectorState, Graphics>;
-  private readonly mustache: Graphics;
+  private readonly art: Image;
   private readonly alert: Graphics;
   private readonly sneeze: Graphics;
   private readonly hat: Container;
@@ -71,32 +79,17 @@ export class HidingView {
     private readonly area: Phaser.Geom.Rectangle,
   ) {
     this.gaze = scene.add.graphics().setDepth(DEPTH.gaze);
-    this.poses = {
-      back: scene.add.graphics(),
-      warning: scene.add.graphics(),
-      looking: scene.add.graphics(),
-      sneezing: scene.add.graphics(),
-    };
-    paintBack(this.poses.back);
-    paintProfile(this.poses.warning);
-    paintFront(this.poses.looking, false);
-    paintFront(this.poses.sneezing, true);
-    this.mustache = scene.add.graphics();
-    paintMustache(this.mustache);
+    this.art = scene.add.image(0, FEET_Y, POSES.back.key).setScale(ART_SCALE);
     this.alert = scene.add.graphics().setPosition(92, 52);
     paintAlert(this.alert);
     this.sneeze = scene.add.graphics();
     paintSneeze(this.sneeze);
     this.inspector = scene.add
-      .container(area.x + area.width / 2, area.y - LIFT, [
-        ...Object.values(this.poses),
-        this.mustache,
-        this.sneeze,
-        this.alert,
-      ])
+      .container(area.x + area.width / 2, area.y - LIFT, [this.art, this.sneeze, this.alert])
       .setDepth(DEPTH.inspector);
     this.hatArt = scene.add.graphics();
-    this.hat = scene.add.container(0, 0, [this.hatArt]).setDepth(DEPTH.hat);
+    const hat = scene.add.image(0, 0, HAT.key).setOrigin(HAT.x, HAT.y).setScale(ART_SCALE);
+    this.hat = scene.add.container(0, 0, [this.hatArt, hat]).setDepth(DEPTH.hat);
     this.show('back');
   }
 
@@ -107,9 +100,9 @@ export class HidingView {
     this.drawGaze(hiding.inspector === 'looking', hiding.watching);
     this.drawHat(hiding);
     for (const bug of hiding.bugs) this.drawBug(hiding, bug, timeMs);
-    // El aviso: el bigote se despega y tiembla, y la exclamación late.
+    // El aviso: el bigote se le despega, él tiembla y la exclamación late.
     if (hiding.inspector === 'warning') {
-      this.mustache.setAngle(30 + Math.sin(timeMs / 35) * 8);
+      this.art.setAngle(Math.sin(timeMs / 35) * 1.5);
       this.alert.setScale(1 + Math.sin(timeMs / 60) * 0.12);
     }
   }
@@ -130,7 +123,6 @@ export class HidingView {
     this.destroyed = true;
     const objects = [
       this.gaze,
-      this.mustache,
       this.alert,
       this.inspector,
       this.hat,
@@ -143,11 +135,8 @@ export class HidingView {
 
   private show(state: InspectorState): void {
     this.pose = state;
-    for (const [name, art] of Object.entries(this.poses)) art.setVisible(name === state);
-    // De espaldas no se le ve el bigote.
-    this.mustache.setVisible(state !== 'back');
-    if (state === 'warning') this.mustache.setPosition(66, 134).setAngle(30);
-    else this.mustache.setPosition(0, state === 'sneezing' ? 106 : 113).setAngle(0);
+    const { key, x, y } = POSES[state];
+    this.art.setTexture(key).setOrigin(x, y).setAngle(0);
     this.alert.setVisible(state === 'warning');
     this.sneeze.setVisible(state === 'sneezing');
   }
@@ -204,8 +193,7 @@ export class HidingView {
     const y = this.area.y + bug.y;
     let sprite = this.bugs[bug.id];
     if (!sprite) {
-      const art = this.scene.add.graphics();
-      paintBug(art);
+      const art = this.scene.add.image(0, 0, BUG.key).setScale(ART_SCALE);
       sprite = { root: this.scene.add.container(x, y, [art]), hidden: false };
       this.bugs[bug.id] = sprite;
     }
@@ -228,30 +216,26 @@ export class HidingView {
     root.setAngle(calm && !held ? Math.sin(timeMs / 90 + bug.id * 2) * 7 : 0);
   }
 
-  /** Te ha visto: pita, se le vuela el bigote y la culpable queda señalada. */
+  /** Te ha visto: pita y la culpable queda señalada. */
   private denounce(id: number): void {
     const { root } = this.bugs[id]!;
-    const ring = this.scene.add
-      .graphics()
-      .setDepth(DEPTH.bug - 1)
-      .setPosition(root.x, root.y);
+    // Por encima de todo, incluido el gorro: que se vea quién ha sido.
+    root.setDepth(DEPTH.held + 1);
+    const ring = this.scene.add.graphics().setDepth(DEPTH.held).setPosition(root.x, root.y);
     ring.fillStyle(PALETTE.red, 0.75).fillCircle(0, 0, 46);
     ring.lineStyle(INK, COLORS.ink).strokeCircle(0, 0, 46);
     const whistle = this.scene.add.graphics().setDepth(DEPTH.held);
-    whistle.setPosition(this.area.centerX, this.area.y + 122);
+    whistle.setPosition(this.area.centerX, this.area.y + 92);
     paintWhistle(whistle);
     this.extras.push(ring, whistle);
-    // El bigote sale del inspector para volar por su cuenta.
+    // Y da un respingo.
     this.scene.tweens.killTweensOf(this.inspector);
-    this.inspector.setScale(1).remove(this.mustache);
-    this.mustache.setDepth(DEPTH.held).setPosition(this.area.centerX, this.area.y + 113);
+    this.inspector.setScale(1.12);
     this.scene.tweens.add({
-      targets: this.mustache,
-      x: this.area.centerX - 170,
-      y: this.area.y + 62,
-      angle: -400,
-      duration: FLY_MS,
-      ease: 'Cubic.easeOut',
+      targets: this.inspector,
+      scale: 1,
+      duration: 260,
+      ease: 'Back.easeOut',
     });
   }
 
@@ -294,147 +278,6 @@ function oval(g: Graphics, color: number, x: number, y: number, w: number, h: nu
   g.lineStyle(INK, COLORS.ink).strokeEllipse(x, y, w, h);
 }
 
-/** Piernas cortas y gabardina: es un enano. */
-function paintBody(g: Graphics): void {
-  for (const side of [-1, 1]) {
-    shape(g, PALETTE.capDark, [
-      [side * 8, 180],
-      [side * 34, 180],
-      [side * 34, 198],
-      [side * 8, 198],
-    ]);
-    oval(g, COLORS.ink, side * 26, 200, 40, 14);
-  }
-  shape(g, PALETTE.coat, [
-    [-40, 114],
-    [40, 114],
-    [58, 186],
-    [-58, 186],
-  ]);
-}
-
-/** De espaldas: ni ojos ni bigote; la nuca, las orejas y las manos atrás. */
-function paintBack(g: Graphics): void {
-  paintBody(g);
-  g.lineStyle(4, PALETTE.coatDark).lineBetween(0, 120, 0, 182);
-  for (const side of [-1, 1]) oval(g, PALETTE.skin, side * 46, 86, 22, 30);
-  oval(g, PALETTE.skin, 0, 80, 90, 86);
-  oval(g, PALETTE.hair, 0, 82, 84, 56);
-  // La gorra, por detrás: sin visera y con la correa.
-  shape(g, PALETTE.cap, [
-    [-48, 62],
-    [-40, 28],
-    [-16, 16],
-    [16, 16],
-    [40, 28],
-    [48, 62],
-  ]);
-  g.lineStyle(6, PALETTE.capDark).lineBetween(-40, 54, 40, 54);
-  // Manos cruzadas a la espalda, con su carpeta de apuntar.
-  shape(g, PALETTE.white, [
-    [-22, 130],
-    [22, 130],
-    [22, 176],
-    [-22, 176],
-  ]);
-  g.lineStyle(3, COLORS.ink).lineBetween(-13, 143, 13, 143).lineBetween(-13, 153, 13, 153);
-  for (const side of [-1, 1]) {
-    g.lineStyle(16, COLORS.ink).lineBetween(side * 42, 124, side * 18, 166);
-    g.lineStyle(9, PALETTE.coatDark).lineBetween(side * 42, 124, side * 18, 166);
-    oval(g, PALETTE.skin, side * 16, 168, 22, 18);
-  }
-}
-
-/** La gorra de frente: copa, visera y chapa. */
-function paintCap(g: Graphics, shift: number): void {
-  shape(g, PALETTE.cap, [
-    [-46, 54],
-    [-42, 26],
-    [-18, 12],
-    [18, 12],
-    [42, 26],
-    [46, 54],
-  ]);
-  shape(g, PALETTE.capDark, [
-    [-44 + shift, 50],
-    [44 + shift, 50],
-    [52 + shift, 62],
-    [-52 + shift, 62],
-  ]);
-  oval(g, PALETTE.gold, shift / 2, 32, 20, 22);
-}
-
-/** De perfil, empezando a girarse: la nariz por delante y un ojo de reojo. */
-function paintProfile(g: Graphics): void {
-  paintBody(g);
-  g.lineStyle(4, PALETTE.coatDark).lineBetween(20, 118, 30, 182);
-  oval(g, PALETTE.skin, 4, 80, 86, 86);
-  oval(g, PALETTE.hair, -24, 86, 34, 58);
-  oval(g, PALETTE.skinDark, -8, 86, 20, 28);
-  oval(g, PALETTE.skin, 50, 90, 40, 28);
-  oval(g, PALETTE.white, 26, 76, 24, 24);
-  g.fillStyle(COLORS.ink).fillCircle(33, 76, 6);
-  g.lineStyle(7, COLORS.ink).lineBetween(12, 60, 40, 66);
-  paintCap(g, 22);
-}
-
-/** De frente. `sneezing`: con los ojos cerrados y la boca abierta, o sea, sin peligro. */
-function paintFront(g: Graphics, sneezing: boolean): void {
-  paintBody(g);
-  // Solapas y corbata.
-  shape(g, PALETTE.white, [
-    [-18, 116],
-    [18, 116],
-    [0, 148],
-  ]);
-  shape(g, PALETTE.red, [
-    [-6, 122],
-    [6, 122],
-    [9, 154],
-    [0, 164],
-    [-9, 154],
-  ]);
-  for (const side of [-1, 1]) oval(g, PALETTE.skin, side * 46, 86, 22, 30);
-  oval(g, PALETTE.skin, 0, 80, 90, 86);
-  for (const side of [-1, 1]) {
-    const x = side * 21;
-    if (sneezing) {
-      g.lineStyle(6, COLORS.ink);
-      g.lineBetween(x - side * 12, 70, x + side * 4, 77);
-      g.lineBetween(x + side * 4, 77, x - side * 12, 84);
-    } else {
-      oval(g, PALETTE.white, x, 76, 36, 36);
-      g.fillStyle(COLORS.ink).fillCircle(x - side * 3, 78, 7);
-    }
-  }
-  paintCap(g, 0);
-  if (!sneezing) {
-    // Ceño fruncido, por delante de la visera.
-    g.lineStyle(8, COLORS.ink);
-    for (const side of [-1, 1]) g.lineBetween(side * 40, 60, side * 7, 70);
-  }
-  if (sneezing) oval(g, COLORS.ink, 0, 115, 24, 20);
-  oval(g, PALETTE.skinDark, 0, 95, 26, 24);
-}
-
-/** El bigote postizo, con su celo a la vista. Centrado en su origen. */
-function paintMustache(g: Graphics): void {
-  for (const side of [-1, 1]) {
-    shape(g, COLORS.ink, [
-      [0, -6],
-      [side * 18, -10],
-      [side * 36, -4],
-      [side * 48, -16],
-      [side * 50, 2],
-      [side * 36, 12],
-      [side * 16, 10],
-      [0, 4],
-    ]);
-  }
-  g.fillStyle(PALETTE.tape, 0.9).fillRect(-7, -13, 14, 16);
-  g.lineStyle(2, COLORS.ink).strokeRect(-7, -13, 14, 16);
-}
-
 function paintAlert(g: Graphics): void {
   const star = Array.from({ length: 16 }, (_, i) => {
     const angle = (i / 16) * Math.PI * 2;
@@ -446,75 +289,32 @@ function paintAlert(g: Graphics): void {
   g.fillCircle(0, 17, 7);
 }
 
-/** La rociada del estornudo. */
+/** La rociada del estornudo, por delante de la cara. */
 function paintSneeze(g: Graphics): void {
-  for (const side of [-1, 1]) {
-    for (const [x, y, r] of [
-      [52, 116, 11],
-      [76, 104, 7],
-      [80, 132, 9],
-      [102, 118, 5],
-    ] as const) {
-      oval(g, PALETTE.drop, side * x, y, r * 2, r * 2);
-    }
-  }
-}
-
-function paintWhistle(g: Graphics): void {
-  shape(g, PALETTE.gold, [
-    [-10, -10],
-    [30, -10],
-    [30, 2],
-    [12, 2],
-    [-10, 2],
-  ]);
-  oval(g, PALETTE.gold, -10, 2, 28, 28);
-  g.lineStyle(6, PALETTE.red);
-  for (const [x, y] of [
-    [48, -24],
-    [56, -4],
-    [48, 16],
+  for (const [x, y, r] of [
+    [60, 104, 11],
+    [84, 92, 7],
+    [88, 118, 9],
+    [110, 106, 5],
   ] as const) {
-    g.lineBetween(x - 10, y * 0.5 - 2, x + 8, y);
+    oval(g, PALETTE.drop, x, y, r * 2, r * 2);
   }
 }
 
-/** Una cucaracha cabezona vista desde arriba, mirando hacia arriba. */
-function paintBug(g: Graphics): void {
-  g.lineStyle(5, COLORS.ink);
+/** Los pitidos: el silbato ya lo lleva en la boca. */
+function paintWhistle(g: Graphics): void {
   for (const side of [-1, 1]) {
-    for (const [y, dy] of [
-      [-4, -12],
-      [8, 2],
-      [18, 16],
+    for (const [width, color] of [
+      [12, COLORS.ink],
+      [6, PALETTE.red],
     ] as const) {
-      g.strokePoints(
-        points([
-          [side * 16, y],
-          [side * 30, y + dy / 2],
-          [side * 36, y + dy],
-        ]),
-      );
+      g.lineStyle(width, color);
+      for (const y of [-26, 0, 26]) g.lineBetween(side * 62, y * 0.6, side * 88, y);
     }
-    g.strokePoints(
-      points([
-        [side * 8, -28],
-        [side * 18, -38],
-        [side * 30, -37],
-      ]),
-    );
-  }
-  oval(g, PALETTE.bug, 0, 10, 42, 54);
-  g.lineStyle(3, COLORS.ink).lineBetween(0, -2, 0, 36);
-  g.fillStyle(PALETTE.bugShine).fillEllipse(-10, 8, 8, 24);
-  oval(g, PALETTE.hair, 0, -18, 34, 26);
-  for (const side of [-1, 1]) {
-    oval(g, PALETTE.white, side * 8, -21, 14, 16);
-    g.fillStyle(COLORS.ink).fillCircle(side * 7, -19, 3.5);
   }
 }
 
-/** El gorro de cocinero, algo levantado: por debajo se ve el hueco, y quien ya está dentro. */
+/** Lo que asoma bajo el gorro, que está algo levantado: el hueco y quien ya está dentro. */
 function paintHat(g: Graphics, inside: number): void {
   g.clear();
   g.fillStyle(COLORS.ink, 0.3).fillEllipse(8, 50, 180, 30);
@@ -534,20 +334,4 @@ function paintHat(g: Graphics, inside: number): void {
       ]),
     );
   }
-  // La copa: tres bollos de tela, primero la tinta y luego el relleno, para que sea una sola silueta.
-  const puffs = [
-    [-42, -18, 38],
-    [42, -18, 38],
-    [0, -34, 44],
-  ] as const;
-  for (const [x, y, r] of puffs) g.fillStyle(COLORS.ink).fillCircle(x, y, r + INK);
-  for (const [x, y, r] of puffs) g.fillStyle(PALETTE.hat).fillCircle(x, y, r);
-  shape(g, PALETTE.hatShade, [
-    [-62, -8],
-    [62, -8],
-    [70, 34],
-    [-70, 34],
-  ]);
-  g.lineStyle(3, COLORS.ink);
-  for (const x of [-30, 0, 30]) g.lineBetween(x, 0, x * 1.08, 24);
 }

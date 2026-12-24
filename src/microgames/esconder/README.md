@@ -49,4 +49,5 @@ nunca baja de 350 ms) y, si no queda tiempo libre para esconderlas todas, mira u
 
 ## Assets
 
-Ninguno: todo se dibuja por código.
+En `assets/`: las cuatro poses del inspector, el gorro y la cucaracha, sacados de `ref/objetos/` con las fichas de
+`tools/objetos/`. La mirada, la exclamación, los pitidos y los ojos bajo el gorro se dibujan por código.

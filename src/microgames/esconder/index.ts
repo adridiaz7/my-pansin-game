@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createHiding, VARIANTS, type InspectorState, type Point } from './logic';
-import { HidingView } from './view';
+import { HidingView, preloadHiding } from './view';
 
 /** Lo que avanza el dedo del bot en cada fotograma. */
 const BOT_STEP = 60;
@@ -16,8 +16,7 @@ export const esconder: MicrogameDefinition = {
   sounds: ['coger', 'plop', 'aire', 'estornudo', 'error'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadHiding,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;
