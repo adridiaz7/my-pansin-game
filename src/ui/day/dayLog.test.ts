@@ -11,6 +11,8 @@ const summary: DaySummary = {
   tips: 6,
   potStart: 0,
   potEnd: 40,
+  stolen: 0,
+  clue: false,
   reputationStart: 60,
   reputationEnd: 49,
   served: 2,
@@ -25,7 +27,14 @@ const summary: DaySummary = {
   elapsedMs: 310_000,
 };
 
-const header = { day: 2, seed: 's/dia-2', durationMs: 300_000, goal: 300, difficulty: 1, speed: 1 };
+const header = {
+  day: 2,
+  seed: 's/dia-2',
+  durationMs: 300_000,
+  goal: 300,
+  difficulty: '1',
+  speed: 1,
+};
 
 describe('el resumen copiable', () => {
   it('lleva la semilla y los valores usados', () => {
@@ -42,12 +51,12 @@ describe('el resumen copiable', () => {
   it('cuenta aciertos y fallos por microjuego, con el tiempo usado', () => {
     const log = createDayLog(header);
     const step = { customerId: 1, step: 'amasar', product: 'barra' } as const;
-    log.step(2_000, { ...step, success: true, playedMs: 3_000, durationMs: 6_000 });
-    log.step(9_000, { ...step, success: false, playedMs: 6_000, durationMs: 6_000 });
-    log.step(12_000, { ...step, success: null, playedMs: 500, durationMs: 6_000 });
+    log.step(2_000, { ...step, success: true, playedMs: 3_000, durationMs: 6_000, difficulty: 2 });
+    log.step(9_000, { ...step, success: false, playedMs: 6_000, durationMs: 6_000, difficulty: 2 });
+    log.step(12_000, { ...step, success: null, playedMs: 500, durationMs: 6_000, difficulty: 2 });
     const text = log.text(summary);
     expect(text).toContain('amasar: 1 aciertos, 1 fallos, 1 cortados');
-    expect(text).toContain('2.0s amasar barra c1 acierto 3.0/6.0s');
+    expect(text).toContain('2.0s amasar barra c1 acierto 3.0/6.0s n2');
     expect(text).toContain('cortado');
   });
 

@@ -1,5 +1,13 @@
 import * as Phaser from 'phaser';
-import { COLORS, MICROGAME } from '../config';
+import {
+  BLACKOUT,
+  COLORS,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  MAX_GAME_WIDTH,
+  MICROGAME,
+  MICROGAME_AREA,
+} from '../config';
 import type { Clock } from '../core/clock';
 import { es } from '../i18n/es';
 import { planMicrogame, type MicrogameOrder, type MicrogamePlan } from '../microgames/launch';
@@ -11,6 +19,9 @@ import type {
 } from '../microgames/types';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
+import type { Rect } from '../ui/coords';
+import { lightSpot, type Lights } from '../ui/shop/blackout';
+import { Darkness, DARK_TOP } from '../ui/shop/Darkness';
 import { createScopedInput, type ScopedInput } from '../ui/scopedInput';
 import { addText } from '../ui/text';
 
@@ -47,8 +58,12 @@ const FLOUR_ALPHA = 0.024;
 const RESULT_TOP = 44;
 /** Barra de tiempo: en el hueco entre el borde del mostrador y la zona del microjuego. */
 const TIMER_HEIGHT = 4;
+/** Lo que asoma a cada lado en las pantallas más anchas. */
+const SIDE = (MAX_GAME_WIDTH - GAME_WIDTH) / 2;
 /** Por encima de lo que dibuje el microjuego. */
 const LABEL_DEPTH = 1_000_000;
+/** La oscuridad tapa el microjuego, pero no los rótulos ni la barra de tiempo. */
+const DARKNESS_DEPTH = LABEL_DEPTH - 1;
 
 /** Lanza un microjuego encima de la tienda y devuelve su resultado. Se abre con `openMicrogame`. */
 export class MicrogameScene extends Phaser.Scene {
@@ -69,6 +84,8 @@ export class MicrogameScene extends Phaser.Scene {
   private broken = false;
   private outcomeMs = MICROGAME.outcomeMs;
   private timer!: Phaser.GameObjects.Graphics;
+  private darkness!: Darkness;
+  private lighting!: Lights;
   private label!: Phaser.GameObjects.Text;
 
   static readonly KEY = 'microgame';
@@ -114,7 +131,14 @@ export class MicrogameScene extends Phaser.Scene {
     const { area, durationMs, variant, rng } = this.plan;
     followSafeZone(this);
     this.drawFlour(area);
-    this.timer = this.add.graphics();
+    this.timer = this.add.graphics().setDepth(LABEL_DEPTH);
+    this.darkness = new Darkness(this, DARKNESS_DEPTH);
+    this.lighting = this.registry.get('lights') as Lights;
+    // Con el dedo, la luz se habría quedado arriba, donde se tocó el pedido.
+    if (this.lighting.touch) {
+      this.lighting.pointer = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
+    }
+    this.drawDarkness();
     this.label = addText(
       this,
       area.x + area.width / 2,
@@ -178,6 +202,7 @@ export class MicrogameScene extends Phaser.Scene {
    * cámara lenta afectan a los dos por igual.
    */
   tick(): void {
+    this.drawDarkness();
     const dtMs = this.clock.nowMs - this.lastMs;
     this.lastMs = this.clock.nowMs;
     // Los tweens y temporizadores de Phaser van con tiempo real: siguen al reloj por su escala.
@@ -193,13 +218,16 @@ export class MicrogameScene extends Phaser.Scene {
       this.label.setVisible(false);
       this.instance!.start();
     } else if (this.phase === 'playing') {
-      this.playedMs += dtMs;
-      this.instance!.update(dtMs);
-      this.drawTimer();
+      // Se mira antes de avanzar: el resultado llega por una promesa, ya pasado el fotograma, y después de
+      // un salto de tiempo parecería colgado uno que acaba de terminar.
       if (this.playedMs > this.plan.durationMs + MICROGAME.overtimeMs) {
         console.error(`El microjuego ${this.launch.definition.id} no se resuelve a tiempo`);
         this.finish({ success: false, score: 0, timeLeftMs: 0 });
+        return;
       }
+      this.playedMs += dtMs;
+      this.instance!.update(dtMs);
+      this.drawTimer();
     } else if (this.phaseMs >= this.outcomeMs && !this.launch.hold) {
       this.close();
     }
@@ -261,6 +289,27 @@ export class MicrogameScene extends Phaser.Scene {
       const [w, h] = [width * size, height * size];
       g.fillRoundedRect(x + (width - w) / 2, y + (height - h) / 2, w, h, h * 0.45);
     }
+  }
+
+  /** La zona que oscurece esta escena; el resto le toca a la tienda, que tiene el botón de acción. */
+  static darkRect(usesActionButton: boolean): Rect {
+    const { withButton } = MICROGAME_AREA.normal;
+    const right = usesActionButton ? withButton.x + withButton.width : GAME_WIDTH + SIDE;
+    return { x: -SIDE, y: DARK_TOP, width: right + SIDE, height: GAME_HEIGHT - DARK_TOP };
+  }
+
+  private drawDarkness(): void {
+    const { level, touch } = this.lighting;
+    if (level === 0 || this.phase === 'closed') return this.darkness.hide();
+    const { id, usesActionButton } = this.launch.definition;
+    const spot = lightSpot(this.lighting, { id, usesActionButton, area: this.plan.area });
+    const alpha = level * (touch ? BLACKOUT.alpha.touch : BLACKOUT.alpha.mouse);
+    this.darkness.cover(MicrogameScene.darkRect(usesActionButton), spot, alpha);
+  }
+
+  /** Para que la tienda no oscurezca lo mismo otra vez. */
+  get usesActionButton(): boolean {
+    return this.launch.definition.usesActionButton;
   }
 
   private drawTimer(): void {

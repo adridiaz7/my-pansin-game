@@ -6,6 +6,9 @@ import type { Difficulty } from '../microgames/types';
  * `dificultad=1..3`, `velocidad=1.2`, `dia=3`, `intro=0` (ni historia ni presentación del día) e
  * `historia=0` (sin la historia del principio). `imprevistos=0` los quita e `imprevistos=todos` pone uno
  * en cada pedido. `jefe=0` lo quita y `jefe=ya` va directo a él, sin servicio.
+ * `punta=0` quita la hora punta y `punta=ya` la pone desde el principio, sea el día que sea.
+ * `apagon=0` y `apagon=ya` hacen lo mismo con la luz. `suceso=pedo`, `papel` o `enanos` trae ese nada más
+ * abrir. `bote=2000` abre con ese dinero.
  */
 export interface DayParams {
   durationMs?: number;
@@ -13,11 +16,21 @@ export interface DayParams {
   difficulty?: Difficulty;
   speed?: number;
   day?: number;
+  pot?: number;
   intro?: boolean;
   story?: boolean;
   incidents?: 'none' | 'all';
   boss?: 'none' | 'now';
+  /** `false`: sin hora punta. `now`: desde que se abre. */
+  rush?: false | 'now';
+  /** `false`: sin apagones. `now`: a oscuras todo el día. */
+  blackouts?: false | 'now';
+  /** Uno, a los pocos segundos de abrir, sea el día que sea. */
+  event?: DevEvent;
 }
+
+const EVENTS = { pedo: 'quake', papel: 'paper', enanos: 'dwarfs' } as const;
+export type DevEvent = (typeof EVENTS)[keyof typeof EVENTS];
 
 export function parseDayParams(params: URLSearchParams): { values: DayParams; errors: string[] } {
   const values: DayParams = {};
@@ -56,6 +69,11 @@ export function parseDayParams(params: URLSearchParams): { values: DayParams; er
     (v) => Number.isInteger(v) && v >= 1 && v <= STORY_DAYS,
     (v) => (values.day = v),
   );
+  read(
+    'bote',
+    (v) => Number.isInteger(v) && v >= 0,
+    (v) => (values.pot = v),
+  );
   if (params.get('intro') === '0') values.intro = false;
   if (params.get('historia') === '0') values.story = false;
   const incidents = params.get('imprevistos');
@@ -66,6 +84,19 @@ export function parseDayParams(params: URLSearchParams): { values: DayParams; er
   if (boss === '0') values.boss = 'none';
   else if (boss === 'ya') values.boss = 'now';
   else if (boss !== null) errors.push(`Valor no válido: jefe=${boss}`);
+  const rush = params.get('punta');
+  if (rush === '0') values.rush = false;
+  else if (rush === 'ya') values.rush = 'now';
+  else if (rush !== null) errors.push(`Valor no válido: punta=${rush}`);
+  const blackouts = params.get('apagon');
+  if (blackouts === '0') values.blackouts = false;
+  else if (blackouts === 'ya') values.blackouts = 'now';
+  else if (blackouts !== null) errors.push(`Valor no válido: apagon=${blackouts}`);
+  const event = params.get('suceso');
+  if (event !== null) {
+    if (event in EVENTS) values.event = EVENTS[event as keyof typeof EVENTS];
+    else errors.push(`Valor no válido: suceso=${event}`);
+  }
 
   return { values, errors };
 }

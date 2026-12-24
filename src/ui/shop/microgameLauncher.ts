@@ -1,5 +1,6 @@
-import { MICROGAME } from '../../config';
+import { MICROGAME, RUSH } from '../../config';
 import type { Attempt } from '../../core/shop';
+import { createRng } from '../../core/rng';
 import { planMicrogame, type MicrogameOrder } from '../../microgames/launch';
 import type { Difficulty, MicrogameDefinition } from '../../microgames/types';
 import type { MicrogameLaunch } from '../../scenes/MicrogameScene';
@@ -24,13 +25,31 @@ export interface StepReport {
   success: boolean | null;
   playedMs: number;
   durationMs: number;
+  difficulty: Difficulty;
 }
+
+/** Un nivel fijo, o la parte de los pasos (de 0 a 1) que sale en el nivel 2. */
+export type StepDifficulty = Difficulty | { hardShare: number };
+
+/** Con su propia semilla por intento: el sorteo no altera los clientes ni los pedidos. */
+const levelOf = (
+  difficulty: StepDifficulty,
+  seed: string,
+  { id, step }: Attempt,
+  rush: boolean,
+): Difficulty => {
+  if (typeof difficulty === 'number') return difficulty;
+  if (rush && RUSH.level3.includes(step)) return 3;
+  return createRng(`${seed}/nivel-${id}`).next() < difficulty.hardShare ? 2 : 1;
+};
 
 export interface MicrogameLauncherOptions {
   microgames: readonly MicrogameDefinition[];
   seed: string;
-  difficulty: Difficulty;
+  difficulty: StepDifficulty;
   speed: number;
+  /** Si es hora punta: los pasos de `RUSH.level3` salen en el nivel 3, salvo con un nivel fijo. */
+  isRush?(): boolean;
   /** Abre y cierra la pantalla: se inyectan para poder probar esto sin Phaser. */
   open(launch: MicrogameLaunch): void;
   stop(): void;
@@ -46,6 +65,7 @@ export function createMicrogameLauncher({
   seed,
   difficulty,
   speed,
+  isRush = () => false,
   open,
   stop,
   report,
@@ -69,10 +89,12 @@ export function createMicrogameLauncher({
         settle(false);
         return;
       }
+      const rush = isRush();
+      const level = levelOf(difficulty, seed, attempt, rush);
       const order: MicrogameOrder = {
         product: attempt.product,
-        difficulty,
-        speed,
+        difficulty: level,
+        speed: rush && level !== 3 ? speed * RUSH.speed : speed,
         rush: false,
         seed: `${seed}/intento-${attempt.id}`,
       };
@@ -92,7 +114,13 @@ export function createMicrogameLauncher({
           // Un imprevisto no se espera: su instrucción se ve entera, vaya donde vaya.
           introMs: attempt.incident ? MICROGAME.introMs : INTRO_MS[kind],
           settle: (success, playedMs) => {
-            report?.({ attempt, success: aborted ? null : success, playedMs, durationMs });
+            report?.({
+              attempt,
+              success: aborted ? null : success,
+              playedMs,
+              durationMs,
+              difficulty: order.difficulty,
+            });
             return resultStyle(settle(success));
           },
           onClosed: () => (busy = false),

@@ -118,6 +118,7 @@ test('el pedido espera a que se toque, y una tarta se prepara en tres pasos segu
   page,
 }) => {
   const errors = await openWith(page, 'tarta');
+  const served = (await shop(page)).customers[0]!.id;
   await page.waitForTimeout(400);
   expect((await shop(page)).attempt).toBeNull();
   await shot(page, '01-esperando');
@@ -130,8 +131,17 @@ test('el pedido espera a que se toque, y una tarta se prepara en tres pasos segu
     await botWins(page);
     await shot(page, `03-paso-${index + 1}-resultado`);
   }
-  await expect.poll(async () => (await shop(page)).customers).toEqual([]);
-  await expect.poll(async () => (await shop(page)).visible).toBe(0);
+  // Mientras se preparaba puede haber llegado alguien más: se mira que se haya ido la atendida, y que no
+  // quede nadie dibujado de más.
+  await expect
+    .poll(async () => (await shop(page)).customers.map(({ id }) => id))
+    .not.toContain(served);
+  await expect
+    .poll(async () => {
+      const { visible, customers } = await shop(page);
+      return visible - customers.length;
+    })
+    .toBe(0);
   expect((await shop(page)).ordering).toBeNull();
   expect(errors).toEqual([]);
 });

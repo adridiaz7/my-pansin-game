@@ -5,7 +5,7 @@
  * Los productos salen de una bolsa: se sacan todos sin devolverlos y, al vaciarse, se rellena. Un sorteo
  * independiente por cliente daba rachas del mismo pedido.
  */
-import { SHOP } from '../config';
+import { RUSH, SHOP } from '../config';
 import type { ClientTypeId } from './clients';
 import type { ProductId } from './recipes';
 import { pick, randomInt, type Rng } from './rng';
@@ -18,8 +18,10 @@ export interface Arrival {
 export interface Arrivals {
   /** Sortea al cliente que entra. Evita los tipos de `present` mientras quede otro libre. */
   next(present: readonly ClientTypeId[]): Arrival;
-  /** Sortea la espera hasta la llegada siguiente. */
-  nextDelayMs(): number;
+  /** Lo que pide un invitado; sale de la misma bolsa. */
+  invited(type: ClientTypeId): Arrival;
+  /** Sortea la espera hasta la llegada siguiente; en hora punta es más corta. */
+  nextDelayMs(rush?: boolean): number;
 }
 
 export interface ArrivalsOptions {
@@ -54,8 +56,9 @@ export function createArrivals({ rng, clientTypes, products }: ArrivalsOptions):
       const type = pick(rng, free.length > 0 ? free : clientTypes);
       return { type, product: draw(type) };
     },
-    nextDelayMs() {
-      const { min, max } = SHOP.arrivalIntervalMs;
+    invited: (type) => ({ type, product: draw(type) }),
+    nextDelayMs(rush = false) {
+      const { min, max } = (rush ? RUSH : SHOP).arrivalIntervalMs;
       return randomInt(rng, min, max);
     },
   };

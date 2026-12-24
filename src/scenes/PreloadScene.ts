@@ -31,9 +31,9 @@ const BAR = { width: 320, height: 16 };
 /** Sprites de la tienda: los de cada cliente y los de cada producto. */
 const SPRITES = import.meta.glob<string>(
   [
-    '../../assets/sprites/{abuela,monja,luchador}_*.png',
+    '../../assets/sprites/{abuela,monja,luchador,bailarina,gallina,hamster,rana,vater,alcalde,enanos}_*.png',
     '../../assets/sprites/pansin_tranquilo.png',
-    '../../assets/sprites/producto_*.webp',
+    '../../assets/sprites/{producto,alcalde}_*.webp',
     '../../assets/sprites/pansin_historia.webp',
     '../../assets/sprites/historia_*.webp',
     '../../assets/sprites/rollo.webp',
@@ -80,10 +80,12 @@ export class PreloadScene extends Phaser.Scene {
     const panelUrls = [panel1Url, panel2Url, panel3Url];
     STORY_PANEL_TEXTURES.forEach((key, i) => this.load.image(key, panelUrls[i]!));
     const clients = Object.values(CLIENT_ART).flatMap(({ sprites }) => Object.values(sprites));
-    const products = [...URLS.keys()].filter((key) => key.startsWith('producto_'));
+    const startingWith = (prefix: string) =>
+      [...URLS.keys()].filter((key) => key.startsWith(prefix));
     for (const key of [
       ...clients,
-      ...products,
+      ...startingWith('producto_'),
+      ...startingWith('alcalde_'),
       PANSIN_TEXTURE,
       ...Object.values(PANSIN_POSES),
       LETTER_TEXTURE,

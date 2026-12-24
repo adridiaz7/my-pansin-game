@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { createFlock, VARIANTS } from './logic';
-import { FlockView } from './view';
+import { FlockView, preloadFlock } from './view';
 
 /** El bot tarda esto en ver una paloma y no da dos manotazos más seguidos. */
 const BOT = { reactionMs: 200, gapMs: 180 };
@@ -16,8 +16,7 @@ export const espantar: MicrogameDefinition = {
   sounds: ['zureo', 'plaf', 'aire', 'picotazo', 'suspiro'],
   baseDurationMs: 6000,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadFlock,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;

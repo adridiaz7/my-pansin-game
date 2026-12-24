@@ -20,6 +20,7 @@ import { ShopScene, type ShopSetup } from './scenes/ShopScene';
 import { StoryScene } from './scenes/StoryScene';
 import { startCampaign } from './ui/day/campaign';
 import { InputManager } from './ui/InputManager';
+import { createLights } from './ui/shop/blackout';
 import { shouldPlayStory } from './ui/story/storyPlayer';
 
 const container = document.getElementById('game');
@@ -77,24 +78,29 @@ const game = new Phaser.Game({
 });
 game.registry.set('input', input);
 game.registry.set('clock', clock);
+game.registry.set('lights', createLights());
 game.registry.set('previewClient', previewClient);
-const { day: firstDay, durationMs, goal, difficulty = 1, speed = 1, intro = true } = dayParams;
+const { day: firstDay, durationMs, goal, difficulty, speed = 1, intro = true } = dayParams;
 const freePlay = import.meta.env.DEV && params.has('microgame');
 game.registry.set(
   'storyPending',
   shouldPlayStory({ wanted: dayParams.story ?? true, intro, day: firstDay ?? 1, freePlay }),
 );
 // La semana vive en memoria. La hora solo elige la semilla: con `?seed=` la partida es repetible.
-game.registry.set('campaign', startCampaign(params.get('seed') ?? String(Date.now()), firstDay));
+const campaign = startCampaign(params.get('seed') ?? String(Date.now()), firstDay);
+game.registry.set('campaign', { ...campaign, pot: dayParams.pot ?? campaign.pot });
 const shopSetup: ShopSetup = {
   ...(durationMs !== undefined && { durationMs }),
   ...(goal !== undefined && { goal }),
-  difficulty,
+  ...(difficulty !== undefined && { difficulty }),
   speed,
   intro,
   microgames: steps,
   ...(dayParams.incidents && { incidents: dayParams.incidents }),
   ...(dayParams.boss && { boss: dayParams.boss }),
+  ...(dayParams.rush !== undefined && { rush: dayParams.rush }),
+  ...(dayParams.blackouts !== undefined && { blackouts: dayParams.blackouts }),
+  ...(dayParams.event && { event: dayParams.event }),
   freePlay,
   ...(previewClient && {
     clientType: previewClient.clientType,

@@ -1,5 +1,11 @@
 import * as Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../config';
+import type { Point } from './coords';
+
+/** Descoloca la vista de una escena respecto a la zona segura; con (0, 0) vuelve a su sitio. */
+export function shakeView(scene: Phaser.Scene, { x, y }: Point): void {
+  scene.cameras.main.centerOn(GAME_WIDTH / 2 - x, GAME_HEIGHT / 2 - y);
+}
 
 /**
  * Amplía la cámara a `RENDER_SCALE` y la centra en la zona segura: así (0, 0) es su esquina aunque el

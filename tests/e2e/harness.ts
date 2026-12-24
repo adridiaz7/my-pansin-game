@@ -24,6 +24,24 @@ export async function openGame(page: Page, url = '/'): Promise<string[]> {
   return errors;
 }
 
+/** Cuántas imágenes hay en pantalla sin cargar: Phaser no da error, pinta un cuadrado de aviso. */
+export const missingImages = (page: Page) =>
+  page.evaluate(() => {
+    type Item = { texture?: { key: string }; list?: Item[] };
+    type Scenes = { scene: { getScenes(active: boolean): { children: { list: Item[] } }[] } };
+    const { game } = (window as unknown as { __pansin: { game: Scenes } }).__pansin;
+    const count = (items: Item[]): number =>
+      items.reduce(
+        (sum, { texture, list }) =>
+          sum + (texture?.key === '__MISSING' ? 1 : 0) + (list ? count(list) : 0),
+        0,
+      );
+    return game.scene
+      .getScenes(true)
+      .map(({ children }) => count(children.list))
+      .reduce((a, b) => a + b, 0);
+  });
+
 const inPage = {
   open: (options: HarnessOptions) =>
     (window as unknown as PansinWindow).__pansin!.microgames.open(options),

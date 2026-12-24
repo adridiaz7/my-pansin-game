@@ -29,7 +29,7 @@ export interface PreviewClient {
 
 /**
  * Página de prueba: `?client=monja` hace que todos los clientes sean monjas. Con un personaje que aún no
- * es un cliente (`?client=gallina`), ocupa el sitio de la abuela: el estado sin dibujo usa el tranquilo y,
+ * es un cliente (`?client=alcalde`), ocupa el sitio de la abuela: el estado sin dibujo usa el tranquilo y,
  * sin ficha, no salen el sudor ni el humo.
  */
 export function clientFromUrl(): PreviewClient | undefined {

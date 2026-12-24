@@ -46,7 +46,8 @@ Aún no suenan.
 
 ## Assets
 
-Ninguno: todo se dibuja por código. Imágenes pendientes (del autor): paloma andando (2 poses), picando y
-despeinada en vuelo; la gorda; la mensajera; la glotona; el pan con sus caras; la mano y una pluma.
+En `assets/`, generados con `tools/comic.mjs --objeto=<nombre>`: paloma andando (2 pasos), apuntando y tras el
+golpe; la gorda; la mensajera; la glotona; el pan y la mano. La cara del pan, las plumas, la carta que sale volando
+y los efectos se dibujan por código. La glotona es provisional: no se nota lo bastante que se ha tragado el pan.
 
 Las onomatopeyas están en `es.espantar`.

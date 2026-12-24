@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { BOSS, BOSS_UI, DAY_UI } from '../../src/config';
 import { es } from '../../src/i18n/es';
 import type { ShopScene } from '../../src/scenes/ShopScene';
-import { openGame } from './harness';
+import { missingImages, openGame } from './harness';
 
 /** El jefe del día en el navegador: presentación, pelea, pago y evaluación. */
 type BossWindow = Window & {
@@ -43,7 +43,10 @@ async function shot(page: Page, name: string) {
 }
 
 async function startFight(page: Page) {
-  await expect.poll(async () => (await state(page)).phase).toBe('bossIntro');
+  await expect.poll(async () => (await state(page)).boss?.intro).toBeDefined();
+  await advance(page, DAY_UI.pressGuardMs);
+  await tap(page, { x: 480, y: 270 });
+  await expect.poll(async () => (await state(page)).boss?.intro).toBe('rules');
   await advance(page, DAY_UI.pressGuardMs);
   await tap(page, { x: 480, y: 270 });
   await expect.poll(async () => (await state(page)).phase).toBe('boss');
@@ -62,11 +65,37 @@ async function playStep(page: Page, button: { x: number; y: number }) {
 
 test.use({ viewport: { width: 960, height: 540 } });
 
+test('entra a lo grande, se encoge hasta su sitio y explica las reglas', async ({ page }) => {
+  const errors = await openGame(page, URL);
+  await expect.poll(async () => (await state(page)).boss?.intro).toBe('dark');
+  await shot(page, 'entrada-1-campanilla');
+  // Se pasa de golpe por cada tramo: con fotogramas reales, el momento de la captura bailaría.
+  const { darkMs, enterMs, talkMs, shrinkMs, rulesMs } = BOSS_UI.intro;
+  await advance(page, darkMs + enterMs);
+  expect((await state(page)).boss?.intro).toBe('big');
+  await shot(page, 'entrada-2-grande');
+  expect(await missingImages(page), 'imágenes sin cargar').toBe(0);
+  await expect
+    .poll(
+      async () => {
+        await advance(page, 40);
+        return (await state(page)).boss?.intro;
+      },
+      { intervals: [0], timeout: talkMs },
+    )
+    .toBe('shrink');
+  await advance(page, shrinkMs / 3);
+  await shot(page, 'entrada-3-encoge');
+  await advance(page, shrinkMs);
+  expect((await state(page)).boss?.intro).toBe('rules');
+  await shot(page, 'entrada-4-reglas');
+  await advance(page, rulesMs);
+  expect((await state(page)).phase).toBe('boss');
+  expect(errors).toEqual([]);
+});
+
 test('se presenta, se construye, muerde al fallar y paga al completarla', async ({ page }) => {
   const errors = await openGame(page, URL);
-  await expect.poll(async () => (await state(page)).phase).toBe('bossIntro');
-  await advance(page, 500);
-  await shot(page, '01-presentacion');
   await startFight(page);
 
   for (let i = 0; i < 3; i++) await playStep(page, SUCCESS);
@@ -76,6 +105,7 @@ test('se presenta, se construye, muerde al fallar y paga al completarla', async 
   expect(await pieces(page)).toBe(before - 1);
   await advance(page, BOSS_UI.biteMs / 4);
   await shot(page, '03-mordisco');
+  expect(await missingImages(page), 'imágenes sin cargar').toBe(0);
 
   await expect
     .poll(
@@ -88,6 +118,9 @@ test('se presenta, se construye, muerde al fallar y paga al completarla', async 
     .toMatchObject({ completed: true, coins: BOSS.reward });
   await expect.poll(async () => (await state(page)).hud!.notice).toBe(es.boss.completed);
   await shot(page, '04-completa');
+  await expect.poll(() => microgame(page)).toBe(false);
+  await advance(page, BOSS_UI.outro.lookMs + BOSS_UI.outro.enterMs);
+  await shot(page, '04-despedida');
   await expect.poll(async () => (await state(page)).phase).toBe('results');
   expect((await state(page)).summary).toMatchObject({
     earned: BOSS.reward,
@@ -106,7 +139,12 @@ test('si se acaba el tiempo, corta el microjuego y paga lo que queda', async ({ 
   const { boss, summary } = await state(page);
   expect(boss!.result).toMatchObject({ completed: false, leftMs: 0 });
   expect(summary).toMatchObject({ reason: 'goalMissed', boss: { coins: boss!.result!.coins } });
+  await advance(page, BOSS_UI.outro.lookMs + BOSS_UI.outro.enterMs);
   await shot(page, '06-tiempo');
+  expect(await missingImages(page), 'imágenes sin cargar').toBe(0);
+  // Tocar durante la despedida lleva a la evaluación sin esperar.
+  await advance(page, DAY_UI.pressGuardMs + 100);
+  await tap(page, { x: 480, y: 270 });
   await expect.poll(async () => (await state(page)).phase).toBe('results');
   expect(errors).toEqual([]);
 });

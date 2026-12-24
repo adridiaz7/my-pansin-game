@@ -1,26 +1,34 @@
 import * as Phaser from 'phaser';
-import { BOSS_UI, COUNTER_TOP } from '../../config';
+import { BOSS_UI, COLORS, COUNTER_TOP, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
 import { es } from '../../i18n/es';
 import { addText } from '../text';
-import { drawMayor } from './mayor';
 import { drawStatue } from './statue';
 
+/** Imágenes del alcalde (`tools/personajes/alcalde.mjs`): esperando y con la boca llena. */
+const TEXTURES = { calm: 'alcalde_tranquilo', eating: 'alcalde_comiendo' };
+/** Los archivos van al doble de su tamaño en el juego. */
+const SPRITE_SCALE = 0.5;
 /** En la franja de la cola, que con el jefe está vacía. */
-const MAYOR_X = 400;
+export const MAYOR_X = 400;
 const STATUE_X = 570;
 const BASE_Y = COUNTER_TOP.normal;
 /** Al morder se echa encima de la estatua. */
 const LUNGE_PX = 78;
+/** Se hunde tras el mostrador lo justo para que, al balancearse o inclinarse, no se vea el corte de abajo. */
+const SINK = { idle: 3, lunge: 12 };
 const POP_MS = 260;
+/** Penumbra sobre la pared mientras está el jefe: a él y a la estatua no los tapa. */
+const GLOOM = { alpha: 0.5, ms: 500 };
 
 /**
  * El alcalde y su estatua tras el mostrador. Se mueve con el tiempo de juego, así que la pausa lo para.
  * No decide nada: se le dice cuántos trozos hay y cuándo muerde.
  */
 export class BossView {
-  private readonly mayor: Phaser.GameObjects.Graphics;
+  private readonly mayor: Phaser.GameObjects.Image;
   private readonly statue: Phaser.GameObjects.Graphics;
   private readonly crunch: Phaser.GameObjects.Text;
+  private readonly gloom: Phaser.GameObjects.Graphics;
   private pieces = -1;
   private biteMs = 0;
   private popMs = 0;
@@ -28,10 +36,17 @@ export class BossView {
   private eating = false;
 
   constructor(scene: Phaser.Scene, depth: number) {
+    this.gloom = scene.add
+      .graphics()
+      .fillStyle(COLORS.ink)
+      .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, MAX_GAME_WIDTH, BASE_Y)
+      .setDepth(depth - 1)
+      .setAlpha(0);
     this.statue = scene.add.graphics().setPosition(STATUE_X, BASE_Y).setDepth(depth);
     this.mayor = scene.add
-      .graphics()
-      .setPosition(MAYOR_X, BASE_Y)
+      .image(MAYOR_X, BASE_Y, TEXTURES.calm)
+      .setOrigin(0.5, 1)
+      .setScale(SPRITE_SCALE)
       .setDepth(depth + 1);
     this.crunch = addText(scene, STATUE_X + 88, 48, es.boss.bite, {
       fontFamily: 'monospace',
@@ -45,7 +60,17 @@ export class BossView {
       .setRotation(0.12)
       .setDepth(depth + 2)
       .setVisible(false);
-    drawMayor(this.mayor, false);
+  }
+
+  /** Antes de sentarse está en la cinemática: aquí aún no se le ve, ni a la estatua. */
+  setSeated(seated: boolean): void {
+    this.mayor.setVisible(seated);
+    this.statue.setVisible(seated);
+  }
+
+  /** En la despedida sale en grande: aquí se quita, para que no haya dos. La estatua se queda. */
+  leave(): void {
+    this.mayor.setVisible(false);
   }
 
   /** Se come un trozo: se abalanza, mastica y vuelve. */
@@ -57,6 +82,7 @@ export class BossView {
     this.timeMs += dtMs;
     this.biteMs = Math.max(0, this.biteMs - dtMs);
     this.popMs = Math.max(0, this.popMs - dtMs);
+    this.gloom.setAlpha(Math.min(1, this.timeMs / GLOOM.ms) * GLOOM.alpha);
     if (pieces !== this.pieces) {
       if (pieces > this.pieces && this.pieces >= 0) this.popMs = POP_MS;
       this.pieces = pieces;
@@ -65,15 +91,19 @@ export class BossView {
     const eating = this.biteMs > 0;
     if (eating !== this.eating) {
       this.eating = eating;
-      drawMayor(this.mayor, eating);
+      this.mayor.setTexture(eating ? TEXTURES.eating : TEXTURES.calm);
     }
 
     const progress = 1 - this.biteMs / BOSS_UI.biteMs;
     // Llega de golpe y se retira masticando.
     const lunge = eating ? Math.min(1, progress * 6) * Math.min(1, (1 - progress) * 2) : 0;
     const chew = eating ? Math.abs(Math.sin(this.timeMs / 55)) * 3 : 0;
+    const sink = SINK.idle + SINK.lunge * lunge;
     this.mayor
-      .setPosition(MAYOR_X + LUNGE_PX * lunge, BASE_Y + chew + Math.sin(this.timeMs / 420) * 1.5)
+      .setPosition(
+        MAYOR_X + LUNGE_PX * lunge,
+        BASE_Y + sink + chew + Math.sin(this.timeMs / 420) * 1.5,
+      )
       .setRotation(0.16 * lunge);
     this.crunch.setVisible(eating && progress < 0.75).setScale(1 + 0.3 * (1 - progress));
     const shake = eating && progress < 0.4 ? Math.sin(this.timeMs / 16) * 3 : 0;

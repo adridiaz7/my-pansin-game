@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MICROGAME } from '../../config';
+import { MICROGAME, RUSH } from '../../config';
 import type { ProductId } from '../../core/recipes';
 import type { MicrogameDefinition } from '../../microgames/types';
 import type { MicrogameLaunch } from '../../scenes/MicrogameScene';
-import { createMicrogameLauncher, type StepReport } from './microgameLauncher';
+import { createMicrogameLauncher, type StepDifficulty, type StepReport } from './microgameLauncher';
 
 const definition = (products: readonly ProductId[]): MicrogameDefinition => ({
   kind: 'step',
@@ -29,14 +29,14 @@ const attempt = {
   step: 'amasar',
 } as const;
 
-function setup(microgames = [definition(['barra'])]) {
+function setup(microgames = [definition(['barra'])], difficulty: StepDifficulty = 1) {
   const opened: MicrogameLaunch[] = [];
   const reports: StepReport[] = [];
   let stopped = 0;
   const launcher = createMicrogameLauncher({
     microgames,
     seed: 's',
-    difficulty: 1,
+    difficulty,
     speed: 1,
     open: (launch) => opened.push(launch),
     stop: () => stopped++,
@@ -50,6 +50,48 @@ function setup(microgames = [definition(['barra'])]) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('el lanzador de microjuegos', () => {
+  it('reparte los niveles según la parte difícil del día, siempre igual con la misma semilla', () => {
+    const levels = (difficulty: StepDifficulty) => {
+      const t = setup(undefined, difficulty);
+      for (let id = 1; id <= 400; id++) {
+        t.launcher.launch({ attempt: { ...attempt, id }, kind: 'first', settle: t.settle });
+      }
+      return t.opened.map((launch) => launch.difficulty);
+    };
+    const hard = (share: number) =>
+      levels({ hardShare: share }).filter((level) => level === 2).length / 400;
+    expect(hard(0)).toBe(0);
+    expect(hard(0.3)).toBeCloseTo(0.3, 1);
+    expect(hard(1)).toBe(1);
+    expect(levels({ hardShare: 0.5 })).toEqual(levels({ hardShare: 0.5 }));
+    expect(new Set(levels(3))).toEqual(new Set([3]));
+  });
+
+  it('en hora punta suben al nivel 3 solo los microjuegos elegidos, y nunca con un nivel fijo', () => {
+    const launched = (step: 'amasar' | 'hornear', difficulty: StepDifficulty, rush: boolean) => {
+      const opened: MicrogameLaunch[] = [];
+      createMicrogameLauncher({
+        microgames: [{ ...definition(['barra']), id: step }],
+        seed: 's',
+        difficulty,
+        speed: 1,
+        isRush: () => rush,
+        open: (launch) => opened.push(launch),
+        stop: () => {},
+      }).launch({ attempt: { ...attempt, step }, kind: 'first', settle: () => 'done' });
+      return opened[0]!;
+    };
+    const level = (...args: Parameters<typeof launched>) => launched(...args).difficulty;
+    expect(level('amasar', { hardShare: 0 }, true)).toBe(3);
+    expect(level('hornear', { hardShare: 0 }, true)).toBe(1);
+    expect(level('amasar', { hardShare: 0 }, false)).toBe(1);
+    expect(level('amasar', 1, true)).toBe(1);
+    // Los demás van más deprisa; los de nivel 3, no: sería apretar dos veces.
+    expect(launched('hornear', { hardShare: 0 }, true).speed).toBe(RUSH.speed);
+    expect(launched('amasar', { hardShare: 0 }, true).speed).toBe(1);
+    expect(launched('hornear', { hardShare: 0 }, false).speed).toBe(1);
+  });
+
   it('está ocupado desde que abre hasta que la pantalla se cierra', () => {
     const t = setup();
     t.launch();
@@ -97,7 +139,9 @@ describe('el lanzador de microjuegos', () => {
     const t = setup();
     t.launch();
     t.opened[0]!.settle!(true, 1200);
-    expect(t.reports).toEqual([{ attempt, success: true, playedMs: 1200, durationMs: 4000 }]);
+    expect(t.reports).toEqual([
+      { attempt, success: true, playedMs: 1200, durationMs: 4000, difficulty: 1 },
+    ]);
   });
 
   it('un imprevisto pilla por sorpresa: su instrucción se ve entera aunque vaya entre dos pasos', () => {

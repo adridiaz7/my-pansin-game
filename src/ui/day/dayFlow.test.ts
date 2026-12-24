@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createDayFlow } from './dayFlow';
 
-const BOSS_INTRO_MS = 4_000;
 const BOSS_OUTRO_MS = 1_500;
 
 const flow = (intro = true) =>
   createDayFlow({
     intro,
     pressGuardMs: 600,
-    bossIntroMs: BOSS_INTRO_MS,
     bossOutroMs: BOSS_OUTRO_MS,
   });
 
@@ -45,24 +43,29 @@ describe('las fases del día en pantalla', () => {
     expect(day.canPress).toBe(true);
   });
 
-  it('el jefe espera a que se cierre el último microjuego y se presenta antes de pelear', () => {
-    const day = flow(false);
-    day.bossArrives();
-    day.advance(5_000, true);
-    expect(day.phase).toBe('bossIntro');
-    day.advance(BOSS_INTRO_MS - 1, false);
-    expect(day.phase).toBe('bossIntro');
-    day.advance(1, false);
-    expect(day.phase).toBe('boss');
-  });
-
-  it('su presentación se puede saltar', () => {
+  it('el jefe se presenta antes de pelear, y la pelea empieza cuando se le dice', () => {
     const day = flow(false);
     day.fight();
     expect(day.phase).toBe('service');
     day.bossArrives();
+    day.advance(60_000, false);
+    expect(day.phase).toBe('bossIntro');
     day.fight();
     expect(day.phase).toBe('boss');
+  });
+
+  it('la despedida del jefe se puede saltar, pero no antes de que se cierre el microjuego', () => {
+    const day = flow(false);
+    day.bossArrives();
+    day.fight();
+    day.skipOutro();
+    expect(day.phase).toBe('boss');
+    day.end();
+    day.skipOutro();
+    day.advance(16, true);
+    expect(day.phase).toBe('wrapUp');
+    day.advance(16, false);
+    expect(day.phase).toBe('results');
   });
 
   it('tras el jefe se ve un momento cómo ha quedado su objeto', () => {

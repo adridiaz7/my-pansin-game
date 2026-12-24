@@ -1,10 +1,10 @@
 /**
  * La barra de reputación (GDD §7.1 y §7.3): cuánto sube, cuánto baja y las rachas. No sabe de
- * clientes ni de relojes; quien la llama le dice si la jornada está en el calentamiento.
+ * clientes ni de relojes; quien la llama le dice si toca castigar menos (calentamiento o apagón).
  */
-import { REPUTATION } from '../config';
+import { PAPER, REPUTATION } from '../config';
 
-export type ReputationReason = 'served' | 'streak' | 'stepFailed' | 'lost';
+export type ReputationReason = 'served' | 'streak' | 'stepFailed' | 'lost' | 'paper';
 
 export interface ReputationChange {
   readonly from: number;
@@ -20,8 +20,10 @@ export interface Reputation {
   readonly perfectStreak: number;
   readonly bestStreak: number;
   serve(perfect: boolean): ReputationChange[];
-  stepFailed(warmup: boolean): ReputationChange[];
-  lose(warmup: boolean): ReputationChange[];
+  stepFailed(lenient: boolean): ReputationChange[];
+  lose(lenient: boolean): ReputationChange[];
+  /** Pansín ha gastado parte del rollo. No es un fallo sirviendo: los perfectos seguidos se conservan. */
+  spendPaper(): ReputationChange[];
 }
 
 const clamp = (value: number) => Math.min(REPUTATION.max, Math.max(0, Math.round(value)));
@@ -37,9 +39,9 @@ export function createReputation(initial: number): Reputation {
     return value === from ? [] : [{ from, to: value, reason }];
   };
 
-  const punish = (points: number, warmup: boolean, reason: ReputationReason) => {
+  const punish = (points: number, lenient: boolean, reason: ReputationReason) => {
     perfectStreak = 0;
-    const factor = warmup ? REPUTATION.warmupPenaltyFactor : 1;
+    const factor = lenient ? REPUTATION.lenientFactor : 1;
     return move(-Math.round(points * factor), reason);
   };
 
@@ -62,8 +64,9 @@ export function createReputation(initial: number): Reputation {
       }
       return changes;
     },
-    stepFailed: (warmup) => punish(REPUTATION.stepFailed, warmup, 'stepFailed'),
-    lose: (warmup) => punish(REPUTATION.lost, warmup, 'lost'),
+    stepFailed: (lenient) => punish(REPUTATION.stepFailed, lenient, 'stepFailed'),
+    lose: (lenient) => punish(REPUTATION.lost, lenient, 'lost'),
+    spendPaper: () => move(-PAPER.penalty, 'paper'),
   };
 }
 

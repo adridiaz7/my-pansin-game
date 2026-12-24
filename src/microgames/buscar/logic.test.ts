@@ -16,7 +16,7 @@ import {
   type Sought,
 } from './logic';
 
-const DURATION = 6000;
+const DURATION = 7500;
 const DIFFICULTIES = [1, 2, 3] as const;
 const PEEK = 0;
 const UNCOVER = 1;

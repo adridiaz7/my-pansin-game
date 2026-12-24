@@ -78,6 +78,8 @@ export const SHOP_UI = {
 
 /** El día en pantalla. */
 export const DAY_UI = {
+  /** Lo que dura el cartel grande que anuncia un evento. */
+  bannerMs: 2_200,
   /** Cuando queda menos de esto para cerrar, el reloj avisa. */
   hurryMs: 30_000,
   /** Desde qué día se puede hacer pasar antes a un cliente de la cola (GDD §8.3). */
@@ -100,7 +102,17 @@ export const DEFAULT_SETTINGS = {
 } as const;
 
 /** Paciencia de cada cliente normal (GDD §5.4). */
-export const CLIENT_PATIENCE_MS = { abuela: 60_000, monja: 45_000, luchador: 40_000 };
+export const CLIENT_PATIENCE_MS = {
+  abuela: 60_000,
+  rana: 55_000,
+  bailarina: 50_000,
+  vater: 50_000,
+  monja: 45_000,
+  gallina: 45_000,
+  luchador: 40_000,
+  hamster: 40_000,
+  enanos: 45_000,
+};
 
 /** Mostrador y cola (GDD §4 y §5.3). */
 export const SHOP = {
@@ -133,10 +145,119 @@ export const DAY = {
   durationMs: 180_000,
   /** Monedas que hay que ganar para superar el día. */
   goal: 200,
-  /** Las tres estrellas piden el objetivo multiplicado por esto. */
-  threeStarFactor: 2.25,
+  /** Las tres estrellas piden el objetivo por esto: sin jefe, menos, porque falta lo que él paga. */
+  threeStarFactor: { boss: 2.25, noBoss: 1.4 },
   /** Fracción inicial del día en la que se castiga menos (GDD §7.3). */
   warmupFraction: 0.2,
+};
+
+/**
+ * La semana (GDD §8.3): lo que cambia de un día a otro. El objetivo sube poco porque con más microjuegos
+ * difíciles se gana menos: jugando igual de bien, el día 7 da casi un tercio menos que el 1. El ritmo de llegadas
+ * no cambia: acelerarlo solo hacía perder clientes.
+ */
+export const WEEK: readonly DayPlan[] = [
+  { goal: DAY.goal, hardShare: 0 },
+  { goal: 205, hardShare: 0.1, quakes: 1 },
+  { goal: 210, hardShare: 0.2, quakes: 1, papers: 1 },
+  { goal: 220, hardShare: 0.25, blackouts: true },
+  { goal: 230, hardShare: 0.3, quakes: 2, papers: 1 },
+  { goal: 240, hardShare: 0.4, quakes: 1, dwarfs: true },
+  { goal: 260, hardShare: 0.6, quakes: 1, papers: 1, rush: true },
+];
+
+export interface DayPlan {
+  /** Monedas para superar el día. */
+  goal: number;
+  /** Parte de los microjuegos que sale en el nivel 2, de 0 a 1; el resto, en el 1. El 3 no se usa aún. */
+  hardShare: number;
+  /** Si el día acaba en hora punta. */
+  rush?: boolean;
+  /** Si se va la luz a ratos. */
+  blackouts?: boolean;
+  /** Cuántos pedos sísmicos. */
+  quakes?: number;
+  /** Cuántas veces se queda Pansín sin papel. */
+  papers?: number;
+  /** Si vienen los tres enanos cabezones. */
+  dwarfs?: boolean;
+}
+
+/** La hora punta: el último tramo del día, hasta que se va el último cliente (GDD §9.1). */
+export const RUSH = {
+  /** Fracción final de la jornada: 60 s de los 180. */
+  lastFraction: 1 / 3,
+  arrivalIntervalMs: { min: 4_000, max: 7_000 },
+  tipFactor: 2,
+  /**
+   * Tempo de los demás microjuegos. A los de nivel 3 no se les suma: ya se acaban con décimas de sobra.
+   * Traer más gente no bastaba: solo alargaba la cola, y la prisa no llegaba a las manos.
+   */
+  speed: 1.2,
+  /**
+   * Los únicos microjuegos que suben al nivel 3: agobian por prisa. Los de precisión (Hornear, Cortar,
+   * Servir…) se fallaban casi siempre en ese nivel.
+   */
+  level3: ['amasar', 'espolvorear', 'espantar', 'aguantar', 'buscar'] as readonly string[],
+};
+
+/** Entre qué fracciones de la jornada caen las sorpresas; si hay hora punta, siempre antes de ella. */
+export const SURPRISES = { min: 0.2, max: 0.95 };
+
+/** Pansín se queda sin papel: hay que lanzarle rollos entre pedidos, o gasta el de la reputación. */
+export const PAPER = {
+  rolls: 3,
+  /** Un pedido dura unos 10 s: da tiempo a acabar el que se tenga a medias. */
+  totalMs: 25_000,
+  /** Reputación que se pierde si no llegan. */
+  penalty: 8,
+};
+
+/** Los tres enanos cabezones, disfrazados de señor alto. */
+export const DWARFS = {
+  /** En qué fracción de la jornada entran. */
+  at: 0.4,
+  /** Lo que se llevan del bote si el pedido no sale perfecto. */
+  steals: 40,
+};
+
+/** El rescate (GDD §2.1). Ajustable: con jefe todos los días habrá que subirlo. */
+export const RANSOM = {
+  total: 2_600,
+  /** Desde qué parte del total se recupera a la amada a medias. */
+  partialFrom: 0.6,
+  /** Lo que rebaja la pista de los enanos. */
+  clueDiscount: 0.1,
+};
+
+/** El pedo sísmico: un retortijón que avisa y un temblor que descoloca el microjuego. */
+export const QUAKE = {
+  /** El aviso: suenan las tripas y todavía no tiembla. */
+  warnMs: 1_200,
+  totalMs: 4_200,
+  /** Cuánto se mueve la imagen, en píxeles. Lo que se toca no se mueve con ella. */
+  amplitude: 13,
+  /** Vaivenes por segundo. */
+  frequency: 5,
+};
+
+/** El apagón (GDD §9): solo se ve un círculo de luz. Los tiempos son fracciones de la jornada. */
+export const BLACKOUT = {
+  /** A los 54 y a los 117 s de los 180. */
+  startFractions: [0.3, 0.65],
+  /** 15 s. */
+  lengthFraction: 1 / 12,
+  /** Lo que tarda en volver la luz. */
+  returnMs: 400,
+  /** Radio de la luz, y el de los microjuegos que necesitan ver más. */
+  radius: 150,
+  wideRadius: 230,
+  /** Hay que vigilar dos sitios a la vez o ver venir algo; con la luz pequeña serían injustos. */
+  wide: ['equilibrar', 'hornear', 'cobrar', 'espantar'] as readonly string[],
+  /** Cuánto tapa. En táctil menos, porque para mirar hay que tocar, y tocar es jugar. */
+  alpha: { mouse: 0.9, touch: 0.8 },
+  /** Penumbra sobre la cola: se la sigue viendo. */
+  queueAlpha: 0.45,
 };
 
 /** El jefe del día (GDD §6.3). */
@@ -154,10 +275,13 @@ export const BOSS = {
 
 /** El jefe en pantalla. */
 export const BOSS_UI = {
-  /** Su presentación. Se puede saltar tocando. */
-  introMs: 8_000,
-  /** Al acabar, cuánto se ve cómo ha quedado el objeto antes de la evaluación. */
-  outroMs: 1_800,
+  /**
+   * Su entrada, por tramos: se oscurece la tienda, sale en grande, habla, se encoge hasta su sitio y se
+   * explican las reglas. Se puede saltar tocando.
+   */
+  intro: { darkMs: 700, enterMs: 350, talkMs: 2_800, shrinkMs: 400, rulesMs: 3_500 },
+  /** Al acabar: se ve cómo ha quedado el objeto, vuelve a salir en grande y habla. */
+  outro: { lookMs: 1_200, enterMs: 300, talkMs: 2_800 },
   /** Cuando queda menos de esto, el reloj avisa. */
   hurryMs: 10_000,
   biteMs: 900,
@@ -174,8 +298,8 @@ export const REPUTATION = {
   streakBonus: 3,
   stepFailed: 2,
   lost: 8,
-  /** Cuánto pesan los castigos durante el calentamiento. */
-  warmupPenaltyFactor: 0.5,
+  /** Cuánto pesan los castigos en el calentamiento y a oscuras. */
+  lenientFactor: 0.5,
   /** Parte de la diferencia con `start` que pasa al día siguiente. */
   carryOver: 0.5,
 };

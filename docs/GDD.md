@@ -121,7 +121,7 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 |---|---|---|
 | **Abuela** | Alta | 1 |
 | **Monja culturista** | Media | 1 |
-| **Luchador mexicano jubilado** | Baja | 1 |
+| **Luchador mexicano jubilado** | Baja: aguanta 40 s **(ajustable)** | 1 |
 | **Bailarina, gallina, hámster, rana y váter** | Por definir | 3 |
 | **Caballero con armadura** | Alta | 3 |
 | **Pirata** | Media | 3 |
@@ -176,12 +176,20 @@ Al cierre, con la cola ya vacía, llega el **jefe del día**: un cliente estrell
 - **Sabotaje:** cada jefe tiene **una manía propia**, que no depende de los microjuegos.
 - **Tiempo:** es una contrarreloj de 45 s **(ajustable)**. Si se acaba, paga en proporción a lo que quede en pie.
 - **Dinero:** el objeto entero paga 80 monedas **(ajustable)** y cuenta para el objetivo y las estrellas. La racha y la reputación no cambian.
-- **En pantalla:** entra con una cinemática corta que se puede saltar, y la tienda se oscurece. Se le ve en grande al entrar, entre pedidos y al final, con el reloj parado; mientras se juega, él y su objeto ocupan la franja de arriba y suelta frases cortas.
+- **En pantalla:** entra con una cinemática corta que se puede saltar, y la tienda se oscurece. Se le ve en grande al entrar y al final, cuando suelta su frase; mientras se juega, él y su objeto ocupan la franja de arriba, sin hablar, para no cortar el ritmo.
 
 | Día | Jefe | Pide | Manía |
 |---|---|---|---|
 | 1 | **El alcalde:** joven, vestido de señor mayor | Una estatua suya de chocolate, de 7 trozos | Se la come: un trozo cada 12 s y otro con cada fallo, nunca uno recién puesto **(ajustable)** |
 | 2 a 7 | Por definir por el autor | | |
+
+**Frases del alcalde:**
+
+| Cuándo | Frase |
+|---|---|
+| Al entrar | "Joven, vengo a por mi estatua. Tamaño natural. Bueno, más grande." |
+| Al ganar | "Soy yo. Qué guapo. Póngala en la plaza, si llega." |
+| Al perder | "Me ha sabido a poco. Como su servicio." |
 
 ### 6.4 Banco de ideas (sin decidir)
 
@@ -215,6 +223,8 @@ Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario
 | **Magdalena** | Hornear → Decorar |
 | **Tarta** | Amasar → Hornear → Decorar |
 | **Torre de profiteroles** *(hito 1B)* | Equilibrar → Decorar |
+| **Café** *(hito 1B)* | Servir |
+| **Caja de rosquillas** *(hito 1B)* | Espolvorear → Empaquetar |
 
 | Microjuego | Instrucción | Mecánica | Ideas de variantes |
 |---|---|---|---|
@@ -223,6 +233,9 @@ Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario
 | **Cortar** | ¡CORTA! | Trazar cortes siguiendo las marcas | Número y dirección de los cortes; un pan que se mueve |
 | **Decorar** | ¡DECORA! | Seguir un trazo con la manga pastelera | Magdalena, trazo corto; tarta, dibujo más largo |
 | **Equilibrar** *(hito 1B)* | ¡EQUILIBRA! | Apilar sin que se caiga la torre | Altura de la torre; piezas de distinto tamaño |
+| **Servir café** *(hito 1B)* | ¡SIRVE! | Mantener pulsado y soltar para que el café llegue a la línea; al soltar aún caen unas gotas | Chorro constante o cafetera con tos, a tirones |
+| **Espolvorear** *(hito 1B)* | ¡ESPOLVOREA! | Agitar el azucarero hasta cubrir cada rosquilla, sin enterrarla | Rosquillas quietas o en una cinta |
+| **Empaquetar** *(hito 1B)* | ¡EMPAQUETA! | Arrastrar las piezas hasta llenar la caja; siempre hay solución | Caja vacía o con una rosquilla pegada |
 
 Los cuatro primeros productos y microjuegos son los de la fase 1. Al probarlos, el día se repetía: tres de los cuatro productos pasan por Hornear. Por eso **los productos nuevos evitan Hornear** siempre que se pueda.
 
@@ -230,7 +243,7 @@ Los cuatro primeros productos y microjuegos son los de la fase 1. Al probarlos, 
 
 ### 6.6 Fases
 - **Fase 1:** bucle completo con los **4 primeros microjuegos y productos** de §6.5, para validar que es divertido.
-- **Fase 2:** ampliar a **10 o más** microjuegos en paralelo con agentes, usando el contrato ya probado. Empieza en el hito 1B con Equilibrar y los tres imprevistos de §6.7.
+- **Fase 2:** ampliar a **10 o más** microjuegos en paralelo con agentes, usando el contrato ya probado. Empieza en el hito 1B con Equilibrar, Servir café, Espolvorear, Empaquetar y los cuatro imprevistos de §6.7.
 
 ### 6.7 Imprevistos
 Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un paso del pedido. Así, el mismo pedido no siempre se juega igual.
@@ -240,6 +253,7 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 | **Espantar palomas** | ¡ESPANTA! | Tocarlas antes de que piquen el pan |
 | **Objetos perdidos** | ¡BUSCA! | Encontrar entre trastos lo que ha perdido un personaje, al azar cada vez: las gafas o la dentadura de la abuela, el rosario de la monja o la máscara del luchador |
 | **Cobrar** | ¡COBRA! | Un cliente paga con un billete enorme: juntar el cambio exacto |
+| **Aguantar la puerta** | ¡AGUANTA! | Machacar para cerrar la puerta del baño mientras Pansín empuja desde dentro, sin parar o a embestidas |
 
 - **Repetición:** el mismo imprevisto puede salir varias veces en un día.
 - **Frecuencia:** más o menos uno cada tres pedidos, nunca en dos pedidos seguidos ni en el primero del día **(ajustable)**.
@@ -332,7 +346,7 @@ Durante un sabotaje, los fallos castigan menos (§7.3).
 
 ### 9.2 Dolencias de Pansín (eventos de historia)
 Pansín irá sumando dolencias. Cada una puede ser un evento o un modificador:
-- **Diarrea explosiva aguda:** Pansín corre al baño. Mientras está dentro no comenta y llegan... ruidos. *Idea:* microjuego absurdo de aguantar la puerta.
+- **Diarrea explosiva aguda:** Pansín corre al baño. Mientras está dentro no comenta y llegan... ruidos. Aguantar la puerta es uno de los imprevistos (§6.7).
 - *(Lista abierta: el autor irá añadiendo más.)*
 
 ---

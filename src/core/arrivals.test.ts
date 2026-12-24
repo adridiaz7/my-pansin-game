@@ -89,8 +89,9 @@ describe('llegadas', () => {
 
   it('no repite un cliente que ya está en la cola si hay otro disponible', () => {
     const arrivals = make('a');
+    const present = CLIENT_TYPE_IDS.filter((id) => id !== 'luchador');
     for (let i = 0; i < 30; i++) {
-      expect(arrivals.next(['abuela', 'monja']).type).toBe('luchador');
+      expect(arrivals.next(present).type).toBe('luchador');
     }
     // Con todos presentes, alguno tiene que repetirse.
     expect(CLIENT_TYPE_IDS).toContain(arrivals.next(CLIENT_TYPE_IDS).type);

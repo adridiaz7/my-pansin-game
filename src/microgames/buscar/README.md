@@ -41,9 +41,9 @@ Solo puntero (ratón o dedo). No usa el botón de acción. Manda el primer dedo 
 
 | Dificultad | Duración | Trastos | Imitaciones (v0) | Objeto a la vista (v0) | Puntas (v1) | Se pierde al error |
 |---|---|---|---|---|---|---|
-| 1 | 6,0 s | 14 + 8 | 2 | 50 % | 2 | 3.º |
-| 2 | 5,1 s | 17 + 12 | 3 | 45 % | 3 | 3.º |
-| 3 | 4,2 s | 20 + 12 | 4 | 40 % | 4 | 2.º |
+| 1 | 7,5 s | 14 + 8 | 2 | 50 % | 2 | 3.º |
+| 2 | 6,4 s | 17 + 12 | 3 | 45 % | 3 | 3.º |
+| 3 | 5,3 s | 20 + 12 | 4 | 40 % | 4 | 2.º |
 
 En "Trastos", el segundo número son los del fondo: van debajo, en sombra, y nunca esconden nada. Los trastos
 llevan colores apagados para que destaque lo que se busca.

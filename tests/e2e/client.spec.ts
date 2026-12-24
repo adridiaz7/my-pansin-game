@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CLIENT_PATIENCE_MS, SHOP } from '../../src/config';
+import { CLIENT_TYPE_IDS } from '../../src/core/clients';
 import type { Clock } from '../../src/core/clock';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 
@@ -112,7 +113,7 @@ test('la abuela pasa por los tres estados en orden', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-for (const name of ['monja', 'luchador'] as const) {
+for (const name of CLIENT_TYPE_IDS.filter((id) => id !== 'abuela')) {
   test(`${name}: los tres estados con su sudor y su humo`, async ({ page }) => {
     const errors = await openShop(page, `/?client=${name}&seed=cara&intro=0`);
     const patience = CLIENT_PATIENCE_MS[name];
@@ -130,18 +131,20 @@ for (const name of ['monja', 'luchador'] as const) {
 test('?client pone a otro personaje, y lo que le falte por dibujar usa el tranquilo', async ({
   page,
 }) => {
-  const errors = await openShop(page, '/?client=gallina&seed=cara&intro=0');
-  expect((await client(page)).texture).toBe('gallina_tranquilo');
+  const errors = await openShop(page, '/?client=alcalde&seed=cara&intro=0');
+  expect((await client(page)).texture).toBe('alcalde_tranquilo');
   await advance(page, PATIENCE * 0.8);
-  expect(await client(page)).toMatchObject({ mood: 'angry', texture: 'gallina_tranquilo' });
-  await shot(page, 'cliente-gallina');
+  expect(await client(page)).toMatchObject({ mood: 'angry', texture: 'alcalde_tranquilo' });
+  await shot(page, 'cliente-alcalde');
   expect(errors).toEqual([]);
 });
 
 test('?client con un nombre que no existe avisa y deja los clientes normales', async ({ page }) => {
   const errors = await openShop(page, '/?client=nadie&seed=cara&intro=0');
   expect(errors.join()).toContain('No existe el cliente "nadie"');
-  expect((await client(page)).texture).toMatch(/^(abuela|monja|luchador)_tranquilo$/);
+  expect((await client(page)).texture).toMatch(
+    new RegExp(`^(${CLIENT_TYPE_IDS.join('|')})_tranquilo$`),
+  );
 });
 
 test('al agotarse la paciencia se hunde tras el mostrador y avanza el siguiente', async ({

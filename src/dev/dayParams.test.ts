@@ -37,8 +37,34 @@ describe('el jefe en desarrollo', () => {
   });
 });
 
+describe('la hora punta en desarrollo', () => {
+  it('se puede quitar o tener desde el principio', () => {
+    expect(parse('punta=0').values).toEqual({ rush: false });
+    expect(parse('punta=ya').values).toEqual({ rush: 'now' });
+    expect(parse('punta=quizá').errors).toHaveLength(1);
+  });
+});
+
+describe('el apagón en desarrollo', () => {
+  it('se puede quitar o tener todo el día', () => {
+    expect(parse('apagon=0').values).toEqual({ blackouts: false });
+    expect(parse('apagon=ya').values).toEqual({ blackouts: 'now' });
+    expect(parse('apagon=quizá').errors).toHaveLength(1);
+  });
+});
+
 describe('la historia en desarrollo', () => {
   it('`historia=0` la quita', () => {
     expect(parse('historia=0').values).toEqual({ story: false });
+  });
+});
+
+describe('los sucesos y el bote en desarrollo', () => {
+  it('se puede traer uno cualquier día, y abrir con dinero', () => {
+    expect(parse('suceso=pedo').values).toEqual({ event: 'quake' });
+    expect(parse('suceso=papel').values).toEqual({ event: 'paper' });
+    expect(parse('suceso=enanos').values).toEqual({ event: 'dwarfs' });
+    expect(parse('bote=2000').values).toEqual({ pot: 2000 });
+    expect(parse('suceso=otro&bote=-1').errors).toHaveLength(2);
   });
 });

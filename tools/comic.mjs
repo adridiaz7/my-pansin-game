@@ -85,10 +85,14 @@ function porManchas(marcado, ancho, fn) {
 }
 
 // ---------------- 1) Recorte y fondo ----------------
-/** Carga la franja y deja transparente el fondo, también el atrapado entre brazos o tras un cristal. */
-async function cargar(imagen) {
-  const top = Math.round(ORIGINAL.alto * RECORTE.desde);
-  const height = Math.round(ORIGINAL.alto * RECORTE.hasta) - top;
+/**
+ * Carga la franja y deja transparente el fondo, también el atrapado entre brazos o tras un cristal.
+ * `aire` (ficha): píxeles que sube la franja si el personaje roza el borde de arriba.
+ */
+async function cargar(imagen, aire = 0) {
+  const desde = Math.round(ORIGINAL.alto * RECORTE.desde);
+  const height = Math.round(ORIGINAL.alto * RECORTE.hasta) - desde;
+  const top = desde - aire;
   const width = ORIGINAL.ancho;
   const data = await sharp(imagen)
     .resize(ORIGINAL.ancho, ORIGINAL.alto, { fit: 'fill' })
@@ -362,10 +366,19 @@ export async function generarFondo(ficha) {
 
 /**
  * Un objeto entero, recortado y con contorno por todos lados, al doble de su `ancho` en el juego. Admite
- * `ajustes`, como los fondos.
+ * `ajustes`, como los fondos. `recorte` ([x, y, ancho, alto], de 0 a 1) usa solo ese trozo de la imagen:
+ * para sacar una pieza de una lámina o quitar un borde que sobra.
  */
 export async function generarObjeto(ficha) {
+  const original = await sharp(ficha.imagen).metadata();
+  const [rx, ry, rw, rh] = ficha.recorte ?? [0, 0, 1, 1];
   const { data, info } = await sharp(ficha.imagen)
+    .extract({
+      left: Math.round(rx * original.width),
+      top: Math.round(ry * original.height),
+      width: Math.round(rw * original.width),
+      height: Math.round(rh * original.height),
+    })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -437,19 +450,27 @@ export async function generarObjeto(ficha) {
 }
 
 // ---------------- Principal ----------------
-/** Genera los estados que tenga la ficha; el tranquilo siempre. */
+/**
+ * Genera los estados que tenga la ficha (el tranquilo siempre) y sus `poses`: las que no salen de retocar
+ * el gesto, sino de otra imagen con el mismo encuadre.
+ */
 export async function generar(nombre, ficha) {
-  const base = await cargar(ficha.imagen);
+  const base = await cargar(ficha.imagen, ficha.aire);
   const estados = ESTADOS.filter((e) => e === 'tranquilo' || ficha.estados?.[e]);
-  return Promise.all(
-    estados.map(async (estado) => ({
+  const poses = Object.entries(ficha.poses ?? {}).map(async ([pose, imagen]) => ({
+    archivo: `${nombre}_${pose}.png`,
+    png: await estiloComic(await cargar(imagen, ficha.aire), ficha.tonos ?? 13),
+  }));
+  return Promise.all([
+    ...estados.map(async (estado) => ({
       archivo: `${nombre}_${estado}.png`,
       png: await estiloComic(
         await aplicarEstado(base, ficha, estado),
         ficha.estados?.[estado]?.tonos ?? ficha.tonos ?? 13,
       ),
     })),
-  );
+    ...poses,
+  ]);
 }
 
 /** Todos los sprites sobre los colores de la tienda, ampliados al doble y a tamaño real. */

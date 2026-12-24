@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { REPUTATION, STORY_DAYS } from '../../config';
+import { REPUTATION, STORY_DAYS, WEEK } from '../../config';
 import { nextDayReputation } from '../../core/reputation';
 import {
   canChooseCustomer,
+  dayPlan,
   daySeed,
   isWeekOver,
   nextDay,
@@ -11,13 +12,34 @@ import {
   startCampaign,
 } from './campaign';
 
-const summary = { potEnd: 120, reputationEnd: 90 };
+const summary = { potEnd: 120, reputationEnd: 90, clue: false };
+
+describe('la curva de la semana', () => {
+  const plans = Array.from({ length: STORY_DAYS }, (_, i) => dayPlan(i + 1));
+  const pairs = plans.slice(1).map((plan, i) => [plans[i]!, plan] as const);
+
+  it('tiene un plan por día, y pasada la semana vale el último', () => {
+    expect(WEEK).toHaveLength(STORY_DAYS);
+    expect(dayPlan(STORY_DAYS + 1)).toEqual(dayPlan(STORY_DAYS));
+  });
+
+  it('cada día pide más monedas que el anterior', () => {
+    for (const [before, after] of pairs) expect(after.goal).toBeGreaterThan(before.goal);
+  });
+
+  it('la dificultad no afloja de un día a otro', () => {
+    for (const [before, after] of pairs) {
+      expect(after.hardShare).toBeGreaterThanOrEqual(before.hardShare);
+    }
+  });
+});
 
 describe('la semana en memoria', () => {
   it('empieza el día 1, sin bote y con la reputación inicial', () => {
     expect(startCampaign('a')).toEqual({
       day: 1,
       pot: 0,
+      clue: false,
       reputation: REPUTATION.start,
       seed: 'a',
       attempt: 1,
@@ -28,10 +50,18 @@ describe('la semana en memoria', () => {
     expect(nextDay(startCampaign('a'), summary)).toEqual({
       day: 2,
       pot: 120,
+      clue: false,
       reputation: nextDayReputation(90),
       seed: 'a',
       attempt: 1,
     });
+  });
+
+  it('la pista de los enanos se conserva hasta el final de la semana', () => {
+    const found = nextDay(startCampaign('a'), { ...summary, clue: true });
+    expect(found.clue).toBe(true);
+    expect(nextDay(found, summary).clue).toBe(true);
+    expect(restartCampaign(found).clue).toBe(false);
   });
 
   it('repetir conserva el día, el bote y la reputación, pero trae otros clientes', () => {

@@ -1,4 +1,4 @@
-import { DAY_UI, REPUTATION, STORY_DAYS } from '../../config';
+import { DAY_UI, REPUTATION, STORY_DAYS, WEEK, type DayPlan } from '../../config';
 import type { DaySummary } from '../../core/day';
 import { nextDayReputation } from '../../core/reputation';
 
@@ -10,6 +10,8 @@ export interface Campaign {
   /** De 1 a `STORY_DAYS`; uno más cuando la semana ha terminado. */
   day: number;
   pot: number;
+  /** Si los enanos soltaron la pista. */
+  clue: boolean;
   /** Reputación con la que abre el día. */
   reputation: number;
   /** Semilla de la semana. */
@@ -21,6 +23,7 @@ export interface Campaign {
 export const startCampaign = (seed: string, day = 1): Campaign => ({
   day,
   pot: 0,
+  clue: false,
   reputation: REPUTATION.start,
   seed,
   attempt: 1,
@@ -37,10 +40,11 @@ export const restartCampaign = ({ seed }: Campaign): Campaign => startCampaign(`
 
 export const nextDay = (
   campaign: Campaign,
-  { potEnd, reputationEnd }: Pick<DaySummary, 'potEnd' | 'reputationEnd'>,
+  { potEnd, reputationEnd, clue }: Pick<DaySummary, 'potEnd' | 'reputationEnd' | 'clue'>,
 ): Campaign => ({
   day: campaign.day + 1,
   pot: potEnd,
+  clue: campaign.clue || clue,
   reputation: nextDayReputation(reputationEnd),
   seed: campaign.seed,
   attempt: 1,
@@ -51,6 +55,9 @@ export const isWeekOver = ({ day }: Campaign): boolean => day > STORY_DAYS;
 /** Cada día y cada intento tienen sus clientes. */
 export const daySeed = ({ seed, day, attempt }: Campaign): string =>
   `${seed}/dia-${day}${attempt > 1 ? `/intento-${attempt}` : ''}`;
+
+/** Con qué se juega ese día. Pasada la semana, vale el último. */
+export const dayPlan = (day: number): DayPlan => WEEK[Math.min(day, WEEK.length) - 1]!;
 
 /** De momento solo tiene jefe el primer día; si funciona, lo tendrán los siete (PLAN, T1B.10). */
 export const hasBoss = (day: number): boolean => day === 1;

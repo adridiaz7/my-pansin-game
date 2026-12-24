@@ -1,6 +1,6 @@
 import { SHOP } from '../config';
 import { createArrivals } from './arrivals';
-import { CLIENT_TYPE_IDS, CLIENT_TYPES, type ClientTypeId } from './clients';
+import { CLIENT_TYPE_IDS, CLIENT_TYPES, type ClientTypeId, type GuestId } from './clients';
 import type { EventBus } from './events';
 import type { Incident, IncidentId, Incidents } from './incidents';
 import { createOrder, type Order } from './order';
@@ -73,6 +73,10 @@ export interface Shop {
   choose(customerId: number): boolean;
   /** Hora de cierre: no entra nadie más; la cola se puede terminar. */
   closeDoors(): void;
+  /** Hora punta: entra alguien en cuanto haya hueco, y desde ahí llegan más seguidos. */
+  startRush(): void;
+  /** Hace venir a un invitado: es el siguiente en entrar, en cuanto haya hueco. */
+  invite(guest: GuestId): void;
   /**
    * Para la tienda en seco: la cola se queda como está y ya no avanza ni admite pasos ni
    * resultados. Devuelve el tique que estaba en juego, o `null`.
@@ -110,11 +114,17 @@ export function createShop({
   products = PRODUCT_IDS,
   incidents,
 }: ShopOptions): Shop {
-  const arrivals = createArrivals({ rng, clientTypes, products });
+  const arrivals = createArrivals({
+    rng,
+    clientTypes,
+    products,
+  });
   const queue: Entry[] = [];
   /** Lo que falta para que llegue el siguiente; a 0 y con la cola llena, espera fuera. */
   let waitMs = SHOP.firstArrivalMs;
   let closed = false;
+  let rush = false;
+  let invited: GuestId | null = null;
   let stopped = false;
   let attempt: Attempt | null = null;
   let nextCustomerId = 1;
@@ -152,7 +162,10 @@ export function createShop({
   /** Hace entrar al que toca, si ha llegado su hora y hay hueco. */
   const admit = () => {
     if (closed || waitMs > 0 || queue.length >= SHOP.queueSize) return;
-    const { type, product } = arrivals.next(queue.map((entry) => entry.type));
+    const { type, product } = invited
+      ? arrivals.invited(invited)
+      : arrivals.next(queue.map((entry) => entry.type));
+    invited = null;
     const entry: Entry = {
       id: nextCustomerId++,
       type,
@@ -162,7 +175,7 @@ export function createShop({
       incidentsSolved: 0,
     };
     queue.push(entry);
-    waitMs = arrivals.nextDelayMs();
+    waitMs = arrivals.nextDelayMs(rush);
     post('customerArrived', { customer: snapshot(entry) });
     if (queue.length === 1) post('customerAttended', { customer: snapshot(entry) });
   };
@@ -304,6 +317,14 @@ export function createShop({
       post('customerAttended', { customer: snapshot(chosen) });
       flush();
       return true;
+    },
+    startRush() {
+      rush = true;
+      waitMs = 0;
+    },
+    invite(guest) {
+      invited = guest;
+      waitMs = 0;
     },
     closeDoors() {
       closed = true;

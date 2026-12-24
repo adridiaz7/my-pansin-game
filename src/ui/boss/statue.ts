@@ -25,7 +25,7 @@ const box = (x: number, y: number, w: number, h: number): Shape => ({
   ],
 });
 
-/** Pedestal, piernas, barriga, brazo en la cadera, brazo que saluda, cabeza y boina. */
+/** Pedestal, piernas, barriga, brazo en la cadera, brazo que saluda, cabeza y tupé. */
 export const STATUE_PIECES: readonly (readonly Shape[])[] = [
   [box(-50, -14, 100, 14), box(-42, -22, 84, 9)],
   [box(-18, -42, 15, 21), box(3, -42, 15, 21)],
@@ -56,8 +56,21 @@ export const STATUE_PIECES: readonly (readonly Shape[])[] = [
   ],
   [{ kind: 'ellipse', x: 0, y: -81, w: 32, h: 30 }],
   [
-    { kind: 'ellipse', x: 0, y: -98, w: 44, h: 15 },
-    { kind: 'ellipse', x: 0, y: -107, w: 7, h: 7 },
+    {
+      kind: 'points',
+      points: [
+        [-15, -89],
+        [-17, -99],
+        [-10, -108],
+        [2, -112],
+        [13, -107],
+        [18, -97],
+        [16, -87],
+        [11, -95],
+        [2, -98],
+        [-8, -96],
+      ],
+    },
   ],
 ];
 
@@ -94,5 +107,5 @@ export function drawStatue(g: G, pieces: number): void {
     g.lineStyle(2, COLORS.ink).lineBetween(-9, -82, -4, -82).lineBetween(4, -82, 9, -82);
     g.lineBetween(-5, -74, 6, -75);
   }
-  if (pieces > 6) g.fillEllipse(-10, -101, 14, 4);
+  if (pieces > 6) g.fillEllipse(-2, -105, 13, 4);
 }
