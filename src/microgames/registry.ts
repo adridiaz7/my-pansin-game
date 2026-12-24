@@ -11,6 +11,7 @@ import { decorar } from './decorar';
 import { empaquetar } from './empaquetar';
 import { ensartar } from './ensartar';
 import { equilibrar } from './equilibrar';
+import { esconder } from './esconder';
 import { espantar } from './espantar';
 import { espolvorear } from './espolvorear';
 import { hornear } from './hornear';
@@ -30,6 +31,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   empaquetar,
   ensartar,
   equilibrar,
+  esconder,
   espantar,
   espolvorear,
   buscar,
