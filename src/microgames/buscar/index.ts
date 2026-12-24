@@ -1,5 +1,6 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
+import { preloadArt } from './art';
 import { createSearch, DRAG, VARIANTS, type Point } from './logic';
 import { SearchView } from './view';
 
@@ -16,8 +17,7 @@ export const buscar: MicrogameDefinition = {
   sounds: ['encontrar', 'error', 'apartar'],
   baseDurationMs: 7500,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadArt,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;

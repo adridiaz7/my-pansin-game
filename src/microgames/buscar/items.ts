@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
-import type { LostKind, ItemKind } from './logic';
+import type { ItemKind } from './logic';
 
 /**
- * Los trastos y las gafas, dibujados por código hasta que haya imágenes. Cada uno se pinta centrado en
- * (0, 0): un trasto cabe en 92×76 y unas gafas en 84×40.
+ * Los trastos, dibujados por código hasta que haya imágenes, y las piezas de dibujo que comparten con los
+ * demás. Cada trasto se pinta centrado en (0, 0) y cabe en 92×76.
  */
 
 export type G = Phaser.GameObjects.Graphics;
@@ -14,15 +14,12 @@ const INK = 4;
 export const C = {
   white: 0xfff6e6,
   grey: 0x9a949c,
-  pink: 0xe58c8a,
-  blue: 0x4f86c6,
-  glass: 0xbfe0ea,
   red: 0xd0302a,
   gold: 0xf0c040,
   black: 0x2a2220,
 };
 
-/** Los trastos, en tonos apagados: el rojo y el dorado de las gafas buenas son lo único que destaca. */
+/** Los trastos, en tonos apagados, para que destaque lo que se busca. */
 const T = {
   white: 0xd9cdb8,
   yellow: 0xb8985a,
@@ -389,161 +386,4 @@ const ITEMS: Record<ItemKind, (g: G) => void> = {
 
 export function drawItem(g: G, kind: ItemKind): void {
   ITEMS[kind](g);
-}
-
-/** La cadenita de cuentas doradas: la firma de las gafas buenas. */
-export function chain(g: G, points: Points): void {
-  for (const [x, y] of points) {
-    g.fillStyle(COLORS.ink).fillCircle(x, y, 5);
-    g.fillStyle(C.gold).fillCircle(x, y, 3);
-  }
-}
-
-/** `side` es el lado por el que asoman: hacia ahí cae la cadena. */
-export function drawGlasses(g: G, kind: LostKind, side: number): void {
-  const s = side;
-  if (kind === 'real' || kind === 'twin') {
-    for (const d of [-1, 1]) {
-      shape(
-        g,
-        [
-          [d * 4, -10],
-          [d * 45, -23],
-          [d * 39, 9],
-          [d * 25, 18],
-          [d * 8, 11],
-        ],
-        C.red,
-      );
-      shape(
-        g,
-        [
-          [d * 10, -6],
-          [d * 34, -12],
-          [d * 31, 6],
-          [d * 22, 11],
-          [d * 12, 6],
-        ],
-        C.glass,
-      );
-      path(
-        g,
-        [
-          [d * 16, -3],
-          [d * 24, -7],
-        ],
-        3,
-        C.white,
-      );
-    }
-    tube(
-      g,
-      [
-        [-7, -6],
-        [7, -6],
-      ],
-      4,
-      C.red,
-    );
-    if (kind === 'real') {
-      chain(g, [
-        [s * 45, -15],
-        [s * 48, -5],
-        [s * 47, 5],
-        [s * 43, 14],
-        [s * 36, 21],
-        [s * 27, 25],
-      ]);
-    }
-  } else if (kind === 'decoyA') {
-    tube(
-      g,
-      [
-        [-48, -2],
-        [48, -2],
-      ],
-      9,
-      C.black,
-    );
-    box(g, -38, -19, 76, 38, 14, C.blue);
-    box(g, -30, -12, 26, 23, 9, C.glass);
-    box(g, 4, -12, 26, 23, 9, C.glass);
-  } else if (kind === 'decoyB') {
-    for (const d of [-1, 1]) {
-      g.fillStyle(C.glass).fillCircle(d * 23, -5, 16);
-      g.lineStyle(7, C.black).strokeCircle(d * 23, -5, 17);
-      shape(
-        g,
-        [
-          [0, 14],
-          [d * 20, 10],
-          [d * 38, 20],
-          [d * 18, 25],
-        ],
-        C.black,
-      );
-      tube(
-        g,
-        [
-          [d * 8, -18],
-          [d * 34, -24],
-        ],
-        5,
-        C.black,
-      );
-    }
-    oval(g, 0, 4, 22, 28, C.pink);
-  } else {
-    oval(g, s * 14, -2, 46, 46, C.gold);
-    oval(g, s * 14, -2, 30, 30, C.glass);
-    path(
-      g,
-      [
-        [s * 6, -6],
-        [s * 14, -12],
-      ],
-      3,
-      C.white,
-    );
-    path(
-      g,
-      [
-        [s * -8, 4],
-        [s * -26, 18],
-        [s * -42, 10],
-      ],
-      3,
-      COLORS.ink,
-    );
-  }
-}
-
-/** La patilla que asoma de un bulto, desde su centro hasta `end`, hacia `side`. */
-export function drawGlassesTip(g: G, kind: LostKind, side: number, end: number): void {
-  const colors: Record<LostKind, number> = {
-    real: C.red,
-    twin: C.red,
-    decoyA: C.blue,
-    decoyB: C.black,
-    decoyC: C.grey,
-  };
-  const tip = side * end;
-  tube(
-    g,
-    [
-      [0, 0],
-      [tip - side * 10, 0],
-      [tip, 12],
-    ],
-    8,
-    colors[kind],
-  );
-  if (kind === 'real') {
-    chain(g, [
-      [tip, 15],
-      [tip - side * 5, 22],
-      [tip - side * 14, 26],
-      [tip - side * 23, 27],
-    ]);
-  }
 }
