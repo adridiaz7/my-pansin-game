@@ -11,6 +11,8 @@ export interface PointerPosition {
   pointerId: number;
 }
 
+export type Direction = -1 | 0 | 1;
+
 /** Datos que acompañan a cada acción. */
 export interface InputEvents {
   pointerDown: PointerPosition;
@@ -19,6 +21,8 @@ export interface InputEvents {
     /** true si no lo soltó el jugador (pérdida de foco, gesto del sistema…): no cuenta como jugada. */
     cancelled?: boolean;
   };
+  /** Flechas o A y D: -1 izquierda, 1 derecha, 0 al soltar. Es una comodidad: todo se juega con puntero. */
+  steer: { direction: Direction };
   /** Pulsar o machacar: Espacio o botón táctil. No lleva datos. */
   action: undefined;
 }
@@ -36,5 +40,6 @@ export interface SimulatedInput extends InputSource {
   pointerDown(position: PointerPosition): void;
   pointerMove(position: PointerPosition): void;
   pointerUp(position: PointerPosition): void;
+  steer(direction: Direction): void;
   action(): void;
 }

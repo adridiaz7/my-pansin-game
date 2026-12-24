@@ -14,6 +14,7 @@ import { equilibrar } from './equilibrar';
 import { esconder } from './esconder';
 import { espantar } from './espantar';
 import { espolvorear } from './espolvorear';
+import { esquivar } from './esquivar';
 import { hornear } from './hornear';
 import { proteger } from './proteger';
 import { servir } from './servir';
@@ -34,6 +35,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   esconder,
   espantar,
   espolvorear,
+  esquivar,
   buscar,
   cobrar,
   clasificar,

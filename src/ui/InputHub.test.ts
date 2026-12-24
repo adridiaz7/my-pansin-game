@@ -14,6 +14,22 @@ describe('InputHub', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it('la dirección solo avisa cuando cambia, y se suelta con lo demás', () => {
+    const hub = new InputHub();
+    const steer = vi.fn();
+    hub.on('steer', steer);
+    hub.steer(-1);
+    hub.steer(-1);
+    hub.steer(1);
+    hub.releaseAll();
+    hub.releaseAll();
+    expect(steer.mock.calls.map(([data]) => data)).toEqual([
+      { direction: -1 },
+      { direction: 1 },
+      { direction: 0 },
+    ]);
+  });
+
   it('suelta como cancelados todos los punteros pulsados, una sola vez', () => {
     const hub = new InputHub();
     const up = vi.fn();

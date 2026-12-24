@@ -80,6 +80,22 @@ test('mantener Espacio es una sola acción', async ({ page }) => {
   expect(await readLog(page)).toEqual([{ event: 'action' }]);
 });
 
+test('las flechas y A y D dan una dirección; manda la última pulsada', async ({ page }) => {
+  await openShop(page);
+  await page.evaluate(() => {
+    const w = window as unknown as PansinWindow;
+    w.__pansin!.input.on('steer', ({ direction }) => w.log.push({ event: 'steer', x: direction }));
+  });
+  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('KeyD');
+  await page.keyboard.up('KeyD');
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('KeyA');
+  expect((await readLog(page)).map(({ x }) => x)).toEqual([-1, 1, -1, 0, 1, 0, -1, 0]);
+});
+
 test('al perder el foco se suelta el puntero como cancelado, una sola vez', async ({ page }) => {
   await openShop(page);
   const at = await toScreen(page, 100, 200);

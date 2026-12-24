@@ -65,7 +65,8 @@ Proyecto personal y no comercial. Se priorizan herramientas gratuitas.
 - **Acción de botón:** algunos microjuegos usan además una acción "pulsar o machacar".
   - En PC, la acción se lanza con la tecla **Espacio**.
   - En pantallas táctiles, con un **botón de acción en pantalla**, siempre igual y siempre en el mismo lugar (abajo a la derecha, 96×96 px de juego). Solo aparece en los microjuegos que lo declaran.
-- **Abstracción:** los microjuegos **nunca leen teclas ni eventos del navegador directamente**. Usan el gestor de entrada (`src/core/input.ts` para los tipos, `src/ui/InputManager.ts` para la implementación), que emite acciones abstractas: `pointerDown`, `pointerMove`, `pointerUp`, `action`.
+- **Dirección con el teclado:** en PC, **← →** o **A y D** dan una dirección (izquierda, derecha o nada). Es una **comodidad opcional**: el microjuego que la use tiene que poder jugarse igual con el puntero. Si se pulsan dos teclas, manda la última.
+- **Abstracción:** los microjuegos **nunca leen teclas ni eventos del navegador directamente**. Usan el gestor de entrada (`src/core/input.ts` para los tipos, `src/ui/InputManager.ts` para la implementación), que emite acciones abstractas: `pointerDown`, `pointerMove`, `pointerUp`, `steer`, `action`.
 - **Detección:** si el dispositivo es táctil, se usa `matchMedia('(pointer: coarse)')`. En dispositivos híbridos, el botón aparece al detectar el primer toque.
 
 ### 3.2 Distribución de la pantalla

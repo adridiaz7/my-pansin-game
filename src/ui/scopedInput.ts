@@ -34,7 +34,8 @@ export function createScopedInput(source: InputSource, area: Rect): ScopedInput 
   return {
     on<K extends InputEventName>(event: K, handler: (data: InputEvents[K]) => void) {
       const off = source.on(event, (data) => {
-        if (data && (foreign.has(data.pointerId) || data === foreignUp)) return;
+        if (data && 'pointerId' in data && (foreign.has(data.pointerId) || data === foreignUp))
+          return;
         handler(data);
       });
       live.add(off);
