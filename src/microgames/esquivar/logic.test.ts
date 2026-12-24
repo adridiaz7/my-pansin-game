@@ -75,6 +75,32 @@ describe('la cara', () => {
     expect(dodge.faceX).toBe(FACE.margin);
   });
 
+  it('con las flechas va hacia ese lado mientras se mantienen, y al soltar se queda ahí', () => {
+    const dodge = make();
+    dodge.steer(-1);
+    wait(dodge, 200);
+    const x = dodge.faceX;
+    expect(x).toBeLessThan(464 - FACE.speed * 0.18);
+    dodge.steer(0);
+    wait(dodge, 200);
+    expect(dodge.faceX).toBeCloseTo(x, 0);
+    dodge.steer(1);
+    wait(dodge, 100);
+    expect(dodge.faceX).toBeGreaterThan(x);
+  });
+
+  it('con una flecha pulsada, que el ratón tiemble no molesta; al soltarla, vuelve a mandar', () => {
+    const dodge = make();
+    dodge.steer(1);
+    dodge.point(1, 100);
+    wait(dodge, 100);
+    expect(dodge.faceX).toBeGreaterThan(464);
+    dodge.steer(0);
+    dodge.point(1, 300);
+    wait(dodge, 700);
+    expect(dodge.faceX).toBeCloseTo(300, 0);
+  });
+
   it('con un dedo puesto, manda ese dedo hasta que se levanta', () => {
     const dodge = make();
     dodge.press(1, 600);

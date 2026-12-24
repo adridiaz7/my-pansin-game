@@ -32,6 +32,7 @@ export const esquivar: MicrogameDefinition = {
       input.on('pointerDown', ({ x, pointerId }) => dodge.press(pointerId, x - area.x)),
       // Con ratón basta con moverlo, sin pulsar.
       input.on('pointerMove', ({ x, pointerId }) => dodge.point(pointerId, x - area.x)),
+      input.on('steer', ({ direction }) => dodge.steer(direction)),
       input.on('pointerUp', ({ pointerId }) => dodge.release(pointerId)),
     ];
 

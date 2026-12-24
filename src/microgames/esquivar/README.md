@@ -8,12 +8,13 @@ da la vuelta y regresa: si la esquivas, se la come él.
 
 ## Controles
 
-Solo puntero. No usa el botón de acción. Solo cuenta la posición horizontal: la cara se mueve a una altura
+Puntero o teclado. No usa el botón de acción. Solo cuenta la posición horizontal: la cara se mueve a una altura
 fija y debajo queda sitio para el dedo.
 
 | Acción | Efecto |
 |---|---|
 | Mover el ratón (sin pulsar) o arrastrar el dedo | La cara va hacia ahí, a 700 px/s como mucho. |
+| Flechas ← → o A y D | La cara va hacia ese lado mientras se mantienen. |
 | No tocar | La primera tarta te da. |
 
 ## Cómo se juega

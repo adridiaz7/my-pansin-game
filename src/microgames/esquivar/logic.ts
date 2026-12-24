@@ -1,3 +1,4 @@
+import type { Direction } from '../../core/input';
 import type { Rng } from '../../core/rng';
 import type { Difficulty, MicrogameResult } from '../types';
 
@@ -93,6 +94,8 @@ export interface Dodge {
   /** El puntero está en `x`: un ratón sin pulsar o el dedo que manda. */
   point(pointerId: number, x: number): void;
   press(pointerId: number, x: number): void;
+  /** Con el teclado: hacia ese lado mientras se mantenga; con 0 se queda donde está. */
+  steer(direction: Direction): void;
   release(pointerId: number): void;
 }
 
@@ -139,6 +142,7 @@ export function createDodge(options: DodgeOptions): Dodge {
   let faceX = width / 2;
   let target = faceX;
   let finger: number | undefined;
+  let steering = false;
   let thrown = 0;
   let dodged = 0;
   let aimX = faceX;
@@ -275,13 +279,18 @@ export function createDodge(options: DodgeOptions): Dodge {
       }
     },
     point(pointerId, x) {
-      if (result || (finger !== undefined && finger !== pointerId)) return;
+      if (result || steering || (finger !== undefined && finger !== pointerId)) return;
       target = clamp(x, left, right);
     },
     press(pointerId, x) {
       if (result || finger !== undefined) return;
       finger = pointerId;
       target = clamp(x, left, right);
+    },
+    steer(direction) {
+      if (result) return;
+      steering = direction !== 0;
+      target = direction === 0 ? faceX : direction < 0 ? left : right;
     },
     release(pointerId) {
       if (finger === pointerId) finger = undefined;
