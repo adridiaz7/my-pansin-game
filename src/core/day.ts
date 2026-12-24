@@ -8,9 +8,17 @@ import { sale, type Sale } from './economy';
 import type { EventBus } from './events';
 import { createReputation, type ReputationChange } from './reputation';
 import type { Shop, ShopEvents } from './shop';
+import { createStreak } from './streak';
 
-/** `closing`: puertas cerradas, se termina la cola. */
-export type DayPhase = 'open' | 'closing' | 'ended';
+/** `closing`: puertas cerradas, se termina la cola. `boss`: tienda vacía, a la espera del jefe. */
+export type DayPhase = 'open' | 'closing' | 'boss' | 'ended';
+
+/** Cómo ha ido con el jefe: lo que paga y cuánto quedó de su objeto. */
+export interface BossPayment {
+  readonly coins: number;
+  readonly pieces: number;
+  readonly total: number;
+}
 
 export interface DaySummary {
   readonly outcome: 'passed' | 'failed';
@@ -32,14 +40,25 @@ export interface DaySummary {
   readonly lostByRetries: number;
   readonly failedSteps: number;
   readonly bestStreak: number;
+  /** La racha tras el objetivo: la más larga y las monedas que ha dado. */
+  readonly streakBest: number;
+  readonly streakEarned: number;
+  /** `null` si no ha venido. */
+  readonly boss: BossPayment | null;
+  /** Sin contar al jefe. */
   readonly elapsedMs: number;
 }
 
 export interface DayEvents {
-  moneyEarned: Sale & { customerId: number; pot: number };
+  /** `total` incluye lo de la racha. */
+  moneyEarned: Sale & { customerId: number; streakBonus: number; pot: number };
   reputationChanged: ReputationChange;
   goalReached: { goal: number };
+  /** Solo tras el objetivo. Si `to` es 0, se ha roto. */
+  streakChanged: { from: number; to: number };
   doorsClosed: undefined;
+  /** La tienda se ha vaciado y el día espera a `finishBoss`. */
+  bossArrived: undefined;
   /** Llega después de todos los avisos de la tienda de esa misma operación. */
   dayEnded: {
     summary: DaySummary;
@@ -53,6 +72,8 @@ export interface Day {
   advance(dtMs: number): void;
   /** Se usa en lugar de `shop.resolveStep`; `false` si el tique ya no vale. */
   resolveStep(attemptId: number, success: boolean): boolean;
+  /** Cobra al jefe y acaba el día. Solo vale en la fase `boss`. */
+  finishBoss(payment: BossPayment): void;
   /** Pasa a `ended` en cuanto la reputación llega a 0, antes incluso de `dayEnded`. */
   readonly phase: DayPhase;
   readonly elapsedMs: number;
@@ -62,6 +83,8 @@ export interface Day {
   readonly earned: number;
   readonly goal: number;
   readonly reputation: number;
+  /** Pedidos perfectos seguidos desde el objetivo; `null` si aún no se ha cumplido. */
+  readonly streak: number | null;
   /** `null` hasta que el día acaba. */
   readonly summary: DaySummary | null;
 }
@@ -76,6 +99,8 @@ export interface DayOptions {
   reputation: number;
   durationMs?: number;
   goal?: number;
+  /** Si al vaciarse la tienda viene un jefe. */
+  boss?: boolean;
 }
 
 /**
@@ -89,6 +114,7 @@ export function createDay({
   reputation: reputationStart,
   durationMs = DAY.durationMs,
   goal = DAY.goal,
+  boss = false,
 }: DayOptions): Day {
   if (!Number.isSafeInteger(potStart) || potStart < 0) {
     throw new RangeError(`Bote no válido: ${potStart}`);
@@ -101,6 +127,7 @@ export function createDay({
   }
 
   const reputation = createReputation(reputationStart);
+  const streak = createStreak();
   const initialReputation = reputation.value;
   const warmupMs = durationMs * DAY.warmupFraction;
   /** Ningún cliente que aún no haya llegado puede irse antes de esto. */
@@ -112,6 +139,7 @@ export function createDay({
   let warmup = true;
   let summary: DaySummary | null = null;
   let announced = false;
+  let bossPayment: BossPayment | null = null;
   /** Operaciones sobre la tienda en curso: un suscriptor puede anidar una dentro de otra. */
   let depth = 0;
   const totals = {
@@ -139,14 +167,36 @@ export function createDay({
       reputationStart: initialReputation,
       reputationEnd: reputation.value,
       bestStreak: reputation.bestStreak,
+      streakBest: streak.best,
+      streakEarned: streak.earned,
+      boss: bossPayment,
       elapsedMs,
     };
+  };
+
+  /** Se ha ido el último: o viene el jefe, o se acaba el día. */
+  const shopEmptied = () => {
+    if (!boss) {
+      end();
+      return;
+    }
+    phase = 'boss';
+    bus.emit('bossArrived', undefined);
   };
 
   const announceReputation = (changes: readonly ReputationChange[]) => {
     // El estado final se fija antes de avisar: quien escuche ya ve el día acabado.
     if (reputation.value === 0) end();
     for (const change of changes) bus.emit('reputationChanged', change);
+  };
+
+  const announceStreak = (from: number) => {
+    if (streak.count !== from) bus.emit('streakChanged', { from, to: streak.count });
+  };
+  const breakStreak = () => {
+    const from = streak.count;
+    streak.break();
+    announceStreak(from);
   };
 
   bus.on('customerServed', ({ customer, failures, incidentsSolved }) => {
@@ -159,37 +209,47 @@ export function createDay({
       incidentsSolved,
     });
     const before = totals.earned;
-    totals.earned += result.total;
+    const streakBefore = streak.count;
+    // El pedido que cumple el objetivo aún no cuenta: la racha empieza con el siguiente.
+    const streakBonus = before >= goal ? streak.serve(failures === 0) : 0;
+    const total = result.total + streakBonus;
+    totals.earned += total;
     totals.tips += result.speedTip + result.perfectTip + result.incidentTip;
     totals.served++;
     if (failures === 0) totals.perfect++;
     const changes = reputation.serve(failures === 0);
     bus.emit('moneyEarned', {
       ...result,
+      total,
+      streakBonus,
       customerId: customer.id,
       pot: potStart + totals.earned,
     });
     if (before < goal && totals.earned >= goal) bus.emit('goalReached', { goal });
+    announceStreak(streakBefore);
     announceReputation(changes);
   });
 
   bus.on('stepFailed', () => {
     if (phase === 'ended') return;
     totals.failedSteps++;
+    breakStreak();
     announceReputation(reputation.stepFailed(warmup));
   });
 
-  bus.on('customerLost', ({ reason }) => {
+  bus.on('customerLost', ({ reason, attended }) => {
     if (phase === 'ended') return;
     if (reason === 'patience') totals.lostByPatience++;
     else totals.lostByRetries++;
+    // Al que aún esperaba en la cola no se le podía salvar: cuesta reputación, pero no la racha.
+    if (attended) breakStreak();
     announceReputation(reputation.lose(warmup));
   });
 
   /** Tras cada operación: comprueba si el día ha acabado y, si es así, para la tienda y avisa. */
   const settle = (attemptBefore: number | null) => {
     if (depth > 0 || announced) return;
-    if (phase === 'closing' && shop.customers.length === 0) end();
+    if (phase === 'closing' && shop.customers.length === 0) shopEmptied();
     if (!summary) return;
     announced = true;
     // Si la tienda ya canceló por su cuenta el paso que había, también hay que avisarlo.
@@ -223,7 +283,7 @@ export function createDay({
       const attemptBefore = shop.attempt?.id ?? null;
       onShop(() => {
         let leftMs = dtMs;
-        while (leftMs > 0 && phase !== 'ended') {
+        while (leftMs > 0 && (phase === 'open' || phase === 'closing')) {
           const stepMs = Math.min(leftMs, untilNextCut());
           warmup = elapsedMs < warmupMs;
           elapsedMs += stepMs;
@@ -234,7 +294,7 @@ export function createDay({
             shop.closeDoors();
             bus.emit('doorsClosed', undefined);
           }
-          if (phase === 'closing' && shop.customers.length === 0) end();
+          if (phase === 'closing' && shop.customers.length === 0) shopEmptied();
         }
       });
       settle(attemptBefore);
@@ -247,6 +307,15 @@ export function createDay({
       settle(null);
       return accepted;
     },
+    finishBoss(payment) {
+      if (phase !== 'boss') return;
+      bossPayment = payment;
+      const before = totals.earned;
+      totals.earned += payment.coins;
+      if (before < goal && totals.earned >= goal) bus.emit('goalReached', { goal });
+      end();
+      settle(null);
+    },
     get phase() {
       return phase;
     },
@@ -256,6 +325,9 @@ export function createDay({
     durationMs,
     get pot() {
       return potStart + totals.earned;
+    },
+    get streak() {
+      return totals.earned >= goal ? streak.count : null;
     },
     get earned() {
       return totals.earned;

@@ -52,6 +52,8 @@ export interface ShopEvents {
   customerLost: {
     customer: Customer;
     reason: 'patience' | 'retries';
+    /** Estaba en el mostrador; si no, aún esperaba en la cola. */
+    attended: boolean;
     cancelledAttemptId: number | null;
   };
 }
@@ -194,8 +196,9 @@ export function createShop({
     entry: Entry,
     reason: 'patience' | 'retries',
     cancelledAttemptId: number | null,
+    attended = true,
   ) => {
-    post('customerLost', { customer: snapshot(entry), reason, cancelledAttemptId });
+    post('customerLost', { customer: snapshot(entry), reason, attended, cancelledAttemptId });
     remove(entry);
   };
 
@@ -236,13 +239,15 @@ export function createShop({
     for (const entry of queue) notifyMoods(entry, entry.patience.advance(ms));
     waitMs = Math.max(0, waitMs - ms);
 
+    // Se mira antes de que salga nadie: si se van dos a la vez, el segundo no ha llegado a pasar.
+    const attended = queue[0];
     for (const entry of queue.filter((candidate) => candidate.patience.depleted)) {
       let cancelledAttemptId: number | null = null;
       if (attempt?.customerId === entry.id) {
         cancelledAttemptId = attempt.id;
         attempt = null;
       }
-      lose(entry, 'patience', cancelledAttemptId);
+      lose(entry, 'patience', cancelledAttemptId, entry === attended);
     }
     admit();
   };

@@ -1,17 +1,17 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
-import type { GlassesKind, ItemKind } from './logic';
+import type { LostKind, ItemKind } from './logic';
 
 /**
  * Los trastos y las gafas, dibujados por código hasta que haya imágenes. Cada uno se pinta centrado en
  * (0, 0): un trasto cabe en 92×76 y unas gafas en 84×40.
  */
 
-type G = Phaser.GameObjects.Graphics;
-type Points = readonly (readonly [number, number])[];
+export type G = Phaser.GameObjects.Graphics;
+export type Points = readonly (readonly [number, number])[];
 
 const INK = 4;
-const C = {
+export const C = {
   white: 0xfff6e6,
   grey: 0x9a949c,
   pink: 0xe58c8a,
@@ -38,33 +38,41 @@ const T = {
 
 const ink = (g: G, width = INK) => g.lineStyle(width, COLORS.ink);
 
-function oval(g: G, x: number, y: number, w: number, h: number, color: number): void {
+export function oval(g: G, x: number, y: number, w: number, h: number, color: number): void {
   g.fillStyle(color).fillEllipse(x, y, w, h);
   ink(g).strokeEllipse(x, y, w, h);
 }
 
-function box(g: G, x: number, y: number, w: number, h: number, r: number, color: number): void {
+export function box(
+  g: G,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  color: number,
+): void {
   g.fillStyle(color).fillRoundedRect(x, y, w, h, r);
   ink(g).strokeRoundedRect(x, y, w, h, r);
 }
 
-function shape(g: G, points: Points, color: number): void {
+export function shape(g: G, points: Points, color: number): void {
   const list = points.map(([x, y]) => new Phaser.Math.Vector2(x, y));
   g.fillStyle(color).fillPoints(list, true);
   ink(g).strokePoints(list, true, true);
 }
 
-function eye(g: G, x: number, y: number, size = 7): void {
+export function eye(g: G, x: number, y: number, size = 7): void {
   g.fillStyle(COLORS.ink).fillCircle(x, y, size / 2);
 }
 
-function path(g: G, points: Points, width: number, color: number): void {
+export function path(g: G, points: Points, width: number, color: number): void {
   const list = points.map(([x, y]) => new Phaser.Math.Vector2(x, y));
   g.lineStyle(width, color).strokePoints(list, false, false);
 }
 
 /** Trazo grueso de color con borde de tinta. */
-function tube(g: G, points: Points, width: number, color: number): void {
+export function tube(g: G, points: Points, width: number, color: number): void {
   path(g, points, width + INK * 2, COLORS.ink);
   path(g, points, width, color);
 }
@@ -384,7 +392,7 @@ export function drawItem(g: G, kind: ItemKind): void {
 }
 
 /** La cadenita de cuentas doradas: la firma de las gafas buenas. */
-function chain(g: G, points: Points): void {
+export function chain(g: G, points: Points): void {
   for (const [x, y] of points) {
     g.fillStyle(COLORS.ink).fillCircle(x, y, 5);
     g.fillStyle(C.gold).fillCircle(x, y, 3);
@@ -392,9 +400,9 @@ function chain(g: G, points: Points): void {
 }
 
 /** `side` es el lado por el que asoman: hacia ahí cae la cadena. */
-export function drawGlasses(g: G, kind: GlassesKind, side: number): void {
+export function drawGlasses(g: G, kind: LostKind, side: number): void {
   const s = side;
-  if (kind === 'real' || kind === 'chainless') {
+  if (kind === 'real' || kind === 'twin') {
     for (const d of [-1, 1]) {
       shape(
         g,
@@ -447,7 +455,7 @@ export function drawGlasses(g: G, kind: GlassesKind, side: number): void {
         [s * 27, 25],
       ]);
     }
-  } else if (kind === 'diving') {
+  } else if (kind === 'decoyA') {
     tube(
       g,
       [
@@ -460,7 +468,7 @@ export function drawGlasses(g: G, kind: GlassesKind, side: number): void {
     box(g, -38, -19, 76, 38, 14, C.blue);
     box(g, -30, -12, 26, 23, 9, C.glass);
     box(g, 4, -12, 26, 23, 9, C.glass);
-  } else if (kind === 'joke') {
+  } else if (kind === 'decoyB') {
     for (const d of [-1, 1]) {
       g.fillStyle(C.glass).fillCircle(d * 23, -5, 16);
       g.lineStyle(7, C.black).strokeCircle(d * 23, -5, 17);
@@ -511,13 +519,13 @@ export function drawGlasses(g: G, kind: GlassesKind, side: number): void {
 }
 
 /** La patilla que asoma de un bulto, desde su centro hasta `end`, hacia `side`. */
-export function drawPatilla(g: G, kind: GlassesKind, side: number, end: number): void {
-  const colors: Record<GlassesKind, number> = {
+export function drawGlassesTip(g: G, kind: LostKind, side: number, end: number): void {
+  const colors: Record<LostKind, number> = {
     real: C.red,
-    chainless: C.red,
-    diving: C.blue,
-    joke: C.black,
-    monocle: C.grey,
+    twin: C.red,
+    decoyA: C.blue,
+    decoyB: C.black,
+    decoyC: C.grey,
   };
   const tip = side * end;
   tube(

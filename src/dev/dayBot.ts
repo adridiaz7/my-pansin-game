@@ -34,7 +34,7 @@ export async function playDay(game: Phaser.Game): Promise<void> {
     const { phase, ordering, bubble } = shop().snapshot();
     if (phase === 'results') break;
     const active = game.scene.isActive('microgame');
-    if (phase === 'intro') tap();
+    if (phase === 'intro' || phase === 'bossIntro') tap();
     else if (active && microgame().phase === 'playing') {
       microgame().instance!.testHooks.playToWin(input);
     } else if (phase === 'service' && ordering === null && bubble) tap();
@@ -46,7 +46,8 @@ export async function playDay(game: Phaser.Game): Promise<void> {
     await Promise.resolve();
     // Abrir y cerrar pantallas necesita un fotograma de verdad.
     const closed = !active || microgame().phase === 'closed';
-    if (closed && (active || ordering !== null || phase === 'wrapUp')) await frame();
+    if (closed && (active || ordering !== null || phase === 'boss' || phase === 'wrapUp'))
+      await frame();
   }
   game.scene.resume('shop');
   await frame();

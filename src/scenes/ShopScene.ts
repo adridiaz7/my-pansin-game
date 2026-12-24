@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
 import {
+  BOSS,
+  BOSS_UI,
   COLORS,
   COUNTER_TOP,
   DAY,
@@ -10,6 +12,7 @@ import {
   SHOP_UI,
   STORY,
 } from '../config';
+import { createBoss, type Boss, type BossEvents } from '../core/boss';
 import type { ClientTypeId } from '../core/clients';
 import type { Clock } from '../core/clock';
 import { createDay, type Day, type DayEvents } from '../core/day';
@@ -21,12 +24,15 @@ import { createShop, type Shop, type ShopEvents } from '../core/shop';
 import { es } from '../i18n/es';
 import type { Difficulty, MicrogameDefinition } from '../microgames/types';
 import { addActionButton } from '../ui/ActionButton';
+import { createBossRunner, type BossRunner } from '../ui/boss/bossRunner';
+import { BossView } from '../ui/boss/BossView';
 import type { ClientArt } from '../ui/client/clientArt';
 import { CLIENT_ART } from '../ui/client/clients';
 import { isInside } from '../ui/coords';
 import {
   canChooseCustomer,
   daySeed,
+  hasBoss,
   isWeekOver,
   nextDay,
   repeatDay,
@@ -35,7 +41,7 @@ import {
 } from '../ui/day/campaign';
 import { createDayFlow, type DayFlow } from '../ui/day/dayFlow';
 import { createDayLog, type DayLog } from '../ui/day/dayLog';
-import { clockText } from '../ui/day/dayText';
+import { remainingText } from '../ui/day/dayText';
 import { Hud } from '../ui/day/Hud';
 import { showPansinPanel } from '../ui/day/IntroPanel';
 import { RESTART_BUTTON } from '../ui/day/panelLayout';
@@ -72,6 +78,8 @@ export interface ShopSetup {
   microgames: readonly MicrogameDefinition[];
   /** `?imprevistos=`: ninguno, o uno en cada pedido. */
   incidents?: 'none' | 'all';
+  /** `?jefe=`: ninguno, o directo a él sin abrir la tienda. */
+  boss?: 'none' | 'now';
   /** `?microgame=`: la tienda no lanza pedidos, para no pisar al que se está probando. */
   freePlay: boolean;
   /** `?client=`: todos los clientes son de este tipo. */
@@ -99,6 +107,9 @@ export class ShopScene extends Phaser.Scene {
   private log: DayLog | undefined;
   private hud: Hud | undefined;
   private closePanel: (() => void) | undefined;
+  private boss: Boss | undefined;
+  private bossRunner: BossRunner | undefined;
+  private bossView: BossView | undefined;
   private resultsShown = false;
   /** La historia está en pantalla: aún no hay día. */
   private inStory = false;
@@ -115,6 +126,7 @@ export class ShopScene extends Phaser.Scene {
     // La escena se reinicia en cada día: nada del anterior puede quedar.
     this.shop = this.runner = this.day = this.flow = undefined;
     this.launcher = this.log = this.hud = this.closePanel = undefined;
+    this.boss = this.bossRunner = this.bossView = undefined;
     this.resultsShown = false;
     this.inStory = false;
     this.servedMs = null;
@@ -159,6 +171,7 @@ export class ShopScene extends Phaser.Scene {
       runner!.tick(gameMs);
     }
     flow?.advance(gameMs, this.launcher!.busy);
+    this.tickBoss(gameMs);
     if (this.inStory) this.tickGuided(gameMs);
     this.panelGuardMs = Math.max(0, this.panelGuardMs - gameMs);
     this.queue.sync(this.shop?.customers ?? []);
@@ -175,10 +188,22 @@ export class ShopScene extends Phaser.Scene {
     }
 
     if (day) {
-      const { reputation, earned, goal, elapsedMs, durationMs } = day;
-      const time = clockText(elapsedMs, durationMs);
-      const closed = day.phase !== 'open';
-      this.hud!.update({ reputation, earned, goal, time, closed }, gameMs);
+      const { reputation, earned, goal, streak, elapsedMs, durationMs } = day;
+      const { boss } = this;
+      // Con el jefe, el reloj y el aviso son los suyos, y la racha no cuenta.
+      const leftMs = boss ? boss.leftMs : durationMs - elapsedMs;
+      this.hud!.update(
+        {
+          reputation,
+          earned,
+          goal,
+          time: remainingText(0, Math.max(0, leftMs)),
+          closed: day.phase !== 'open' && !boss,
+          hurry: leftMs <= (boss ? BOSS_UI.hurryMs : DAY_UI.hurryMs),
+          streak: boss ? null : streak,
+        },
+        gameMs,
+      );
     }
     if (flow?.phase === 'results' && !this.resultsShown) this.showResults();
   }
@@ -193,9 +218,13 @@ export class ShopScene extends Phaser.Scene {
       startReputation: this.campaign.reputation,
       reputation: day?.reputation,
       earned: day?.earned,
+      streak: day?.streak ?? null,
       goal: day?.goal,
       summary: day?.summary ?? null,
       hud: this.hud?.texts,
+      boss: this.boss
+        ? { pieces: this.boss.pieces, leftMs: this.boss.leftMs, result: this.boss.result }
+        : null,
       customers: (this.shop?.customers ?? []).map((customer) => {
         const actor = this.queue.actors.find(({ id }) => id === customer.id);
         return {
@@ -285,7 +314,10 @@ export class ShopScene extends Phaser.Scene {
   /** Monta la jornada: la tienda del core, el día que la gobierna y quien lanza los microjuegos. */
   private openDay(): void {
     const { microgames, freePlay, clientType, difficulty, speed } = this.setup;
-    const { durationMs = DAY.durationMs, goal = DAY.goal, intro } = this.setup;
+    const { goal = DAY.goal, intro } = this.setup;
+    const straightToBoss = this.setup.boss === 'now';
+    // Cerrar antes de que llegue el primer cliente deja la tienda vacía, y al vaciarse viene el jefe.
+    const durationMs = straightToBoss ? 1 : (this.setup.durationMs ?? DAY.durationMs);
     const products = availableProducts(microgames);
     // Sin ningún producto completo no hay nada que pedir: la tienda se queda vacía.
     if (products.length === 0) return;
@@ -310,7 +342,8 @@ export class ShopScene extends Phaser.Scene {
       ...(clientType && { clientTypes: [clientType] }),
     });
     // Antes que las vistas: cuando ellas reciban un aviso, el dinero y la reputación ya estarán al día.
-    const day = createDay({ bus, shop, pot, reputation, durationMs, goal });
+    const boss = !freePlay && this.setup.boss !== 'none' && (straightToBoss || hasBoss(number));
+    const day = createDay({ bus, shop, pot, reputation, durationMs, goal, boss });
     const log = createDayLog({ day: number, seed, durationMs, goal, difficulty, speed });
     const launcher = createMicrogameLauncher({
       microgames,
@@ -337,7 +370,12 @@ export class ShopScene extends Phaser.Scene {
       launcher,
       guardMs: SHOP_UI.startGuardMs,
     });
-    const flow = createDayFlow({ intro: intro && !freePlay, pressGuardMs: DAY_UI.pressGuardMs });
+    const flow = createDayFlow({
+      intro: intro && !freePlay,
+      pressGuardMs: DAY_UI.pressGuardMs,
+      bossIntroMs: BOSS_UI.introMs,
+      bossOutroMs: BOSS_UI.outroMs,
+    });
     const hud = new Hud(this, DEPTH.hud);
     Object.assign(this, { shop, day, log, launcher, runner, flow, hud });
 
@@ -357,6 +395,8 @@ export class ShopScene extends Phaser.Scene {
     });
     bus.on('reputationChanged', ({ from, to }) => hud.flash(to > from));
     bus.on('goalReached', () => hud.notice(es.day.goalReached));
+    bus.on('streakChanged', ({ from, to }) => hud.streakChanged(from, to));
+    bus.on('bossArrived', () => flow.bossArrives());
     bus.on('dayEnded', ({ cancelledAttemptId }) => {
       // Con `?microgame=` se está probando uno suelto: no se le pone la evaluación encima.
       if (freePlay) return;
@@ -379,6 +419,62 @@ export class ShopScene extends Phaser.Scene {
         portrait: !fromStory,
       });
     }
+  }
+
+  /** El jefe aparece cuando se cierra el último microjuego, se presenta y, después, se pelea. */
+  private tickBoss(gameMs: number): void {
+    const { flow, launcher } = this;
+    if (flow?.phase === 'bossIntro' && !this.boss && !launcher!.busy) this.openBoss();
+    if (flow?.phase === 'boss') {
+      this.closePanel?.();
+      this.closePanel = undefined;
+      this.bossRunner!.tick(gameMs);
+    }
+    if (this.boss) this.bossView!.update(this.boss.pieces, gameMs);
+  }
+
+  private openBoss(): void {
+    const { microgames, difficulty, speed } = this.setup;
+    const seed = `${daySeed(this.campaign)}/jefe`;
+    const bus = createEventBus<BossEvents>();
+    const products = availableProducts(microgames);
+    const boss = createBoss({ bus, rng: createRng(seed), products });
+    const launcher = createMicrogameLauncher({
+      microgames,
+      seed,
+      difficulty,
+      speed,
+      open: (launch) => openMicrogame(this.game, launch),
+      stop: () => this.game.scene.stop(MicrogameScene.KEY),
+      report: ({ attempt, success, playedMs, durationMs }) =>
+        this.log!.step(this.day!.elapsedMs + BOSS.durationMs - boss.leftMs, {
+          customerId: attempt.customerId,
+          step: attempt.step,
+          product: attempt.product,
+          success,
+          playedMs,
+          durationMs,
+        }),
+    });
+    const bossView = new BossView(this, DEPTH.client);
+    const bossRunner = createBossRunner({ boss, launcher });
+    Object.assign(this, { boss, launcher, bossView, bossRunner });
+
+    bus.on('pieceEaten', () => bossView.bite());
+    bus.on('bossEnded', ({ completed, coins, pieces, total }) => {
+      const { x, y } = bossView.paymentAt;
+      if (coins > 0) this.hud!.float(x, y, `+${coins}`, 30);
+      this.day!.finishBoss({ coins, pieces, total });
+      this.hud!.notice(completed ? es.boss.completed : es.boss.timeUp);
+    });
+
+    this.panelGuardMs = DAY_UI.pressGuardMs;
+    this.closePanel = showPansinPanel(this, DEPTH.panel, {
+      title: es.boss.name,
+      lines: [es.boss.order, es.boss.rules],
+      action: 'fight',
+      portrait: false,
+    });
   }
 
   private showWeekOver(): void {
@@ -429,6 +525,11 @@ export class ShopScene extends Phaser.Scene {
       if (this.panelGuardMs > 0) return;
       this.flow.open();
       this.closePanel?.();
+      this.closePanel = undefined;
+      return;
+    }
+    if (this.flow?.phase === 'bossIntro') {
+      if (this.boss && this.panelGuardMs === 0) this.flow.fight();
       return;
     }
     if (this.flow?.phase !== 'service') return;

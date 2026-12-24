@@ -4,14 +4,16 @@ import type { Difficulty } from '../types';
 import {
   createSearch,
   DRAG,
-  GLASSES,
-  GLASSES_HIT,
+  LOST,
+  LOST_HIT,
+  SOUGHT,
   ITEM,
   LOCK_MS,
   VARIANTS,
   type Point,
   type Rect,
   type Search,
+  type Sought,
 } from './logic';
 
 const DURATION = 6000;
@@ -28,6 +30,7 @@ const search = (
     difficulty?: Difficulty;
     variant?: number;
     seed?: string;
+    sought?: Sought;
     size?: (typeof SIZES)[number];
   } = {},
 ) =>
@@ -36,15 +39,16 @@ const search = (
     variant: options.variant ?? PEEK,
     durationMs: DURATION,
     rng: createRng(options.seed ?? 'a'),
+    ...(options.sought && { sought: options.sought }),
     ...(options.size ?? SIZES[0]!),
   });
 
-const real = (game: Search) => game.glasses.find((pair) => pair.kind === 'real')!;
-const fake = (game: Search) => game.glasses.find((pair) => pair.kind !== 'real')!;
+const real = (game: Search) => game.lost.find((pair) => pair.kind === 'real')!;
+const fake = (game: Search) => game.lost.find((pair) => pair.kind !== 'real')!;
 const host = (game: Search, pair = real(game)) => game.items[pair.item]!;
 /** Un trasto del que no asoma nada. */
 const plain = (game: Search) =>
-  game.items.find((item) => !game.glasses.some((pair) => pair.item === item.id))!;
+  game.items.find((item) => !game.lost.some((pair) => pair.item === item.id))!;
 
 function tap(game: Search, { x, y }: Point, id = 1): void {
   game.press(id, { x, y });
@@ -68,11 +72,37 @@ const box = (center: Point, size: { width: number; height: number }): Rect => ({
 });
 
 describe('¡Busca!', () => {
+  it('cada partida sortea qué se busca y quién lo ha perdido', () => {
+    const count = new Map<Sought, number>();
+    for (let i = 0; i < 400; i++) {
+      const { sought } = search({ seed: `partida-${i}` });
+      count.set(sought, (count.get(sought) ?? 0) + 1);
+    }
+    expect([...count.keys()].sort()).toEqual(Object.keys(SOUGHT).sort());
+    for (const times of count.values()) expect(times).toBeGreaterThan(60);
+    expect(SOUGHT).toMatchObject({
+      glasses: { owner: 'granny' },
+      teeth: { owner: 'granny' },
+      rosary: { owner: 'nun' },
+      mask: { owner: 'wrestler' },
+    });
+  });
+
+  it('entre los trastos nunca hay uno que se confunda con lo que se busca', () => {
+    for (let i = 0; i < 30; i++) {
+      const kinds = (sought: Sought) =>
+        search({ sought, difficulty: 3, seed: `t${i}` }).items.map(({ kind }) => kind);
+      expect(kinds('teeth')).not.toContain('teeth');
+      expect(kinds('mask')).not.toContain('pants');
+      expect(kinds('glasses')).toEqual(expect.arrayContaining(['teeth', 'pants']));
+    }
+  });
+
   it('tiene dos variantes', () => {
     expect(VARIANTS).toHaveLength(2);
   });
 
-  it('tocar las gafas buenas es un acierto', () => {
+  it('tocar el objeto bueno es un acierto', () => {
     const game = search();
     game.update(1000);
     tap(game, real(game));
@@ -87,7 +117,7 @@ describe('¡Busca!', () => {
     expect(game.result).toEqual({ success: false, score: 0, timeLeftMs: 0 });
   });
 
-  it('tocar unas gafas impostoras, un trasto o el suelo es un error', () => {
+  it('tocar una imitación, un trasto o el suelo es un error', () => {
     for (const target of [
       (game: Search) => fake(game),
       (game: Search) => plain(game),
@@ -101,9 +131,9 @@ describe('¡Busca!', () => {
     }
   });
 
-  it('tocar a la abuela no cuenta', () => {
+  it('tocar al personaje no cuenta', () => {
     const game = search();
-    const { x, y, width, height } = game.granny;
+    const { x, y, width, height } = game.corner;
     tap(game, { x: x + width / 2, y: y + height / 2 });
     expect(game.errors).toBe(0);
   });
@@ -156,7 +186,7 @@ describe('¡Busca!', () => {
 
   it('con un dedo apoyado, los demás no cuentan', () => {
     const game = search();
-    game.press(1, { x: game.granny.x + 5, y: game.granny.y + 5 });
+    game.press(1, { x: game.corner.x + 5, y: game.corner.y + 5 });
     tap(game, real(game), 2);
     expect(game.result).toBeUndefined();
     game.release(1, { x: 0, y: 0 });
@@ -166,14 +196,14 @@ describe('¡Busca!', () => {
 
   it('la misma semilla monta el mismo desván, y otra lo cambia', () => {
     const layout = (seed: string) =>
-      JSON.stringify([search({ seed }).items, search({ seed }).glasses]);
+      JSON.stringify([search({ seed }).items, search({ seed }).lost]);
     expect(layout('a')).toBe(layout('a'));
     expect(new Set(['a', 'b', 'c', 'd'].map(layout)).size).toBe(4);
   });
 
-  it('la abuela sale a un lado o al otro', () => {
+  it('el personaje sale a un lado o al otro', () => {
     const sides = new Set(
-      Array.from({ length: 20 }, (_, i) => search({ seed: `${i}` }).granny.x > 400),
+      Array.from({ length: 20 }, (_, i) => search({ seed: `${i}` }).corner.x > 400),
     );
     expect(sides.size).toBe(2);
   });
@@ -194,10 +224,10 @@ describe('¡Busca!', () => {
     }
   });
 
-  it('un trasto del fondo no esconde gafas ni se coge si hay otro encima', () => {
+  it('un trasto del fondo no esconde nada ni se coge si hay otro encima', () => {
     const game = search({ variant: UNCOVER, difficulty: 3 });
     for (const item of game.items.filter((other) => other.buried)) {
-      expect(game.glasses.some((pair) => pair.item === item.id)).toBe(false);
+      expect(game.lost.some((pair) => pair.item === item.id)).toBe(false);
     }
     const top = game.items.find((item) => !item.buried)!;
     game.press(1, top);
@@ -205,27 +235,27 @@ describe('¡Busca!', () => {
     expect(game.items[game.held!.item]!.buried).toBe(false);
   });
 
-  it('en el revoltijo hay más impostoras cuanto más difícil, y se ve menos de las gafas', () => {
+  it('en el revoltijo hay más imitaciones cuanto más difícil, y asoman menos', () => {
     const games = DIFFICULTIES.map((difficulty) => search({ difficulty }));
-    expect(games.map((game) => game.glasses.length - 1)).toEqual([2, 3, 4]);
+    expect(games.map((game) => game.lost.length - 1)).toEqual([2, 3, 4]);
     const [easy, medium, hard] = games.map((game) => game.visible);
     expect(medium).toBeLessThan(easy!);
     expect(hard).toBeLessThan(medium!);
   });
 
-  it('de las gafas asoma, como mucho, la mitad', () => {
+  it('del objeto asoma, como mucho, la mitad', () => {
     for (const difficulty of DIFFICULTIES) {
       expect(search({ difficulty }).visible).toBeLessThanOrEqual(0.5);
     }
   });
 
-  it('siempre hay unas impostoras rojas: el color no basta, hay que buscar la cadenita', () => {
+  it('siempre hay una imitación casi igual: hay que fijarse en el detalle', () => {
     for (let i = 0; i < 50; i++) {
       for (const difficulty of DIFFICULTIES) {
         for (const variant of [PEEK, UNCOVER]) {
-          const { glasses } = search({ difficulty, variant, seed: `s${i}` });
-          expect(glasses.filter((pair) => pair.kind === 'chainless')).toHaveLength(1);
-          expect(glasses.filter((pair) => pair.kind === 'real')).toHaveLength(1);
+          const { lost } = search({ difficulty, variant, seed: `s${i}` });
+          expect(lost.filter((pair) => pair.kind === 'twin')).toHaveLength(1);
+          expect(lost.filter((pair) => pair.kind === 'real')).toHaveLength(1);
         }
       }
     }
@@ -233,23 +263,23 @@ describe('¡Busca!', () => {
 
   it('en Destapa hay más bultos sospechosos cuanto más difícil', () => {
     expect(
-      DIFFICULTIES.map((difficulty) => search({ difficulty, variant: UNCOVER }).glasses.length),
+      DIFFICULTIES.map((difficulty) => search({ difficulty, variant: UNCOVER }).lost.length),
     ).toEqual([2, 3, 4]);
   });
 
   it('en el revoltijo, el trasto que las tapa deja ver justo la parte prevista', () => {
     for (const difficulty of DIFFICULTIES) {
       const game = search({ difficulty });
-      for (const pair of game.glasses) {
+      for (const pair of game.lost) {
         const item = host(game, pair);
-        const covered = ITEM.width / 2 + GLASSES.width / 2 - Math.abs(pair.x - item.x);
-        expect(1 - covered / GLASSES.width).toBeCloseTo(game.visible);
+        const covered = ITEM.width / 2 + LOST.width / 2 - Math.abs(pair.x - item.x);
+        expect(1 - covered / LOST.width).toBeCloseTo(game.visible);
         expect(Math.sign(pair.x - item.x)).toBe(pair.side);
       }
     }
   });
 
-  it('con cualquier semilla todo cabe en su sitio y las gafas no se pisan', () => {
+  it('con cualquier semilla todo cabe en su sitio y los objetos no se pisan', () => {
     for (let i = 0; i < 100; i++) {
       for (const size of SIZES) {
         for (const difficulty of DIFFICULTIES) {
@@ -258,16 +288,16 @@ describe('¡Busca!', () => {
             const area = { x: 0, y: 0, ...size };
             const things = [
               ...game.items.map((item) => box(item, ITEM)),
-              ...game.glasses.map((pair) => box(pair, GLASSES)),
+              ...game.lost.map((pair) => box(pair, LOST)),
             ];
             for (const thing of things) {
               expect(thing.x).toBeGreaterThanOrEqual(area.x);
               expect(thing.y).toBeGreaterThanOrEqual(area.y);
               expect(thing.x + thing.width).toBeLessThanOrEqual(area.width);
               expect(thing.y + thing.height).toBeLessThanOrEqual(area.height);
-              expect(overlaps(thing, game.granny)).toBe(false);
+              expect(overlaps(thing, game.corner)).toBe(false);
             }
-            const hits = game.glasses.map((pair) => box(pair, GLASSES_HIT));
+            const hits = game.lost.map((pair) => box(pair, LOST_HIT));
             hits.forEach((hit, a) =>
               hits.slice(a + 1).forEach((other) => expect(overlaps(hit, other)).toBe(false)),
             );
@@ -314,7 +344,7 @@ describe('¡Busca!', () => {
       expect(host(game).gone).toBe(true);
     });
 
-    it('arrastrar el bulto lo aparta, y después se tocan las gafas', () => {
+    it('arrastrar el bulto lo aparta, y después se toca el objeto', () => {
       const game = uncover();
       pull(game, host(game), DRAG.remove);
       expect(host(game).gone).toBe(true);
@@ -323,7 +353,7 @@ describe('¡Busca!', () => {
       expect(game.result).toMatchObject({ success: true });
     });
 
-    it('el bulto también se puede coger por la patilla', () => {
+    it('el bulto también se puede coger por lo que asoma', () => {
       const game = uncover();
       const pair = real(game);
       pull(game, { x: pair.x + pair.side * (ITEM.width / 2 + 20), y: pair.y }, DRAG.remove);
@@ -362,7 +392,7 @@ describe('¡Busca!', () => {
       expect(game.errors).toBe(0);
     });
 
-    it('bajo un bulto falso hay unas impostoras', () => {
+    it('bajo un bulto falso hay una imitación', () => {
       const game = uncover();
       const pair = fake(game);
       pull(game, host(game, pair), DRAG.remove);

@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { es } from '../../i18n/es';
-import { clockText, verdict } from './dayText';
+import { remainingText, verdict } from './dayText';
 
-const DURATION = 300_000;
+const DURATION = 180_000;
 
-describe('la hora de la panadería', () => {
-  it('va de la apertura al cierre en saltos de diez minutos', () => {
-    expect(clockText(0, DURATION)).toBe('9:00');
-    expect(clockText(DURATION / 2, DURATION)).toBe('13:00');
-    expect(clockText(DURATION - 1, DURATION)).toBe('16:50');
+describe('el tiempo que queda', () => {
+  it('va en minutos y segundos, sin llegar a cero antes de tiempo', () => {
+    expect(remainingText(0, DURATION)).toBe('3:00');
+    expect(remainingText(1, DURATION)).toBe('3:00');
+    expect(remainingText(DURATION - 65_000, DURATION)).toBe('1:05');
+    expect(remainingText(DURATION - 1, DURATION)).toBe('0:01');
   });
 
-  it('pasado el cierre se queda en la hora de cerrar', () => {
-    expect(clockText(DURATION * 2, DURATION)).toBe('17:00');
+  it('pasado el cierre se queda en cero', () => {
+    expect(remainingText(DURATION, DURATION)).toBe('0:00');
+    expect(remainingText(DURATION * 2, DURATION)).toBe('0:00');
   });
 });
 

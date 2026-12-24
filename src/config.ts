@@ -55,8 +55,11 @@ export const PATIENCE_THRESHOLDS = { calmAbove: 0.6, angryBelow: 0.3 };
 
 /** Microjuegos: tiempos comunes a todos (ajustables). */
 export const MICROGAME = {
-  /** Fracción de la duración base en cada dificultad. */
-  durationByDifficulty: { 1: 1, 2: 0.85, 3: 0.7 },
+  /**
+   * Fracción de la duración base en cada dificultad. Casi no baja, porque cada nivel ya pide más: con
+   * menos tiempo además, apretaba dos veces.
+   */
+  durationByDifficulty: { 1: 1, 2: 1, 3: 0.9 },
   /** Cuánto se ve la instrucción antes de empezar. */
   introMs: 700,
   /** Cuánto se ve el resultado antes de volver a la tienda. */
@@ -75,9 +78,8 @@ export const SHOP_UI = {
 
 /** El día en pantalla. */
 export const DAY_UI = {
-  /** Las horas que se ven en el reloj: el día entero se reparte entre ellas. */
-  openHour: 9,
-  closeHour: 17,
+  /** Cuando queda menos de esto para cerrar, el reloj avisa. */
+  hurryMs: 30_000,
   /** Desde qué día se puede hacer pasar antes a un cliente de la cola (GDD §8.3). */
   chooseFromDay: 3,
   /** En la evaluación, cuánto se ignoran los toques: se suele llegar machacando. */
@@ -98,7 +100,7 @@ export const DEFAULT_SETTINGS = {
 } as const;
 
 /** Paciencia de cada cliente normal (GDD §5.4). */
-export const CLIENT_PATIENCE_MS = { abuela: 60_000, monja: 45_000, luchador: 30_000 };
+export const CLIENT_PATIENCE_MS = { abuela: 60_000, monja: 45_000, luchador: 40_000 };
 
 /** Mostrador y cola (GDD §4 y §5.3). */
 export const SHOP = {
@@ -113,7 +115,7 @@ export const SHOP = {
   /** Espera hasta el primer cliente del día. */
   firstArrivalMs: 1_000,
   /** Espera entre una llegada y la siguiente. */
-  arrivalIntervalMs: { min: 8_000, max: 14_000 },
+  arrivalIntervalMs: { min: 6_000, max: 10_000 },
 };
 
 /** Imprevistos (GDD §6.7). */
@@ -128,13 +130,37 @@ export const INCIDENTS = {
 /** La jornada (GDD §4). El objetivo es dinero ganado en el día. */
 export const DAY = {
   /** Hora de cierre: a partir de aquí no entra nadie. */
-  durationMs: 300_000,
+  durationMs: 180_000,
   /** Monedas que hay que ganar para superar el día. */
-  goal: 300,
+  goal: 200,
   /** Las tres estrellas piden el objetivo multiplicado por esto. */
-  threeStarFactor: 1.5,
+  threeStarFactor: 2.25,
   /** Fracción inicial del día en la que se castiga menos (GDD §7.3). */
   warmupFraction: 0.2,
+};
+
+/** El jefe del día (GDD §6.3). */
+export const BOSS = {
+  /** Trozos del objeto. */
+  pieces: 7,
+  durationMs: 45_000,
+  /** Cada cuánto se come uno. */
+  biteEveryMs: 12_000,
+  /** Lo que respeta un trozo recién puesto. */
+  graceMs: 2_000,
+  /** Monedas por el objeto entero; a medias, en proporción. */
+  reward: 80,
+};
+
+/** El jefe en pantalla. */
+export const BOSS_UI = {
+  /** Su presentación. Se puede saltar tocando. */
+  introMs: 8_000,
+  /** Al acabar, cuánto se ve cómo ha quedado el objeto antes de la evaluación. */
+  outroMs: 1_800,
+  /** Cuando queda menos de esto, el reloj avisa. */
+  hurryMs: 10_000,
+  biteMs: 900,
 };
 
 /** Reputación (GDD §7.1). Todo en puntos enteros. */
@@ -157,7 +183,15 @@ export const REPUTATION = {
 /** Dinero (GDD §7.2). Todo en monedas enteras. */
 export const MONEY = {
   /** Precio base de cada producto: más pasos, más valor. */
-  prices: { pan_rebanadas: 6, barra: 10, magdalena: 10, tarta: 16, torre_profiteroles: 10 },
+  prices: {
+    pan_rebanadas: 6,
+    barra: 10,
+    magdalena: 10,
+    tarta: 16,
+    torre_profiteroles: 10,
+    cafe: 6,
+    caja_rosquillas: 10,
+  },
   /** Multiplicador con la reputación a 0 y al máximo; entre medias, proporcional. */
   multiplier: { min: 0.5, max: 1.5 },
   /** Propina por rapidez: si al servir queda más de esta fracción de paciencia. */
@@ -167,6 +201,8 @@ export const MONEY = {
   perfectTipRatio: 0.25,
   /** Monedas por cada imprevisto resuelto; se cobran al servir. */
   incidentTip: 4,
+  /** Racha: cumplido el objetivo, lo que suma cada pedido perfecto seguido, y el tope por pedido. */
+  streak: { perOrder: 2, max: 10 },
 };
 
 /** La historia del principio (ajustable: es el ritmo de los chistes). */

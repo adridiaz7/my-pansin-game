@@ -46,7 +46,21 @@ export class ResultsScene extends Phaser.Scene {
     inkText(this, middle, 188, es.day.earned(summary.earned, summary.goal), 22);
     inkText(this, middle, 222, es.day.served(summary.served, summary.perfect), 18);
     inkText(this, middle, 250, es.day.lost(lost), 18);
-    inkText(this, middle, 325, verdict(summary), 20, 540);
+    // Sin objetivo cumplido no hay racha que contar.
+    if (summary.outcome === 'passed') {
+      inkText(
+        this,
+        middle,
+        278,
+        es.day.streakSummary(summary.streakBest, summary.streakEarned),
+        18,
+      );
+    }
+    if (summary.boss) {
+      const { pieces, total, coins } = summary.boss;
+      inkText(this, middle, 306, es.boss.summary(pieces, total, coins), 18);
+    }
+    inkText(this, middle, 350, verdict(summary), 20, 540);
 
     const buttons = resultButtons(report !== undefined);
     button(this, buttons.repeat, es.day.repeat);

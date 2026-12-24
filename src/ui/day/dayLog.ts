@@ -82,10 +82,13 @@ export function createDayLog(header: DayLogHeader): DayLog {
         `Valores: duración ${durationMs / 1000}s, objetivo ${goal}, dificultad ${difficulty}, ` +
           `velocidad ${speed}, llegadas cada ${min / 1000}-${max / 1000}s`,
         `Resultado: ${summary.reason}, ${summary.stars} estrellas, ${summary.earned}/${goal} monedas ` +
-          `(propinas ${summary.tips}), reputación ${summary.reputationStart}->${summary.reputationEnd}`,
+          `(propinas ${summary.tips}, racha ${summary.streakEarned} con máximo ${summary.streakBest}), reputación ${summary.reputationStart}->${summary.reputationEnd}`,
         `Clientes: ${summary.served} servidos (${summary.perfect} perfectos), ` +
           `${summary.lostByPatience} perdidos por paciencia y ${summary.lostByRetries} por reintentos; ` +
           `pasos fallados ${summary.failedSteps}; acabó a los ${seconds(summary.elapsedMs)}s`,
+        summary.boss
+          ? `Jefe: ${summary.boss.pieces}/${summary.boss.total} trozos, ${summary.boss.coins} monedas`
+          : 'Jefe: no ha venido',
         `Tiempo parado: ${seconds(idleMs.waiting)}s con clientes, ${seconds(idleMs.empty)}s sin nadie`,
         'Por microjuego:',
         ...byMicrogame(),

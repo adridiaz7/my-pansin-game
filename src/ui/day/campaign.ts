@@ -52,5 +52,8 @@ export const isWeekOver = ({ day }: Campaign): boolean => day > STORY_DAYS;
 export const daySeed = ({ seed, day, attempt }: Campaign): string =>
   `${seed}/dia-${day}${attempt > 1 ? `/intento-${attempt}` : ''}`;
 
+/** De momento solo tiene jefe el primer día; si funciona, lo tendrán los siete (PLAN, T1B.10). */
+export const hasBoss = (day: number): boolean => day === 1;
+
 /** La cola elegible se desbloquea durante la semana (GDD §8.3). */
 export const canChooseCustomer = (day: number): boolean => day >= DAY_UI.chooseFromDay;

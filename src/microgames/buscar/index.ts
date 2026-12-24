@@ -3,7 +3,7 @@ import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { createSearch, DRAG, VARIANTS, type Point } from './logic';
 import { SearchView } from './view';
 
-/** Lo que tarda el bot en "ver" las gafas, como tardaría una persona muy rápida. */
+/** Lo que tarda el bot en "ver" el objeto, como tardaría una persona muy rápida. */
 const BOT_LOOK_MS = 500;
 
 /** Une la lógica y la vista de "¡Busca!" y cumple el contrato. */
@@ -81,10 +81,10 @@ export const buscar: MicrogameDefinition = {
         view.destroy();
       },
       testHooks: {
-        // El bot aparta el bulto bueno, si lo hay, y toca las gafas.
+        // El bot aparta el bulto bueno, si lo hay, y toca el objeto.
         playToWin(bot) {
           if (search.result || search.elapsedMs < BOT_LOOK_MS) return;
-          const pair = search.glasses.find((other) => other.kind === 'real')!;
+          const pair = search.lost.find((other) => other.kind === 'real')!;
           const item = search.items[pair.item]!;
           const at = ({ x, y }: Point) => ({ x: area.x + x, y: area.y + y, pointerId: 1 });
           if (!search.covered || item.gone) {

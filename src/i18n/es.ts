@@ -20,6 +20,9 @@ export const es = {
     earned: (earned: number, goal: number) => `Ganado: ${earned} de ${goal}`,
     served: (served: number, perfect: number) => `Servidos: ${served} (perfectos: ${perfect})`,
     lost: (lost: number) => `Perdidos: ${lost}`,
+    streak: (count: number) => `RACHA x${count}`,
+    streakBroken: '¡A LA MIERDA!',
+    streakSummary: (best: number, earned: number) => `Mejor racha: ${best} (+${earned} monedas)`,
     repeat: 'Repetir el día',
     next: 'Siguiente día',
     copy: 'Copiar resumen',
@@ -35,6 +38,18 @@ export const es = {
       reputation: 'Hay una denuncia y una pintada. Cerramos.',
       week: 'Siete días. Sigo vivo. Más o menos.',
     },
+  },
+  /** El jefe del día 1 (GDD §5.5). Textos provisionales: las frases las pone el autor. */
+  boss: {
+    name: 'EL ALCALDE',
+    order: 'Quiere una estatua suya de chocolate. Gigante.',
+    rules: 'Cada acierto pone un trozo. Él se la va comiendo, y si fallas, más.',
+    start: 'Toca para empezar',
+    bite: '¡ÑAM!',
+    completed: '¡ESTATUA LISTA!',
+    timeUp: '¡SE ACABÓ!',
+    summary: (pieces: number, total: number, coins: number) =>
+      `Alcalde: ${pieces} de ${total} trozos (+${coins} monedas)`,
   },
   /** La historia del principio: el guion aprobado, al pie de la letra (PLAN, hito 1B). */
   story: {
@@ -52,6 +67,10 @@ export const es = {
     toWork: 'Me la suda, a currar.',
     hint: '¡Toca el bocadillo, coño!',
     reputation: 'Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos.',
+    /** Si cambian el objetivo o la duración (`DAY`), cambia la frase: un test lo recuerda. */
+    goal: 'Doscientas monedas al día. Y a los tres minutos, cierro.',
+    streak:
+      '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
     run: 'Pues ya sabes. ¡ME CAGO!',
     /** Los sonidos, escritos mientras no haya audio. */
     sounds: {
@@ -77,8 +96,12 @@ export const es = {
     decorar: { name: 'Decorar', instruction: '¡DECORA!' },
     equilibrar: { name: 'Equilibrar', instruction: '¡EQUILIBRA!' },
     espantar: { name: 'Espantar palomas', instruction: '¡ESPANTA!' },
-    buscar: { name: 'Las gafas de la abuela', instruction: '¡BUSCA!' },
+    buscar: { name: 'Objetos perdidos', instruction: '¡BUSCA!' },
     cobrar: { name: 'Cobrar', instruction: '¡COBRA!' },
+    servir: { name: 'Servir café', instruction: '¡SIRVE!' },
+    espolvorear: { name: 'Espolvorear', instruction: '¡ESPOLVOREA!' },
+    empaquetar: { name: 'Empaquetar', instruction: '¡EMPAQUETA!' },
+    aguantar: { name: 'Aguantar la puerta', instruction: '¡AGUANTA!' },
   },
   /** Onomatopeyas de "¡Cobra!". */
   cobrar: { achoo: '¡ACHÍS!' },

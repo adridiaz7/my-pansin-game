@@ -17,6 +17,7 @@ interface SetupOptions {
   reputation?: number;
   durationMs?: number;
   goal?: number;
+  boss?: boolean;
 }
 
 const EVENT_NAMES = [
@@ -26,7 +27,9 @@ const EVENT_NAMES = [
   'moneyEarned',
   'reputationChanged',
   'goalReached',
+  'streakChanged',
   'doorsClosed',
+  'bossArrived',
   'dayEnded',
 ] as const;
 
@@ -38,6 +41,7 @@ function setup({
   reputation = REPUTATION.start,
   durationMs = DAY.durationMs,
   goal = DAY.goal,
+  boss = false,
 }: SetupOptions = {}) {
   const bus = createEventBus<Events>();
   const shop = createShop({
@@ -47,7 +51,7 @@ function setup({
     clientTypes,
     products,
   });
-  const day = createDay({ bus, shop, pot, reputation, durationMs, goal });
+  const day = createDay({ bus, shop, pot, reputation, durationMs, goal, boss });
   const log: { name: keyof Events; data: Events[keyof Events] }[] = [];
   for (const name of EVENT_NAMES) bus.on(name, (data) => log.push({ name, data }));
   const names = () => log.map((entry) => entry.name);
@@ -104,7 +108,7 @@ describe('día: cobros y reputación', () => {
     const [first] = shop.customers;
     play(day, shop, true);
     expect(events('moneyEarned')).toEqual([
-      { customerId: first!.id, ...firstSale, pot: 7 + firstSale.total },
+      { customerId: first!.id, ...firstSale, streakBonus: 0, pot: 7 + firstSale.total },
     ]);
     expect(events('reputationChanged')).toEqual([
       { from: REPUTATION.start, to: day.reputation, reason: 'served' },
@@ -150,6 +154,94 @@ describe('día: cobros y reputación', () => {
     expect(events('goalReached')).toEqual([{ goal: 1 }]);
     expect(day.phase).toBe('open');
     expect(day.summary).toBeNull();
+  });
+});
+
+describe('día: la racha', () => {
+  const { perOrder } = MONEY.streak;
+
+  it('no empieza hasta cumplir el objetivo: el pedido que lo cumple aún no cuenta', () => {
+    const { day, shop, events } = setup({ goal: firstSale.total });
+    expect(day.streak).toBeNull();
+    serveOne(day, shop);
+    expect(day.streak).toBe(0);
+    expect(events('streakChanged')).toEqual([]);
+    expect(events('moneyEarned').at(-1)!.streakBonus).toBe(0);
+  });
+
+  it('después, cada pedido perfecto seguido suma más, dentro de lo ganado y del bote', () => {
+    const { day, shop, events } = setup({ goal: 1, pot: 50 });
+    serveOne(day, shop);
+    const before = day.earned;
+    serveOne(day, shop);
+    serveOne(day, shop);
+    const sales = events('moneyEarned').slice(1);
+    expect(sales.map(({ streakBonus }) => streakBonus)).toEqual([perOrder, perOrder * 2]);
+    for (const { price, speedTip, perfectTip, incidentTip, streakBonus, total } of sales) {
+      expect(total).toBe(price + speedTip + perfectTip + incidentTip + streakBonus);
+    }
+    expect(day.earned).toBe(before + sales[0]!.total + sales[1]!.total);
+    expect(day.pot).toBe(50 + day.earned);
+    expect(day.streak).toBe(2);
+    expect(events('streakChanged')).toEqual([
+      { from: 0, to: 1 },
+      { from: 1, to: 2 },
+    ]);
+  });
+
+  it('un paso fallado la rompe en el acto, y ese pedido ya no paga racha', () => {
+    const { day, shop, events } = setup({ goal: 1 });
+    serveOne(day, shop);
+    serveOne(day, shop);
+    const before = day.earned;
+    fill(day, shop, 1);
+    play(day, shop, false);
+    expect(day.streak).toBe(0);
+    expect(day.earned).toBe(before);
+    expect(events('streakChanged').at(-1)).toEqual({ from: 1, to: 0 });
+    play(day, shop, true);
+    expect(events('moneyEarned').at(-1)!.streakBonus).toBe(0);
+    expect(day.streak).toBe(0);
+  });
+
+  it('perder al que se está atendiendo la rompe', () => {
+    const { day, shop, events } = setup({ goal: 1 });
+    serveOne(day, shop);
+    serveOne(day, shop);
+    advanceUntil(day, () => events('customerLost').length > 0);
+    expect(events('customerLost')[0]!.attended).toBe(true);
+    expect(day.streak).toBe(0);
+  });
+
+  it('si se va uno que aún esperaba en la cola, baja la reputación pero la racha sigue', () => {
+    const { day, shop, events } = setup({ goal: 1, clientTypes: ['abuela', 'luchador'] });
+    // Se sirve hasta tener racha y a alguien detrás que aguante menos que el del mostrador.
+    advanceUntil(day, () => {
+      const [first, ...waiting] = shop.customers;
+      const left = (customer: typeof first) =>
+        customer!.patienceRatio * CLIENT_PATIENCE_MS[customer!.type];
+      if (!first) return false;
+      if (day.streak && waiting.some((other) => left(other) + 1000 < left(first))) return true;
+      // A la abuela se la deja en el mostrador, para que tape al luchador que venga detrás.
+      if (!day.streak || first.type === 'luchador' || left(first) < 32_000) play(day, shop, true);
+      return false;
+    });
+    const { streak, reputation } = day;
+    advanceUntil(day, () => events('customerLost').length > 0);
+    expect(events('customerLost')[0]!.attended).toBe(false);
+    expect(day.streak).toBe(streak);
+    expect(day.reputation).toBeLessThan(reputation);
+  });
+
+  it('el resumen dice la mejor racha y lo que ha dado; sin objetivo, nada', () => {
+    const { day, shop } = setup({ goal: 1, durationMs: 40_000 });
+    for (let i = 0; i < 3; i++) serveOne(day, shop);
+    day.advance(10 * CLIENT_PATIENCE_MS.abuela);
+    expect(day.summary).toMatchObject({ streakBest: 2, streakEarned: perOrder * 3 });
+
+    const missed = setup({ durationMs: 5_000 });
+    missed.day.advance(10 * CLIENT_PATIENCE_MS.abuela);
+    expect(missed.day.summary).toMatchObject({ streakBest: 0, streakEarned: 0 });
   });
 });
 
@@ -225,6 +317,56 @@ describe('día: cierre', () => {
     expect(starsWith(earned + 1)).toBe(1);
     expect(starsWith(earned)).toBe(2);
     expect(starsWith(Math.floor(earned / DAY.threeStarFactor))).toBe(3);
+  });
+});
+
+describe('día: el jefe', () => {
+  const durationMs = 5_000;
+  const untilBoss = (goal?: number) => {
+    const t = setup({ durationMs, boss: true, ...(goal !== undefined && { goal }) });
+    serveOne(t.day, t.shop);
+    t.day.advance(durationMs);
+    return t;
+  };
+
+  it('llega cuando cierra la tienda y se vacía la cola, y el día le espera', () => {
+    const { day, names } = untilBoss();
+    expect(day.phase).toBe('boss');
+    expect(names().filter((name) => name === 'bossArrived')).toHaveLength(1);
+    const { elapsedMs } = day;
+    day.advance(60_000);
+    expect(day.elapsedMs).toBe(elapsedMs);
+    expect(day.summary).toBeNull();
+  });
+
+  it('lo que paga cuenta para el objetivo, las estrellas y el bote, y acaba el día', () => {
+    const { day, events } = untilBoss(firstSale.total + 50);
+    day.finishBoss({ coins: 57, pieces: 5, total: 7 });
+    expect(events('goalReached')).toHaveLength(1);
+    expect(day.summary).toMatchObject({
+      outcome: 'passed',
+      earned: firstSale.total + 57,
+      potEnd: firstSale.total + 57,
+      boss: { coins: 57, pieces: 5, total: 7 },
+    });
+    expect(events('dayEnded')).toEqual([{ summary: day.summary, cancelledAttemptId: null }]);
+  });
+
+  it('solo se le puede cobrar una vez, y no antes de que llegue', () => {
+    const early = setup({ boss: true });
+    early.day.finishBoss({ coins: 80, pieces: 7, total: 7 });
+    expect(early.day.earned).toBe(0);
+    const { day } = untilBoss();
+    day.finishBoss({ coins: 10, pieces: 1, total: 7 });
+    day.finishBoss({ coins: 10, pieces: 1, total: 7 });
+    expect(day.earned).toBe(firstSale.total + 10);
+  });
+
+  it('con la reputación a cero no viene nadie: Pansín ya ha cerrado', () => {
+    const { day, names } = setup({ boss: true, reputation: 1 });
+    advanceUntil(day, () => day.phase === 'ended');
+    expect(names()).not.toContain('bossArrived');
+    expect(day.summary).toMatchObject({ reason: 'reputation', boss: null });
   });
 });
 

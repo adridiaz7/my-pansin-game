@@ -21,7 +21,7 @@ Solo puntero (ratón o dedo). No usa el botón de acción. Manda el primer dedo 
 | 2 | Pan saltarín: tiene patas y salta de sitio. |
 
 ## Dificultades
-La duración base es de 4 s (`MICROGAME.durationByDifficulty`: 4,0 / 3,4 / 2,8 s).
+La duración base es de 4 s (`MICROGAME.durationByDifficulty`: 4,0 / 4,0 / 3,6 s).
 
 | Dificultad | Cortes | Tolerancia a cada lado | Se pierde al error | Quieto entre saltos |
 |---|---|---|---|---|

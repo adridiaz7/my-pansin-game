@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DAY_UI, SHOP, STORY } from '../../src/config';
+import { DAY, DAY_UI, SHOP, STORY } from '../../src/config';
 import { es } from '../../src/i18n/es';
 import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
@@ -152,6 +152,12 @@ test('la historia entera: se falla tres veces el pedido, se sirve y empieza el d
   await advance(page, SETTLE_MS);
   await shot(page, '15-reputacion');
   await tap(page, ANYWHERE);
+  for (const id of ['objetivo', 'racha']) {
+    await expect.poll(() => stepId(page)).toBe(id);
+    await advance(page, SETTLE_MS);
+    await shot(page, `15-${id}`);
+    await tap(page, ANYWHERE);
+  }
   await expect.poll(() => stepId(page)).toBe('huida');
   await advance(page, SETTLE_MS);
   await shot(page, '16-huida');
@@ -217,7 +223,7 @@ for (const target of ['toca', 'oferta', 'pedido']) {
     await tap(page, center(SKIP_BUTTON));
     await expect.poll(async () => (await shop(page)).phase).toBe('intro');
     expect(await story(page)).toBeNull();
-    expect(await shopTexts(page)).toContain(`${es.day.goal(300)}\n\n${es.day.bathroom}`);
+    expect(await shopTexts(page)).toContain(`${es.day.goal(DAY.goal)}\n\n${es.day.bathroom}`);
     if (target === 'toca') await shot(page, '19-saltada');
     expect(errors).toEqual([]);
   });
@@ -262,7 +268,7 @@ test.describe('en un móvil', () => {
     await expect.poll(() => stepId(page)).toBe('reputacion');
     await advance(page, SETTLE_MS);
     await shot(page, 'movil-15-reputacion');
-    await playUntil(page, 'portazo-final');
+    await playUntil(page, 'portazo-final', 'movil-tras-');
     await advance(page, SETTLE_MS);
     await tap(page, ANYWHERE);
     await expect.poll(async () => (await shop(page)).phase).toBe('intro');

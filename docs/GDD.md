@@ -66,7 +66,9 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
 →  Pedido especial (microjuego jefe)  →  Evaluación de Pansín  →  Elegir mejora  →  Siguiente día
 ```
 
-1. **Inicio.** Pansín presenta el **objetivo del día** en una o dos frases (por ejemplo: "Gana 200 monedas", "Que no se vaya ningún niño enfadado", "Sobrevive a la hora punta").
+1. **Inicio.** Pansín presenta el **objetivo del día** en una o dos frases.
+   - El principal es siempre **ganar monedas**, y pide más cada día, a la vez que sube la dificultad (§8.4).
+   - Del día 2 al 7 hay además un **objetivo secundario** opcional: cumplirlo da monedas y fallarlo no suspende el día. *Ideas:* una racha de 6, 12 pedidos perfectos, 3 imprevistos resueltos o servir a 5 monjas. Se evitan los que se pierden con un solo fallo, como "que no se vaya nadie".
 2. **Servicio.**
    - Llegan clientes, cada uno con su **pedido** y su **paciencia**.
    - En el mostrador hay **un único cliente**, el que se atiende. El resto espera en una **cola visible** que muestra su paciencia en la cara.
@@ -76,13 +78,13 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
 3. **Cierre.**
    - El día tiene **objetivo + hora de cierre**.
    - A la hora de cierre no entra nadie más, pero se termina de atender la cola y **lo cobrado cuenta para el objetivo**.
-   - Cumplir el objetivo no corta el día. El día termina cuando no queda nadie, o en el acto si la reputación llega a 0.
+   - Cumplir el objetivo no corta el día: desde ahí empieza la **racha** (§7.2). El día termina cuando no queda nadie, o en el acto si la reputación llega a 0.
    - Objetivo cumplido al terminar: día superado. Sin cumplirlo, o con la reputación a 0: día fallido.
-   - En ambos casos se juega el **pedido especial**, que da dinero extra.
-4. **Evaluación.** Pansín puntúa el día (de 1 a 3 estrellas, o una nota absurda) y anota el dinero aportado al rescate.
+   - Con la cola vacía llega el **jefe** con su pedido especial (§6.3), y lo que paga **cuenta para el objetivo**: puede salvar el día. No viene si la reputación ha llegado a 0.
+4. **Evaluación.** Pansín puntúa el día (de 1 a 3 estrellas, o una nota absurda; las tres piden 2,25 veces el objetivo, **ajustable**) y anota el dinero aportado al rescate.
 5. **Mejora.** Se ofrecen **3 mejoras al azar** y se compra una con el dinero ganado (ver §8.1).
 
-**Duración de un día:** de 5 a 8 minutos de servicio, más el pedido especial **(ajustable)**. Hay que probarlo para que no se haga pesado; es preferible quedarse corto.
+**Duración de un día:** 3 minutos de servicio, más el pedido especial **(ajustable)**. El marcador enseña el tiempo que queda y avisa en los últimos 30 segundos. Hay que probarlo para que no se haga pesado; es preferible quedarse corto.
 
 **Un día fallido no termina la partida.** La historia continúa: fallar solo significa menos dinero para el rescate.
 
@@ -135,6 +137,7 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 ### 5.5 Clientes estrella
 - **Concepto fusionado:** los clientes estrella son **personajes con nombre** que vuelven a lo largo de la semana y que, al aparecer, **activan un efecto especial** (lo que antes se llamaba "visita especial"). Cada aparición puede hacer avanzar la historia.
 - **Los diseña el autor**, inspirados en la apariencia de sus amigos y conocidos: adaptará el prompt general de personaje (GUIA-ARTE) a cada uno y decidirá sus reglas especiales. Se hará al final del proyecto.
+- **Hacen de jefe de cada día** (§6.3). El primero, el alcalde, ya está definido.
 - **Son los únicos clientes con reglas propias**, para que destaquen sobre los normales (§5.4).
 - Ideas de efectos por si le sirven al autor (ninguna decidida):
   - **Vigilancia:** cada fallo cuenta doble, pero hay un bonus si no fallas nada.
@@ -168,9 +171,17 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 Tres niveles por microjuego: más velocidad, menos margen y más distracciones. El nivel sube según el día, la velocidad de la jornada y los eventos.
 
 ### 6.3 Pedido especial (microjuego jefe)
-- Al cierre de cada día, un pedido grande y elaborado; por ejemplo, la tarta de boda.
-- Encadena o combina mecánicas que ya se han visto ese día.
-- Da dinero extra y puede salvar un día flojo.
+Al cierre, con la cola ya vacía, llega el **jefe del día**: un cliente estrella (§5.5) que pide un **objeto enorme** hecho de trozos.
+- **Construir:** se encadenan pedidos normales, variados y sin imprevistos. Cada paso acertado pone un trozo; al fallar, se repite.
+- **Sabotaje:** cada jefe tiene **una manía propia**, que no depende de los microjuegos.
+- **Tiempo:** es una contrarreloj de 45 s **(ajustable)**. Si se acaba, paga en proporción a lo que quede en pie.
+- **Dinero:** el objeto entero paga 80 monedas **(ajustable)** y cuenta para el objetivo y las estrellas. La racha y la reputación no cambian.
+- **En pantalla:** entra con una cinemática corta que se puede saltar, y la tienda se oscurece. Se le ve en grande al entrar, entre pedidos y al final, con el reloj parado; mientras se juega, él y su objeto ocupan la franja de arriba y suelta frases cortas.
+
+| Día | Jefe | Pide | Manía |
+|---|---|---|---|
+| 1 | **El alcalde:** joven, vestido de señor mayor | Una estatua suya de chocolate, de 7 trozos | Se la come: un trozo cada 12 s y otro con cada fallo, nunca uno recién puesto **(ajustable)** |
+| 2 a 7 | Por definir por el autor | | |
 
 ### 6.4 Banco de ideas (sin decidir)
 
@@ -227,9 +238,10 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 | Imprevisto | Instrucción | Mecánica |
 |---|---|---|
 | **Espantar palomas** | ¡ESPANTA! | Tocarlas antes de que piquen el pan |
-| **Las gafas de la abuela** | ¡BUSCA! | Encontrarlas en un escenario lleno de trastos |
+| **Objetos perdidos** | ¡BUSCA! | Encontrar entre trastos lo que ha perdido un personaje, al azar cada vez: las gafas o la dentadura de la abuela, el rosario de la monja o la máscara del luchador |
 | **Cobrar** | ¡COBRA! | Un cliente paga con un billete enorme: juntar el cambio exacto |
 
+- **Repetición:** el mismo imprevisto puede salir varias veces en un día.
 - **Frecuencia:** más o menos uno cada tres pedidos, nunca en dos pedidos seguidos ni en el primero del día **(ajustable)**.
 - **Si se acierta:** propina extra **(ajustable)**.
 - **Si se falla:** el cliente pierde algo de paciencia **(ajustable)** y el pedido sigue. No se repite ni gasta reintentos.
@@ -248,6 +260,7 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 - Cada producto tiene un precio base; los que llevan más pasos valen más **(ajustable)**.
 - **Multiplicador por reputación:** con reputación alta se cobra más, y con baja, menos (por ejemplo, de ×0,5 a ×1,5, **ajustable**).
 - **Propinas** por rapidez, por hacerlo perfecto o por el efecto de un cliente estrella.
+- **Racha:** cumplido el objetivo del día, cada pedido perfecto seguido paga más: +2, +4, +6… hasta +10 monedas por pedido **(ajustable)**. Fallar un paso o perder al cliente del mostrador la devuelve a cero, sin quitar lo ganado. No la rompen fallar un imprevisto ni perder a alguien que aún espera en la cola, aunque eso sí baja la reputación. Es distinta de los pedidos perfectos seguidos que suben la reputación (§7.1), que cuentan todo el día y no se muestran.
 - **Un único bote:** el dinero de las mejoras sale del mismo bote que el del rescate. Gestionarlo es tarea del jugador: invertir en mejoras le ayuda a ganar más en los días siguientes, pero cada moneda gastada deja de contar para el rescate.
 - Al final del día 7 se suma lo que quede en el bote y eso decide el final (§2.1).
 

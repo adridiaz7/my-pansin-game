@@ -2,13 +2,22 @@ import * as Phaser from 'phaser';
 import { COLORS, DAY_UI, REPUTATION } from '../../config';
 import { es } from '../../i18n/es';
 import { addText } from '../text';
-import { drawBox, inkText } from './panelParts';
+import { drawBox, INK_TEXT, inkText } from './panelParts';
 import { createRollView, REPUTATION_ROLL, type RollView } from './reputationRoll';
 
 /** Ficha del día: a la derecha del cuarto cliente, sin tapar nada jugable. */
 export const CHIP = { x: 800, y: 22, width: 152, height: 48 };
 const NOTICE_Y = 85;
+const STREAK_Y = 106;
 const FLASH_MS = 500;
+/** El brinco de la racha al crecer. */
+const HOP_MS = 300;
+/**
+ * Al romperse, el contador cae desde lo alto y se pierde tras el mostrador: por debajo de él no se ve,
+ * porque suele haber un microjuego encima.
+ */
+const FALL = { fromY: 30, toY: 150, ms: 900, spin: 0.7 };
+const HURRY_COLOR = '#b04a34';
 const COIN = { x: CHIP.x + 18, y: CHIP.y + 15, radius: 8 };
 
 export interface HudState {
@@ -18,6 +27,10 @@ export interface HudState {
   time: string;
   /** Pasada la hora de cierre: queda el cartel puesto. */
   closed: boolean;
+  /** Queda poco para cerrar. */
+  hurry: boolean;
+  /** Pedidos perfectos seguidos tras el objetivo; `null` antes de cumplirlo. */
+  streak: number | null;
 }
 
 /**
@@ -30,7 +43,12 @@ export class Hud {
   private readonly money: Phaser.GameObjects.Text;
   private readonly time: Phaser.GameObjects.Text;
   private readonly banner: Phaser.GameObjects.Text;
+  private readonly streak: Phaser.GameObjects.Text;
   private floats: { text: Phaser.GameObjects.Text; y: number; ageMs: number }[] = [];
+  private readonly fallen: Phaser.GameObjects.Text;
+  private fallMs = 0;
+  private hopMs = 0;
+  private ageMs = 0;
   private flashMs = 0;
   private flashColor = COLORS.good;
   private noticeMs = 0;
@@ -57,6 +75,27 @@ export class Hud {
     const middle = CHIP.x + CHIP.width / 2;
     this.money = inkText(scene, middle + 10, CHIP.y + 15, '', 17).setDepth(depth);
     this.time = inkText(scene, middle, CHIP.y + 34, '', 15).setDepth(depth);
+    this.streak = addText(scene, middle, STREAK_Y, '', {
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+      fontSize: '18px',
+      color: '#e0c060',
+      stroke: '#1e130f',
+      strokeThickness: 6,
+    })
+      .setOrigin(0.5)
+      .setDepth(depth);
+    this.fallen = addText(scene, middle, FALL.fromY, '', {
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+      fontSize: '25px',
+      color: '#e0705a',
+      stroke: '#1e130f',
+      strokeThickness: 8,
+    })
+      .setOrigin(0.5)
+      .setDepth(depth + 1)
+      .setVisible(false);
     this.banner = addText(scene, middle, NOTICE_Y, '', {
       fontFamily: 'monospace',
       fontStyle: 'bold',
@@ -80,6 +119,17 @@ export class Hud {
     this.noticeMs = DAY_UI.noticeMs;
   }
 
+  /** La racha crece con un brinco; al romperse, el contador que había se cae. */
+  streakChanged(from: number, to: number): void {
+    if (to > from) {
+      this.hopMs = HOP_MS;
+      return;
+    }
+    this.fallen.setText(es.day.streak(from));
+    this.fallMs = FALL.ms;
+    this.notice(es.day.streakBroken);
+  }
+
   /** "+12" que sube desde donde se ha cobrado. */
   float(x: number, y: number, content: string, size: number): void {
     const text = addText(this.scene, x, y, content, {
@@ -95,14 +145,31 @@ export class Hud {
     this.floats.push({ text, y, ageMs: 0 });
   }
 
-  update({ reputation, earned, goal, time, closed }: HudState, dtMs: number): void {
+  update(state: HudState, dtMs: number): void {
+    const { reputation, earned, goal, time, closed, hurry, streak } = state;
+    this.ageMs += dtMs;
+    this.hopMs = Math.max(0, this.hopMs - dtMs);
     this.flashMs = Math.max(0, this.flashMs - dtMs);
-    this.noticeMs = Math.max(0, this.noticeMs - dtMs);
+    this.fallMs = Math.max(0, this.fallMs - dtMs);
+    const falling = this.fallMs > 0;
+    // El aviso y el contador a cero esperan a que acabe la caída, para no pisarse.
+    if (!falling) this.noticeMs = Math.max(0, this.noticeMs - dtMs);
+    const fallen = 1 - this.fallMs / FALL.ms;
+    this.fallen
+      .setVisible(falling)
+      .setY(FALL.fromY + (FALL.toY - FALL.fromY) * fallen ** 2)
+      .setRotation(FALL.spin * fallen);
     // Un aviso pasajero tiene preferencia; después vuelve el cartel de cerrado.
     if (this.noticeMs === 0 && closed) this.banner.setText(es.day.closed);
-    this.banner.setVisible(this.noticeMs > 0 || closed);
+    this.banner.setVisible(!falling && (this.noticeMs > 0 || closed));
     this.money.setText(`${earned} / ${goal}`);
-    this.time.setText(time);
+    this.time.setText(time).setColor(hurry ? HURRY_COLOR : INK_TEXT);
+    // Con prisa, el reloj late.
+    this.time.setScale(hurry && !closed ? 1.1 + 0.1 * Math.sin(this.ageMs / 120) : 1);
+    this.streak
+      .setVisible(streak !== null && !falling)
+      .setText(es.day.streak(streak ?? 0))
+      .setScale(1 + 0.5 * Math.sin((this.hopMs / HOP_MS) * Math.PI));
 
     for (const item of this.floats) {
       item.ageMs += dtMs;
@@ -134,6 +201,7 @@ export class Hud {
       money: this.money.text,
       time: this.time.text,
       notice: this.banner.visible ? this.banner.text : null,
+      streak: this.streak.visible ? this.streak.text : null,
     };
   }
 }

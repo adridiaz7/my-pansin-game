@@ -28,7 +28,7 @@ describe('preparar un microjuego', () => {
   it('dura su tiempo base a dificultad 1 y menos con más dificultad o más velocidad', () => {
     const base = planMicrogame(definition, order).durationMs;
     expect(base).toBe(6000);
-    expect(planMicrogame(definition, { ...order, difficulty: 2 }).durationMs).toBeLessThan(base);
+    expect(planMicrogame(definition, { ...order, difficulty: 3 }).durationMs).toBeLessThan(base);
     expect(planMicrogame(definition, { ...order, speed: 2 }).durationMs).toBe(base / 2);
   });
 
