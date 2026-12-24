@@ -55,11 +55,17 @@ function leerGrupo(valor: unknown): Record<string, Eleccion> {
   return limpio;
 }
 
-/** Lee la selección guardada. Si no hay nada o está rota, devuelve una vacía (nunca lanza). */
-export function leerSeleccion(almacen: Pick<Storage, 'getItem'>): Seleccion {
+/**
+ * Lee la selección guardada. Si no hay nada o está rota, devuelve una vacía (nunca lanza).
+ * `clave` por defecto es la de la mesa principal; la mesa de sonidos reales usa la suya.
+ */
+export function leerSeleccion(
+  almacen: Pick<Storage, 'getItem'>,
+  clave: string = CLAVE_SELECCION,
+): Seleccion {
   let bruto: string | null;
   try {
-    bruto = almacen.getItem(CLAVE_SELECCION);
+    bruto = almacen.getItem(clave);
   } catch {
     return seleccionVacia();
   }
