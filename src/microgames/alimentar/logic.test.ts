@@ -289,6 +289,38 @@ describe('¡Alimenta! · los quemados (variante 1)', () => {
     expect(game.stunned).toBe(false);
   });
 
+  /** Pulsa y suelta sin arrastrar, a `dx` píxeles del croissant. */
+  const tap = (game: Sling, dx = 0) => {
+    game.press(1, game.anchor.x + dx, game.anchor.y);
+    game.release(1);
+  };
+  const untilBurnt = () => {
+    const game = sling({ variant: 1 });
+    shoot(game, { x: 30, y: 0 });
+    advanceUntil(game, () => game.loaded === 'burnt');
+    return game;
+  };
+
+  it('tocar el quemado lo deja caer al suelo sin penalizar, y sale otro', () => {
+    const game = untilBurnt();
+    tap(game, 20);
+    expect(game.loaded).toBeNull();
+    advanceUntil(game, () => game.loaded !== null);
+    expect(game.shots.at(-1)).toMatchObject({ croissant: 'burnt', outcome: 'floor' });
+    expect(game.loaded).toBe('good');
+  });
+
+  it('tocar lejos, un toque cancelado o tocar uno bueno no hace nada', () => {
+    const game = untilBurnt();
+    tap(game, 200);
+    game.press(1, game.anchor.x, game.anchor.y);
+    game.release(1, true);
+    expect(game.loaded).toBe('burnt');
+    const good = sling({ variant: 1 });
+    tap(good);
+    expect(good.loaded).toBe('good');
+  });
+
   it('los aciertos no bajan de cero', () => {
     const game = sling({ variant: 1 });
     advanceUntil(game, () => game.loaded === 'good');

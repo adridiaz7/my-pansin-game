@@ -32,6 +32,8 @@ export const LEVELS = {
 export const GOAL = 2;
 /** Arrastre mínimo para disparar y máximo que estira la goma, en píxeles. */
 export const PULL = { min: 25, max: 120 };
+/** Tocar un quemado: a qué distancia vale (el dedo es gordo) y cuánto puede temblar. */
+const TAP = { reach: 75, slack: 12 };
 /** Velocidad de salida por píxel de arrastre. */
 const POWER = 7.5;
 export const GRAVITY = 1500;
@@ -199,8 +201,15 @@ export function createSling({ difficulty, variant, durationMs, rng, width, heigh
     release(id: number, cancelled = false): void {
       if (held?.id !== id) return;
       const pull = aim()!;
+      const { start } = held;
       held = undefined;
-      if (result || cancelled || !loaded || Math.hypot(pull.x, pull.y) < PULL.min) return;
+      if (result || cancelled || !loaded) return;
+      const length = Math.hypot(pull.x, pull.y);
+      const onIt = Math.hypot(start.x - anchor.x, start.y - anchor.y) <= TAP.reach;
+      if (loaded === 'burnt' && onIt && length <= TAP.slack) {
+        // Un toque lo deja caer: es un tiro sin fuerza.
+        pull.x = pull.y = 0;
+      } else if (length < PULL.min) return;
       const velocity = { x: pull.x * POWER, y: pull.y * POWER };
       const endMs = elapsedMs + flightSeconds(velocity) * 1000;
       shots.push({ croissant: loaded, velocity, launchMs: elapsedMs, endMs });

@@ -18,7 +18,7 @@ Solo vuela un croissant a la vez: el siguiente aparece 0,15 s después de que el
 
 - **Acierto:** meter 2 antes de que acabe el tiempo.
 - **Fallo:** solo por tiempo. Un tiro que llegaría tarde no cuenta.
-- **Puntos:** 100, menos 15 por cada tiro fallado, con un mínimo de 40. Tirar un quemado fuera no es fallo.
+- **Puntos:** 100, menos 15 por cada tiro fallado, con un mínimo de 40. Tirar un quemado fuera, o tocarlo para que caiga al suelo, no es fallo.
 
 ## Variantes
 
