@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLIENT_PATIENCE_MS, SHOP, SHOP_UI } from '../../src/config';
+import { CLIENT_PATIENCE_MS, SHOP, SHOP_UI, UNLOCK_DAY } from '../../src/config';
 import { createArrivals } from '../../src/core/arrivals';
 import { PRODUCT_IDS, type ProductId } from '../../src/core/recipes';
 import { createRng } from '../../src/core/rng';
+import { unlockedOn } from '../../src/core/unlocks';
 import { daySeed, startCampaign } from '../../src/ui/day/campaign';
 import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
@@ -20,14 +21,14 @@ type ShopWindow = Window & {
   };
 };
 
-/** Busca una semilla cuyo primer cliente pida ese producto. */
+/** Busca una semilla cuyo primer cliente del día 1 pida ese producto. */
 function seedFor(product: ProductId, products: readonly ProductId[] = PRODUCT_IDS): string {
   for (let i = 0; ; i++) {
     const seed = `tienda-${i}`;
     const arrivals = createArrivals({
       rng: createRng(daySeed(startCampaign(seed))),
       clientTypes: ['abuela'],
-      products,
+      products: unlockedOn(1, products, UNLOCK_DAY.products),
     });
     if (arrivals.next([]).product === product) return seed;
   }
