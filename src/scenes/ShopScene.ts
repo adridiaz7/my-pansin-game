@@ -41,7 +41,6 @@ import {
   canChooseCustomer,
   dayPlan,
   daySeed,
-  hasBoss,
   isWeekOver,
   nextDay,
   repeatDay,
@@ -467,7 +466,8 @@ export class ShopScene extends Phaser.Scene {
       ...(clientType && { clientTypes: [clientType] }),
     });
     // Antes que las vistas: cuando ellas reciban un aviso, el dinero y la reputación ya estarán al día.
-    const boss = !freePlay && this.setup.boss !== 'none' && (straightToBoss || hasBoss(number));
+    // Todos los días acaban con un jefe; de momento, siempre el alcalde (GDD §6.3).
+    const boss = !freePlay && this.setup.boss !== 'none';
     const { plan } = this;
     const { rush = plan.rush, blackouts = plan.blackouts, event } = this.setup;
     // Con `?suceso=` solo sale ese: así se prueba sin que otro lo pise.

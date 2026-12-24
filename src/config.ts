@@ -226,7 +226,7 @@ export const DWARFS = {
   steals: 40,
 };
 
-/** El rescate (GDD §2.1). Ajustable: con jefe todos los días habrá que subirlo. */
+/** El rescate (GDD §2.1). Ajustable: cuenta con lo que paga el jefe cada día. */
 export const RANSOM = {
   total: 2_600,
   /** Desde qué parte del total se recupera a la amada a medias. */
@@ -302,7 +302,8 @@ export const REPUTATION = {
   streakLength: 3,
   streakBonus: 3,
   stepFailed: 2,
-  lost: 8,
+  /** Con 8, perder un par de clientes hundía el día sin remedio: servir a uno solo da 3. */
+  lost: 5,
   /** Cuánto pesan los castigos en el calentamiento y a oscuras. */
   lenientFactor: 0.5,
   /** Parte de la diferencia con `start` que pasa al día siguiente. */

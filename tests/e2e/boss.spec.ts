@@ -156,15 +156,23 @@ test('el bot le gana con los microjuegos de verdad', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('solo viene el primer día, y con `jefe=0` ni ese', async ({ page }) => {
-  for (const query of ['dia=2', 'jefe=0']) {
-    await openGame(page, `/?duracion=1&intro=0&seed=sin-jefe&${query}`);
+test('viene todos los días, y con `jefe=0` ninguno', async ({ page }) => {
+  for (const day of [2, 7]) {
+    await openGame(page, `/?duracion=1&intro=0&seed=con-jefe&dia=${day}`);
     await expect
       .poll(async () => {
         await advance(page, 10_000);
-        return (await state(page)).phase;
+        return (await state(page)).boss?.pieces;
       })
-      .toBe('results');
-    expect((await state(page)).summary!.boss).toBeNull();
+      .toBeDefined();
   }
+
+  await openGame(page, '/?duracion=1&intro=0&seed=sin-jefe&jefe=0');
+  await expect
+    .poll(async () => {
+      await advance(page, 10_000);
+      return (await state(page)).phase;
+    })
+    .toBe('results');
+  expect((await state(page)).summary!.boss).toBeNull();
 });
