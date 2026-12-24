@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   CLIENT_PATIENCE_MS,
+  UNLOCK_DAY,
   DAY_UI,
   PAPER,
   RANSOM,
@@ -15,6 +16,7 @@ import { clientsOn } from '../../src/core/clients';
 import type { ProductId } from '../../src/core/recipes';
 import { nextDayReputation } from '../../src/core/reputation';
 import { createRng } from '../../src/core/rng';
+import { unlockedOn } from '../../src/core/unlocks';
 import { es } from '../../src/i18n/es';
 import { daySeed, repeatDay, startCampaign, type Campaign } from '../../src/ui/day/campaign';
 import { RESTART_BUTTON, RESTART_CONFIRM, resultButtons } from '../../src/ui/day/panelLayout';
@@ -51,8 +53,8 @@ const SHORT = '/?duracion=60&objetivo=60&seed=dia-corto';
 const firstArrival = (campaign: Campaign, products: readonly ProductId[]) =>
   createArrivals({
     rng: createRng(daySeed(campaign)),
-    clientTypes: clientsOn(1),
-    products,
+    clientTypes: clientsOn(campaign.day),
+    products: unlockedOn(campaign.day, products, UNLOCK_DAY.products),
   }).next([]);
 
 const state = (page: Page) => page.evaluate(() => (window as unknown as DayWindow).__pansin.shop());
