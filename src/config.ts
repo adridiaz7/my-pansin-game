@@ -95,6 +95,28 @@ export const SAVE_UI = {
   noticeMs: 6_000,
 };
 
+/** El sonido del juego (los canales de volumen están en `DEFAULT_SETTINGS`). */
+export const AUDIO = {
+  /** Volumen general. Con el de efectos por defecto queda en 0,3: el de la mesa de sonidos. */
+  masterVolume: 0.375,
+  /** Se repiten mucho: cada vez suenan con un tono ligeramente distinto, para no cansar. */
+  repetitive: [
+    'moneda_coger',
+    'moneda_soltar',
+    'moneda',
+    'pasos',
+    'chorro',
+    'agitar',
+    'plop',
+    'coger',
+    'encajar',
+    'empujon',
+    'tocarBoton',
+  ],
+  /** Lo que ocurre a la vez se escalona para que no se pise. */
+  delayMs: { customer: 250, coins: 500, streak: 700, goal: 900, story: 180 },
+};
+
 /** Días del modo historia. */
 export const STORY_DAYS = 7;
 

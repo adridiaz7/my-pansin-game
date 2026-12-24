@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import { createGameAudio, type AudioBackend, type PlayedSound } from './audio/gameAudio';
+import { createWebAudioBackend } from './audio/webAudioBackend';
 import {
   BACKGROUND_COLOR,
   CLOCK_MAX_STEP_MS,
@@ -7,11 +9,13 @@ import {
   RENDER_SCALE,
 } from './config';
 import { createClock } from './core/clock';
+import { createRng } from './core/rng';
 import type { DayParams } from './dev/dayParams';
 import { es } from './i18n/es';
 import { microgames } from './microgames/registry';
 import { attachScreen } from './platform/screen';
 import { createStorage } from './platform/storage';
+import { watchUserGestures } from './platform/userGesture';
 import { watchVisibility } from './platform/visibility';
 import { BootScene } from './scenes/BootScene';
 import { MicrogameScene } from './scenes/MicrogameScene';
@@ -20,6 +24,7 @@ import { ResultsScene } from './scenes/ResultsScene';
 import { SaveMenuScene } from './scenes/SaveMenuScene';
 import { SaveNoticeScene } from './scenes/SaveNoticeScene';
 import { ShopScene, type ShopSetup } from './scenes/ShopScene';
+import { SoundButtonScene } from './scenes/SoundButtonScene';
 import { StoryScene } from './scenes/StoryScene';
 import { startCampaign } from './ui/day/campaign';
 import { InputManager } from './ui/InputManager';
@@ -79,7 +84,7 @@ const game = new Phaser.Game({
   // La entrada la gestiona ui/InputManager, no Phaser.
   input: { keyboard: false, mouse: false, touch: false, gamepad: false },
   // El orden es el de pintado: el microjuego va encima de la tienda, y la historia, de los dos.
-  // Los avisos del guardado, encima de todo.
+  // Los avisos del guardado y el botón de silencio, encima de todo.
   scene: [
     BootScene,
     PreloadScene,
@@ -89,6 +94,7 @@ const game = new Phaser.Game({
     StoryScene,
     ResultsScene,
     SaveNoticeScene,
+    SoundButtonScene,
   ],
 });
 game.registry.set('input', input);
@@ -107,6 +113,28 @@ game.registry.set('save', createGameSave(testRun ? null : createStorage()));
 // Si hay partida guardada, SaveMenuScene cambia esta semana por ella. La hora solo elige la semilla: con `?seed=` la partida es repetible.
 const campaign = startCampaign(params.get('seed') ?? String(Date.now()), firstDay);
 game.registry.set('campaign', { ...campaign, pot: dayParams.pot ?? campaign.pot });
+
+// Solo en desarrollo se apunta lo que suena, para los tests en navegador.
+const soundLog: PlayedSound[] = [];
+const speaker = createWebAudioBackend();
+const backend: AudioBackend = !import.meta.env.DEV
+  ? speaker
+  : {
+      ...speaker,
+      play(sound) {
+        soundLog.push(sound);
+        speaker.play(sound);
+      },
+    };
+// El silencio se recuerda también en las partidas de prueba: es una preferencia, no la partida.
+const audio = createGameAudio({
+  backend,
+  storage: createStorage(),
+  rng: createRng(`${campaign.seed}/audio`),
+  ...(import.meta.env.DEV && { warn: (message: string) => console.warn(message) }),
+});
+game.registry.set('audio', audio);
+watchUserGestures(() => audio.unlock());
 const shopSetup: ShopSetup = {
   ...(durationMs !== undefined && { durationMs }),
   ...(goal !== undefined && { goal }),
@@ -159,6 +187,8 @@ if (import.meta.env.DEV) {
           ? (game.scene.getScene(StoryScene.KEY) as StoryScene).snapshot()
           : null,
       playDay: () => playDay(game),
+      sounds: () =>
+        soundLog.map(({ source }) => (source.kind === 'zzfx' ? source.variant.id : source.url)),
       /** Adelanta el tiempo simulado sin esperar; respeta la pausa y el paso máximo del reloj. */
       advance(ms: number) {
         for (let left = ms; left > 0; left -= CLOCK_MAX_STEP_MS) {

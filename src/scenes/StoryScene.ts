@@ -1,5 +1,8 @@
 import * as Phaser from 'phaser';
+import type { GameAudio } from '../audio/gameAudio';
+import { MOMENTS, storySound } from '../audio/moments';
 import {
+  AUDIO,
   COLORS,
   COUNTER_TOP,
   DAY,
@@ -72,6 +75,8 @@ export class StoryScene extends Phaser.Scene {
   private moves: (() => void)[] = [];
   private stepId = '';
   private stepSinceMs = 0;
+  /** Cuántas onomatopeyas del paso han sonado ya. */
+  private heard = 0;
   private finished = false;
 
   constructor() {
@@ -91,6 +96,7 @@ export class StoryScene extends Phaser.Scene {
     this.finished = false;
     this.moves = [];
     this.stepId = '';
+    this.heard = 0;
 
     const input = this.registry.get('input') as InputManager;
     const off = input.on('pointerDown', (position) => this.tap(position));
@@ -138,9 +144,12 @@ export class StoryScene extends Phaser.Scene {
 
   private tap(position: PointerPosition): void {
     if (this.finished) return;
-    if (isInside(position, SKIP_BUTTON)) this.player.skip();
-    else {
+    if (isInside(position, SKIP_BUTTON)) {
+      this.audio.play(MOMENTS.button);
+      this.player.skip();
+    } else {
       const option = OPTION_BUTTONS.findIndex((button) => isInside(position, button));
+      if (option !== -1 && this.player.step?.kind === 'choice') this.audio.play(MOMENTS.button);
       this.player.tap(option === -1 ? undefined : (option as 0 | 1));
     }
     this.refresh();
@@ -162,8 +171,12 @@ export class StoryScene extends Phaser.Scene {
     if (signature === this.drawn) return;
     this.drawn = signature;
     // Al salir otro ruido se redibuja el mismo paso: lo que se movía sigue por donde iba.
-    if (step.id !== this.stepId) this.stepSinceMs = this.clock.nowMs;
+    if (step.id !== this.stepId) {
+      this.stepSinceMs = this.clock.nowMs;
+      this.heard = 0;
+    }
     this.stepId = step.id;
+    this.playNewSounds(step);
     this.moves = [];
 
     for (const object of [...this.objects, ...this.hint]) object.destroy();
@@ -178,6 +191,21 @@ export class StoryScene extends Phaser.Scene {
       this.drawStep(step);
       this.drawSkip();
     }
+  }
+
+  private get audio(): GameAudio {
+    return this.registry.get('audio') as GameAudio;
+  }
+
+  /** Lo que acaba de salir escrito; si salen varias a la vez, una detrás de otra. */
+  private playNewSounds(step: StoryStep): void {
+    if (step.kind !== 'show') return;
+    const written = step.sounds?.slice(this.heard, this.player.visibleSounds) ?? [];
+    this.heard = this.player.visibleSounds;
+    written.forEach(({ text }, i) => {
+      const effect = storySound(text);
+      if (effect) this.audio.play(effect, i * AUDIO.delayMs.story);
+    });
   }
 
   private drawStep(step: Exclude<StoryStep, GuidedStep>): void {

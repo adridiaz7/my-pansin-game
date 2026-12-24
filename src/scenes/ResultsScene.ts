@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import type { GameAudio } from '../audio/gameAudio';
+import { MOMENTS } from '../audio/moments';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH, STORY_DAYS } from '../config';
 import type { DaySummary } from '../core/day';
 import { ransomPrice } from '../core/ransom';
@@ -75,9 +77,13 @@ export class ResultsScene extends Phaser.Scene {
     button(this, buttons.next, day === STORY_DAYS ? es.day.toEnding : es.day.next);
     const copy = buttons.copy && button(this, buttons.copy, es.day.copy);
 
+    const audio = this.registry.get('audio') as GameAudio;
+    audio.play(summary.outcome === 'passed' ? MOMENTS.dayPassed : MOMENTS.dayFailed);
     const input = this.registry.get('input') as InputManager;
     const off = input.on('pointerDown', (position) => {
       if (!data.canPress()) return;
+      const pressed = [buttons.repeat, buttons.next, buttons.copy];
+      if (pressed.some((rect) => rect && isInside(position, rect))) audio.play(MOMENTS.button);
       if (isInside(position, buttons.repeat)) data.onRepeat();
       else if (isInside(position, buttons.next)) data.onNext();
       else if (buttons.copy && isInside(position, buttons.copy)) {
