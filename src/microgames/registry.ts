@@ -10,6 +10,7 @@ import { equilibrar } from './equilibrar';
 import { espantar } from './espantar';
 import { espolvorear } from './espolvorear';
 import { hornear } from './hornear';
+import { pilotar } from './pilotar';
 import { servir } from './servir';
 import type { MicrogameDefinition } from './types';
 
@@ -19,6 +20,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   amasar,
   cortar,
   hornear,
+  pilotar,
   decorar,
   empaquetar,
   equilibrar,
