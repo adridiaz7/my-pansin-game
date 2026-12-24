@@ -89,9 +89,9 @@ export type Sling = ReturnType<typeof createSling>;
 export function createSling({ difficulty, variant, durationMs, rng, width, height }: SlingOptions) {
   const level = LEVELS[difficulty];
   const { burnt } = VARIANTS[variant]!;
-  // Tirachinas y boca, a los lados del centro: ahí llega la luz fija del apagón.
-  const anchor: Vector = { x: width / 2 - 170, y: height - 120 };
-  const mouthX = width / 2 + 170;
+  // Tirachinas y boca, cerca del centro: con el apagón, la luz fija está ahí.
+  const anchor: Vector = { x: width / 2 - 180, y: height - 120 };
+  const mouthX = width / 2 + 140;
   const mouthBaseY = height - 150;
   const floorY = height - 20;
   const cyclePhase = rng.next() * level.cycleMs;

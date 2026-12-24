@@ -39,6 +39,10 @@ const SPLAT_MS = 700;
 /** Hasta dónde llega el dibujo del croissant desde su centro: girando y de pie. */
 const REACH = 42;
 const SITTING = 30;
+/** Hacia atrás y abajo: por donde se arrastra para tirar al blanco. */
+const ARROW_ANGLE = Math.PI * 0.8;
+/** Los aciertos, arriba y hacia el centro: con el apagón, las esquinas no se ven. */
+const HUD = { fromCenter: -170, gap: 66, y: 34 };
 
 export class SlingView {
   private readonly root: Container;
@@ -234,19 +238,26 @@ export class SlingView {
     });
     if (this.touched || !loaded) return;
     // Flecha de "tira de aquí": hacia atrás y abajo, con un vaivén.
-    const nudge = Math.abs(Math.sin(now / 160)) * 14;
-    const tip = { x: anchor.x - 92 - nudge, y: anchor.y + 58 + nudge * 0.6 };
-    const points = [
-      [0, 0],
-      [34, -4],
-      [27, -13],
-      [62, -36],
-      [72, -20],
-      [40, 0],
-      [34, 14],
-    ].map(([x, y]) => new Phaser.Math.Vector2(tip.x + x!, tip.y + y!));
-    guide.fillStyle(PALETTE.star).fillPoints(points, true);
-    guide.lineStyle(INK, COLORS.ink).strokePoints(points, true, true);
+    const nudge = Math.abs(Math.sin(now / 160)) * 10;
+    // Girada hacia donde hay que arrastrar; se dibuja tumbada, apuntando a la derecha.
+    const [cos, sin] = [Math.cos(ARROW_ANGLE), Math.sin(ARROW_ANGLE)];
+    const arrow = [
+      [0, -9],
+      [34, -9],
+      [34, -22],
+      [64, 0],
+      [34, 22],
+      [34, 9],
+      [0, 9],
+    ].map(([px, py]) => {
+      const along = px! + 40 + nudge;
+      return new Phaser.Math.Vector2(
+        anchor.x + along * cos - py! * sin,
+        anchor.y + along * sin + py! * cos,
+      );
+    });
+    guide.fillStyle(PALETTE.star).fillPoints(arrow, true);
+    guide.lineStyle(INK, COLORS.ink).strokePoints(arrow, true, true);
   }
 
   private drawShots(now: number): void {
@@ -306,15 +317,16 @@ export class SlingView {
     });
   }
 
-  /** Arriba a la izquierda, los croissants que ya se ha tragado. */
+  /** Los croissants que ya se ha tragado. */
   private drawHud(): void {
     const g = this.hud.clear();
     for (let i = 0; i < this.sling.goal; i++) {
-      const x = 46 + i * 66;
-      g.fillStyle(COLORS.ink, 0.55).fillCircle(x, 34, 30);
-      g.lineStyle(4, i < this.sling.hits ? PALETTE.star : PALETTE.muzzle).strokeCircle(x, 34, 30);
+      const x = this.area.width / 2 + HUD.fromCenter + i * HUD.gap;
+      const { y } = HUD;
+      g.fillStyle(COLORS.ink, 0.55).fillCircle(x, y, 30);
+      g.lineStyle(4, i < this.sling.hits ? PALETTE.star : PALETTE.muzzle).strokeCircle(x, y, 30);
       g.save();
-      g.translateCanvas(x, 30);
+      g.translateCanvas(x, y);
       g.scaleCanvas(0.75, 0.75);
       // Los que faltan, en gris: se ve qué hay que meter.
       paintCroissant(g, i < this.sling.hits ? 'good' : 'empty');
@@ -519,25 +531,33 @@ function paintFork(g: Graphics, { x, y }: Vector, floor: number): void {
   }
 }
 
-/** Croissant centrado en (0, 0): cinco bollos en media luna. */
+/** Croissant centrado en (0, 0): una media luna con las puntas abajo y sus pliegues. */
 function paintCroissant(g: Graphics, kind: Croissant | 'empty'): void {
-  const burnt = kind === 'burnt';
-  const parts = [
-    [-27, 16, 6],
-    [27, 16, 6],
-    [-18, 5, 10],
-    [18, 5, 10],
-    [0, -3, 15],
-  ] as const;
-  for (const [x, y, r] of parts) {
-    g.fillStyle(COLORS.ink).fillCircle(x, y, r + 4);
-    g.fillStyle(kind === 'empty' ? PALETTE.smoke : burnt ? PALETTE.burnt : PALETTE.dough);
-    g.fillCircle(x, y, r);
+  const fill = { good: PALETTE.dough, burnt: PALETTE.burnt, empty: PALETTE.smoke }[kind];
+  const moon = points([
+    [-31, 15],
+    [-27, 0],
+    [-15, -11],
+    [0, -15],
+    [15, -11],
+    [27, 0],
+    [31, 15],
+    [20, 11],
+    [11, 6],
+    [0, 4],
+    [-11, 6],
+    [-20, 11],
+  ]);
+  shape(g, fill, moon);
+  g.lineStyle(3, COLORS.ink);
+  for (const side of [-1, 1]) {
+    g.lineBetween(side * 9, -13, side * 6, 5);
+    g.lineBetween(side * 21, -5, side * 15, 8);
   }
   if (kind === 'empty') return;
-  g.fillStyle(burnt ? PALETTE.ember : PALETTE.doughLight);
-  if (burnt) g.fillCircle(-12, 4, 3).fillCircle(6, -7, 4).fillCircle(15, 6, 3);
-  else g.fillEllipse(-2, -10, 18, 7).fillEllipse(13, -2, 9, 5);
+  g.fillStyle(kind === 'burnt' ? PALETTE.ember : PALETTE.doughLight);
+  if (kind === 'burnt') g.fillCircle(-12, -2, 3).fillCircle(1, -7, 4).fillCircle(17, 4, 3);
+  else g.fillEllipse(0, -8, 11, 6).fillEllipse(-15, -3, 6, 5).fillEllipse(15, -3, 6, 5);
 }
 
 function paintSmoke(g: Graphics, { x, y }: Vector, timeMs: number): void {
