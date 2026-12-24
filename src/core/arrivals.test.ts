@@ -97,6 +97,22 @@ describe('llegadas', () => {
     expect(CLIENT_TYPE_IDS).toContain(arrivals.next(CLIENT_TYPE_IDS).type);
   });
 
+  it('los que se estrenan hoy entran los primeros, una vez cada uno, y luego como los demás', () => {
+    const debuts = ['momia', 'mago'] as const;
+    for (let seed = 0; seed < 50; seed++) {
+      const arrivals = createArrivals({
+        rng: createRng(`estreno-${seed}`),
+        clientTypes: CLIENT_TYPE_IDS,
+        products: PRODUCT_IDS,
+        debuts,
+      });
+      const types = Array.from({ length: 40 }, () => arrivals.next([]).type);
+      expect([...types.slice(0, 2)].sort()).toEqual(['mago', 'momia']);
+      const later = types.slice(2).filter((type) => type === 'momia' || type === 'mago').length;
+      expect(later).toBeLessThan(15);
+    }
+  });
+
   it('rechaza una lista vacía de clientes o de productos', () => {
     const rng = createRng('a');
     expect(() => createArrivals({ rng, clientTypes: [], products: PRODUCT_IDS })).toThrow(

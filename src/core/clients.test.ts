@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STORY_DAYS, UNLOCK_DAY } from '../config';
-import { CLIENT_TYPE_IDS, CLIENT_TYPES, clientsOn } from './clients';
+import { CLIENT_TYPE_IDS, CLIENT_TYPES, clientsOn, debutsOn } from './clients';
 
 const days = Array.from({ length: STORY_DAYS }, (_, i) => i + 1);
 
@@ -52,5 +52,16 @@ describe('qué clientes salen cada día', () => {
 
   it('el último día ya salen todos', () => {
     expect(clientsOn(STORY_DAYS)).toEqual([...CLIENT_TYPE_IDS]);
+  });
+});
+
+describe('estrenos del día', () => {
+  it('son los que se desbloquean justo ese día', () => {
+    expect(debutsOn(4)).toEqual(['momia', 'mago']);
+    expect(debutsOn(7)).toEqual(['centauro']);
+  });
+
+  it('el primer día no hay: allí todos son nuevos', () => {
+    expect(debutsOn(1)).toEqual([]);
   });
 });

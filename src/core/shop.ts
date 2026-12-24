@@ -90,6 +90,8 @@ export interface ShopOptions {
   /** Cola elegible: se desbloquea durante la semana (GDD §8.3). */
   canChooseCustomer: boolean;
   clientTypes?: readonly ClientTypeId[];
+  /** Los que se estrenan hoy: entran los primeros. */
+  debuts?: readonly ClientTypeId[];
   products?: readonly ProductId[];
   /** Sin esto, los pedidos van sin sobresaltos. */
   incidents?: Incidents;
@@ -111,6 +113,7 @@ export function createShop({
   rng,
   canChooseCustomer,
   clientTypes = CLIENT_TYPE_IDS,
+  debuts,
   products = PRODUCT_IDS,
   incidents,
 }: ShopOptions): Shop {
@@ -118,6 +121,7 @@ export function createShop({
     rng,
     clientTypes,
     products,
+    ...(debuts && { debuts }),
   });
   const queue: Entry[] = [];
   /** Lo que falta para que llegue el siguiente; a 0 y con la cola llena, espera fuera. */
