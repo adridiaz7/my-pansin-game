@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import type { GameAudio } from '../audio/gameAudio';
+import { MOMENTS } from '../audio/moments';
 import {
   COLORS,
   COUNTER_TOP,
@@ -66,7 +68,9 @@ export class SaveMenuScene extends Phaser.Scene {
   }
 
   private choose(option: Option | undefined): void {
-    if (option && this.guardMs === 0) option.run();
+    if (!option || this.guardMs > 0) return;
+    (this.registry.get('audio') as GameAudio).play(MOMENTS.button);
+    option.run();
   }
 
   private showMenu(): void {

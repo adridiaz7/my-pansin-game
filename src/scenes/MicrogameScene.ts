@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import type { GameAudio } from '../audio/gameAudio';
+import { MOMENTS } from '../audio/moments';
 import {
   BLACKOUT,
   COLORS,
@@ -78,6 +80,7 @@ export class MicrogameScene extends Phaser.Scene {
   private launch!: MicrogameLaunch;
   private clock!: Clock;
   private inputManager!: InputManager;
+  private audio!: GameAudio;
   private lastMs = 0;
   private phaseMs = 0;
   private settled = false;
@@ -103,6 +106,7 @@ export class MicrogameScene extends Phaser.Scene {
     });
     this.clock = this.registry.get('clock') as Clock;
     this.inputManager = this.registry.get('input') as InputManager;
+    this.audio = this.registry.get('audio') as GameAudio;
     this.plan = planMicrogame(launch.definition, launch);
     this.result = undefined;
     this.instance = undefined;
@@ -253,6 +257,7 @@ export class MicrogameScene extends Phaser.Scene {
     this.settled = true;
     const style = this.launch.settle?.(result.success, this.playedMs);
     this.outcomeMs = style?.outcomeMs ?? MICROGAME.outcomeMs;
+    this.audio.play(result.success ? MOMENTS.success : MOMENTS.failure);
     this.label
       .setText(result.success ? es.microgameSuccess : es.microgameFailure)
       .setFontSize(style?.compact ? 36 : 48)
@@ -273,13 +278,11 @@ export class MicrogameScene extends Phaser.Scene {
     this.phaseMs = 0;
   }
 
-  /**
-   * Aún no hay audio (T1.13): solo se comprueba el nombre, para que los microjuegos lleguen con sus
-   * sonidos ya puestos y el test de contrato cace los que estén mal escritos.
-   */
+  /** Solo los declarados: así el test de contrato caza los que estén mal escritos. */
   private playSound(name: string): void {
     const { id, sounds } = this.launch.definition;
-    if (!sounds.includes(name)) console.error(`El microjuego ${id} no declara el sonido "${name}"`);
+    if (sounds.includes(name)) this.audio.play(name);
+    else console.error(`El microjuego ${id} no declara el sonido "${name}"`);
   }
 
   /** Superficie común bajo cualquier microjuego, directamente sobre la madera del mostrador. */

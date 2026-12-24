@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import type { GameAudio } from '../audio/gameAudio';
+import { connectShopSounds, MOMENTS } from '../audio/moments';
 import {
   BOSS,
   BOSS_UI,
@@ -127,6 +129,7 @@ const DEV_EVENT_LENGTH = { quake: QUAKE.totalMs, paper: PAPER.totalMs, dwarfs: 1
 /** La tienda: cola arriba y mostrador abajo (ESPECIFICACIONES §3.2). */
 export class ShopScene extends Phaser.Scene {
   private clock!: Clock;
+  private audio!: GameAudio;
   private shop: Shop | undefined;
   private runner: OrderRunner | undefined;
   private queue!: QueueModel;
@@ -186,6 +189,7 @@ export class ShopScene extends Phaser.Scene {
     followSafeZone(this);
     this.drawBackground();
     this.clock = this.registry.get('clock') as Clock;
+    this.audio = this.registry.get('audio') as GameAudio;
     const input = this.registry.get('input') as InputManager;
     const { clientType, art } = this.setup;
     this.campaign = this.registry.get('campaign') as Campaign;
@@ -383,7 +387,8 @@ export class ShopScene extends Phaser.Scene {
       return;
     }
     const seed = `${this.campaign.seed}/historia`;
-    const bus = createEventBus<ShopEvents>();
+    const bus = createEventBus<ShopEvents & DayEvents>();
+    connectShopSounds(bus, this.audio);
     const shop = createShop({
       bus,
       rng: createRng(seed),
@@ -541,6 +546,7 @@ export class ShopScene extends Phaser.Scene {
     const hud = new Hud(this, DEPTH.hud);
     const paperView = new PaperView(this, DEPTH.bubble, PAPER.rolls);
     Object.assign(this, { shop, day, log, launcher, runner, flow, hud, paperView });
+    connectShopSounds(bus, this.audio);
 
     bus.on('customerArrived', ({ customer }) => log.arrived(day.elapsedMs, customer));
     bus.on('customerServed', ({ customer }) => {
@@ -600,6 +606,7 @@ export class ShopScene extends Phaser.Scene {
         action: 'open',
         portrait: !fromStory,
       });
+      if (!fromStory) this.audio.play(MOMENTS.pansinComesOut);
     }
   }
 
@@ -662,11 +669,15 @@ export class ShopScene extends Phaser.Scene {
     bus.on('pieceEaten', () => bossView.bite());
     bus.on('bossEnded', ({ completed, coins, pieces, total }) => {
       const { x, y } = bossView.paymentAt;
-      if (coins > 0) this.hud!.float(x, y, `+${coins}`, 30);
+      if (coins > 0) {
+        this.hud!.float(x, y, `+${coins}`, 30);
+        this.audio.play(MOMENTS.coins);
+      }
       this.day!.finishBoss({ coins, pieces, total });
       this.hud!.notice(completed ? es.boss.completed : es.boss.timeUp);
     });
 
+    this.audio.play(MOMENTS.bossArrives);
     // Se llega machacando: un momento sin hacer caso a los toques.
     this.panelGuardMs = DAY_UI.pressGuardMs;
   }
@@ -707,6 +718,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private askRestart(confirming: boolean): void {
+    this.audio.play(MOMENTS.button);
     this.closePanel?.();
     this.confirmingRestart = confirming;
     this.showWeekOver(confirming);
@@ -737,6 +749,7 @@ export class ShopScene extends Phaser.Scene {
       } else if (isInside(position, RESTART_CONFIRM.cancel)) {
         this.askRestart(false);
       } else if (isInside(position, RESTART_CONFIRM.erase)) {
+        this.audio.play(MOMENTS.button);
         (this.registry.get('save') as GameSave).erase();
         this.startDay(restartCampaign(this.campaign));
       }
@@ -744,6 +757,7 @@ export class ShopScene extends Phaser.Scene {
     }
     if (this.flow?.phase === 'intro') {
       if (this.panelGuardMs > 0) return;
+      this.audio.play(MOMENTS.button);
       this.flow.open();
       this.closePanel?.();
       this.closePanel = undefined;

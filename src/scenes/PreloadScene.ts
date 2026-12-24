@@ -27,6 +27,7 @@ import {
 import { addText } from '../ui/text';
 import { SaveMenuScene } from './SaveMenuScene';
 import { SaveNoticeScene } from './SaveNoticeScene';
+import { SoundButtonScene } from './SoundButtonScene';
 import { SHOP_COUNTER, SHOP_WALL } from './ShopScene';
 
 const BAR = { width: 320, height: 16 };
@@ -103,6 +104,7 @@ export class PreloadScene extends Phaser.Scene {
   create(): void {
     const save = this.registry.get('save') as GameSave;
     if (save.enabled) this.scene.launch(SaveNoticeScene.KEY);
+    this.scene.launch(SoundButtonScene.KEY);
     // Con partida guardada se pregunta antes de abrir la tienda.
     this.scene.start(save.saved ? SaveMenuScene.KEY : 'shop');
   }

@@ -1,5 +1,12 @@
 import { ACTION_BUTTON } from '../config';
-import { canvasView, clampToSafeZone, clientToGame, isInside, type Point } from './coords';
+import {
+  canvasView,
+  clampToSafeZone,
+  clientToGame,
+  isInside,
+  type Point,
+  type Rect,
+} from './coords';
 import { InputHub } from './InputHub';
 
 /** Entrada real: traduce los eventos del navegador a acciones abstractas (ESPECIFICACIONES §3.1). */
@@ -8,6 +15,14 @@ export class InputManager extends InputHub {
   private touch = window.matchMedia('(pointer: coarse)').matches;
   private buttonDeclared = false;
   private abort: AbortController | undefined;
+  private tapZones = new Set<{ rect: Rect; onTap(): void }>();
+
+  /** Un botón por encima del juego: sus toques no llegan a nadie más. Devuelve cómo quitarlo. */
+  addTapZone(rect: Rect, onTap: () => void): () => void {
+    const zone = { rect, onTap };
+    this.tapZones.add(zone);
+    return () => void this.tapZones.delete(zone);
+  }
 
   /** El botón táctil se ve si el dispositivo es táctil y el microjuego lo declara. */
   get actionButtonVisible(): boolean {
@@ -90,8 +105,12 @@ export class InputManager extends InputHub {
     // En equipos híbridos, el botón aparece a partir del primer toque.
     if (event.pointerType === 'touch') this.touch = true;
 
+    const zone = [...this.tapZones].find(({ rect }) => isInside(point, rect));
+
     if (onButton) {
       this.action();
+    } else if (zone) {
+      zone.onTap();
     } else if (this.inSafeZone(point)) {
       // Así la suelta llega al lienzo aunque el puntero salga de él.
       capture(canvas, event.pointerId);
