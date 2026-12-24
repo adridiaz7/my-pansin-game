@@ -7,9 +7,10 @@
  */
 import type { ClientTypeId } from '../core/clients';
 import { type Rng } from '../core/rng';
+import { NEW_VOICES } from './newVoices';
 
 /** Quién habla: un tipo de cliente de `core/clients`, Pansín o el alcalde. */
-export type VoiceId = ClientTypeId | 'pansin' | 'alcalde';
+export type VoiceId = ClientTypeId | keyof typeof NEW_VOICES | 'pansin' | 'alcalde';
 export type Mood = 'tranquilo' | 'alterado' | 'enfadado';
 export type Wave = 'sine' | 'triangle' | 'square' | 'sawtooth';
 export type VoiceEffect = 'ninguno' | 'metalico' | 'eco';
@@ -91,6 +92,7 @@ const p = (
 
 /** Las propuestas de cada voz. Los valores son de partida: los decide el autor escuchando. */
 export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
+  ...NEW_VOICES,
   abuela: [
     p(
       'abuela-1',

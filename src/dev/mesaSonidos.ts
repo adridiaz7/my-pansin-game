@@ -37,6 +37,17 @@ import {
 
 const NOMBRE_VOZ: Readonly<Record<VoiceId, string>> = {
   abuela: 'Abuela',
+  funcionaria: 'Funcionaria',
+  abueloRadio: 'Abuelo de la radio',
+  opera: 'Cantante de ópera',
+  caballero: 'Caballero',
+  momia: 'Momia',
+  mago: 'Mago conejo',
+  buzo: 'Buzo',
+  medioSenor: 'Medio señor',
+  alien: 'Marciana',
+  dibujo: 'Dibujo infantil',
+  centauro: 'Centauro',
   monja: 'Monja culturista',
   luchador: 'Luchador mexicano jubilado',
   bailarina: 'Bailarina',
