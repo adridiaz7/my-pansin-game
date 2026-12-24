@@ -97,15 +97,19 @@ export function reproducirBalbuceo(
   timbre.connect(salidaGeneral());
 
   if (voz.efecto === 'eco') {
-    // Eco con realimentación: el sonido vuelve dos veces, cada vez más bajo.
+    // Eco con realimentación: el sonido vuelve dos veces, cada vez más bajo. `intensidad` (0 a 1)
+    // baja la parte mojada y la cola del eco; la voz seca sale igual, sin más volumen ni menos.
+    const intensidad = Math.min(1, Math.max(0, voz.eco ?? 1));
     const retardo = ctx.createDelay(1);
     retardo.delayTime.value = 0.18;
     const realimentacion = ctx.createGain();
-    realimentacion.gain.value = 0.35;
+    realimentacion.gain.value = 0.35 * intensidad;
+    const mojado = ctx.createGain();
+    mojado.gain.value = intensidad;
     timbre.connect(retardo);
     retardo.connect(realimentacion);
     realimentacion.connect(retardo);
-    retardo.connect(salidaGeneral());
+    retardo.connect(mojado).connect(salidaGeneral());
   }
 
   let duracion = 0;

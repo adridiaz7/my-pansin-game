@@ -55,7 +55,7 @@ test('suenan el botón, el cliente que llega, el acierto y las monedas', async (
   await expect.poll(() => phase(page)).toBe('service');
   await advance(page, 4000);
   await expect.poll(() => sounds(page)).toContain('campanilla-1');
-  expect(await sounds(page)).toContain('tocarBoton-1');
+  expect(await sounds(page)).toContain('tocarBoton-3');
 
   // El pedido entero con los sustitutos: se toca el cliente y «ACERTAR» en cada paso.
   await expect
@@ -74,7 +74,7 @@ test('suenan el botón, el cliente que llega, el acierto y las monedas', async (
       },
       { timeout: 20_000 },
     )
-    .toEqual(expect.arrayContaining(['acierto-1', 'clienteContento-1', 'moneda-1']));
+    .toEqual(expect.arrayContaining(['acierto-1', 'clienteContento-3', 'moneda-1']));
   expect(errors).toEqual([]);
 });
 
@@ -109,7 +109,7 @@ test('el botón silencia sin tocar el juego, se recuerda y no toca la partida', 
 
   // Al quitar el silencio se oye enseguida que ha vuelto.
   await tapMute(page);
-  await expect.poll(() => sounds(page)).toEqual(['tocarBoton-1']);
+  await expect.poll(() => sounds(page)).toEqual(['tocarBoton-3']);
   expect(await stored()).toEqual([null, null]);
   expect(errors).toEqual([]);
 });
@@ -126,7 +126,7 @@ test('los sonidos de un microjuego llegan al reproductor', async ({ page }) => {
     seed: 'audio',
   });
   expect((await play(page, { bot: true })).result?.success).toBe(true);
-  expect(await sounds(page)).toEqual(expect.arrayContaining(['chorro-1', 'listo-1', 'acierto-1']));
+  expect(await sounds(page)).toEqual(expect.arrayContaining(['chorro-2', 'listo-1', 'acierto-1']));
   expect(errors).toEqual([]);
 });
 
@@ -154,7 +154,7 @@ test.describe('en un móvil apaisado', () => {
       .poll(() => page.evaluate(() => localStorage.getItem('pansin.audio.muted')))
       .toBe('1');
     await tapMute(page);
-    await expect.poll(() => sounds(page)).toEqual(['tocarBoton-1']);
+    await expect.poll(() => sounds(page)).toEqual(['tocarBoton-3']);
     await tap(page, 480, 270);
     await advance(page, 4000);
     await shot(page, 'movil');
