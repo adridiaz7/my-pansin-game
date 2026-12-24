@@ -181,7 +181,7 @@ Al cierre, con la cola ya vacía, llega el **jefe del día**: un cliente estrell
 | Día | Jefe | Pide | Manía |
 |---|---|---|---|
 | 1 | **El alcalde:** joven, vestido de señor mayor | Una estatua suya de chocolate, de 7 trozos | Se la come: un trozo cada 12 s y otro con cada fallo, nunca uno recién puesto **(ajustable)** |
-| 2 a 7 | Por definir por el autor | | |
+| 2 a 7 | Por definir por el autor. **Mientras tanto, repite el alcalde** | | |
 
 **Frases del alcalde:**
 
@@ -192,26 +192,14 @@ Al cierre, con la cola ya vacía, llega el **jefe del día**: un cliente estrell
 | Al perder | "Me ha sabido a poco. Como su servicio." |
 
 ### 6.4 Banco de ideas (sin decidir)
+De la lluvia de ideas del 2026-12-24, lo que **no se ha elegido de momento**. Lo elegido está en §6.5 y §6.7.
 
-**Panadería**
-| Microjuego | Mecánica | Acción de botón |
-|---|---|---|
-| Hornear | Sacar el pan en el punto justo de color | No |
-| Amasar | Machacar para dar forma a la masa | Sí |
-| Cortar la baguette | Trazar cortes siguiendo marcas | No |
-| Cobrar | Arrastrar las monedas justas del cambio | No |
-| Decorar la tarta | Seguir un trazo con el dedo o el ratón | No |
-| Empaquetar | Encajar piezas en la caja | No |
-| Servir café | Parar el chorro en la línea | No |
-| Espolvorear azúcar | Agitar sobre la zona correcta | Sí |
-
-**Absurdos**
-| Microjuego | Mecánica | Acción de botón |
-|---|---|---|
-| Espantar la paloma | Tocarla antes de que pique el pan | No |
-| Las gafas de la abuela | Encontrarlas en un escenario lleno de cosas | No |
-| Aguantar la puerta del baño | Machacar mientras Pansín grita dentro | Sí |
-| Rellenar la mula | Darle croissants a un cliente que es un caballo | No |
+| Absurdo | Ideas |
+|---|---|
+| **Normal con un punto raro** | Estirar la masa con el rodillo · Trenzar el pan · Lanzar la pizza al horno con la pala · Cascar huevos · Batir claras en círculos · Voltear tortitas · Atar la caja con cordel · Llevar la tarta sin rozar los trastos · Repetir la comanda de la abuela en orden · Encender las velas antes de quemarse |
+| **Raro** | Cazar la dentadura fugitiva · Arrullar al hámster insomne · Depilar la masa con cera · Acariciar a la gallina hasta que ponga · Copiar la pose de la monja · Desatascar al cliente váter · Recuperar el bollo de la lengua de la rana · Provocar el estornudo de la abuela y apartar la tarta |
+| **Muy absurdo** | Desenrollar papel hasta la mano que asoma bajo la puerta · Tapar con corchos las tuberías de Pansín · Disimular sus pedos con campanadas · Meter la masa viva en el bol · Sujetar a los tres de la gabardina · Abrir el yelmo atascado como una caja fuerte · Rebobinar el pan quemado · Arrancar el bigote al enano de incógnito · Operar a la baguette que se tragó un móvil |
+| **Delirio total** | Tenis de masa con el Dios del Pan · Salvar a la abuela del váter agujero negro · Pescar los ingredientes de la tarta sin gravedad |
 
 ### 6.5 Productos y recetas
 Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario: cada producto se prepara cuando un cliente lo pide.
@@ -225,6 +213,7 @@ Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario
 | **Torre de profiteroles** *(hito 1B)* | Equilibrar → Decorar |
 | **Café** *(hito 1B)* | Servir |
 | **Caja de rosquillas** *(hito 1B)* | Espolvorear → Empaquetar |
+| **Brocheta de rosquillas** *(elegido, sin hacer)* | Ensartar → Espolvorear *(idea)* |
 
 | Microjuego | Instrucción | Mecánica | Ideas de variantes |
 |---|---|---|---|
@@ -236,6 +225,7 @@ Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario
 | **Servir café** *(hito 1B)* | ¡SIRVE! | Mantener pulsado y soltar para que el café llegue a la línea; al soltar aún caen unas gotas | Chorro constante o cafetera con tos, a tirones |
 | **Espolvorear** *(hito 1B)* | ¡ESPOLVOREA! | Agitar el azucarero hasta cubrir cada rosquilla, sin enterrarla | Rosquillas quietas o en una cinta |
 | **Empaquetar** *(hito 1B)* | ¡EMPAQUETA! | Arrastrar las piezas hasta llenar la caja; siempre hay solución | Caja vacía o con una rosquilla pegada |
+| **Ensartar** *(elegido, sin hacer)* | ¡ENSARTA! | Mover el palo arriba y abajo para enhebrar tres rosquillas voladoras por el agujero | Una de las rosquillas es un flotador |
 
 Los cuatro primeros productos y microjuegos son los de la fase 1. Al probarlos, el día se repetía: tres de los cuatro productos pasan por Hornear. Por eso **los productos nuevos evitan Hornear** siempre que se pueda.
 
@@ -243,7 +233,7 @@ Los cuatro primeros productos y microjuegos son los de la fase 1. Al probarlos, 
 
 ### 6.6 Fases
 - **Fase 1:** bucle completo con los **4 primeros microjuegos y productos** de §6.5, para validar que es divertido.
-- **Fase 2:** ampliar a **10 o más** microjuegos en paralelo con agentes, usando el contrato ya probado. Empieza en el hito 1B con Equilibrar, Servir café, Espolvorear, Empaquetar y los cuatro imprevistos de §6.7.
+- **Fase 2:** ampliar a **10 o más** microjuegos en paralelo con agentes, usando el contrato ya probado. Empieza en el hito 1B con Equilibrar, Servir café, Espolvorear, Empaquetar y los cuatro primeros imprevistos de §6.7, y sigue con la tercera tanda: Ensartar y otros nueve imprevistos.
 
 ### 6.7 Imprevistos
 Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un paso del pedido. Así, el mismo pedido no siempre se juega igual.
@@ -255,6 +245,21 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 | **Cobrar** | ¡COBRA! | Un cliente paga con un billete enorme: juntar el cambio exacto |
 | **Aguantar la puerta** | ¡AGUANTA! | Machacar para cerrar la puerta del baño mientras Pansín empuja desde dentro, sin parar o a embestidas |
 
+**Tercera tanda** *(elegidos por el autor el 2026-12-24, sin hacer)*. El **día** es el primero en que pueden salir **(ajustable)** y sigue la escalada de absurdo (§8.3):
+
+| Imprevisto | Instrucción | Mecánica | Variante | Día |
+|---|---|---|---|---|
+| **Control de calidad** | ¡CLASIFICA! | Lanzar cada bollo a un lado: el bueno al cesto, el quemado a la basura | Uno parpadea: tercer cubo | 1 |
+| **La mula** | ¡ALIMENTA! | Tirar atrás como un tirachinas y colar croissants en una boca que se abre y se cierra | Escupe los quemados | 3 |
+| **Nube del baño** | ¡ABANICA! | Barrer la nube marrón hacia la ventana antes de que alcance los pasteles | La nube se divide | 3 |
+| **Paraguas heroico** | ¡PROTEGE! | Mover el paraguas para parar los salpicones del baño antes de que lleguen a la tarta | Una ráfaga le da la vuelta | 5 |
+| **Inspector de sanidad** | ¡ESCÓNDELO! | Esconder bichos bajo el gorro solo cuando el inspector no mira | El inspector es un enano con bigote | 5 |
+| **Payaso vengativo** | ¡ESQUIVA! | La cara sigue al puntero y esquiva tartazos | Uno es de vuelta | 5 |
+| **Pansín cohete** | ¡PILÓTALO! | Pansín sale propulsado: mantener para acelerar hacia el puntero y meterlo por la puerta del baño | La puerta huye | 7 |
+| **Trile de váteres** | ¿DÓNDE ESTÁ? | Seguir con la vista tres váteres que se cambian de sitio y tocar el de Pansín | Los váteres saltan | 7 |
+| **Baguette a la fuga** | ¡SALTA! | Tocar para que la baguette con patas salte los charcos marrones; dos caídas y se pierde | Se sube a un monociclo | 7 |
+
+- **Que se vean los nuevos** *(idea)*: en un día salen unos 4 o 5 imprevistos, así que los recién desbloqueados tendrían preferencia. Si no, los del día 7 apenas se verían.
 - **Repetición:** el mismo imprevisto puede salir varias veces en un día.
 - **Frecuencia:** más o menos uno cada tres pedidos, nunca en dos pedidos seguidos ni en el primero del día **(ajustable)**.
 - **Si se acierta:** propina extra **(ajustable)**.
@@ -266,8 +271,8 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 
 ### 7.1 Reputación
 - Barra visible. Si llega a **0**, el día acaba en el acto como fallido.
-- **Sube** con clientes que se van contentos, rachas sin fallos y pedidos especiales.
-- **Baja** con clientes que se van enfadados y fallos.
+- **Sube** con clientes que se van contentos (+3) y con rachas sin fallos **(ajustable)**. El pedido especial no la cambia (§6.3).
+- **Baja** con clientes que se van enfadados (−5) y con fallos (−2) **(ajustable)**. Antes un cliente perdido quitaba 8, y el día se hundía sin remedio.
 - Se arrastra parcialmente entre días **(ajustable)**.
 
 ### 7.2 Dinero
@@ -312,6 +317,15 @@ A lo largo de los 7 días se desbloquean **microjuegos**, **clientes**, **receta
 | 6 | **Colas más largas y clientes que se cuelan solos.** Aparición importante de un cliente estrella. |
 | 7 | Día final: todo mezclado, velocidad alta y el pedido especial más grande. Se paga el rescate. |
 
+**Escalada de absurdo:** la tienda se vuelve más absurda cada día. Los microjuegos, los clientes y los productos se desbloquean en este orden **(ajustable)**, y los anteriores siguen saliendo:
+
+| Días | Tono |
+|---|---|
+| 1 y 2 | Una panadería normal, con un punto raro |
+| 3 y 4 | Raro: pasan cosas que nadie comenta |
+| 5 y 6 | Muy absurdo: lo raro ya es lo habitual |
+| 7 | Delirio total |
+
 ### 8.4 Dificultad
 Sube por **velocidad** (música y microjuegos), **pedidos más complejos** (variantes difíciles y compuestos) y **eventos**.
 
@@ -334,6 +348,9 @@ Sube por **velocidad** (música y microjuegos), **pedidos más complejos** (vari
 | **Invasión de palomas** | Las palomas cruzan la pantalla tapando el microjuego. Tocarlas las espanta, pero hace perder tiempo. |
 | **Explosión de harina** | Una nube blanca cubre la pantalla y hay que frotar para limpiarla. |
 | **Mundo espejo** | Los controles se invierten de izquierda a derecha. |
+| **Pedo sísmico** *(hecho)* | Suenan las tripas de Pansín y un temblor sacude la tienda y el microjuego. |
+| **Sin papel** *(hecho)* | Pansín pide papel: hay que lanzarle tres rollos entre pedidos o baja la reputación. |
+| **Los tres enanos** *(hecho)* | Vienen disfrazados de señor alto. Con un pedido perfecto sueltan una pista que rebaja el rescate un 10 %; si no, roban 40 monedas del bote **(ajustable)**. |
 
 Durante un sabotaje, los fallos castigan menos (§7.3).
 
