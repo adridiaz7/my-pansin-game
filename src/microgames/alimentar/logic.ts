@@ -154,6 +154,7 @@ export function createSling({ difficulty, variant, durationMs, rng, width, heigh
   return {
     anchor,
     mouthX,
+    mouthBaseY,
     mouthHalf: level.half,
     goal: GOAL,
     shots: shots as readonly Shot[],

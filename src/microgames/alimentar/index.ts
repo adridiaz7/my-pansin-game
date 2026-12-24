@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { aimAt, createSling, VARIANTS, type Outcome } from './logic';
-import { SlingView } from './view';
+import { preloadSling, SlingView } from './view';
 
 /** El bot lanza siempre con este vuelo. */
 const BOT_FLIGHT_MS = 600;
@@ -24,8 +24,7 @@ export const alimentar: MicrogameDefinition = {
   sounds: ['saltar', 'plop', 'estornudo', 'error', 'chof', 'listo'],
   baseDurationMs: 7000,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadSling,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;

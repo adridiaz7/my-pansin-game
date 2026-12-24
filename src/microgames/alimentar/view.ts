@@ -1,28 +1,53 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
+import disgustUrl from './assets/mula_asco.webp';
+import closedUrl from './assets/mula_cerrada.webp';
+import happyUrl from './assets/mula_contenta.webp';
+import openUrl from './assets/mula_abierta.webp';
+import goodUrl from './assets/croissant.webp';
+import spatUrl from './assets/croissant_escupido.webp';
+import burntUrl from './assets/croissant_quemado.webp';
+import forkUrl from './assets/tirachinas.webp';
 import { positionAt, RADIUS, type Croissant, type Shot, type Sling, type Vector } from './logic';
 
-/** Dibujo provisional de "¡Alimenta!", todo por código. Lee la lógica y la pinta: aquí no se decide nada. */
+/** Dibujo de "¡Alimenta!". Lee la lógica y la pinta: aquí no se decide nada. */
 
 type Graphics = Phaser.GameObjects.Graphics;
 type Container = Phaser.GameObjects.Container;
+type Image = Phaser.GameObjects.Image;
+
+type Mood = 'open' | 'closed' | 'disgust' | 'happy';
+
+/** Los sprites están guardados al doble de su tamaño en el juego. */
+const ART_SCALE = 0.5;
+/** Cada cara de la mula. El ancla es el centro de la boca: al cambiar de cara, la cabeza no salta. */
+const MULE: Record<Mood, { key: string; url: string; x: number; y: number }> = {
+  open: { key: 'alimentar-abierta', url: openUrl, x: 0.133, y: 0.731 },
+  closed: { key: 'alimentar-cerrada', url: closedUrl, x: 0.1, y: 0.737 },
+  disgust: { key: 'alimentar-asco', url: disgustUrl, x: 0.066, y: 0.777 },
+  happy: { key: 'alimentar-contenta', url: happyUrl, x: 0.102, y: 0.764 },
+};
+const CROISSANT: Record<Croissant, { key: string; url: string }> = {
+  good: { key: 'alimentar-bueno', url: goodUrl },
+  burnt: { key: 'alimentar-quemado', url: burntUrl },
+};
+/** El que vuelve a la cara: `zoom` es cuántas veces más grande que el normal está dibujado. */
+const SPAT = { key: 'alimentar-escupido', url: spatUrl, zoom: 3.54 };
+/** El ancla de la horquilla está entre las dos puntas. */
+const FORK = { key: 'alimentar-tirachinas', url: forkUrl, x: 0.499, y: 0.089 };
+
+export function preloadSling(scene: Phaser.Scene): void {
+  for (const { key, url } of [...Object.values(MULE), ...Object.values(CROISSANT), SPAT, FORK]) {
+    scene.load.image(key, url);
+  }
+}
 
 const INK = 5;
 const PALETTE = {
-  hide: 0x8c6a52,
-  hideDark: 0x6e4f3c,
-  muzzle: 0xd8c3a5,
-  mane: 0x3a2219,
-  mouth: 0x5a1a16,
-  tongue: 0xd9707a,
-  tooth: 0xfffaf0,
   wood: 0x8c5a32,
   woodDark: 0x6e4528,
   rubber: 0xb04a34,
-  dough: 0xd9953f,
-  doughLight: 0xf0bd6a,
   burnt: 0x2b211d,
-  ember: 0xb04a34,
   smoke: 0x8f8b86,
   straw: 0xddb66c,
   disgust: 0x8fae5a,
@@ -30,10 +55,10 @@ const PALETTE = {
   white: 0xfffaf0,
 };
 
-type Mood = 'hungry' | 'disgust' | 'happy' | 'annoyed';
-
 /** Cuánto duran los adornos tras llegar un croissant. */
 const CHEW_MS = 300;
+/** El tirón de la cabeza al abrir o cerrar la boca. */
+const JOLT_MS = 70;
 const SPIT_FLIGHT_MS = 220;
 const SPLAT_MS = 700;
 /** Hasta dónde llega el dibujo del croissant desde su centro: girando y de pie. */
@@ -47,25 +72,20 @@ const HUD = { fromCenter: -170, gap: 66, y: 34 };
 export class SlingView {
   private readonly root: Container;
   private readonly back: Graphics;
-  private readonly neck: Graphics;
-  private readonly head: Container;
-  private readonly inside: Graphics;
-  private readonly lower: Graphics;
-  private readonly upper: Container;
-  private readonly face: Graphics;
-  private readonly tongueOut: Graphics;
-  private readonly fork: Graphics;
+  private readonly mule: Image;
+  private readonly fence: Graphics;
+  private readonly fork: Image;
   private readonly guide: Graphics;
   private readonly band: Graphics;
-  private readonly pouch: Graphics;
+  private readonly pouch: Image;
   private readonly flying: Container;
   private readonly fx: Graphics;
   private readonly hud: Graphics;
+  private readonly eaten: Image[];
   private readonly splat: Graphics;
-  private readonly shots: Graphics[] = [];
+  private readonly shots: Image[] = [];
   private readonly objects: Phaser.GameObjects.GameObject[] = [];
   private mood: Mood | undefined;
-  private pouchKind: Croissant | null | undefined;
   private touched = false;
   private finished = false;
   private destroyed = false;
@@ -77,32 +97,28 @@ export class SlingView {
   ) {
     this.root = this.track(scene.add.container(area.x, area.y));
     this.back = this.graphics();
-    this.neck = this.graphics();
-    this.head = this.track(scene.add.container(sling.mouthX, sling.mouthYAt(0)));
-    this.inside = this.graphics();
-    this.lower = this.graphics();
-    this.upper = this.track(scene.add.container(0, 0));
-    const skull = this.graphics();
-    this.face = this.graphics();
-    this.upper.add([skull, this.face]);
-    this.tongueOut = this.graphics();
-    this.head.add([this.inside, this.lower, this.upper, this.tongueOut]);
-    this.fork = this.graphics();
+    this.mule = this.image(MULE.closed.key);
+    this.fence = this.graphics();
+    this.fork = this.image(FORK.key).setOrigin(FORK.x, FORK.y);
+    this.fork.setPosition(sling.anchor.x, sling.anchor.y - 16);
     this.guide = this.graphics();
     this.band = this.graphics();
-    this.pouch = this.graphics();
+    this.pouch = this.image(CROISSANT.good.key);
     this.flying = this.track(scene.add.container(0, 0));
     this.fx = this.graphics();
     this.hud = this.graphics();
+    this.eaten = Array.from({ length: sling.goal }, (_, i) =>
+      this.image(CROISSANT.good.key)
+        .setPosition(area.width / 2 + HUD.fromCenter + i * HUD.gap, HUD.y)
+        .setScale(ART_SCALE * 0.65),
+    );
     this.splat = this.graphics().setVisible(false);
     // El orden de esta lista es el orden en que se pintan.
-    this.root.add([this.back, this.neck, this.head, this.fork, this.guide, this.band]);
-    this.root.add([this.pouch, this.flying, this.fx, this.hud, this.splat]);
+    this.root.add([this.back, this.mule, this.fence, this.fork, this.guide, this.band]);
+    this.root.add([this.pouch, this.flying, this.fx, this.hud, ...this.eaten, this.splat]);
 
     paintGround(this.back, area.width, area.height, sling.anchor.x, sling.mouthX);
-    paintSkull(skull, sling.mouthHalf);
-    paintLowerJaw(this.lower, sling.mouthHalf);
-    paintFork(this.fork, sling.anchor, area.height);
+    paintFence(this.fence, sling.mouthX, sling.mouthBaseY, area);
     paintSplat(this.splat);
   }
 
@@ -118,12 +134,13 @@ export class SlingView {
     const now = sling.elapsedMs;
     const eaten = this.sinceLast('eaten');
     const chewing = eaten < CHEW_MS;
-    // La mandíbula se mueve suave alrededor del instante exacto en que la lógica abre o cierra.
-    let open = [-45, 0, 45].reduce((sum, d) => sum + Number(sling.mouthOpenAt(now + d)), 0) / 3;
-    if (chewing) open = Math.abs(Math.sin((eaten / CHEW_MS) * Math.PI * 3)) * 0.4;
-    if (sling.stunned) open = 0.12;
-    this.pose(open, sling.mouthYAt(now));
-    this.setMood(sling.stunned ? 'disgust' : chewing ? 'happy' : 'hungry');
+    const open = sling.mouthOpenAt(now);
+    this.setMood(sling.stunned ? 'disgust' : chewing ? 'happy' : open ? 'open' : 'closed');
+    // Al masticar sube y baja; al abrir o cerrar da un tirón, para que el cambio se note sin mirar fijo.
+    const jolt = open === sling.mouthOpenAt(now - JOLT_MS) ? 0 : 0.05;
+    const chew = chewing ? Math.sin((eaten / CHEW_MS) * Math.PI * 4) * 0.04 : 0;
+    this.mule.setPosition(sling.mouthX, sling.mouthYAt(now));
+    this.mule.setScale(ART_SCALE * (1 - jolt), ART_SCALE * (1 + jolt + chew));
     this.drawSling(now);
     this.drawShots(now);
     this.drawHud();
@@ -140,12 +157,11 @@ export class SlingView {
     this.sling.shots.forEach((shot, i) => {
       if (!shot.outcome) this.shots[i]?.setVisible(false);
     });
-    this.pose(success ? 0.15 : 0.1, this.head.y);
-    this.setMood(success ? 'happy' : 'annoyed');
+    this.setMood(success ? 'happy' : 'disgust');
     this.scene.tweens.add({
-      targets: this.head,
-      scaleY: 0.92,
-      scaleX: 1.04,
+      targets: this.mule,
+      scaleY: ART_SCALE * 0.92,
+      scaleX: ART_SCALE * 1.04,
       duration: 110,
       yoyo: true,
       repeat: 2,
@@ -168,6 +184,10 @@ export class SlingView {
     return object;
   }
 
+  private image(key: string): Image {
+    return this.track(this.scene.add.image(0, 0, key).setScale(ART_SCALE));
+  }
+
   private graphics(): Graphics {
     return this.track(this.scene.add.graphics());
   }
@@ -180,25 +200,11 @@ export class SlingView {
     return shot && shot.outcome === outcome ? this.sling.elapsedMs - shot.endMs : Infinity;
   }
 
-  private pose(open: number, mouthY: number): void {
-    const half = this.sling.mouthHalf;
-    const gap = half * open;
-    this.head.y = mouthY;
-    this.upper.y = half - gap;
-    this.lower.y = gap - half;
-    paintMouth(this.inside.clear(), gap);
-    paintNeck(this.neck.clear(), this.sling.mouthX, mouthY, this.area.height);
-  }
-
   private setMood(mood: Mood): void {
     if (mood === this.mood) return;
     this.mood = mood;
-    paintFace(this.face.clear(), this.sling.mouthHalf, mood);
-    const g = this.tongueOut.clear();
-    if (mood !== 'disgust' && mood !== 'annoyed') return;
-    g.fillStyle(PALETTE.tongue).fillRoundedRect(-16, -2, 58, 26, 13);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(-16, -2, 58, 26, 13);
-    g.lineStyle(3, COLORS.ink).lineBetween(-4, 11, 30, 11);
+    const { key, x, y } = MULE[mood];
+    this.mule.setTexture(key).setOrigin(x, y);
   }
 
   /** Goma, croissant cargado, guía de puntos y la flecha de la primera vez. */
@@ -216,15 +222,11 @@ export class SlingView {
       [6, PALETTE.rubber],
     ] as const) {
       band.lineStyle(width, color);
-      band.lineBetween(anchor.x - 36, anchor.y - 14, at.x - 16, at.y + 6);
-      band.lineBetween(anchor.x + 36, anchor.y - 14, at.x + 16, at.y + 6);
+      band.lineBetween(anchor.x - 39, anchor.y - 6, at.x - 16, at.y + 6);
+      band.lineBetween(anchor.x + 39, anchor.y - 6, at.x + 16, at.y + 6);
     }
-    if (this.pouchKind !== loaded) {
-      this.pouchKind = loaded;
-      this.pouch.clear();
-      if (loaded) paintCroissant(this.pouch, loaded);
-    }
-    this.pouch.setPosition(at.x, at.y);
+    this.pouch.setVisible(loaded !== null).setPosition(at.x, at.y);
+    if (loaded) this.pouch.setTexture(CROISSANT[loaded].key);
 
     const fx = this.fx.clear();
     if (loaded === 'burnt') paintSmoke(fx, at, now);
@@ -266,8 +268,7 @@ export class SlingView {
     shots.forEach((shot, i) => {
       let g = this.shots[i];
       if (!g) {
-        g = this.graphics();
-        paintCroissant(g, shot.croissant);
+        g = this.image(CROISSANT[shot.croissant].key);
         this.flying.add(g);
         this.shots[i] = g;
       }
@@ -293,6 +294,7 @@ export class SlingView {
         const to = { x: width / 2 - 120, y: height / 2 };
         at = { x: end.x + (to.x - end.x) * t, y: end.y + (to.y - end.y) * t };
         scale = 1 + t * 3;
+        g.setTexture(SPAT.key);
         visible = t < 1;
       } else {
         at = end;
@@ -304,7 +306,7 @@ export class SlingView {
       g.setVisible(visible && inside)
         .setPosition(at.x, at.y)
         .setRotation(angle)
-        .setScale(scale);
+        .setScale((ART_SCALE * scale) / (shot.outcome === 'spit' ? SPAT.zoom : 1));
       // Por arriba se sale de la zona: una flecha dice por dónde anda.
       if (!shot.outcome && at.y < margin && at.x > 16 && at.x < width - 16) {
         this.fx.fillStyle(PALETTE.star).fillTriangle(at.x, 6, at.x - 13, 26, at.x + 13, 26);
@@ -324,13 +326,10 @@ export class SlingView {
       const x = this.area.width / 2 + HUD.fromCenter + i * HUD.gap;
       const { y } = HUD;
       g.fillStyle(COLORS.ink, 0.55).fillCircle(x, y, 30);
-      g.lineStyle(4, i < this.sling.hits ? PALETTE.star : PALETTE.muzzle).strokeCircle(x, y, 30);
-      g.save();
-      g.translateCanvas(x, y);
-      g.scaleCanvas(0.75, 0.75);
-      // Los que faltan, en gris: se ve qué hay que meter.
-      paintCroissant(g, i < this.sling.hits ? 'good' : 'empty');
-      g.restore();
+      g.lineStyle(4, i < this.sling.hits ? PALETTE.star : PALETTE.straw).strokeCircle(x, y, 30);
+      // Los que faltan, apagados: se ve qué hay que meter.
+      const got = i < this.sling.hits;
+      this.eaten[i]!.setAlpha(got ? 1 : 0.4);
     }
   }
 
@@ -364,20 +363,6 @@ export class SlingView {
   }
 }
 
-const points = (list: readonly (readonly [number, number])[], dx = 0, dy = 0) =>
-  list.map(([x, y]) => new Phaser.Math.Vector2(x + dx, y + dy));
-
-function shape(g: Graphics, color: number, list: Phaser.Math.Vector2[]): void {
-  g.fillStyle(color).fillPoints(list, true);
-  g.lineStyle(INK, COLORS.ink).strokePoints(list, true, true);
-}
-
-function blob(g: Graphics, color: number, x: number, y: number, w: number, h: number): void {
-  const r = Math.min(w, h) / 2;
-  g.fillStyle(color).fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x, y, w, h, r);
-}
-
 function paintGround(g: Graphics, width: number, height: number, fork: number, mule: number): void {
   g.fillStyle(PALETTE.straw, 0.9);
   for (const center of [fork, mule + 140]) {
@@ -387,177 +372,40 @@ function paintGround(g: Graphics, width: number, height: number, fork: number, m
   for (let x = 24; x < width - 24; x += 38) g.lineBetween(x, height - 6, x + 14, height - 12);
 }
 
-/** Todo lo que va con la mandíbula de arriba. `half` es la media boca: su borde queda en `-half`. */
-function paintSkull(g: Graphics, half: number): void {
-  const top = -half;
-  // Orejas, detrás del cráneo.
-  for (const [x, lean, color] of [
-    [118, -14, PALETTE.hideDark],
-    [158, 16, PALETTE.hide],
-  ] as const) {
-    shape(
-      g,
-      color,
-      points([
-        [x - 16, top - 62],
-        [x + lean, top - 125],
-        [x + 18, top - 60],
-      ]),
+/** La valla del establo: tapa el corte del cuello, y la cabeza asoma por encima. */
+function paintFence(
+  g: Graphics,
+  mouthX: number,
+  mouthY: number,
+  area: { width: number; height: number },
+): void {
+  const left = mouthX + 70;
+  const right = Math.min(area.width - 12, left + 170);
+  const floor = area.height - 6;
+  const plank = (x: number, y: number, w: number, h: number, color: number) => {
+    g.fillStyle(color).fillRoundedRect(x, y, w, h, 5);
+    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x, y, w, h, 5);
+  };
+  const top = mouthY - 14;
+  for (let i = 0; top + 14 + i * 36 < floor - 10; i++) {
+    const y = top + 14 + i * 36;
+    plank(
+      left + 6,
+      y,
+      right - left - 12,
+      Math.min(30, floor - y),
+      i % 2 ? PALETTE.woodDark : PALETTE.wood,
     );
-    g.fillStyle(PALETTE.tongue).fillTriangle(x - 5, top - 72, x + lean, top - 108, x + 8, top - 70);
-  }
-  blob(g, PALETTE.hide, 58, top - 82, 130, 112);
-  // Crines.
-  shape(
-    g,
-    PALETTE.mane,
-    points(
-      [
-        [112, -84],
-        [128, -100],
-        [138, -82],
-        [154, -96],
-        [160, -76],
-        [184, -82],
-        [176, -56],
-        [134, -70],
-      ],
-      0,
-      top,
-    ),
-  );
-  // Morro.
-  blob(g, PALETTE.muzzle, -8, top - 54, 104, 56);
-  g.fillStyle(COLORS.ink)
-    .fillEllipse(14, top - 34, 14, 20)
-    .fillEllipse(46, top - 40, 10, 14);
-  // Dos palas de mula.
-  for (const x of [4, 28]) blob(g, PALETTE.tooth, x, top - 4, 20, 20);
-}
-
-function paintFace(g: Graphics, half: number, mood: Mood): void {
-  const top = -half;
-  const [x, y] = [98, top - 46];
-  if (mood === 'disgust') {
-    g.fillStyle(PALETTE.disgust, 0.75).fillEllipse(x + 24, y + 30, 66, 34);
-  }
-  g.lineStyle(INK, COLORS.ink);
-  if (mood === 'happy') {
-    g.beginPath();
-    g.arc(x, y + 8, 17, Math.PI, 0).strokePath();
-    g.beginPath();
-    g.arc(x + 46, y + 8, 14, Math.PI, 0).strokePath();
-    return;
-  }
-  for (const [dx, r] of [
-    [0, 19],
-    [44, 15],
-  ] as const) {
-    if (mood === 'disgust') {
-      const s = r * 0.8;
-      g.lineBetween(x + dx - s, y - s, x + dx + s, y + s);
-      g.lineBetween(x + dx - s, y + s, x + dx + s, y - s);
-      continue;
-    }
-    g.fillStyle(PALETTE.white)
-      .fillCircle(x + dx, y, r)
-      .strokeCircle(x + dx, y, r);
-    g.fillStyle(COLORS.ink).fillCircle(x + dx - r * 0.45, y + 3, r * 0.36);
-    // Párpados: hambrienta los lleva a media asta; enfadada, en diagonal.
-    const lid = mood === 'annoyed' ? r * 0.7 : r * 0.3;
-    g.lineBetween(
-      x + dx - r - 2,
-      y - r + lid,
-      x + dx + r + 2,
-      y - r + (mood === 'annoyed' ? 0 : lid),
+    // Vetas.
+    g.lineStyle(2, COLORS.ink, 0.35);
+    g.lineBetween(left + 40, y + 11, left + 84, y + 11).lineBetween(
+      left + 78,
+      y + 19,
+      left + 128,
+      y + 19,
     );
   }
-}
-
-function paintLowerJaw(g: Graphics, half: number): void {
-  blob(g, PALETTE.muzzle, 4, half, 118, 34);
-  for (const x of [16, 40]) blob(g, PALETTE.tooth, x, half - 12, 18, 18);
-  g.lineStyle(3, COLORS.ink).lineBetween(8, half + 38, 4, half + 46);
-  g.lineBetween(20, half + 36, 20, half + 48);
-}
-
-/** La boca abierta: el blanco del tiro. `gap` es la media altura que se ve ahora. */
-function paintMouth(g: Graphics, gap: number): void {
-  if (gap < 3) return;
-  g.fillStyle(PALETTE.mouth).fillRoundedRect(2, -gap, 120, gap * 2, Math.min(gap, 18));
-  g.fillStyle(PALETTE.tongue).fillEllipse(58, gap * 0.62, 84, gap * 0.7);
-  g.lineStyle(INK, COLORS.ink).strokeRoundedRect(2, -gap, 120, gap * 2, Math.min(gap, 18));
-}
-
-/** Cuello y pecho, desde la cabeza hasta el suelo. Se redibuja porque la cabeza sube y baja. */
-function paintNeck(g: Graphics, x: number, y: number, floor: number): void {
-  shape(
-    g,
-    PALETTE.hide,
-    points([
-      [x + 92, y - 10],
-      [x + 180, y - 34],
-      [x + 262, floor - 4],
-      [x + 40, floor - 4],
-    ]),
-  );
-  shape(
-    g,
-    PALETTE.mane,
-    points([
-      [x + 182, y - 36],
-      [x + 216, y - 4],
-      [x + 204, y + 4],
-      [x + 244, y + 50],
-      [x + 218, y + 46],
-    ]),
-  );
-}
-
-function paintFork(g: Graphics, { x, y }: Vector, floor: number): void {
-  for (const [width, color] of [
-    [30, COLORS.ink],
-    [20, PALETTE.wood],
-  ] as const) {
-    g.lineStyle(width, color);
-    g.lineBetween(x, floor - 4 - width / 2, x, y + 40);
-    g.lineBetween(x, y + 44, x - 36, y - 16);
-    g.lineBetween(x, y + 44, x + 36, y - 16);
-  }
-  for (const side of [-1, 0, 1]) {
-    const [cx, cy] = side ? [x + side * 36, y - 16] : [x, y + 43];
-    g.fillStyle(COLORS.ink).fillCircle(cx, cy, 15);
-    g.fillStyle(side ? PALETTE.rubber : PALETTE.woodDark).fillCircle(cx, cy, 10);
-  }
-}
-
-/** Croissant centrado en (0, 0): una media luna con las puntas abajo y sus pliegues. */
-function paintCroissant(g: Graphics, kind: Croissant | 'empty'): void {
-  const fill = { good: PALETTE.dough, burnt: PALETTE.burnt, empty: PALETTE.smoke }[kind];
-  const moon = points([
-    [-31, 15],
-    [-27, 0],
-    [-15, -11],
-    [0, -15],
-    [15, -11],
-    [27, 0],
-    [31, 15],
-    [20, 11],
-    [11, 6],
-    [0, 4],
-    [-11, 6],
-    [-20, 11],
-  ]);
-  shape(g, fill, moon);
-  g.lineStyle(3, COLORS.ink);
-  for (const side of [-1, 1]) {
-    g.lineBetween(side * 9, -13, side * 6, 5);
-    g.lineBetween(side * 21, -5, side * 15, 8);
-  }
-  if (kind === 'empty') return;
-  g.fillStyle(kind === 'burnt' ? PALETTE.ember : PALETTE.doughLight);
-  if (kind === 'burnt') g.fillCircle(-12, -2, 3).fillCircle(1, -7, 4).fillCircle(17, 4, 3);
-  else g.fillEllipse(0, -8, 11, 6).fillEllipse(-15, -3, 6, 5).fillEllipse(15, -3, 6, 5);
+  for (const x of [left, right - 24]) plank(x, top, 24, floor - top, PALETTE.wood);
 }
 
 function paintSmoke(g: Graphics, { x, y }: Vector, timeMs: number): void {
