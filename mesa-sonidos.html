@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mesa de sonidos · Pansín (desarrollo)</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 980px;
+        padding: 16px;
+        font-family: system-ui, sans-serif;
+        background: #fff7e6;
+        color: #2b1d0e;
+        line-height: 1.4;
+      }
+      #barra {
+        position: sticky;
+        top: 0;
+        background: #fff7e6;
+        padding: 8px 0;
+        border-bottom: 2px solid #2b1d0e;
+        z-index: 1;
+      }
+      #estado {
+        margin: 6px 0;
+        min-height: 1.4em;
+      }
+      #texto-manual {
+        width: 100%;
+        font-family: monospace;
+      }
+      .grupo,
+      .panel {
+        border-top: 1px dashed #b8a089;
+        padding: 8px 0;
+      }
+      .uso {
+        margin: 2px 0;
+        color: #6b5a48;
+      }
+      .fila,
+      .favoritas,
+      .estados {
+        margin: 4px 0;
+      }
+      .favorita {
+        margin-right: 10px;
+        white-space: nowrap;
+      }
+      .frase {
+        font-style: italic;
+      }
+      .propuesta {
+        margin-left: 12px;
+        padding-left: 8px;
+        border-left: 3px solid #e0b96b;
+      }
+      button {
+        font: inherit;
+        padding: 3px 8px;
+        cursor: pointer;
+      }
+      #junto-botones button {
+        display: block;
+        margin: 4px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="mesa">Cargando la mesa de sonidos…</main>
+    <script type="module" src="/src/dev/mesaSonidos.ts"></script>
+  </body>
+</html>
