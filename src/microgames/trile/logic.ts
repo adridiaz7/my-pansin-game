@@ -27,7 +27,7 @@ export const VARIANTS = [
 
 /** Cuántos cambios pide cada dificultad y lo que dura cada uno si hay tiempo. */
 const LEVELS = {
-  1: { swaps: 3, swapMs: 850 },
+  1: { swaps: 3, swapMs: 760 },
   2: { swaps: 4, swapMs: 720 },
   3: { swaps: 5, swapMs: 580 },
 };

@@ -31,7 +31,7 @@ Cada váter se toca en una columna de 210 px de ancho, sin huecos entre ellas, p
 
 | Dificultad | Duración | Mirar | Cambios | Cada uno | Elegir | Amagos (v1) | En hora punta (×1,2) |
 |---|---|---|---|---|---|---|---|
-| 1 | 6 s | 1,1 s | 3 | 0,85 s | 2,4 s | 1 | 3 cambios de 0,85 s |
+| 1 | 6 s | 1,1 s | 3 | 0,76 s | 2,6 s | 1 | 3 cambios de 0,76 s |
 | 2 | 6 s | 1,1 s | 4 | 0,72 s | 2,0 s | 1 | 4 cambios de 0,71 s |
 | 3 | 5,4 s | 1,0 s | 5 | 0,58 s | 1,5 s | 2 | 4 cambios de 0,58 s |
 
