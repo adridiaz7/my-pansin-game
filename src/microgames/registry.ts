@@ -10,6 +10,7 @@ import { equilibrar } from './equilibrar';
 import { espantar } from './espantar';
 import { espolvorear } from './espolvorear';
 import { hornear } from './hornear';
+import { proteger } from './proteger';
 import { servir } from './servir';
 import type { MicrogameDefinition } from './types';
 
@@ -26,6 +27,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   espolvorear,
   buscar,
   cobrar,
+  proteger,
   servir,
 ];
 
