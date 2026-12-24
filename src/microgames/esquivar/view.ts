@@ -12,7 +12,6 @@ const PALETTE = {
   cream: 0xf7dcc0,
   white: 0xfff6ea,
   skin: 0xe8b08a,
-  sick: 0xa9b86a,
   red: 0xb04a34,
   darkRed: 0x7a2a20,
   orange: 0xd9772e,
@@ -318,16 +317,15 @@ export class DodgeView {
   }
 
   private drawFace(dodge: Dodge, mood: Mood): void {
-    const { scale: s, elapsedMs, dizzy } = dodge;
+    const { scale: s } = dodge;
     const r = FACE_R;
     const g = this.face.clear().setScale(s * FACE_SCALE);
     g.setPosition(this.x(dodge.faceX, 72), this.area.y + dodge.faceY);
-    g.setRotation(dizzy ? Math.sin(elapsedMs / 90) * 0.25 : 0);
     const blob = (color: number, x: number, y: number, radius: number) => {
       g.fillStyle(color).fillCircle(x, y, radius);
       g.lineStyle(INK, COLORS.ink).strokeCircle(x, y, radius);
     };
-    const skin = dizzy ? PALETTE.sick : PALETTE.skin;
+    const { skin } = PALETTE;
     for (const side of [-1, 1]) blob(skin, side * r, 4, 12);
     blob(skin, 0, 0, r);
     // Gorro de panadero.
@@ -345,9 +343,7 @@ export class DodgeView {
     g.lineStyle(INK, COLORS.ink);
     for (const side of [-1, 1]) {
       const x = side * 19;
-      if (dizzy) {
-        g.lineBetween(x - 8, -13, x + 8, 3).lineBetween(x - 8, 3, x + 8, -13);
-      } else if (mood === 'happy') {
+      if (mood === 'happy') {
         g.beginPath();
         g.arc(x, -3, 10, Math.PI, 0).strokePath();
       } else {
@@ -356,7 +352,7 @@ export class DodgeView {
       }
     }
     blob(PALETTE.red, 0, 10, 7);
-    if (mood === 'scared' || dizzy) {
+    if (mood === 'scared') {
       g.fillStyle(PALETTE.mouth).fillEllipse(0, 30, 20, 24);
       g.strokeEllipse(0, 30, 20, 24);
     } else if (mood === 'happy') {
@@ -372,12 +368,6 @@ export class DodgeView {
       for (const side of [-1, 1]) {
         blob(0xffffff, side * 19, -8, 11);
         g.fillStyle(COLORS.ink).fillCircle(side * 19, -8, 4);
-      }
-    }
-    if (dizzy) {
-      for (let i = 0; i < 3; i++) {
-        const a = elapsedMs / 180 + (i * Math.PI * 2) / 3;
-        drawStar(g, Math.cos(a) * 52, -84 + Math.sin(a) * 12, 11);
       }
     }
   }
@@ -492,14 +482,4 @@ function drawSplat(g: G, x: number, y: number, r: number, flat: number, seed: nu
     g.fillCircle(x + turn * bx * r, y + by * r * flat, r * k * flat + 4);
   g.fillStyle(PALETTE.white);
   for (const [bx, by, k] of blobs) g.fillCircle(x + turn * bx * r, y + by * r * flat, r * k * flat);
-}
-
-function drawStar(g: G, x: number, y: number, r: number): void {
-  const points = Array.from({ length: 10 }, (_, k) => {
-    const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
-    const radius = k % 2 ? r * 0.45 : r;
-    return new Phaser.Math.Vector2(x + Math.cos(a) * radius, y + Math.sin(a) * radius);
-  });
-  g.fillStyle(PALETTE.yellow).fillPoints(points, true);
-  g.lineStyle(3, COLORS.ink).strokePoints(points, true, true);
 }

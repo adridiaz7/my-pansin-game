@@ -150,21 +150,18 @@ describe('las tartas', () => {
     expect(dodge.result?.success).toBe(false);
   });
 
-  it('menearse sin parar marea, y cruzar la zona una vez no', () => {
-    const calm = make();
-    calm.point(1, 0);
-    wait(calm, 800);
-    calm.point(1, 928);
-    wait(calm, 600);
-    expect(calm.dizzy).toBe(false);
-    const wild = make();
+  it('por mucho que te muevas, la cara responde siempre igual', () => {
+    const dodge = make();
     let ms = 0;
     until(
-      wild,
-      () => wild.dizzy,
-      () => wild.point(1, Math.floor((ms += FRAME) / 500) % 2 ? 100 : 828),
+      dodge,
+      () => ms > 1400,
+      () => dodge.point(1, Math.floor((ms += FRAME) / 150) % 2 ? 100 : 828),
     );
-    expect(wild.dizzy).toBe(true);
+    const from = dodge.faceX;
+    dodge.point(1, from > 464 ? 0 : 928);
+    wait(dodge, 100);
+    expect(Math.abs(dodge.faceX - from)).toBeGreaterThan(FACE.speed * 0.09);
   });
 
   it('cada dificultad aprieta más', () => {
@@ -321,7 +318,7 @@ describe('justicia y trampas', () => {
     for (const x of [0, 200, 464, 700, 928]) expect(winRate(() => x)).toBe(0);
   });
 
-  it('meneando de lado a lado sin mirar casi nunca se gana', () => {
+  it('meneando de lado a lado sin mirar se gana pocas veces', () => {
     const rates: number[] = [];
     for (const period of [200, 350, 500, 700, 900, 1100, 1300, 1600, 2000, 2400, 3000, 4000])
       for (const amplitude of [60, 130, 200, 300, 500])
@@ -337,8 +334,9 @@ describe('justicia y trampas', () => {
     const mean = rates.reduce((a, b) => a + b, 0) / rates.length;
     const worst = Math.max(...rates);
     console.log(`vaivén: media ${mean.toFixed(3)}, peor ${worst.toFixed(2)}`);
-    expect(mean).toBeLessThan(0.05);
-    // Algún ritmo exacto acierta la mitad de las veces; no se puede saber cuál sin probarlos todos.
-    expect(worst).toBeLessThan(0.55);
+    expect(mean).toBeLessThan(0.2);
+    // Algún ritmo exacto acierta casi siempre, pero hay que clavarlo. Se acepta: el autor no quiere que
+    // se castigue a quien se mueve deprisa.
+    expect(worst).toBeLessThan(0.9);
   });
 });

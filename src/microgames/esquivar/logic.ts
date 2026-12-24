@@ -33,12 +33,6 @@ export const FEINT_MS = 300;
 export const REVENGE_MS = 220;
 const START_MS = 100;
 
-/**
- * Mareo: cada píxel recorrido suma, y se va pasando con el tiempo. Cruzar la zona una vez no llega;
- * ir y venir sin parar, sí, y entonces la cara casi no responde.
- */
-export const DIZZY = { drain: 230, limit: 560, ms: 1100, speed: 0.12 } as const;
-
 /** Comportamiento de cada variante; `ctx.variant` es la posición en la lista. */
 export const VARIANTS = [
   /** Tartas seguidas y la de vuelta. */
@@ -88,7 +82,6 @@ export interface Dodge {
   readonly turnX: number;
   /** La marca ya no se mueve: es el momento de apartarse. */
   readonly locked: boolean;
-  readonly dizzy: boolean;
   /** Te ha dado. */
   readonly splatted: boolean;
   /** Con qué mano tira: -1 izquierda, 1 derecha. */
@@ -146,8 +139,6 @@ export function createDodge(options: DodgeOptions): Dodge {
   let faceX = width / 2;
   let target = faceX;
   let finger: number | undefined;
-  let meter = 0;
-  let dizzyMs = 0;
   let thrown = 0;
   let dodged = 0;
   let aimX = faceX;
@@ -161,19 +152,8 @@ export function createDodge(options: DodgeOptions): Dodge {
   const phase = (): Phase => (done ? 'done' : script[index]!.phase);
 
   function move(dtMs: number): void {
-    const speed = FACE.speed * (dizzyMs > 0 ? DIZZY.speed : 1);
-    const reach = (speed * dtMs) / 1000;
-    const delta = clamp(target - faceX, -reach, reach);
-    faceX += delta;
-    if (dizzyMs > 0) {
-      dizzyMs = Math.max(0, dizzyMs - dtMs);
-      return;
-    }
-    meter = Math.max(0, meter + Math.abs(delta) - (DIZZY.drain * dtMs) / 1000);
-    if (meter > DIZZY.limit) {
-      meter = 0;
-      dizzyMs = DIZZY.ms;
-    }
+    const reach = (FACE.speed * dtMs) / 1000;
+    faceX += clamp(target - faceX, -reach, reach);
   }
 
   function hitBy(x: number): boolean {
@@ -272,9 +252,6 @@ export function createDodge(options: DodgeOptions): Dodge {
     },
     get locked() {
       return !done && locked();
-    },
-    get dizzy() {
-      return dizzyMs > 0;
     },
     get splatted() {
       return splatted;

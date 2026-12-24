@@ -14,7 +14,6 @@ fija y debajo queda sitio para el dedo.
 | Acción | Efecto |
 |---|---|
 | Mover el ratón (sin pulsar) o arrastrar el dedo | La cara va hacia ahí, a 700 px/s como mucho. |
-| Menearse sin parar | Te mareas 1,1 s y la cara casi no responde. |
 | No tocar | La primera tarta te da. |
 
 ## Cómo se juega
@@ -47,9 +46,9 @@ reaccionar no cambia. En hora punta se dibuja al 90 %.
 
 ## Jugar sin mirar
 
-El payaso apunta adonde estás justo al lanzar, así que quedarse quieto o en una esquina no gana nunca. Menearse gana de
-media un 4 % de las veces; algún ritmo exacto llega al 50 %. Lo mide `logic.test.ts`. Si cambias `LEVELS`
-o `DIZZY`, ese test avisa.
+El payaso apunta adonde estás justo al lanzar, así que quedarse quieto o en una esquina no gana nunca. Menearse a ciegas gana de
+media un 17 % de las veces, y algún ritmo exacto llega al 86 %. Lo mide `logic.test.ts`. Hubo un «mareo» que
+lo bajaba al 4 %, pero castigaba a quien se movía deprisa y el autor lo quitó.
 
 ## Sonidos
 
