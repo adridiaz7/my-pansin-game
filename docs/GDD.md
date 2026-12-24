@@ -225,7 +225,7 @@ Los pasos salen **solos y seguidos**: el jugador no los elige. No hay inventario
 | **Servir café** *(hito 1B)* | ¡SIRVE! | Mantener pulsado y soltar para que el café llegue a la línea; al soltar aún caen unas gotas | Chorro constante o cafetera con tos, a tirones |
 | **Espolvorear** *(hito 1B)* | ¡ESPOLVOREA! | Agitar el azucarero hasta cubrir cada rosquilla, sin enterrarla | Rosquillas quietas o en una cinta |
 | **Empaquetar** *(hito 1B)* | ¡EMPAQUETA! | Arrastrar las piezas hasta llenar la caja; siempre hay solución | Caja vacía o con una rosquilla pegada |
-| **Ensartar** *(elegido, sin hacer)* | ¡ENSARTA! | Mover el palo arriba y abajo para enhebrar tres rosquillas voladoras por el agujero | Una de las rosquillas es un flotador |
+| **Ensartar** *(elegido, sin hacer)* | ¡ENSARTA! | Mover el palo arriba y abajo para enhebrar tres rosquillas voladoras por el agujero | Entre ellas vuela un flotador de pato: pincharlo pierde |
 
 Los cuatro primeros productos y microjuegos son los de la fase 1. Al probarlos, el día se repetía: tres de los cuatro productos pasan por Hornear. Por eso **los productos nuevos evitan Hornear** siempre que se pueda.
 
@@ -249,15 +249,15 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 
 | Imprevisto | Instrucción | Mecánica | Variante | Día |
 |---|---|---|---|---|
-| **Control de calidad** | ¡CLASIFICA! | Lanzar cada bollo a un lado: el bueno al cesto, el quemado a la basura | Uno parpadea: tercer cubo | 1 |
+| **Control de calidad** | ¡CLASIFICA! | Lanzar cada bollo a un lado: el bueno al cesto, el quemado a la basura | Uno parpadea: va al tercer cubo, que es un váter | 1 |
 | **La mula** | ¡ALIMENTA! | Tirar atrás como un tirachinas y colar croissants en una boca que se abre y se cierra | Escupe los quemados | 3 |
 | **Nube del baño** | ¡ABANICA! | Barrer la nube marrón hacia la ventana antes de que alcance los pasteles | La nube se divide | 3 |
-| **Paraguas heroico** | ¡PROTEGE! | Mover el paraguas para parar los salpicones del baño antes de que lleguen a la tarta | Una ráfaga le da la vuelta | 5 |
-| **Inspector de sanidad** | ¡ESCÓNDELO! | Esconder bichos bajo el gorro solo cuando el inspector no mira | El inspector es un enano con bigote | 5 |
+| **Paraguas heroico** | ¡PROTEGE! | Girar el paraguas alrededor de la tarta, como un escudo, para parar los salpicones que le llegan en arco desde varios lados | Una ráfaga le da la vuelta | 5 |
+| **Inspector de sanidad** | ¡ESCÓNDELAS! | Esconder cucarachas bajo el gorro solo cuando el inspector no mira | El inspector es un enano con bigote | 5 |
 | **Payaso vengativo** | ¡ESQUIVA! | La cara sigue al puntero y esquiva tartazos | Uno es de vuelta | 5 |
 | **Pansín cohete** | ¡PILÓTALO! | Pansín sale propulsado: mantener para acelerar hacia el puntero y meterlo por la puerta del baño | La puerta huye | 7 |
 | **Trile de váteres** | ¿DÓNDE ESTÁ? | Seguir con la vista tres váteres que se cambian de sitio y tocar el de Pansín | Los váteres saltan | 7 |
-| **Baguette a la fuga** | ¡SALTA! | Tocar para que la baguette con patas salte los charcos marrones; dos caídas y se pierde | Se sube a un monociclo | 7 |
+| **Baguette a la fuga** | ¡SALTA! | Tocar para que la baguette con patas salte los charcos marrones; dos caídas y se pierde | A mitad se sube siempre a un monociclo | 7 |
 
 - **Que se vean los nuevos:** en un día salen unos 4 o 5 imprevistos, así que los del último desbloqueo salen antes que los demás. Si no, los del día 7 apenas se verían.
 - **Repetición:** el mismo imprevisto puede salir varias veces en un día.

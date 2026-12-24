@@ -170,7 +170,7 @@ export const es = {
     alimentar: { name: 'Alimentar a la mula', instruction: '¡ALIMENTA!' },
     abanicar: { name: 'Nube del baño', instruction: '¡ABANICA!' },
     proteger: { name: 'Paraguas heroico', instruction: '¡PROTEGE!' },
-    esconder: { name: 'Inspector de sanidad', instruction: '¡ESCÓNDELO!' },
+    esconder: { name: 'Inspector de sanidad', instruction: '¡ESCÓNDELAS!' },
     esquivar: { name: 'Payaso vengativo', instruction: '¡ESQUIVA!' },
     pilotar: { name: 'Pansín cohete', instruction: '¡PILÓTALO!' },
     trile: { name: 'Trile de váteres', instruction: '¿DÓNDE ESTÁ?' },

@@ -14,7 +14,7 @@ describe('el apagón en pantalla', () => {
     expect(blackoutLevel(false, Infinity)).toBe(0);
   });
 
-  it('la luz sigue al dedo, salvo en los microjuegos de machacar', () => {
+  it('la luz sigue al dedo, salvo en los microjuegos de machacar y en el tirachinas', () => {
     const lights = { ...createLights(), pointer: { x: 100, y: 200 } };
     const { full, withButton } = MICROGAME_AREA.normal;
     expect(lightSpot(lights)).toMatchObject({ x: 100, y: 200 });
@@ -27,6 +27,12 @@ describe('el apagón en pantalla', () => {
       x: 100,
       y: 200,
       radius: BLACKOUT.wideRadius,
+    });
+    // En el tirachinas el dedo tira hacia atrás y se llevaría la luz lejos de la boca de la mula.
+    expect(lightSpot(lights, { id: 'alimentar', usesActionButton: false, area: full })).toEqual({
+      x: full.x + full.width / 2,
+      y: full.y + full.height / 2,
+      radius: BLACKOUT.fixedRadius,
     });
     expect(lightSpot(lights, { id: 'amasar', usesActionButton: true, area: withButton })).toEqual({
       x: withButton.x + withButton.width / 2,

@@ -31,7 +31,7 @@ export function blackoutLevel(dark: boolean, sinceMs: number): number {
   return FLICKER.find(({ untilMs }) => sinceMs < untilMs)?.level ?? 1;
 }
 
-/** Dónde cae la luz: con el dedo, salvo en los de machacar, que la tienen fija en el centro. */
+/** Dónde cae la luz: con el dedo, salvo en los de machacar y los de `BLACKOUT.fixed`, que la tienen en el centro. */
 export function lightSpot(
   { pointer }: Lights,
   microgame?: {
@@ -40,10 +40,16 @@ export function lightSpot(
     area: Point & { width: number; height: number };
   },
 ): Point & { radius: number } {
-  if (!microgame?.usesActionButton) {
-    const wide = microgame !== undefined && BLACKOUT.wide.includes(microgame.id);
+  if (!microgame) return { ...pointer, radius: BLACKOUT.radius };
+  const { id, usesActionButton, area } = microgame;
+  const fixed = BLACKOUT.fixed.includes(id);
+  if (!fixed && !usesActionButton) {
+    const wide = BLACKOUT.wide.includes(id);
     return { ...pointer, radius: wide ? BLACKOUT.wideRadius : BLACKOUT.radius };
   }
-  const { x, y, width, height } = microgame.area;
-  return { x: x + width / 2, y: y + height / 2, radius: BLACKOUT.wideRadius };
+  return {
+    x: area.x + area.width / 2,
+    y: area.y + area.height / 2,
+    radius: fixed ? BLACKOUT.fixedRadius : BLACKOUT.wideRadius,
+  };
 }

@@ -309,7 +309,18 @@ export const BLACKOUT = {
   radius: 150,
   wideRadius: 230,
   /** Hay que vigilar dos sitios a la vez o ver venir algo; con la luz pequeña serían injustos. */
-  wide: ['equilibrar', 'hornear', 'cobrar', 'espantar'] as readonly string[],
+  wide: [
+    'equilibrar',
+    'hornear',
+    'cobrar',
+    'espantar',
+    'clasificar',
+    'ensartar',
+    'abanicar',
+  ] as readonly string[],
+  /** Aquí el dedo se aleja de lo que hay que mirar: la luz se queda en el centro, y más grande. */
+  fixed: ['alimentar'] as readonly string[],
+  fixedRadius: 300,
   /** Cuánto tapa. En táctil menos, porque para mirar hay que tocar, y tocar es jugar. */
   alpha: { mouse: 0.9, touch: 0.8 },
   /** Penumbra sobre la cola: se la sigue viendo. */
