@@ -366,10 +366,19 @@ export async function generarFondo(ficha) {
 
 /**
  * Un objeto entero, recortado y con contorno por todos lados, al doble de su `ancho` en el juego. Admite
- * `ajustes`, como los fondos.
+ * `ajustes`, como los fondos. `recorte` ([x, y, ancho, alto], de 0 a 1) usa solo ese trozo de la imagen:
+ * para sacar una pieza de una lámina o quitar un borde que sobra.
  */
 export async function generarObjeto(ficha) {
+  const original = await sharp(ficha.imagen).metadata();
+  const [rx, ry, rw, rh] = ficha.recorte ?? [0, 0, 1, 1];
   const { data, info } = await sharp(ficha.imagen)
+    .extract({
+      left: Math.round(rx * original.width),
+      top: Math.round(ry * original.height),
+      width: Math.round(rw * original.width),
+      height: Math.round(rh * original.height),
+    })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });

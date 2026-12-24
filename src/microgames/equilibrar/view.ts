@@ -1,26 +1,32 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { SIZES, TRAY, type Item, type Tower } from './logic';
+import trayUrl from './assets/bandeja_mano.webp';
+import sockUrl from './assets/calcetin.webp';
+import puffUrl from './assets/profiterol.webp';
 
-/** Dibujo de "¡Equilibra!", todo por código. Lee la lógica y la pinta: aquí no se decide nada. */
+/**
+ * Dibujo de "¡Equilibra!": la bandeja, los profiteroles y el calcetín son imágenes; las caras y los
+ * efectos, por código. Lee la lógica y la pinta: aquí no se decide nada.
+ */
 
 const PALETTE = {
   dough: 0xc4924f,
-  doughShine: 0xe8bf7c,
-  chocolate: 0x4a2618,
   cream: 0xf7dcc0,
-  tray: 0xa09a92,
-  trayShine: 0xd8d2c8,
-  sleeve: 0x7c9cb0,
-  skin: 0xe8a87c,
-  sock: 0x8a9a5a,
-  sockDark: 0x5c6a3a,
   stink: 0x7f9a3c,
-  tongue: 0xb04a34,
   sweat: 0x9fd0e8,
   star: 0xe0c060,
 };
 const INK = 5;
+const PUFF = 'equilibrar-profiterol';
+const SOCK = 'equilibrar-calcetin';
+const TRAY_ART = 'equilibrar-bandeja';
+/** Los archivos van al doble de su tamaño en el juego. */
+const ART_SCALE = 0.5;
+/** Aire sobre la bandeja en su archivo, en píxeles de juego (tools/comic.mjs). */
+const TRAY_MARGIN = 3;
+/** Cuánto se aplasta el profiterol que acaba en el suelo. */
+const SPLAT = 0.6;
 /** Desde este peligro, la torre entra en pánico. */
 const PANIC_AT = 0.55;
 /** Lo que dura el aplastón al aterrizar. */
@@ -33,8 +39,18 @@ const FLOOR = 1.75;
 
 type Mood = 'falling' | 'calm' | 'panic' | 'happy' | 'sad';
 
+export function preloadTower(scene: Phaser.Scene): void {
+  scene.load.image(PUFF, puffUrl);
+  scene.load.image(SOCK, sockUrl);
+  scene.load.image(TRAY_ART, trayUrl);
+}
+
 interface Sprite {
-  g: Phaser.GameObjects.Graphics;
+  /** Lleva la posición, el giro y el aplastón; dentro van la nata, la imagen y la cara. */
+  g: Phaser.GameObjects.Container;
+  cream: Phaser.GameObjects.Graphics;
+  art: Phaser.GameObjects.Image;
+  face: Phaser.GameObjects.Graphics;
   drawn: string;
   landedAt: number;
   /** Piso que ocupa en la torre, si se ha atrapado. */
@@ -43,7 +59,9 @@ interface Sprite {
 
 export class TowerView {
   private readonly back: Phaser.GameObjects.Graphics;
-  private readonly tray: Phaser.GameObjects.Graphics;
+  private readonly tray: Phaser.GameObjects.Image;
+  /** Las flechas de "arrástrame". */
+  private readonly arrows: Phaser.GameObjects.Graphics;
   private readonly sprites: Sprite[];
   private readonly front: Phaser.GameObjects.Graphics;
   private readonly extras: Phaser.GameObjects.Graphics[] = [];
@@ -57,7 +75,8 @@ export class TowerView {
   ) {
     // El orden en que se crean es el orden en que se pintan.
     this.back = scene.add.graphics();
-    this.tray = scene.add.graphics();
+    this.tray = scene.add.image(0, 0, TRAY_ART).setOrigin(0.5, 0).setScale(ART_SCALE);
+    this.arrows = scene.add.graphics();
     this.sprites = [];
     this.front = scene.add.graphics();
   }
@@ -74,7 +93,7 @@ export class TowerView {
     this.drawTray(tower, timeMs);
     let level = 0;
     tower.items.forEach((item, i) => {
-      const sprite = this.sprite(i);
+      const sprite = this.sprite(i, item);
       if (item.state === 'caught') sprite.level = level++;
       this.place(tower, item, sprite, timeMs);
     });
@@ -89,12 +108,12 @@ export class TowerView {
     this.back.clear();
     // Lo que aún caía desaparece: no se queda colgado en el aire.
     tower.items.forEach((item, i) => {
-      if (item.state === 'falling') this.sprite(i).g.setVisible(false);
+      if (item.state === 'falling') this.sprite(i, item).g.setVisible(false);
     });
     if (tower.collapsed) return this.fallApart(tower, tower.collapsed);
     tower.items.forEach((item, i) => {
       if (item.state === 'caught')
-        this.redraw(this.sprite(i), item, tower, success ? 'happy' : 'sad');
+        this.redraw(this.sprite(i, item), item, tower, success ? 'happy' : 'sad');
     });
     if (success) this.burst(tower);
   }
@@ -103,17 +122,27 @@ export class TowerView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    const drawn = [this.back, this.tray, this.front, ...this.sprites.map(({ g }) => g)];
+    const drawn = [
+      this.back,
+      this.tray,
+      this.arrows,
+      this.front,
+      ...this.sprites.map(({ g }) => g),
+    ];
     for (const object of [...drawn, ...this.extras]) {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
     }
   }
 
-  private sprite(i: number): Sprite {
+  private sprite(i: number, item: Item): Sprite {
     let sprite = this.sprites[i];
     if (!sprite) {
-      sprite = { g: this.scene.add.graphics(), drawn: '', landedAt: -Infinity, level: 0 };
+      const cream = this.scene.add.graphics();
+      const art = this.scene.add.image(0, 0, item.kind === 'sock' ? SOCK : PUFF);
+      const face = this.scene.add.graphics();
+      const g = this.scene.add.container(0, 0, [cream, art, face]);
+      sprite = { g, cream, art, face, drawn: '', landedAt: -Infinity, level: 0 };
       this.sprites[i] = sprite;
       this.scene.children.bringToTop(this.front);
     }
@@ -179,11 +208,14 @@ export class TowerView {
     const key = `${mood}/${splat}`;
     if (sprite.drawn === key) return;
     sprite.drawn = key;
-    const g = sprite.g.clear();
     const r = this.radius(tower);
-    if (item.kind === 'sock') return drawSock(g, r);
-    if (splat) return drawSplat(g, r);
-    drawPuff(g, r, mood);
+    // El que se cae queda aplastado sobre su propia nata.
+    const flat = splat ? SPLAT : 1;
+    sprite.art.setScale(ART_SCALE * tower.scale, ART_SCALE * tower.scale * flat);
+    if (item.kind === 'sock') return;
+    if (splat) drawCream(sprite.cream.clear(), r);
+    drawFace(sprite.face.clear(), r, mood);
+    sprite.face.setScale(1, flat);
   }
 
   /** Marcas de dónde va a caer cada cosa y la cuenta de las que faltan. */
@@ -217,19 +249,13 @@ export class TowerView {
   }
 
   private drawTray(tower: Tower, timeMs: number): void {
-    const g = this.tray.clear();
     const s = tower.scale;
     const x = this.x(tower.trayX, TRAY.half + 6);
     const top = this.area.y + tower.trayY;
-    const bottom = this.area.bottom - 3;
-    // Brazo del aprendiz, que sube desde el borde.
-    g.fillStyle(PALETTE.sleeve).fillRect(x - 22, top + 22 * s, 44, bottom - top - 22 * s);
-    g.lineStyle(INK, COLORS.ink).strokeRect(x - 22, top + 22 * s, 44, bottom - top - 22 * s);
-    g.fillStyle(PALETTE.skin).fillRoundedRect(x - 30, top + 10 * s, 60, 20 * s, 9 * s);
-    g.strokeRoundedRect(x - 30, top + 10 * s, 60, 20 * s, 9 * s);
-    g.fillStyle(PALETTE.tray).fillRoundedRect(x - TRAY.half, top, TRAY.half * 2, 14 * s, 6 * s);
-    g.fillStyle(PALETTE.trayShine).fillRect(x - TRAY.half + 12, top + 3 * s, TRAY.half, 3 * s);
-    g.strokeRoundedRect(x - TRAY.half, top, TRAY.half * 2, 14 * s, 6 * s);
+    const y = top - TRAY_MARGIN;
+    // La mano sube desde el borde de la zona: lo que quedaría por debajo se recorta.
+    this.tray.setPosition(x, y).setCrop(0, 0, this.tray.width, (this.area.bottom - y) / ART_SCALE);
+    const g = this.arrows.clear();
     if (this.pressed) return;
     const nudge = Math.abs(Math.sin(timeMs / 160)) * 10;
     for (const side of [-1, 1]) {
@@ -244,7 +270,7 @@ export class TowerView {
         [0, 12],
       ].map(([px, py]) => new Phaser.Math.Vector2(from + side * px!, top + py! * s));
       g.fillStyle(PALETTE.star).fillPoints(points, true);
-      g.strokePoints(points, true, true);
+      g.lineStyle(INK, COLORS.ink).strokePoints(points, true, true);
     }
   }
 
@@ -291,8 +317,8 @@ export class TowerView {
     let level = 0;
     tower.items.forEach((item, i) => {
       if (item.state !== 'caught' && item.state !== 'hit') return;
-      const { g } = this.sprite(i);
-      if (item.kind === 'puff') this.redraw(this.sprite(i), item, tower, 'panic');
+      const { g } = this.sprite(i, item);
+      if (item.kind === 'puff') this.redraw(this.sprite(i, item), item, tower, 'panic');
       const reach = item.state === 'hit' ? -60 : 50 + level++ * 75;
       this.scene.tweens.add({
         targets: g,
@@ -330,30 +356,8 @@ export class TowerView {
   }
 }
 
-/** Profiterol con gorro de chocolate y cara, centrado en (0, 0). */
-function drawPuff(g: Phaser.GameObjects.Graphics, r: number, mood: Mood): void {
-  // Tinta: la silueta abombada, un poco más grande por detrás.
-  const lumps = [
-    [0, 0, 1],
-    [-0.55, 0.22, 0.66],
-    [0.55, 0.22, 0.66],
-  ] as const;
-  g.fillStyle(COLORS.ink);
-  for (const [x, y, k] of lumps) g.fillCircle(x * r, y * r, r * k + INK);
-  g.fillStyle(PALETTE.dough);
-  for (const [x, y, k] of lumps) g.fillCircle(x * r, y * r, r * k);
-  g.fillStyle(PALETTE.chocolate);
-  g.slice(0, 0, r * 0.98, Math.PI, 0).fillPath();
-  for (const [x, drop] of [
-    [-0.72, 0.3],
-    [-0.25, 0.12],
-    [0.3, 0.34],
-    [0.74, 0.16],
-  ] as const) {
-    g.fillRoundedRect(x * r - r * 0.14, -r * 0.1, r * 0.28, r * (0.1 + drop), r * 0.14);
-  }
-  g.fillStyle(0xffffff, 0.35).fillEllipse(-r * 0.4, -r * 0.62, r * 0.5, r * 0.22);
-
+/** Cara del profiterol, sobre la masa lisa. */
+function drawFace(g: Phaser.GameObjects.Graphics, r: number, mood: Mood): void {
   const eyeY = r * 0.28;
   const scared = mood === 'falling' || mood === 'panic';
   const eye = r * (scared ? 0.27 : 0.21);
@@ -388,39 +392,17 @@ function drawPuff(g: Phaser.GameObjects.Graphics, r: number, mood: Mood): void {
   }
 }
 
-/** Calcetín sudado, con talón y puntera remendados. */
-function drawSock(g: Phaser.GameObjects.Graphics, r: number): void {
-  const outline = [
-    [-0.7, -1.2],
-    [0.25, -1.2],
-    [0.25, -0.1],
-    [1.1, 0.25],
-    [1.2, 0.8],
-    [0.8, 1.05],
-    [-0.45, 0.75],
-    [-0.75, 0.3],
-  ].map(([x, y]) => new Phaser.Math.Vector2(x! * r, y! * r));
-  g.fillStyle(PALETTE.sock).fillPoints(outline, true);
-  g.fillStyle(PALETTE.sockDark).fillCircle(-0.42 * r, 0.42 * r, r * 0.28);
-  g.fillCircle(0.85 * r, 0.68 * r, r * 0.3);
-  g.fillStyle(PALETTE.cream).fillRect(-0.68 * r, -0.95 * r, 0.9 * r, r * 0.2);
-  g.fillStyle(PALETTE.tongue).fillRect(-0.68 * r, -0.62 * r, 0.9 * r, r * 0.2);
-  g.lineStyle(INK, COLORS.ink).strokePoints(outline, true, true);
-}
-
-/** Pegote de nata en el suelo: el que se ha caído. */
-function drawSplat(g: Phaser.GameObjects.Graphics, r: number): void {
+/** Nata que se le sale al que se ha caído. */
+function drawCream(g: Phaser.GameObjects.Graphics, r: number): void {
   const blobs = [
-    [0, 0.1, 0.62],
-    [-0.8, 0.3, 0.32],
-    [0.82, 0.28, 0.36],
-    [-0.4, -0.3, 0.3],
-    [0.45, -0.34, 0.24],
+    [0, 0.5, 0.75],
+    [-1.15, 0.6, 0.36],
+    [1.2, 0.58, 0.4],
+    [-0.75, 0.15, 0.4],
+    [0.8, 0.12, 0.36],
   ] as const;
   g.fillStyle(COLORS.ink);
-  for (const [x, y, k] of blobs) g.fillCircle(x * r, y * r * 0.7, r * k + 4);
+  for (const [x, y, k] of blobs) g.fillCircle(x * r, y * r, r * k + 4);
   g.fillStyle(PALETTE.cream);
-  for (const [x, y, k] of blobs) g.fillCircle(x * r, y * r * 0.7, r * k);
-  g.fillStyle(PALETTE.dough).fillEllipse(0, -r * 0.05, r * 0.8, r * 0.42);
-  g.lineStyle(3, COLORS.ink).strokeEllipse(0, -r * 0.05, r * 0.8, r * 0.42);
+  for (const [x, y, k] of blobs) g.fillCircle(x * r, y * r, r * k);
 }

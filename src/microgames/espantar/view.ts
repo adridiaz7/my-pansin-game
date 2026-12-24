@@ -1,35 +1,62 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { es } from '../../i18n/es';
-import { BREAD_HALF_WIDTH, type Flock, type Pigeon, type TapOutcome } from './logic';
+import type { Flock, Pigeon, TapOutcome } from './logic';
+import handUrl from './assets/mano_abierta.webp';
+import aimUrl from './assets/paloma_apunta.webp';
+import gluttonUrl from './assets/paloma_glotona.webp';
+import hitUrl from './assets/paloma_golpe.webp';
+import fatUrl from './assets/paloma_gorda.webp';
+import messengerUrl from './assets/paloma_mensajera.webp';
+import stepOneUrl from './assets/paloma_paso_1.webp';
+import stepTwoUrl from './assets/paloma_paso_2.webp';
+import breadUrl from './assets/pan_redondo.webp';
 
-/** Dibujo de "¡Espanta!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
+/** Dibujo de "¡Espanta!": imágenes con los efectos y la cara del pan por código. Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
 
 type Graphics = Phaser.GameObjects.Graphics;
 type Container = Phaser.GameObjects.Container;
 
 const INK = 5;
 const PIGEON = {
-  grey: { body: 0x7c7876, wing: 0x5e5a5e, head: 0x8f8b86, neck: 0x547088 },
-  white: { body: 0xf7f0e0, wing: 0xd8d0c0, head: 0xfffaf0, neck: 0x7c9cb0 },
+  grey: { wing: 0x5e5a5e, head: 0x8f8b86 },
+  white: { wing: 0xd8d0c0, head: 0xfffaf0 },
 };
-const BEAK = 0xe0c060;
-const FOOT = 0xd38f6a;
-const CRUST = 0xc4924f;
-const CRUST_LIGHT = 0xddb66c;
 const CRUMB = 0xf7dcc0;
-const SKIN = 0xecb891;
-const SLEEVE = 0xf7f0e0;
 const STAR = 0xe0c060;
 const ALERT = 0xb04a34;
 const WOOD = { top: 0x8c5a32, grain: 0x6e4528 };
 /** El dibujo de la paloma mide unos 80 px de medio ancho: así cabe en su radio y un tercio. */
 const ART_RADIUS = 62;
 const BREAD_HEIGHT = 140;
-/** La que se ha tragado el pan: medio largo y alto de su cuerpo. */
-const GLUTTON = { half: 190, height: 136 };
+/** Los archivos van al doble de su tamaño en el juego. */
+const ART_SCALE = 0.5;
+/** Textura, archivo y ancho en el juego de una paloma de radio `ART_RADIUS`. */
+const ART = {
+  stepOne: { key: 'espantar-paso-1', url: stepOneUrl, width: 104 },
+  stepTwo: { key: 'espantar-paso-2', url: stepTwoUrl, width: 103 },
+  aim: { key: 'espantar-apunta', url: aimUrl, width: 102 },
+  hit: { key: 'espantar-golpe', url: hitUrl, width: 129 },
+  fat: { key: 'espantar-gorda', url: fatUrl, width: 116 },
+  messenger: { key: 'espantar-mensajera', url: messengerUrl, width: 112 },
+} as const;
+type ArtName = keyof typeof ART;
+const GLUTTON = 'espantar-glotona';
+const BREAD = 'espantar-pan';
+const HAND = 'espantar-mano';
+/** Dónde pisan las palomas, desde el centro. */
+const FEET_Y = 52;
+/** Punto de la mano que cae donde se ha tocado: la palma. */
+const PALM_Y = 0.56;
 /** Desde cuánto antes del picotazo el pan entra en pánico. */
 const PANIC_MS = 900;
+
+export function preloadFlock(scene: Phaser.Scene): void {
+  for (const { key, url } of Object.values(ART)) scene.load.image(key, url);
+  scene.load.image(GLUTTON, gluttonUrl);
+  scene.load.image(BREAD, breadUrl);
+  scene.load.image(HAND, handUrl);
+}
 
 interface Bird {
   pigeon: Pigeon;
@@ -37,9 +64,7 @@ interface Bird {
   holder: Container;
   /** Dentro va el dibujo: aquí se mueven los adornos. */
   body: Container;
-  head: Container;
-  eyes: Graphics;
-  steps: [Graphics, Graphics];
+  art: Phaser.GameObjects.Image;
   alert: Graphics;
   daze: Graphics;
   scale: number;
@@ -77,8 +102,7 @@ export class FlockView {
     board.lineStyle(INK, COLORS.ink).strokeRoundedRect(8, height - 52, width - 16, 38, 14);
 
     this.bread = this.container(flock.bread.x, height - 30);
-    const loaf = this.graphics();
-    paintLoaf(loaf);
+    const loaf = this.image(BREAD).setOrigin(0.5, 1).setScale(ART_SCALE);
     this.face = this.graphics();
     this.bread.add([loaf, this.face]);
     this.bursts = this.container(0, 0);
@@ -195,6 +219,10 @@ export class FlockView {
     return this.track(this.scene.add.graphics());
   }
 
+  private image(key: string): Phaser.GameObjects.Image {
+    return this.track(this.scene.add.image(0, 0, key));
+  }
+
   private container(x: number, y: number): Container {
     return this.track(this.scene.add.container(x, y));
   }
@@ -210,36 +238,21 @@ export class FlockView {
 
   private createBird(pigeon: Pigeon): Bird {
     const messenger = pigeon.kind === 'messenger';
-    const colors = messenger ? PIGEON.white : PIGEON.grey;
     const scale = pigeon.radius / ART_RADIUS;
     // La mensajera va hacia el lado contrario del que entra; las demás, hacia el pan.
     const facing = -pigeon.side;
 
     const holder = this.container(pigeon.x, pigeon.y).setVisible(false);
     const body = this.container(0, 0).setScale(scale * facing, scale);
-    const steps: [Graphics, Graphics] = [this.graphics(), this.graphics()];
-    paintLegs(steps[0], -20, 14);
-    paintLegs(steps[1], 2, -10);
-    const trunk = this.graphics();
-    paintTrunk(trunk, colors, pigeon.kind === 'fat');
-    const head = this.container(24, -20);
-    const skull = this.graphics();
-    paintHead(skull, colors);
-    const eyes = this.graphics();
-    paintEyes(eyes, pigeon.kind === 'messenger' ? 'calm' : 'crazy');
-    head.add([skull, eyes]);
-    body.add([...steps, trunk, head]);
-    if (messenger) {
-      const extras = this.graphics();
-      paintCap(extras);
-      paintEnvelope(extras, 34, 10, 0.8);
-      head.add(extras);
-    }
+    // Apoyada en las patas: al inclinarse, bascula sobre ellas. Las imágenes miran a la izquierda.
+    const art = this.image(ART.stepOne.key).setOrigin(0.5, 1).setY(FEET_Y).setFlipX(true);
+    show(art, pigeon.kind === 'fat' ? 'fat' : messenger ? 'messenger' : 'stepOne');
+    body.add(art);
 
     const alert = this.graphics().setVisible(false);
     alert.fillStyle(COLORS.ink).fillRoundedRect(-9, -34, 18, 34, 8).fillCircle(0, 11, 10);
     alert.fillStyle(ALERT).fillRoundedRect(-5, -30, 10, 26, 5).fillCircle(0, 11, 6);
-    alert.setPosition(0, -62 * scale);
+    alert.setPosition(0, -68 * scale);
     const daze = this.graphics().setVisible(false);
     for (let i = 0; i < 3; i++) {
       const angle = (i * Math.PI * 2) / 3;
@@ -249,22 +262,22 @@ export class FlockView {
 
     holder.add([body, alert, daze]);
     this.flockLayer.add(holder);
-    return { pigeon, holder, body, head, eyes, steps, alert, daze, scale, seen: false, out: false };
+    return { pigeon, holder, body, art, alert, daze, scale, seen: false, out: false };
   }
 
-  /** Andares de paloma: contoneo, cabezazos y, antes de picar, la cabeza echada atrás. */
+  /** Andares de paloma: contoneo y, antes de picar, la cabeza echada atrás. */
   private pose(bird: Bird, timeMs: number): void {
-    const { pigeon, holder, head, steps, alert, daze } = bird;
+    const { pigeon, holder, art, alert, daze } = bird;
     const aiming = pigeon.state === 'aiming';
     const still = aiming || pigeon.dazed;
     const phase = timeMs / 75 + pigeon.id * 2;
     const step = Math.sin(phase) > 0;
-    steps[0].setVisible(still || step);
-    steps[1].setVisible(!still && !step);
     holder.setPosition(pigeon.x, pigeon.y - (still ? 0 : Math.abs(Math.sin(phase)) * 5));
     holder.x += aiming ? Math.sin(timeMs / 15) * 3 : 0;
-    head.x = 24 + (still ? 0 : Math.sin(phase) * 7);
-    head.rotation = aiming ? -0.6 : pigeon.dazed ? 0.5 : 0;
+    if (pigeon.kind === 'small') show(art, aiming ? 'aim' : step ? 'stepOne' : 'stepTwo');
+    // Las que solo tienen una imagen echan atrás el cuerpo entero.
+    const leanBack = aiming && pigeon.kind !== 'small' ? -0.22 : 0;
+    art.rotation = still ? (pigeon.dazed ? 0.16 : leanBack) : Math.sin(phase) * 0.09;
     alert.setVisible(aiming);
     daze.setVisible(pigeon.dazed);
     daze.rotation = Math.sin(timeMs / 90) * 0.25;
@@ -287,13 +300,15 @@ export class FlockView {
 
   /** Aplastada un instante, sale volando, se estampa contra el cristal y resbala. */
   private launch(bird: Bird): void {
-    const { pigeon, holder, body, eyes, daze, scale } = bird;
+    const { pigeon, holder, body, art, daze, scale } = bird;
     const { width, height } = this.area;
     bird.out = true;
     daze.setVisible(false);
     bird.alert.setVisible(false);
     this.scene.tweens.killTweensOf(body);
-    paintEyes(eyes.clear(), 'dead');
+    // Gira sobre su centro, no sobre las patas.
+    art.setRotation(0).setOrigin(0.5).setY(0);
+    if (pigeon.kind === 'small') show(art, 'hit');
     const facing = Math.sign(body.scaleX);
     // Margen para que gire y crezca sin salirse.
     const margin = Math.min(pigeon.radius * 2, height / 2);
@@ -336,7 +351,7 @@ export class FlockView {
     const { width, height } = this.area;
     const x = this.flock.bread.x;
     this.drawFace('horror', Math.sign(bird.pigeon.x - x), 0);
-    bird.head.rotation = 0.7;
+    bird.art.rotation = 0.35;
     this.shake();
     this.tween({
       targets: this.bread,
@@ -353,75 +368,23 @@ export class FlockView {
         const glutton = this.glutton(Math.min(x, width - x), height - 30);
         glutton.setScale(1.4, 0.5);
         this.tween({ targets: glutton, scaleX: 1, scaleY: 1, duration: 260, ease: 'Back.easeOut' });
-        this.word(es.espantar.pruu, x + 190, height - 190, 56, true);
+        this.word(es.espantar.pruu, x - 130, height - 225, 56, true);
       },
     });
   }
 
   private glutton(x: number, floor: number): Container {
     const glutton = this.container(x, floor);
-    const art = this.graphics();
+    const art = this.image(GLUTTON).setOrigin(0.5, 1).setScale(ART_SCALE);
+    // La cara del pan, que empuja desde dentro: es lo que cuenta qué ha pasado.
+    const face = this.graphics();
+    face.lineStyle(5, COLORS.ink);
     for (const side of [-1, 1]) {
-      art.fillStyle(COLORS.ink).fillEllipse(side * 70, -2, 52, 22);
-      art.fillStyle(FOOT).fillEllipse(side * 70, -2, 42, 13);
+      face.strokeCircle(side * 27 - 6, -98, 18);
+      face.lineBetween(side * 12 - 6, -128, side * 44 - 6, -118);
     }
-    // El cuerpo es una barra de pan con plumas: alargada, de puntas romas y con sus cortes.
-    const bar = (grow: number) =>
-      Array.from({ length: 40 }, (_, i) => {
-        const angle = (i / 40) * Math.PI * 2;
-        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-        return new Phaser.Math.Vector2(
-          Math.sign(cos) * Math.abs(cos) ** 0.75 * (GLUTTON.half + grow),
-          -GLUTTON.height / 2 -
-            6 +
-            Math.sign(sin) * Math.abs(sin) ** 0.75 * (GLUTTON.height / 2 + grow),
-        );
-      });
-    art.fillStyle(COLORS.ink).fillPoints(bar(INK), true);
-    art.fillStyle(PIGEON.grey.body).fillPoints(bar(0), true);
-    // Por los cortes, de lo tirante que está la piel, se ve la miga.
-    for (const x of [-134, -76, 76, 134]) {
-      for (const [color, size] of [
-        [COLORS.ink, 1],
-        [CRUST_LIGHT, 0.7],
-      ] as const) {
-        const cut = [
-          [34, -34],
-          [18, 14],
-          [-34, 38],
-          [-18, -10],
-        ].map(([dx, dy]) => new Phaser.Math.Vector2(x + dx! * size, -84 + dy! * size));
-        art.fillStyle(color).fillPoints(cut, true);
-      }
-    }
-    // La cara del pan, que empuja desde dentro.
-    art.lineStyle(4, COLORS.ink);
-    for (const side of [-1, 1]) {
-      art.strokeCircle(side * 30, -76, 19);
-      art.lineBetween(side * 14, -106, side * 46, -98);
-    }
-    art.fillStyle(PIGEON.grey.wing).fillEllipse(0, -36, 44, 34).strokeEllipse(0, -36, 44, 34);
-    for (const side of [-1, 1]) {
-      art.fillStyle(COLORS.ink).fillEllipse(side * GLUTTON.half, -72, 48, 72);
-      art.fillStyle(PIGEON.grey.wing).fillEllipse(side * GLUTTON.half, -72, 38, 62);
-    }
-    const head = this.container(0, -178).setScale(1.7);
-    const skull = this.graphics();
-    paintHead(skull, PIGEON.grey);
-    const eyes = this.graphics();
-    paintEyes(eyes, 'smug');
-    head.add([skull, eyes]);
-    const crumbs = this.graphics();
-    for (const [cx, cy, r] of [
-      [78, -186, 8],
-      [96, -158, 6],
-      [66, -150, 5],
-      [108, -200, 5],
-    ] as const) {
-      crumbs.fillStyle(COLORS.ink).fillCircle(cx, cy, r + 3);
-      crumbs.fillStyle(CRUST_LIGHT).fillCircle(cx, cy, r);
-    }
-    glutton.add([art, head, crumbs]);
+    face.strokeEllipse(-6, -58, 40, 28);
+    glutton.add([art, face]);
     this.fx.add(glutton);
     return glutton;
   }
@@ -429,7 +392,7 @@ export class FlockView {
   /** A la mensajera no se le pega: la carta sale volando y acaba tachada. */
   private spoilLetter(bird: Bird): void {
     const { width, height } = this.area;
-    paintEyes(bird.eyes.clear(), 'dead');
+    bird.daze.setVisible(true);
     this.drawFace('horror', Math.sign(bird.pigeon.x - this.flock.bread.x), 0);
     const letter = this.graphics().setPosition(bird.holder.x, bird.holder.y - 20);
     paintEnvelope(letter, 0, 0, 4);
@@ -515,15 +478,15 @@ export class FlockView {
       x: Phaser.Math.Clamp(x, 80, width - 80),
       y: Phaser.Math.Clamp(y, 90, height - 72),
     };
-    const hand = this.graphics()
+    const hand = this.image(HAND)
+      .setOrigin(0.5, PALM_Y)
       .setPosition(at.x, at.y - 45)
-      .setScale(1.15);
-    paintHand(hand);
+      .setScale(ART_SCALE * 1.15);
     this.fx.add(hand);
     this.tween({
       targets: hand,
       y: at.y,
-      scale: 1,
+      scale: ART_SCALE,
       duration: 55,
       ease: 'Quad.easeIn',
       onComplete: () =>
@@ -681,85 +644,11 @@ export class FlockView {
   }
 }
 
-/** Cúpula de base plana apoyada en (0, 0): el pan. */
-function paintDome(g: Graphics, width: number, height: number, color: number): void {
-  const shape = (grow: number) =>
-    g.fillRoundedRect(-width / 2 - grow, -height - grow, width + grow * 2, height + grow * 2, {
-      tl: height * 0.6 + grow,
-      tr: height * 0.6 + grow,
-      bl: 24 + grow,
-      br: 24 + grow,
-    });
-  g.fillStyle(COLORS.ink);
-  shape(INK);
-  g.fillStyle(color);
-  shape(0);
-}
-
-function paintLoaf(g: Graphics): void {
-  paintDome(g, BREAD_HALF_WIDTH * 2 - 20, BREAD_HEIGHT, CRUST);
-  g.fillStyle(CRUST_LIGHT).fillEllipse(-28, -BREAD_HEIGHT + 34, 110, 34);
-  g.lineStyle(6, COLORS.ink);
-  for (const x of [-38, 0, 38]) g.lineBetween(x - 8, -BREAD_HEIGHT + 26, x + 8, -BREAD_HEIGHT + 8);
-}
-
-function paintLegs(g: Graphics, back: number, front: number): void {
-  for (const x of [back, front]) {
-    for (const [width, color] of [
-      [13, COLORS.ink],
-      [6, FOOT],
-    ] as const) {
-      g.lineStyle(width, color)
-        .lineBetween(x * 0.4, 24, x, 48)
-        .lineBetween(x, 48, x + 16, 49);
-    }
-  }
-}
-
-function paintTrunk(g: Graphics, colors: typeof PIGEON.grey, fat: boolean): void {
-  const belly = fat ? 78 : 62;
-  g.fillStyle(COLORS.ink)
-    .fillTriangle(-30, -12, -74, -22, -68, 20)
-    .fillEllipse(-6, 6, 96, belly + 10);
-  g.fillStyle(colors.wing).fillTriangle(-30, -6, -66, -14, -62, 12);
-  g.fillStyle(colors.body).fillEllipse(-6, 6, 86, belly);
-  g.fillStyle(colors.neck).fillEllipse(20, -6, 34, 40);
-  g.fillStyle(COLORS.ink).fillEllipse(-16, 8, 58, 36);
-  g.fillStyle(colors.wing).fillEllipse(-16, 8, 50, 28);
-  g.lineStyle(4, COLORS.ink).lineBetween(-36, 10, -8, 14).lineBetween(-32, 17, -12, 20);
-}
-
-function paintHead(g: Graphics, colors: typeof PIGEON.grey): void {
-  g.fillStyle(COLORS.ink).fillCircle(0, -4, 29).fillTriangle(16, -14, 46, 4, 16, 14);
-  g.fillStyle(BEAK).fillTriangle(18, -8, 40, 3, 18, 9);
-  g.fillStyle(colors.head).fillCircle(0, -4, 24);
-  g.lineStyle(3, COLORS.ink).lineBetween(19, 2, 37, 3);
-}
-
-function paintEyes(g: Graphics, look: 'crazy' | 'calm' | 'smug' | 'dead'): void {
-  const eyes = [
-    [-9, -10, 9],
-    [10, -12, 13],
-  ] as const;
-  for (const [x, y, r] of eyes) {
-    g.fillStyle(COLORS.ink).fillCircle(x, y, r + 3);
-    g.fillStyle(0xffffff).fillCircle(x, y, r);
-    g.lineStyle(4, COLORS.ink);
-    if (look === 'crazy')
-      g.fillStyle(COLORS.ink).fillCircle(x + r * 0.3, y + (r > 10 ? -2 : 3), 3.5);
-    if (look === 'calm') g.fillStyle(COLORS.ink).fillCircle(x + 2, y, r * 0.45);
-    if (look === 'smug') g.lineBetween(x - r, y + 2, x + r, y - 2);
-    if (look === 'dead') {
-      const d = r * 0.6;
-      g.lineBetween(x - d, y - d, x + d, y + d).lineBetween(x - d, y + d, x + d, y - d);
-    }
-  }
-}
-
-function paintCap(g: Graphics): void {
-  g.fillStyle(COLORS.ink).fillRoundedRect(-24, -45, 44, 24, 9).fillRoundedRect(8, -30, 30, 11, 5);
-  g.fillStyle(0x547088).fillRoundedRect(-20, -41, 36, 16, 6).fillRoundedRect(11, -27, 24, 5, 2);
-  g.fillStyle(STAR).fillCircle(-2, -33, 5);
+/** Cambia la imagen de una paloma sin que cambie su tamaño en el juego. */
+function show(art: Phaser.GameObjects.Image, name: ArtName): void {
+  const { key, width } = ART[name];
+  if (art.texture.key !== key) art.setTexture(key);
+  art.setScale(width / art.width);
 }
 
 function paintEnvelope(g: Graphics, x: number, y: number, scale: number): void {
@@ -791,27 +680,4 @@ function paintStar(
   });
   g.fillStyle(STAR).fillPoints(path, true);
   g.lineStyle(ink, COLORS.ink).strokePoints(path, true, true);
-}
-
-/** Mano abierta, centrada en la palma, con su manga de panadero. */
-function paintHand(g: Graphics): void {
-  const parts = (grow: number) => {
-    for (const [x, top] of [
-      [-33, -58],
-      [-13, -70],
-      [8, -68],
-      [28, -54],
-    ] as const) {
-      g.fillRoundedRect(x - 9 - grow, top - grow, 18 + grow * 2, 62 + grow * 2, 9 + grow);
-    }
-    g.fillRoundedRect(-42 - grow, -20 - grow, 80 + grow * 2, 60 + grow * 2, 24 + grow);
-    g.fillTriangle(28, -8 - grow, 58 + grow, -24 - grow, 36 + grow, 26 + grow);
-    g.fillCircle(50, -18, 10 + grow);
-  };
-  g.fillStyle(COLORS.ink);
-  parts(INK);
-  g.fillStyle(SKIN);
-  parts(0);
-  g.fillStyle(COLORS.ink).fillRoundedRect(-35, 31, 66, 36, 10);
-  g.fillStyle(SLEEVE).fillRoundedRect(-30, 36, 56, 26, 7);
 }

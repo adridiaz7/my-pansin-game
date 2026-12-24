@@ -49,5 +49,5 @@ cambio deja alguna combinación imposible para el piloto automático.
 
 - `logic.ts`: reglas, cimbreo (a pasos fijos de 5 ms) y el piloto automático del bot. Tests en `logic.test.ts`.
 - `view.ts`: dibujo. `index.ts`: contrato y bot.
-- Assets: ninguno, todo por código. Pendientes: imágenes (profiterol, bandeja, calcetín, pegote) y sonidos
-  (`plop`, `chof`, `derrumbe`).
+- `assets/`: profiterol, bandeja con la mano y calcetín, generados con `tools/comic.mjs --objeto=<nombre>`. Las
+  caras, la nata del que se cae y las marcas se dibujan por código. Pendientes: sonidos (`plop`, `chof`, `derrumbe`).

@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { createAutopilot, createTower, VARIANTS } from './logic';
-import { TowerView } from './view';
+import { preloadTower, TowerView } from './view';
 
 /** Duración a dificultad 1. */
 const BASE_DURATION_MS = 6000;
@@ -19,8 +19,7 @@ export const equilibrar: MicrogameDefinition = {
   products: ['torre_profiteroles'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadTower,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;
