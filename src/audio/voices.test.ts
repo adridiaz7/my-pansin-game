@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLIENT_TYPE_IDS } from '../core/clients';
 import { createRng } from '../core/rng';
+import { NEW_VOICES } from './newVoices';
 import {
   MOODS,
   VOICES,
@@ -59,6 +60,33 @@ describe('voces (voices.ts)', () => {
       expect(proposal.filtro).toBeLessThanOrEqual(4000);
       expect(proposal.frase.trim().length).toBeGreaterThan(0);
     }
+  });
+
+  it('el eco, si se indica, está entre 0 y 1 y solo lo llevan las voces con efecto de eco', () => {
+    for (const { proposal } of allVoiceProposals()) {
+      if (proposal.eco === undefined) continue;
+      expect(proposal.efecto, proposal.id).toBe('eco');
+      expect(proposal.eco, proposal.id).toBeGreaterThanOrEqual(0);
+      expect(proposal.eco, proposal.id).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('los nuevos clientes tienen tres propuestas con ids <cliente>-1..3 y parámetros distintos', () => {
+    const nuevos = Object.keys(NEW_VOICES) as (keyof typeof NEW_VOICES)[];
+    const firmas = new Set<string>();
+    for (const cliente of nuevos) {
+      const propuestas = VOICES[cliente];
+      expect(
+        propuestas.map((p) => p.id),
+        cliente,
+      ).toEqual([`${cliente}-1`, `${cliente}-2`, `${cliente}-3`]);
+      for (const p of propuestas) {
+        firmas.add(
+          `${p.tono}|${p.velocidad}|${p.onda}|${p.variacion}|${p.coros}|${p.filtro}|${p.efecto}`,
+        );
+      }
+    }
+    expect(firmas.size).toBe(nuevos.length * 3);
   });
 
   it('con la misma semilla, el balbuceo es idéntico', () => {

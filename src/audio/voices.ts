@@ -34,6 +34,11 @@ export interface VoiceProposal {
   /** Frecuencia central, en Hz, del filtro que da el timbre. */
   readonly filtro: number;
   readonly efecto: VoiceEffect;
+  /**
+   * Solo con `efecto: 'eco'`. 0 a 1: cuánta cola de eco lleva la voz (la voz seca no cambia).
+   * Si no se pone, vale 1, el eco de siempre.
+   */
+  readonly eco?: number;
 }
 
 /** Cómo cambia cada estado la voz: multiplicadores sobre la propuesta. */
@@ -76,6 +81,7 @@ const p = (
   coros: number,
   filtro: number,
   efecto: VoiceEffect,
+  eco?: number,
 ): VoiceProposal => ({
   id,
   nombre,
@@ -88,6 +94,8 @@ const p = (
   coros,
   filtro,
   efecto,
+  // Solo se añade si se pide: así las voces sin `eco` quedan exactamente como estaban.
+  ...(eco === undefined ? {} : { eco }),
 });
 
 /** Las propuestas de cada voz. Los valores son de partida: los decide el autor escuchando. */
@@ -164,43 +172,44 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
   ],
   luchador: [
     p(
-      'luchador-1',
-      'Luchador ronco',
-      'Grave y áspero, de jubilado con voz de pulmón.',
-      '¡Dame mis tortas, campeón!',
-      130,
-      2.8,
-      'square',
-      0.6,
-      1,
-      500,
-      'ninguno',
-    ),
-    p(
-      'luchador-2',
-      'Luchador con megáfono',
-      'Estilo speaker de ring, con eco.',
-      '¡Y en esta esquina, mi bocadillo!',
-      200,
-      2.4,
+      'luchador-4',
+      'Luchador de ring, a gritos',
+      'Chillón y agudo, de presentador de lucha libre con micro roto.',
+      '¡Y ahora, el bollo que vuela!',
+      420,
+      3.2,
       'sawtooth',
-      0.3,
-      1,
-      1200,
-      'eco',
+      0.5,
+      2,
+      1700,
+      'ninguno',
     ),
     p(
-      'luchador-3',
-      'Luchador tranquilo',
-      'Más suave, casi de confidente.',
-      'Mira, que me lo llevo y no digo nada.',
-      160,
-      2.0,
-      'triangle',
-      0.2,
+      'luchador-5',
+      'Luchador de cuerdas flojas',
+      'Hueco y resoplando, con voz de máscara de cuero.',
+      'Ah... ah... ¡la bolsa de pan!',
+      110,
+      1.3,
+      'sine',
+      0.15,
       1,
-      800,
-      'ninguno',
+      350,
+      'metalico',
+    ),
+    p(
+      'luchador-6',
+      'Luchador de lágrima fácil',
+      'Nasal y dramático, con gorgoteo de llanto.',
+      'Snif... ¿y el mío dónde está?',
+      260,
+      2.6,
+      'triangle',
+      0.8,
+      3,
+      2500,
+      'eco',
+      0.5,
     ),
   ],
   bailarina: [
@@ -290,8 +299,8 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
   rana: [
     p(
       'rana-1',
-      'Rana gorjeante',
-      'Gorjeo con eco de charca.',
+      'Rana gorgojeante',
+      'Gorgojeo con poco eco de charca.',
       'Croa, croa, ¿y mi pedido?',
       240,
       3.5,
@@ -300,6 +309,7 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
       1,
       1000,
       'eco',
+      0.4,
     ),
     p(
       'rana-2',
@@ -328,6 +338,7 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
       1,
       500,
       'eco',
+      0.35,
     ),
     p(
       'vater-2',
@@ -429,15 +440,16 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
     p(
       'alcalde-1',
       'Alcalde pomposo',
-      'Grave y de discurso, con eco de salón.',
+      'Grave y de discurso, lento y soporífero, con poco eco de salón.',
       'Ciudadanos: ¡más chocolate!',
       170,
-      2.0,
+      1.4,
       'sawtooth',
-      0.2,
+      0.1,
       2,
       900,
       'eco',
+      0.35,
     ),
     p(
       'alcalde-2',

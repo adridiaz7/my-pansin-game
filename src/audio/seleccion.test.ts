@@ -1,8 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { CHOICES, resolveSound } from './seleccion';
+import { CHOICES, VOICE_CHOICES, resolveSound } from './seleccion';
 import { SFX_EFECTOS } from './sfx';
+import { VOICES, type VoiceId } from './voices';
+
+/** Efectos sin elegir todavía: la mesa de sonidos real aún no se ha pasado al autor. */
+const SIN_ELEGIR = [
+  'acierto',
+  'finDiaSuperado',
+  'finDiaNoSuperado',
+  'puertaBano',
+  'portazo',
+  'pasos',
+  'banoPansin',
+  'pedoSismico',
+  'estornudo',
+  'caja',
+  'derrumbe',
+  'encajar',
+  'pestillo',
+];
+
+describe('selección de voces', () => {
+  it('cada voz elegida existe entre las propuestas de su personaje', () => {
+    for (const [voiceId, choice] of Object.entries(VOICE_CHOICES)) {
+      const propuestas = VOICES[voiceId as VoiceId];
+      expect(
+        propuestas.some((p) => p.id === choice),
+        `${voiceId}: ${String(choice)}`,
+      ).toBe(true);
+    }
+  });
+
+  it('el luchador no tiene voz elegida', () => {
+    expect(VOICE_CHOICES.luchador).toBeUndefined();
+  });
+});
 
 describe('selección de sonidos', () => {
+  it('los 13 efectos sin elegir no tienen elección en CHOICES', () => {
+    for (const name of SIN_ELEGIR) {
+      expect(CHOICES[name], name).toBeUndefined();
+    }
+    expect(Object.keys(CHOICES)).toHaveLength(SFX_EFECTOS.length - SIN_ELEGIR.length);
+  });
+
   it('sin elección, cada efecto usa su primera variante y queda como provisional', () => {
     for (const effect of SFX_EFECTOS) {
       expect(resolveSound(effect.id, {})).toEqual({
