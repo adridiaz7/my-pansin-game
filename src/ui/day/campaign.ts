@@ -58,8 +58,5 @@ export const daySeed = ({ seed, day, attempt }: Campaign): string =>
 /** Con qué se juega ese día. Pasada la semana, vale el último. */
 export const dayPlan = (day: number): DayPlan => WEEK[Math.min(day, WEEK.length) - 1]!;
 
-/** De momento solo tiene jefe el primer día; si funciona, lo tendrán los siete (PLAN, T1B.10). */
-export const hasBoss = (day: number): boolean => day === 1;
-
 /** La cola elegible se desbloquea durante la semana (GDD §8.3). */
 export const canChooseCustomer = (day: number): boolean => day >= DAY_UI.chooseFromDay;
