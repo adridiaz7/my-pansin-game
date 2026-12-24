@@ -30,24 +30,6 @@ const productsWith = (step: RecipeStep) =>
  */
 const PENDING: Partial<Record<RecipeStep, readonly ProductId[]>> = {};
 
-/**
- * Los de la tercera tanda (PLAN, T1B.19), que llegan cada uno en su rama: hasta entonces no se reclaman.
- * Cuando estén todos, se vacía.
- */
-const UPCOMING: readonly string[] = [
-  'ensartar',
-  'clasificar',
-  'alimentar',
-  'abanicar',
-  'proteger',
-  'esconder',
-  'esquivar',
-  'pilotar',
-  'trile',
-  'saltar',
-];
-const isExpected = (id: string) => ids.includes(id) || !UPCOMING.includes(id);
-
 const DIFFICULTIES = [1, 2, 3] as const;
 const SEEDS = ['a', 'b', 'c'];
 /** Un fotograma de más, por el redondeo. */
@@ -100,12 +82,12 @@ test('los imprevistos del core son justo los microjuegos de ese tipo', async ({ 
   await openGame(page);
   const list = await listMicrogames(page);
   const incidents = list.filter(({ kind }) => kind === 'incident').map(({ id }) => id);
-  expect(incidents.sort()).toEqual(INCIDENT_IDS.filter(isExpected).sort());
+  expect(incidents.sort()).toEqual([...INCIDENT_IDS].sort());
 });
 
 // Sin todos, la tienda no podría preparar todos los productos.
 test('todos los pasos de las recetas tienen su microjuego', () => {
-  expect(ids).toEqual(expect.arrayContaining(STEPS.filter(isExpected)));
+  expect(ids).toEqual(expect.arrayContaining(STEPS));
 });
 
 for (const id of ids) {

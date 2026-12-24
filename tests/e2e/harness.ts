@@ -1,4 +1,6 @@
 import { expect, type Page } from '@playwright/test';
+import { UNLOCK_DAY } from '../../src/config';
+import { unlockedOn } from '../../src/core/unlocks';
 import type { HarnessOptions, MicrogameHarness } from '../../src/dev/microgameHarness';
 import { availableProducts } from '../../src/ui/shop/availableProducts';
 
@@ -61,8 +63,9 @@ export const play = (page: Page, options: { bot: boolean; untilMs?: number }) =>
 export const pixelsOutside = (page: Page) => page.evaluate(inPage.pixelsOutside);
 export const leaks = (page: Page) => page.evaluate(inPage.leaks);
 
-/** Lo que ofrece la tienda sin `?relleno`: depende de los microjuegos ya hechos. */
-export const offeredProducts = async (page: Page) => availableProducts(await listMicrogames(page));
+/** Lo que ofrece la tienda sin `?relleno` ese día: lo que se sabe preparar y ya está desbloqueado. */
+export const offeredProducts = async (page: Page, day = 1) =>
+  unlockedOn(day, availableProducts(await listMicrogames(page)), UNLOCK_DAY.products);
 
 /** Destruye el microjuego y comprueba que no se deja nada vivo. */
 export async function expectClean(page: Page): Promise<void> {
