@@ -199,16 +199,40 @@ describe('Inspector de sanidad', () => {
     }
   });
 
-  it('el primer aviso llega pronto: la regla se ve antes de acabar', () => {
-    for (let i = 0; i < 50; i++) {
-      const game = hiding({ seed: `s${i}` });
-      const ms = until(game, 'warning');
-      expect(ms).toBeGreaterThanOrEqual(900);
-      expect(ms).toBeLessThanOrEqual(1300 + STEP);
+  it('ni yendo deprisa se acaba sin haber visto un aviso y una mirada', () => {
+    const msPerBug = 600;
+    for (let i = 0; i < 100; i++) {
+      for (const difficulty of [1, 2, 3] as const) {
+        for (let variant = 0; variant < VARIANTS.length; variant++) {
+          for (const speed of [1, 1.5]) {
+            const durationMs = (BASE_DURATION_MS * (difficulty === 3 ? 0.9 : 1)) / speed;
+            const game = hiding({ difficulty, variant, durationMs, seed: `s${i}` });
+            const seen = new Set<InspectorState>();
+            // El peor caso: esconde una cada 600 ms sin pararse a mirar al inspector.
+            for (let ms = STEP; !game.result; ms += STEP) {
+              game.update(STEP);
+              seen.add(game.inspector);
+              if (ms % msPerBug === 0 && !game.result) hide(game);
+            }
+            const where = `${difficulty}/${variant}/${speed}/s${i}`;
+            expect(seen.has('warning'), where).toBe(true);
+            expect(seen.has('looking'), where).toBe(true);
+          }
+        }
+      }
     }
   });
 
-  it('el amago estornuda en vez de mirar, y después sí que mira', () => {
+  it('el primer aviso llega enseguida', () => {
+    for (let i = 0; i < 50; i++) {
+      const game = hiding({ seed: `s${i}` });
+      const ms = until(game, 'warning');
+      expect(ms).toBeGreaterThanOrEqual(400);
+      expect(ms).toBeLessThanOrEqual(550 + STEP);
+    }
+  });
+
+  it('el amago estornuda en vez de mirar: se puede seguir moviendo', () => {
     for (let i = 0; i < 30; i++) {
       const game = hiding({ variant: FAKE, seed: `s${i}` });
       const bug = grab(game);
@@ -216,7 +240,18 @@ describe('Inspector de sanidad', () => {
       expect(game.watching).toBe(false);
       game.drag(FINGER, at(bug, 0, -60));
       expect(game.result).toBeUndefined();
-      until(game, 'looking');
+    }
+  });
+
+  it('el amago nunca es lo primero, y con dos miradas queda otra detrás', () => {
+    for (let i = 0; i < 30; i++) {
+      for (const difficulty of [1, 2, 3] as const) {
+        const game = hiding({ difficulty, variant: FAKE, seed: `s${i}` });
+        advanceUntil(game, () => game.inspector === 'looking' || game.inspector === 'sneezing');
+        expect(game.inspector).toBe('looking');
+        until(game, 'sneezing');
+        if (difficulty > 1) until(game, 'looking');
+      }
     }
   });
 

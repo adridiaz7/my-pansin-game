@@ -33,8 +33,11 @@ export const LEVELS = {
 export const MIN_WARN_MS = 350;
 /** Lo que dura el estornudo del amago. */
 const SNEEZE_MS = 500;
-/** Cuándo llega el primer aviso, y el rato de espaldas entre una mirada y el aviso siguiente. */
-const FIRST_MS = { min: 900, max: 1300 };
+/**
+ * Cuándo llega el primer aviso, y el rato de espaldas entre una mirada y el aviso siguiente. El primero llega
+ * tan pronto para que ni quien tarda 600 ms por cucaracha acabe sin haberle visto mirar.
+ */
+const FIRST_MS = { min: 400, max: 550 };
 const GAP_MS = { min: 700, max: 1100 };
 /** Por debajo de esta duración, los tiempos del inspector se encogen en proporción. */
 const FULL_MS = BASE_DURATION_MS * 0.9;
@@ -123,8 +126,8 @@ function schedule({ difficulty, variant, durationMs, rng }: HidingOptions): Visi
   while (looks > 1 && durationMs - blocked() < needed) looks--;
 
   const kinds: boolean[] = Array.from({ length: looks }, () => false);
-  // El amago nunca es el último: siempre queda una mirada de verdad después.
-  if (fake) kinds.splice(randomInt(rng, 0, looks - 1), 0, true);
+  // El amago va detrás de la primera mirada de verdad: delante, un jugador rápido acabaría sin ver ninguna.
+  if (fake) kinds.splice(1, 0, true);
 
   let atMs = between(FIRST_MS);
   return kinds.map((isFake) => {

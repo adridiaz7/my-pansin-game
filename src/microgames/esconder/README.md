@@ -28,7 +28,7 @@ puede moverse hasta la **tolerancia** desde donde estaba: el temblor de la mano 
 |---|---|
 | 0 | El inspector avisa y mira. |
 | 1 | Una cucaracha se escapa del gorro una vez, cuando él no mira. |
-| 2 | Amago: avisa, estornuda (ojos cerrados, sin peligro) y más tarde sí mira. |
+| 2 | Amago: después de la primera mirada, avisa y solo estornuda (ojos cerrados, sin peligro). |
 
 ## Dificultades
 
@@ -38,7 +38,7 @@ puede moverse hasta la **tolerancia** desde donde estaba: el temblor de la mano 
 | 2 | 7,5 s | 3 | 2 | 500 ms | 800 ms | 150 ms | 14 px |
 | 3 | 6,75 s | 3 | 2 | 400 ms | 700 ms | 150 ms | 14 px |
 
-El primer aviso llega entre los 0,9 y los 1,3 s. Con la jornada acelerada, los tiempos se encogen (el aviso
+El primer aviso llega entre los 0,4 y los 0,55 s: ni yendo a 600 ms por cucaracha se acaba sin verle mirar. Con la jornada acelerada, los tiempos se encogen (el aviso
 nunca baja de 350 ms) y, si no queda tiempo libre para esconderlas todas, mira una sola vez.
 
 **Puntos:** de 50 a 100 según el tiempo que sobre.

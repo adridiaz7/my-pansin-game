@@ -146,7 +146,7 @@ export class HidingView {
     for (const [name, art] of Object.entries(this.poses)) art.setVisible(name === state);
     // De espaldas no se le ve el bigote.
     this.mustache.setVisible(state !== 'back');
-    if (state === 'warning') this.mustache.setPosition(60, 124).setAngle(30);
+    if (state === 'warning') this.mustache.setPosition(66, 134).setAngle(30);
     else this.mustache.setPosition(0, state === 'sneezing' ? 106 : 113).setAngle(0);
     this.alert.setVisible(state === 'warning');
     this.sneeze.setVisible(state === 'sneezing');
