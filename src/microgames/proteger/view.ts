@@ -331,11 +331,11 @@ export class ShieldView {
       const rad = Phaser.Math.DegToRad(game.angle);
       const at = { x: x + Math.cos(rad) * (r + 20), y: y - Math.sin(rad) * (r + 20) };
       const beat = (game.elapsedMs % 360) / 360;
-      g.lineStyle(9, COLORS.ink).strokeCircle(at.x, at.y, 18 + beat * 20);
-      g.lineStyle(5, COLORS.timer).strokeCircle(at.x, at.y, 18 + beat * 20);
+      g.lineStyle(11, COLORS.ink).strokeCircle(at.x, at.y, 20 + beat * 30);
+      g.lineStyle(6, COLORS.timer).strokeCircle(at.x, at.y, 20 + beat * 30);
       // El dedo, a un lado: encima no dejaría ver que está del revés.
-      const press = beat < 0.5 ? 0 : 8;
-      finger(g, at.x + 30 - press, Math.min(at.y + 22 - press, game.height - 66));
+      const press = beat < 0.5 ? 0 : 14;
+      finger(g, at.x + 36 - press, Math.min(at.y + 26 - press, game.height - 92));
       return;
     }
     if (this.aimed) return;
@@ -601,11 +601,11 @@ function arrow(g: Graphics, path: Phaser.Math.Vector2[]): void {
   g.lineStyle(4, COLORS.ink).strokePoints(head, true, true);
 }
 
-/** Un dedo que señala hacia arriba, con la yema en (x, y). */
+/** Un dedo grande que señala hacia arriba, con la yema en (x, y). */
 function finger(g: Graphics, x: number, y: number): void {
   const parts = [
-    [x - 9, y, 18, 42, 9],
-    [x - 14, y + 28, 40, 34, 12],
+    [x - 13, y, 26, 60, 13],
+    [x - 20, y + 40, 57, 48, 17],
   ] as const;
   for (const [px, py, w, h, round] of parts) {
     g.lineStyle(8, COLORS.ink).strokeRoundedRect(px, py, w, h, round);

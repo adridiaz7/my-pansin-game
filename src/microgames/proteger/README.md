@@ -30,7 +30,7 @@ Solo puntero (ratón o dedo). No usa el botón de acción. Manda el primer dedo 
 
 | Dificultad | Duración | Salpicones | Boquillas | Cubre a cada lado | Vuelo | Para arreglarlo |
 |---|---|---|---|---|---|---|
-| 1 | 5,5 s | 4 | 3 | 28° | 1,15 s | 0,9 s |
+| 1 | 5,5 s (acaba hacia los 3,7) | 3 | 3 | 28° | 1,15 s | 0,9 s |
 | 2 | 5,5 s | 5 | 5 | 23° | 1 s | 0,75 s |
 | 3 | 4,95 s | 6 | 5 | 19° | 0,85 s | 0,65 s |
 

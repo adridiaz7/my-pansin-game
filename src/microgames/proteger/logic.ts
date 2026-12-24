@@ -10,7 +10,7 @@ import type { Difficulty, MicrogameResult } from '../types';
 
 /** Por dificultad: salpicones, lo que cubre la tela a cada lado, vuelo y tiempo para arreglarlo. */
 export const LEVELS = {
-  1: { splashes: 4, half: 28, flightMs: 1150, fixMs: 900 },
+  1: { splashes: 3, half: 28, flightMs: 1150, fixMs: 900 },
   2: { splashes: 5, half: 23, flightMs: 1000, fixMs: 750 },
   3: { splashes: 6, half: 19, flightMs: 850, fixMs: 650 },
 } as const;
@@ -60,6 +60,8 @@ export const VARIANTS = [
 const MAX_STAINS = 2;
 /** Menos salpicones antes que apretarlos más que esto. */
 const MIN_GAP_MS = 600;
+/** Con pocos salpicones no se estira la espera: acaba antes. */
+const MAX_GAP_MS = 1150;
 const MIN_SPLASHES = 3;
 /** El último llega aquí (parte de la duración). */
 const LAST_SHARE = 0.92;
@@ -158,7 +160,7 @@ export function createShield(options: ShieldOptions): Shield {
     const need = gusty ? GUST.lagMs + level.fixMs : 0;
     let count: number = level.splashes;
     const gapsFor = (n: number) => {
-      const even = span / (n - 1);
+      const even = Math.min(MAX_GAP_MS, span / (n - 1));
       if (even >= need) return { gap: even, gustGap: even };
       return { gap: (span - need) / (n - 2), gustGap: need };
     };

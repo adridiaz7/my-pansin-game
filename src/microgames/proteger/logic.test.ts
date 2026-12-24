@@ -175,7 +175,14 @@ describe('¡Protege!: salpicones', () => {
   });
 
   it('a más dificultad, más salpicones, menos tela, menos vuelo y menos tiempo de arreglo', () => {
-    expect(DIFFICULTIES.map((d) => shield({ difficulty: d }).splashes.length)).toEqual([4, 5, 6]);
+    expect(DIFFICULTIES.map((d) => shield({ difficulty: d }).splashes.length)).toEqual([3, 5, 6]);
+  });
+
+  it('en fácil acaba pronto: no se estira para llenar el tiempo', () => {
+    for (const variant of [0, 1]) {
+      const { splashes } = shield({ difficulty: 1, variant });
+      expect(splashes.at(-1)!.arriveAt).toBeLessThan(4000);
+    }
     for (const key of ['half', 'flightMs', 'fixMs'] as const) {
       expect(LEVELS[1][key]).toBeGreaterThan(LEVELS[2][key]);
       expect(LEVELS[2][key]).toBeGreaterThan(LEVELS[3][key]);
