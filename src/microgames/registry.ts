@@ -17,6 +17,7 @@ import { espolvorear } from './espolvorear';
 import { esquivar } from './esquivar';
 import { hornear } from './hornear';
 import { proteger } from './proteger';
+import { pilotar } from './pilotar';
 import { servir } from './servir';
 import type { MicrogameDefinition } from './types';
 
@@ -28,6 +29,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   amasar,
   cortar,
   hornear,
+  pilotar,
   decorar,
   empaquetar,
   ensartar,
