@@ -1,4 +1,5 @@
 import { plantilla } from './_plantilla';
+import { abanicar } from './abanicar';
 import { aguantar } from './aguantar';
 import { alimentar } from './alimentar';
 import { amasar } from './amasar';
@@ -18,6 +19,7 @@ import type { MicrogameDefinition } from './types';
 
 /** Los que lanza la tienda. Cada uno se registra con una línea. */
 export const microgames: readonly MicrogameDefinition[] = [
+  abanicar,
   aguantar,
   alimentar,
   amasar,
