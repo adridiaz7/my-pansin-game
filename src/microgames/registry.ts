@@ -18,6 +18,7 @@ import { esquivar } from './esquivar';
 import { hornear } from './hornear';
 import { proteger } from './proteger';
 import { pilotar } from './pilotar';
+import { saltar } from './saltar';
 import { servir } from './servir';
 import { trile } from './trile';
 import type { MicrogameDefinition } from './types';
@@ -45,6 +46,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   proteger,
   servir,
   trile,
+  saltar,
 ];
 
 /** Solo en desarrollo: se pueden jugar por URL y pasan el test de contrato, pero no salen en la tienda. */
