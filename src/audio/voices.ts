@@ -299,8 +299,8 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
   rana: [
     p(
       'rana-1',
-      'Rana gorgojeante',
-      'Gorgojeo con poco eco de charca.',
+      'Rana gorjeante',
+      'Gorjeo con poco eco de charca.',
       'Croa, croa, ¿y mi pedido?',
       240,
       3.5,
