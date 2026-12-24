@@ -91,7 +91,7 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 | T1B.17 | **Equilibrio de la semana:** jefe los 7 días (repite el alcalde) y perder un cliente quita 5 de reputación en vez de 8. Pendiente de decidir: objetivos de los días 4 a 7, umbral de las tres estrellas y objetivos secundarios | Sesión principal | `agente/core/equilibrio-semana` | T1B.10 | Lo juega el autor y alguien que no conozca el juego | 👀 |
 | T1B.18 | **Preparar la tercera tanda:** día mínimo de cada imprevisto y producto, la brocheta de rosquillas, los textos y los nombres nuevos en las reglas | Sesión principal y core-dev | `agente/core/tercera-tanda` | T1B.15 | Tests en verde; la tienda puede lanzar los nuevos según el día | 👀 |
 | T1B.19 | **Tercera tanda de microjuegos:** Clasificar, Ensartar, Alimentar, Abanicar, Proteger, Esconder, Esquivar, Pilotar, Trile y Saltar | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.18 | Pasan el contrato y el bot; README; el autor los prueba | 🔄 |
-| T1B.20 | **Más clientes:** elegir personajes en tres grados de absurdo, con equilibrio entre personas, animales y objetos | Autor (elige) y sesión principal (propone) | — | — | Lista cerrada y GDD §5.4 al día | 🔄 |
+| T1B.20 | **Más clientes:** 11 elegidos (GDD §5.4), en tres grados de absurdo, con equilibrio entre personas, animales y objetos | Autor (elige) y sesión principal (propone) | — | — | Lista cerrada y GDD §5.4 al día | ✅ |
 | T1B.7 | **Verificación** en `main`, junto con la T1.14 | qa-tester | — | Todas, más T1.12 y T1.13 | Informe ✅ apto | ⬜ |
 | T1B.8 | **Segunda partida de prueba:** ¿sigue siendo repetitivo? Detalle del hito 2 | Autor y sesión principal | — | T1B.7 | Hito 2 detallado | ⬜ |
 

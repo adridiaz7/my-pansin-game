@@ -123,7 +123,6 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 | **Monja culturista** | Media | 1 |
 | **Luchador mexicano jubilado** | Baja: aguanta 40 s **(ajustable)** | 1 |
 | **Bailarina, gallina, hámster, rana y váter** | Por definir | 3 |
-| **Caballero con armadura** | Alta | 3 |
 | **Pirata** | Media | 3 |
 | **Payaso** | Media | 3 |
 | **Baguette con patas** | Media | 3 |
@@ -131,6 +130,22 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 | **Obrero con prisa** | Baja | 3 |
 | **Viajero del tiempo** | Baja | 3 |
 | **Niño** | Muy baja | 3 |
+
+**Segunda ronda** *(elegidos por el autor el 2026-12-24, sin hacer)*. La paciencia y el día están por definir; el grado de absurdo orienta el orden de aparición (§8.3):
+
+| Cliente | Grado | El detalle | Frase |
+|---|---|---|---|
+| **Funcionaria** | Normal | Trae su propia ventanilla | «Le falta un papel.» |
+| **Abuelo de la radio** | Normal | Transistor en la oreja; narra su pedido | «¡Gooool de magdalena!» |
+| **Buzo** | Algo absurdo | Escafandra llena de agua, con un pez dentro | «Blub.» |
+| **Momia de papel higiénico** | Algo absurdo | Pansín la mira con ojos golosos | «Ni se le ocurra.» |
+| **Mago al revés** | Algo absurdo | El conejo saca al mago de la chistera | «Nada por aquí.» |
+| **Cantante de ópera** | Algo absurdo | Pide a gritos y se le rompen las gafas | «¡BAAARRAAA!» |
+| **Caballero** | Algo absurdo | Armadura de ollas y un colador por yelmo. Paciencia alta | «¿Dragón? No, integral.» |
+| **Alien disfrazado de señora** | Muy absurdo | Peluca torcida y tres ojos | «Soy humana normal.» |
+| **Centauro al revés** | Muy absurdo | Cabeza de caballo y cuerpo de señor en pijama | «Mi mujer es al contrario.» |
+| **Medio señor** | Muy absurdo | Solo la mitad de arriba; la otra hace otra cola | «Ahora viene el resto.» |
+| **Dibujo de un niño** | Muy absurdo | Monigote de ceras que ha cobrado vida | «Tengo siete dedos.» |
 
 **Desbloqueo:** los clientes van apareciendo a lo largo de la semana, uno o dos nuevos por día (orden por definir con la curva de §8.3).
 
