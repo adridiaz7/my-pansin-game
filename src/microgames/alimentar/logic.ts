@@ -41,7 +41,7 @@ const RELOAD_MS = 150;
 /** Lo que se queda con asco tras tragar un quemado. */
 export const STUN_MS = 800;
 /** Desde la boca hacia arriba sigue habiendo mula; más arriba, el tiro pasa. */
-const HEAD_ABOVE = 140;
+const HEAD_ABOVE = 120;
 const BOB_PERIOD_MS = 1700;
 const BURNT_CHANCE = 0.4;
 const SCORE = { full: 100, perMiss: 15, min: 40 };

@@ -165,7 +165,7 @@ describe('¡Alimenta! · la boca', () => {
     expect(lastOutcome(weak)).toBe('floor');
 
     const high = sling();
-    shoot(high, { x: 60, y: -104 });
+    shoot(high, { x: 64, y: -102 });
     advance(high, 2000);
     expect(lastOutcome(high)).toBe('over');
   });
