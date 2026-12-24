@@ -30,6 +30,7 @@ const SLOTS = [100, 146, 192];
 const SLIDE_MS = 200;
 /** El hueco que se deja a cada borde a lo que gira. */
 const SPIN = 74;
+const WING_SPAN = 66;
 /** Lo que dura el remate cuando ya no hay `update`. */
 const FINISH_MS = 850;
 
@@ -142,7 +143,8 @@ export class SkewerView {
     if (!shown) return;
 
     const s = game.scale;
-    const half = (item.kind === 'donut' ? DONUT.rx : DUCK.rx) * s + 8;
+    // Con las alas, la rosquilla es más ancha que su aro.
+    const half = (item.kind === 'donut' ? WING_SPAN : DUCK.rx) * s + 8;
     const since = Math.max(0, t - item.landAt);
     let [x, y, angle, sx, sy, alpha] = [game.itemX(item, t), game.itemY(item, t), 0, 1, 1, 1];
     /** Cuánto baten las alas: de 0 (mustias) a 1. */
@@ -280,9 +282,9 @@ export class SkewerView {
         burst(g, x + 24, y, size * 0.55, size * 0.3, PALETTE.red, 1 - since / 300);
       } else if (item.state === 'popped') {
         const py = this.area.y + Phaser.Math.Clamp(item.baseY, 96 * s, game.height - 96 * s);
-        if (since < 420) {
-          const size = Math.min(88, 40 + since * 0.4) * s;
-          burst(g, x, py, size, size * 0.6, PALETTE.cream, 1 - (since / 420) ** 3);
+        if (since < 260) {
+          const size = Math.min(70, 34 + since * 0.35) * s;
+          burst(g, x - 10, py, size, size * 0.6, PALETTE.cream, 1 - (since / 260) ** 2);
         }
         // Las pedorretas de aire que va soltando.
         for (let i = 0; i < 9; i++) {
@@ -342,7 +344,8 @@ function band(
 }
 
 function outline(g: Phaser.GameObjects.Graphics, side: -1 | 1, ring: Ring): void {
-  const [from, to] = side === 1 ? [-90, 90] : [90, 270];
+  // Un pelo de más en cada punta: sin él queda una muesca en la junta.
+  const [from, to] = side === 1 ? [-91.5, 91.5] : [88.5, 271.5];
   g.lineStyle(INK, COLORS.ink);
   g.strokePoints(arc(ring.rx, ring.ry, from, to), false);
   g.strokePoints(arc(ring.holeRx, ring.holeRy, from, to), false);
@@ -405,22 +408,27 @@ function drawFloat(g: Phaser.GameObjects.Graphics, side: -1 | 1): void {
   g.lineStyle(3, COLORS.ink).strokeRoundedRect(rx - 8, -8, 14, 14, 4);
 }
 
-/** Las alitas con las que vuelan. `flap` va de -1 a 1. */
+/** Las alitas con las que vuelan, a los lados para no salirse por arriba. `flap` va de -1 a 1. */
 function drawWings(g: Phaser.GameObjects.Graphics, flap: number): void {
-  for (const [x, lean] of [
-    [-6, -0.5],
-    [16, 0.45],
-  ] as const) {
-    const lift = 24 + flap * 16;
+  const top = -DONUT.ry;
+  const lift = flap * 9;
+  for (const side of [-1, 1]) {
+    // Ala de viñeta: borde de arriba liso y tres plumas redondeadas por debajo.
     const points = [
-      new Phaser.Math.Vector2(x - 9, -DONUT.ry + 14),
-      new Phaser.Math.Vector2(x + lean * 24 - 14, -DONUT.ry - lift * 0.6),
-      new Phaser.Math.Vector2(x + lean * 52, -DONUT.ry - lift),
-      new Phaser.Math.Vector2(x + lean * 40, -DONUT.ry - lift * 0.3),
-      new Phaser.Math.Vector2(x + 10, -DONUT.ry + 14),
-    ];
+      [14, 10],
+      [30, -8 - lift * 0.6],
+      [48, -15 - lift],
+      [66, -10 - lift],
+      [57, -1 - lift * 0.8],
+      [61, 7 - lift * 0.6],
+      [49, 10 - lift * 0.4],
+      [50, 20 - lift * 0.2],
+      [36, 19],
+      [28, 28],
+    ].map(([x, y]) => new Phaser.Math.Vector2(side * x!, top + y!));
     g.fillStyle(PALETTE.white).fillPoints(points, true);
-    g.lineStyle(3, COLORS.ink).strokePoints(points, true, true);
+    g.lineStyle(INK, COLORS.ink).strokePoints(points, true, true);
+    g.lineStyle(2, COLORS.ink).lineBetween(side * 34, top + 6, side * 50, top - 2 - lift * 0.7);
   }
 }
 
