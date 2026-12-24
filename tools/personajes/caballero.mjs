@@ -22,6 +22,7 @@ const entrecejo = trazo('M374,212 Q379,224 375,238', 3.5) + trazo('M389,211 Q385
 
 export default {
   imagen: 'ref/personajes/caballero.jpeg',
+  aire: 8,
   tonos: 14,
   cejas: {
     trazos: [

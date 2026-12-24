@@ -22,6 +22,7 @@ const entrecejo = trazo('M334,200 Q340,213 334,227', 4) + trazo('M354,199 Q349,2
 
 export default {
   imagen: 'ref/personajes/centauro.jpeg',
+  aire: 8,
   tonos: 13,
   cejas: {
     trazos: [
