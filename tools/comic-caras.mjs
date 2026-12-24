@@ -31,6 +31,13 @@ export const parpado = ({ id, ojo: [cx, cy, rx, ry], desde, hasta, color }) => `
   </g>
   ${trazo(`M${desde} L${hasta}`, 4.5)}`;
 
+/** Sofoco para pieles que no se enrojecen solas (verdes, pelo): una mancha roja de borde difuminado.
+ * `ojos` ([cx, cy, rx, ry]) son las elipses que se dejan sin teñir. */
+export const sofoco = (d, { opacidad = 0.42, ojos = [] } = {}) => `
+  <defs><filter id="difuminar" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+  <mask id="sin-ojos"><rect width="832" height="1248" fill="#fff"/>${ojos.map(([cx, cy, rx, ry]) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000"/>`).join('')}</mask></defs>
+  <g mask="url(#sin-ojos)"><path d="${d}" fill="#c8371f" opacity="${opacidad}" filter="url(#difuminar)"/></g>`;
+
 function distanciaASegmento(x, y, [ax, ay], [bx, by]) {
   const dx = bx - ax;
   const dy = by - ay;
