@@ -35,18 +35,18 @@ export const MAX_FALLS = 2;
 /** Lo que tarda en levantarse de una caída. */
 export const DOWN_MS = 300;
 /** Lo que se queda despatarrada por saltar a lo loco. */
-export const SPLAYED_MS = 500;
+export const SPLAYED_MS = 550;
 /** Toques en el aire con los que aterriza despatarrada: uno se perdona. */
 const FLAIL_TAPS = 2;
 /** Lo que descansa al aterrizar. Un toque ahí se pierde sin castigo: así no vale botar a ritmo fijo. */
-export const REST_MS = 200;
+export const REST_MS = 150;
 
 /** Cuándo llega el primer charco, como pronto: da tiempo a verlo venir. */
 const FIRST_MS = 1100;
 /** Aire entre el final del último charco y el final del tiempo. */
 const END_MARGIN_MS = 400;
 /** Lo que hay entre dos charcos, como poco, además del salto. */
-const LANDING_MS = 250;
+const LANDING_MS = 400;
 /** Lo que separa de más dos charcos que no vienen pegados, si hay sitio. */
 const CALM_MS = 250;
 /** El monociclo corre más: solo cambia lo que se ve venir, no los tiempos. */

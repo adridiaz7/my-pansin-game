@@ -198,14 +198,17 @@ describe('¡Salta!', () => {
           const game = run({ difficulty, variant, seed: `pulso-${i}` });
           const hand = createRng(`mano-${i}`);
           let error = hand.next() * 240 - 120;
-          const won = play(game, ({ elapsedMs, airMs, puddles }) => {
+          const won = play(game, ({ elapsedMs, airMs, airborne, puddles }) => {
+            if (airborne) return false;
             const next = puddles.find((puddle) => puddle.state === 'ahead')!;
             const ideal = next.atMs - (airMs - next.lengthMs) / 2;
-            if (elapsedMs < ideal + error || elapsedMs > next.atMs) return false;
+            if (elapsedMs < ideal + error) return false;
             error = hand.next() * 240 - 120;
             return true;
           });
-          expect(won).toBe(true);
+          expect(won && game.falls === 0, `dif ${difficulty}, var ${variant}, semilla ${i}`).toBe(
+            true,
+          );
         }
       }
     }
@@ -262,7 +265,7 @@ describe('¡Salta!', () => {
       return puddles.slice(1).map((puddle, i) => puddle.atMs - puddles[i]!.atMs);
     };
     for (let i = 0; i < 30; i++) {
-      expect(Math.min(...gaps(1, `${i}`))).toBeLessThan(900);
+      expect(Math.min(...gaps(1, `${i}`))).toBeLessThan(1050);
       expect(Math.min(...gaps(0, `${i}`))).toBeGreaterThanOrEqual(1100);
     }
   });
