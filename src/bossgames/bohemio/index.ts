@@ -6,7 +6,7 @@ import { ShowView } from '../shared/ShowView';
 import type { ShowStage } from '../shared/show';
 import type { BossGame, BossGameContext, BossGameDefinition } from '../types';
 import { MOUTH_Y, RUN_Y, sweepZone, sweptLength } from './layout';
-import { drawBucket, drawRunner } from './art';
+import { addBucket, addRunner, bucketTextures, preloadChicken } from './art';
 import { FLOCK } from './encore';
 import { createBohemio } from './fight';
 import { ChickenView } from './view';
@@ -28,12 +28,11 @@ function createChickenGame({
   const texts = es.boss.bohemio;
   const { intermission, encore } = texts;
   // Lo que toca ahora, en un dibujo: el cubo boca abajo sobre el pollo.
-  const next = scene.add.graphics();
-  drawRunner(next, 0, 'run');
-  next.setScale(0.55).setPosition(0, 22);
-  const trap = scene.add.graphics();
-  drawBucket(trap);
-  trap.setRotation(Math.PI).setScale(0.55).setPosition(0, 2);
+  const next = addRunner(scene).setScale(0.55).setPosition(0, 22);
+  const trap = addBucket(scene, bucketTextures(scene).hollow)
+    .setRotation(Math.PI)
+    .setScale(0.28)
+    .setPosition(0, 2);
   const showView = new ShowView(
     scene,
     depth + 5,
@@ -210,6 +209,7 @@ function createChickenGame({
 
 export const bossGame: BossGameDefinition = {
   rules: es.boss.bohemio.rules,
+  preload: preloadChicken,
   sounds: [
     'saltar',
     'plop',

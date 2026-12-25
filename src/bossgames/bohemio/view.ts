@@ -6,7 +6,7 @@ import { es } from '../../i18n/es';
 import type { Point } from '../../ui/coords';
 import { INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
-import { CRUST, CRUST_SHINE, drawBucket, drawDrumstick, drawPan, drawRunner, WINDOW } from './art';
+import { addBucket, addDrumstick, addRunner, addStove, bucketTextures, poseRunner } from './art';
 import { BUCKET, chickAt, FLOOR_Y, HOVER_Y, MOUTH_Y, PAN, RUN_Y } from './layout';
 import type { Bird } from './encore';
 import { FRIED, type Chicken } from './logic';
@@ -22,6 +22,20 @@ const CENTER_X = 628;
 /** Dónde se enseña el cubo terminado: a la izquierda, que en la despedida él se planta a la derecha. */
 const DONE_X = 500;
 const HAIRS = 46;
+/** El hueco del cubo, por donde se ve subir el pollo: en el frente, bajo el borde. */
+const WINDOW = { x: -22, y: 24, width: 44, height: 64 };
+const CHICKEN_GOLD = 0xd98a2b;
+const CHICKEN_SHINE = 0xf2b552;
+/** El montón que asoma por la boca: un muslo por cada trozo. */
+const HEAP = [
+  [-32, -6],
+  [30, -6],
+  [-10, -10],
+  [12, -13],
+  [-22, -22],
+  [22, -25],
+  [0, -32],
+] as const;
 
 /** Un adorno que vuela o cae: un pelo, o un muslo que no ha entrado. */
 interface Bit extends Point {
@@ -30,24 +44,27 @@ interface Bit extends Point {
   spin: number;
   ageMs: number;
   lifeMs: number;
-  art: Phaser.GameObjects.Graphics;
+  art: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image;
 }
 
 export class ChickenView {
   private readonly root: Phaser.GameObjects.Container;
   private readonly shadows: Phaser.GameObjects.Graphics;
   private readonly bubbles: Phaser.GameObjects.Graphics;
+  /** El cubo va en dos capas, con el pollo entero en medio: detrás, lo que lleva; delante, lo que tapa. */
+  private readonly back: Phaser.GameObjects.Container;
   private readonly bucket: Phaser.GameObjects.Container;
-  private readonly heap: Phaser.GameObjects.Graphics[];
+  private readonly front: Phaser.GameObjects.Image;
+  private readonly textures: ReturnType<typeof bucketTextures>;
+  private readonly heap: Phaser.GameObjects.Image[];
   private readonly fill: Phaser.GameObjects.Graphics;
   private readonly hairs: Phaser.GameObjects.Graphics;
   private readonly help: Phaser.GameObjects.Graphics;
-  private readonly morsels: Phaser.GameObjects.Graphics[];
-  private readonly chicks = new Map<number, Phaser.GameObjects.Graphics>();
+  private readonly morsels: Phaser.GameObjects.Image[];
+  private readonly chicks = new Map<number, Phaser.GameObjects.Image>();
   private readonly chickLayer: Phaser.GameObjects.Container;
   private readonly bitLayer: Phaser.GameObjects.Container;
   private readonly runner: Phaser.GameObjects.Container;
-  private readonly runnerArt: Phaser.GameObjects.Graphics;
   private readonly exit: Phaser.GameObjects.Container;
   private readonly rays: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
@@ -68,7 +85,7 @@ export class ChickenView {
   /** La tienda quiere que se vea. */
   private onStage = false;
   private readonly flock: Phaser.GameObjects.Container;
-  private readonly birds = new Map<number, Phaser.GameObjects.Graphics>();
+  private readonly birds = new Map<number, Phaser.GameObjects.Container>();
   private catches: { art: Phaser.GameObjects.Container; y: number; ageMs: number }[] = [];
 
   constructor(
@@ -79,38 +96,27 @@ export class ChickenView {
     const graphics = () => scene.add.graphics();
     const sticker = (size: number, color?: string) => this.sticker(size, color);
 
-    const pan = graphics();
-    drawPan(pan);
+    const stove = addStove(scene);
     this.bubbles = graphics();
     this.rays = graphics();
     this.shadows = graphics();
 
-    const body = graphics();
-    drawBucket(body);
+    this.textures = bucketTextures(scene);
+    this.front = addBucket(scene, this.textures.front);
     this.fill = graphics();
-    // El montón que asoma por la boca: un muslo por cada trozo.
-    this.heap = [
-      [-36, -10],
-      [32, -10],
-      [-8, -12],
-      [16, -16],
-      [-24, -26],
-      [28, -30],
-      [-2, -38],
-    ].map(([x, y], i) => {
-      const art = graphics()
-        .setPosition(x!, y!)
-        .setRotation((i % 2 ? 1 : -1) * 0.5);
-      drawDrumstick(art, 0, 0, 0.85);
-      return art;
-    });
+    // La carne arriba y el hueso hacia el centro del cubo.
+    this.heap = HEAP.map(([x, y], i) =>
+      addDrumstick(scene, x, y, 0.85)
+        .setFlipX(x < 0)
+        .setRotation((i % 2 ? 1 : -1) * 0.25),
+    );
     this.hairs = graphics();
-    this.bucket = scene.add.container(0, 0, [...this.heap, body, this.fill, this.hairs]);
+    this.back = scene.add.container(0, 0, [addBucket(scene, this.textures.whole), ...this.heap]);
+    this.bucket = scene.add.container(0, 0, [this.front, this.fill, this.hairs]);
 
     this.chickLayer = scene.add.container(0, 0);
     this.bitLayer = scene.add.container(0, 0);
-    this.runnerArt = graphics();
-    this.runner = scene.add.container(0, 0, [this.runnerArt]).setVisible(false);
+    this.runner = addRunner(scene).setVisible(false);
 
     const sign = graphics();
     sign.fillStyle(COLORS.ink).fillRoundedRect(-44, -30, 88, 60, 10);
@@ -119,11 +125,7 @@ export class ChickenView {
     this.exit = scene.add.container(892, 340, [sign, sticker(17).setText(TEXTS.exit).setY(-10)]);
 
     this.help = graphics();
-    this.morsels = [0, 1, 2].map((i) => {
-      const art = graphics().setPosition(344 + i * 38, 208);
-      drawDrumstick(art, 0, 0, 0.7);
-      return art;
-    });
+    this.morsels = [0, 1, 2].map((i) => addDrumstick(scene, 344 + i * 38, 208, 0.7));
     this.count = sticker(34).setPosition(370, 168);
     this.hint = sticker(18).setPosition(CENTER_X + 20, 156);
     this.warn = sticker(56, '#e0c060').setPosition(CENTER_X, 210).setVisible(false);
@@ -133,10 +135,11 @@ export class ChickenView {
     this.root = scene.add
       .container(0, 0, [
         this.rays,
-        pan,
+        stove,
         this.bubbles,
         this.exit,
         this.shadows,
+        this.back,
         this.runner,
         this.bucket,
         this.chickLayer,
@@ -187,13 +190,13 @@ export class ChickenView {
     for (const { id, x, y, dir, ageMs } of birds) {
       let art = this.birds.get(id);
       if (!art) {
-        art = this.scene.add.graphics().setScale(0.75);
+        art = addRunner(this.scene).setScale(0.75);
         this.flock.add(art);
         this.birds.set(id, art);
       }
       // Ladeado hacia donde va.
       art.setPosition(x, y).setRotation(dir * 0.16);
-      drawRunner(art, ageMs / 55 + id, 'run');
+      poseRunner(art, ageMs / 55 + id, 'run');
     }
     for (const gain of this.catches) {
       gain.ageMs += dtMs;
@@ -207,8 +210,7 @@ export class ChickenView {
   /** Atrapado: lo que vale sale donde estaba, y saltan migas. */
   grabbed(at: Point, text: string): void {
     const art = this.scene.add.container(at.x, at.y);
-    const bone = this.scene.add.graphics();
-    drawDrumstick(bone, -26, 0, 0.8);
+    const bone = addDrumstick(this.scene, -26, 0, 0.8);
     art.add([bone, this.sticker(30, '#e0c060').setText(text).setX(14)]);
     this.flock.add(art);
     this.catches.push({ art, y: at.y, ageMs: 0 });
@@ -237,16 +239,14 @@ export class ChickenView {
 
   /** Sigue hasta el suelo y se queda un momento. */
   dropped(toX: number): void {
-    this.bit({ x: toX, y: MOUTH_Y }, { vx: 0, vy: 0.35, spin: 0.004, lifeMs: 900 }, (art) =>
-      drawDrumstick(art),
-    );
+    const motion = { vx: 0, vy: 0.35, spin: 0.004, lifeMs: 900 };
+    this.bit({ x: toX, y: MOUTH_Y }, motion, addDrumstick(this.scene));
   }
 
   bounced(toX: number): void {
     const vx = (this.rng.next() < 0.5 ? -1 : 1) * 0.25;
-    this.bit({ x: toX, y: MOUTH_Y - 20 }, { vx, vy: -0.45, spin: 0.012, lifeMs: 900 }, (art) =>
-      drawDrumstick(art),
-    );
+    const motion = { vx, vy: -0.45, spin: 0.012, lifeMs: 900 };
+    this.bit({ x: toX, y: MOUTH_Y - 20 }, motion, addDrumstick(this.scene));
     this.shout(TEXTS.bounced, { x: toX, y: MOUTH_Y - 90 });
   }
 
@@ -375,11 +375,14 @@ export class ChickenView {
     }
 
     const bounce = Math.sin((this.popMs / POP_MS) * Math.PI);
-    // Boca abajo se le da la vuelta entero: el origen es la boca.
-    this.bucket
-      .setPosition(x, upside ? y + BUCKET.height : y - bounce * 4)
-      .setRotation(upside ? Math.PI : 0)
-      .setScale(1 + 0.1 * bounce, 1 - 0.07 * bounce);
+    // Boca abajo se le da la vuelta entero, con el hueco en sombra: el origen es la boca.
+    this.front.setTexture(upside ? this.textures.hollow : this.textures.front);
+    for (const layer of [this.back, this.bucket])
+      layer
+        .setPosition(x, upside ? y + BUCKET.height : y - bounce * 4)
+        .setRotation(upside ? Math.PI : 0)
+        .setScale(1 + 0.1 * bounce, 1 - 0.07 * bounce);
+    this.back.setVisible(!upside);
     for (const [i, art] of this.heap.entries()) art.setVisible(!upside && !full && i < pieces);
     this.drawFill(upside);
     this.drawRunner(dtMs);
@@ -394,23 +397,20 @@ export class ChickenView {
     g.fillStyle(0x3a2219).fillRoundedRect(x, y, width, height, 5);
     const morsels = game.phase === 'finale' || game.result ? 0 : game.morsels / game.perPiece;
     const level = (height * Math.min(game.total, game.pieces + morsels * 0.999)) / game.total;
-    if (level > 0) {
-      const top = upside ? y : y + height - level;
-      g.fillStyle(CRUST).fillRect(x, top, width, level);
-      // Trozos apilados, cada uno con su contorno: que se lea como pollo y no como relleno.
-      for (let i = 0; i * 12 < level - 6; i++) {
-        const at = upside ? y + 8 + i * 12 : y + height - 8 - i * 12;
-        for (let j = 0; j < 4; j++) {
-          const lump = x + 9 + j * 16 + (i % 2) * 4;
-          g.fillStyle(COLORS.ink).fillCircle(lump, at, 9);
-          g.fillStyle(CRUST).fillCircle(lump, at, 7);
-          g.fillStyle(CRUST_SHINE).fillCircle(lump - 2, at - 2, 3);
-        }
-      }
+    // Una banda de pollo por trozo; la de arriba, a medias mientras faltan muslos.
+    const band = height / game.total;
+    for (let i = 0; i * band < level; i++) {
+      const size = Math.min(band, level - i * band);
+      const top = upside ? y + i * band : y + height - i * band - size;
+      g.fillStyle(CHICKEN_GOLD).fillRect(x, top, width, size);
+      g.fillStyle(CHICKEN_SHINE).fillRect(x + 4, top + 1, width - 8, Math.min(3, size));
+      g.fillStyle(COLORS.ink).fillRect(x, upside ? top + size - 1 : top, width, 1.5);
     }
+    // Las marcas de los trozos que faltan.
     g.lineStyle(2, COLORS.flour, 0.8);
     for (let i = 1; i < game.total; i++) {
-      const at = y + (height * i) / game.total;
+      const at = upside ? y + band * i : y + height - band * i;
+      if (band * i <= level) continue;
       g.lineBetween(x, at, x + 9, at).lineBetween(x + width - 9, at, x + width, at);
     }
   }
@@ -442,7 +442,7 @@ export class ChickenView {
       // Debajo del cubo y, luego, asomando por arriba, muy digno.
       visible = this.pinnedMs >= FLIP_MS;
       x = DONE_X;
-      y = MOUTH_Y - 42;
+      y = MOUTH_Y - 24;
       scale = 0.95;
     } else if (runner.state === 'gone') {
       this.fledX = (this.fledX ?? runner.x) + dtMs * 0.35;
@@ -453,12 +453,12 @@ export class ChickenView {
     if (result && !result.completed && runner.state !== 'gone') visible = false;
 
     this.runner.setVisible(visible).setPosition(x, y).setScale(scale).setRotation(rotation);
-    drawRunner(this.runnerArt, runner.state === 'pinned' ? 0 : step, mood);
+    poseRunner(this.runner, runner.state === 'pinned' ? this.timeMs / 300 : step, mood);
     this.say.setPosition(
       Phaser.Math.Clamp(x, 320 + this.say.width / 2, 938 - this.say.width / 2),
-      runner.state === 'pinned' ? y - 74 : RUN_Y - 72,
+      runner.state === 'pinned' ? y - 84 : RUN_Y - 78,
     );
-    if (runner.state === 'gone' && x >= 1_000) this.say.setPosition(820, RUN_Y - 72);
+    if (runner.state === 'gone' && x >= 1_000) this.say.setPosition(820, RUN_Y - 78);
   }
 
   private drawChicks(): void {
@@ -472,8 +472,7 @@ export class ChickenView {
     for (const { id, x, toX, progress } of flying) {
       let art = this.chicks.get(id);
       if (!art) {
-        art = this.scene.add.graphics();
-        drawDrumstick(art);
+        art = addDrumstick(this.scene);
         this.chickLayer.add(art);
         this.chicks.set(id, art);
       }
@@ -534,29 +533,26 @@ export class ChickenView {
     const vx = (this.rng.next() - 0.5) * spread;
     const vy = lift + (this.rng.next() - 0.5) * 0.3;
     const spin = (this.rng.next() - 0.5) * 0.02;
-    this.bit(at, { vx, vy, spin, lifeMs }, (art) => {
-      art.lineStyle(3, COLORS.ink);
-      art.lineBetween(-11, 3, -2, -5).lineBetween(-2, -5, 6, 3).lineBetween(6, 3, 12, -4);
-    });
+    const art = this.scene.add.graphics().lineStyle(3, COLORS.ink);
+    art.lineBetween(-11, 3, -2, -5).lineBetween(-2, -5, 6, 3).lineBetween(6, 3, 12, -4);
+    this.bit(at, { vx, vy, spin, lifeMs }, art);
   }
 
   /** Una gota de aceite. */
   private drop(at: Point, spread: number, lift: number, lifeMs: number): void {
     const vx = (this.rng.next() - 0.5) * spread;
     const vy = lift - this.rng.next() * 0.15;
-    this.bit(at, { vx, vy, spin: 0, lifeMs }, (art) => {
-      art.fillStyle(COLORS.ink).fillCircle(0, 0, 5);
-      art.fillStyle(0xf6c860).fillCircle(0, 0, 3);
-    });
+    const art = this.scene.add.graphics().fillStyle(COLORS.ink).fillCircle(0, 0, 5);
+    art.fillStyle(0xf6c860).fillCircle(0, 0, 3);
+    this.bit(at, { vx, vy, spin: 0, lifeMs }, art);
   }
 
   private bit(
     at: Point,
     motion: { vx: number; vy: number; spin: number; lifeMs: number },
-    draw: (art: Phaser.GameObjects.Graphics) => void,
+    art: Bit['art'],
   ): void {
-    const art = this.scene.add.graphics().setPosition(at.x, at.y);
-    draw(art);
+    art.setPosition(at.x, at.y);
     this.bitLayer.add(art);
     this.bits.push({ ...at, ...motion, ageMs: 0, art });
   }
