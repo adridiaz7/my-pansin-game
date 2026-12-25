@@ -1,15 +1,22 @@
 /** Une las reglas de «Partida de rol» con su dibujo, los gestos del dedo y los sonidos. */
-import type { BossEvents } from '../../core/boss';
-import type { EventBus } from '../../core/events';
+import type * as Phaser from 'phaser';
+import { pick } from '../../core/rng';
 import { es } from '../../i18n/es';
 import type { Point } from '../../ui/coords';
+import { INK_TEXT } from '../../ui/day/panelParts';
+import { addText } from '../../ui/text';
+import { ShowView } from '../shared/ShowView';
+import type { ShowStage } from '../shared/show';
 import type { BossGame, BossGameContext, BossGameDefinition } from '../types';
+import { drawDie, drawHand } from './art';
+import { HOARD } from './encore';
+import { createGigante } from './fight';
 import { BOLTS, bugAt, DIE, knobAt, pigeonAt, REACH, returned, RUNES } from './layout';
-import { createTable, type ProofKind, type TableEvents } from './logic';
+import type { ProofKind } from './logic';
 import { TableView } from './view';
 
-/** Los fotogramas que deja el bot entre gesto y gesto. */
-const BOT_FRAMES = 8;
+/** El bot, en fotogramas: entre gesto y gesto, lo que tarda en saltar el intermedio y entre 20 y 20. */
+const BOT = { every: 8, skipAfter: 60, catchEvery: 16 };
 
 /** Lo que lleva cada dedo. */
 type Grip = 'die' | 'bolt' | 'runes' | 'pigeon';
@@ -20,15 +27,33 @@ function createRoleGame({
   scene,
   depth,
   input,
-  bus: shared,
+  bus,
   rng,
   speed,
   playSound,
 }: BossGameContext): BossGame {
-  // El mismo bus, con los avisos que solo entiende este juego.
-  const bus = shared as EventBus<BossEvents & TableEvents>;
-  const fight = createTable({ bus, rng, speed });
-  const view = new TableView(scene, depth, fight);
+  const { show, events, table, hoard, fight } = createGigante({ bus, rng, speed });
+  const view = new TableView(scene, depth, table);
+  const texts = es.boss.gigante;
+  const { intermission, encore } = texts;
+  const showView = new ShowView(
+    scene,
+    depth + 5,
+    'gigante',
+    {
+      gag: intermission.gag,
+      next: intermission.next,
+      skip: intermission.skip,
+      encore: encore.shout,
+      prize: encore.prize,
+      counter: encore.counter,
+      full: encore.full,
+    },
+    show,
+    pushCard(scene),
+  );
+  let stage: ShowStage = 'fight';
+  let waited = 0;
   let playing = false;
   let grip: { pointerId: number; what: Grip; from: Point } | undefined;
   let frame = 0;
@@ -50,83 +75,83 @@ function createRoleGame({
     crit: 'listo',
   };
 
-  bus.on('rolled', ({ face }) => {
+  events.on('rolled', ({ face }) => {
     view.rolled(face);
     playSound(face === 20 ? 'listo' : face === 1 ? 'derrumbe' : 'plop');
   });
-  bus.on('struck', ({ kind, good }) => {
+  events.on('struck', ({ kind, good }) => {
     view.struck(struckAt, good);
     playSound(good ? HIT_SOUND[kind] : 'error');
   });
-  bus.on('proofDone', ({ success }) => {
+  events.on('proofDone', ({ success }) => {
     // Se suelta lo que fuera de la prueba; la paloma sigue en la mano.
     if (grip && grip.what !== 'pigeon') letGo();
     view.done(success);
     playSound(success ? 'encajar' : 'chof');
   });
-  bus.on('pigeonWarned', () => {
+  events.on('pigeonWarned', () => {
     view.pigeonWarned();
     playSound('zureo');
   });
-  bus.on('pigeonThrown', () => playSound('aire'));
-  bus.on('pigeonReturned', () => playSound('plaf'));
-  bus.on('pigeonArrived', () => {
+  events.on('pigeonThrown', () => playSound('aire'));
+  events.on('pigeonReturned', () => playSound('plaf'));
+  events.on('pigeonArrived', () => {
     if (grip?.what === 'pigeon') letGo();
     view.ripped();
     playSound('picotazo');
   });
-  bus.on('finaleStarted', () => {
+  events.on('finaleStarted', () => {
     letGo();
     playSound('agitar');
   });
-  bus.on('pushed', ({ face }) => {
+  events.on('pushed', ({ face }) => {
     view.poke();
     if (face === 20) view.won();
     playSound(face === 20 ? 'listo' : 'saltar');
   });
-  bus.on('stopped', () => {
+  events.on('stopped', () => {
     view.stopped();
     playSound('portazo');
   });
-  bus.on('bossEnded', letGo);
+  events.on('bossEnded', letGo);
 
   const down = (at: Point, pointerId: number) => {
-    if (fight.phase === 'finale') {
-      if (near(at, DIE, REACH.finale)) fight.push();
+    if (table.phase === 'finale') {
+      if (near(at, DIE, REACH.finale)) table.push();
       return;
     }
     // La paloma va primero: es lo que corre prisa.
-    const flight = fight.pigeon?.flight;
-    if (flight != null && near(at, pigeonAt(flight), REACH.pigeon) && fight.grabPigeon()) {
+    const flight = table.pigeon?.flight;
+    if (flight != null && near(at, pigeonAt(flight), REACH.pigeon) && table.grabPigeon()) {
       grip = { pointerId, what: 'pigeon', from: at };
       view.holdPigeon(at);
       return;
     }
-    if (fight.step === 'ready') {
+    if (table.step === 'ready') {
       if (near(at, DIE, REACH.die)) {
         grip = { pointerId, what: 'die', from: at };
         view.holdDie(at);
       }
       return;
     }
-    const { proof } = fight;
-    if (fight.step !== 'proof' || !proof) return;
+    const { proof } = table;
+    if (table.step !== 'proof' || !proof) return;
     struckAt = at;
     if (proof.kind === 'attack') {
-      if (near(at, bugAt(proof.elapsedMs, proof.id), REACH.bug)) fight.hit();
-    } else if (proof.kind === 'fumble') fight.hit();
+      if (near(at, bugAt(proof.elapsedMs, proof.id), REACH.bug)) table.hit();
+    } else if (proof.kind === 'fumble') table.hit();
     else if (proof.kind === 'open') {
       if (near(at, knobAt(proof.progress, 0), REACH.knob))
         grip = { pointerId, what: 'bolt', from: at };
     } else if (proof.kind === 'spell') {
       const rune = proof.slots.findIndex((slot) => near(at, RUNES[slot]!, REACH.rune));
       grip = { pointerId, what: 'runes', from: at };
-      if (rune >= 0) fight.touchRune(rune);
+      if (rune >= 0) table.touchRune(rune);
     }
   };
 
   const move = (at: Point) => {
-    const { proof } = fight;
+    const { proof } = table;
     if (grip!.what === 'die') view.holdDie(at);
     else if (grip!.what === 'pigeon') view.holdPigeon(at);
     else if (grip!.what === 'bolt') {
@@ -134,20 +159,53 @@ function createRoleGame({
       view.dragBolt(amount);
       struckAt = knobAt(proof?.progress ?? 0, 1);
       // Al abrirse uno hay que soltar y coger el siguiente.
-      if (fight.pull(amount)) grip = undefined;
+      if (table.pull(amount)) grip = undefined;
     } else if (proof?.kind === 'spell') {
       // Arrastrando solo cuenta la que toca: pasar por encima de otra no penaliza.
       const slot = proof.slots[proof.progress];
       if (slot !== undefined && near(at, RUNES[slot]!, REACH.rune)) {
         struckAt = RUNES[slot]!;
-        fight.touchRune(proof.progress);
+        table.touchRune(proof.progress);
       }
+    }
+  };
+
+  const catchDie = (x: number, y: number) => {
+    if (show.stage !== 'encore') return;
+    const hit = hoard.tap(x, y);
+    if (!hit) return;
+    if (hit === 'bah') {
+      view.grabbed({ x, y }, encore.bah, false);
+      playSound('chof');
+      return;
+    }
+    const before = show.extra;
+    show.earn(HOARD.coins);
+    const added = show.extra - before;
+    view.grabbed({ x, y }, added > 0 ? encore.catch(added) : encore.enough, true);
+    playSound('moneda_coger');
+  };
+
+  /** Lo que suena y se dice al empezar cada etapa. */
+  const enter = (now: ShowStage) => {
+    stage = now;
+    letGo();
+    if (now === 'intermission') {
+      showView.say(pick(rng, intermission.lines));
+      playSound('portazo');
+    } else if (now === 'announce') {
+      playSound('racha');
+    } else if (now === 'done' && show.extra > 0) {
+      playSound('caja');
     }
   };
 
   const offs = [
     input.on('pointerDown', ({ x, y, pointerId }) => {
-      if (playing && !grip) down({ x, y }, pointerId);
+      if (!playing) return;
+      // En el intermedio el toque salta; en el bis caza.
+      if (show.tap()) catchDie(x, y);
+      else if (!grip) down({ x, y }, pointerId);
     }),
     input.on('pointerMove', ({ x, y, pointerId }) => {
       if (playing && grip?.pointerId === pointerId) move({ x, y });
@@ -160,8 +218,8 @@ function createRoleGame({
       if (what === 'pigeon') {
         const back = counts && returned(from, at);
         if (back) view.sendBack(at);
-        fight.dropPigeon(back);
-      } else if (what === 'die' && counts && fight.roll()) {
+        table.dropPigeon(back);
+      } else if (what === 'die' && counts && table.roll()) {
         view.thrown({ x: x - from.x, y: y - from.y });
         playSound('agitar');
       }
@@ -175,19 +233,31 @@ function createRoleGame({
     tick(dtMs, isPlaying) {
       playing = isPlaying;
       if (playing) fight.advance(dtMs);
-      view.update(dtMs, playing);
+      if (show.stage !== stage) enter(show.stage);
+      // Con la pelea parada o en el bis, la mesa no manda nada.
+      view.update(dtMs, playing && stage === 'fight');
+      view.drawHoard(stage === 'encore' ? hoard.dice : null, dtMs);
+      showView.update(dtMs, fight.leftMs);
     },
     paymentAt: { x: 790, y: 360 },
     playToWin(bot) {
-      if (frame++ % BOT_FRAMES > 0) return;
+      frame++;
+      if (show.stage === 'fight' && frame % BOT.every > 0) return;
       const drag = (from: Point, to: Point) => {
         bot.pointerDown({ ...from, pointerId: 1 });
         bot.pointerMove({ ...to, pointerId: 1 });
         bot.pointerUp({ ...to, pointerId: 1 });
       };
       const tap = (at: Point) => drag(at, at);
-      const { pigeon, proof, finale, step } = fight;
-      if (finale) {
+      const { pigeon, proof, finale, step } = table;
+      if (show.stage === 'intermission') {
+        if (++waited % BOT.skipAfter === 0) tap(DIE);
+      } else if (show.stage === 'encore') {
+        const die = hoard.dice.find(({ face }) => face === 20);
+        if (die && frame % BOT.catchEvery === 0) tap(die);
+      } else if (show.stage !== 'fight') {
+        return;
+      } else if (finale) {
         if (finale.state === 'teeter') tap(DIE);
       } else if (pigeon?.flight != null) {
         const at = pigeonAt(pigeon.flight);
@@ -208,6 +278,23 @@ function createRoleGame({
   };
 }
 
+/** Lo que toca ahora, en un dibujo: el dedo de ella empujando el dado hasta el 20. */
+function pushCard(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const die = scene.add.graphics().setPosition(24, 0);
+  drawDie(die, 36);
+  const hand = scene.add.graphics().setPosition(-12, 10).setScale(0.34).setRotation(-0.12);
+  drawHand(hand);
+  const number = addText(scene, 24, 0, '20', {
+    fontFamily: 'monospace',
+    fontStyle: 'bold',
+    fontSize: '24px',
+    color: '#e0c060',
+  })
+    .setStroke(INK_TEXT, 6)
+    .setOrigin(0.5);
+  return scene.add.container(0, 0, [die, number, hand]);
+}
+
 export const bossGame: BossGameDefinition = {
   rules: es.boss.gigante.rules,
   sounds: [
@@ -225,6 +312,9 @@ export const bossGame: BossGameDefinition = {
     'plaf',
     'plop',
     'portazo',
+    'racha',
+    'caja',
+    'moneda_coger',
     'saltar',
     'zureo',
   ],

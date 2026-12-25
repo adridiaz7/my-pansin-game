@@ -6,7 +6,17 @@ import { es } from '../../i18n/es';
 import type { Point } from '../../ui/coords';
 import { drawBox, INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
-import { BOOKLET_COLORS, drawBooklet, drawBug, drawDie, drawHand, drawPigeon } from './art';
+import {
+  BOOKLET_COLORS,
+  drawBooklet,
+  drawBug,
+  drawDie,
+  drawHand,
+  drawPigeon,
+  GOLD,
+  STONE,
+} from './art';
+import { HOARD, type FallingDie } from './encore';
 import {
   bookletAt,
   BOLTS,
@@ -77,22 +87,20 @@ export class TableView {
   private boltAmount = 0;
   private heldPigeon: Point | undefined;
   private sent: { from: Point; ms: number } | undefined;
+  /** La tienda quiere que se vea. */
+  private onStage = false;
+  /** La lluvia de dados del bis. */
+  private readonly rain: Phaser.GameObjects.Container;
+  private readonly falling = new Map<number, Phaser.GameObjects.Container>();
+  private catches: { text: Phaser.GameObjects.Text; y: number; ageMs: number }[] = [];
 
   constructor(
-    scene: Phaser.Scene,
+    private readonly scene: Phaser.Scene,
     depth: number,
     private readonly game: Table,
   ) {
     const graphics = () => scene.add.graphics();
-    const text = (size: number, color: string) =>
-      addText(scene, 0, 0, '', {
-        fontFamily: 'monospace',
-        fontStyle: 'bold',
-        fontSize: `${size}px`,
-        color,
-      })
-        .setStroke(INK_TEXT, size > 30 ? 10 : 6)
-        .setOrigin(0.5);
+    const text = (size: number, color: string) => this.text(size, color);
 
     const shelf = graphics();
     drawBox(shelf, SHELF.box, COLORS.buttonPressed, 12);
@@ -163,13 +171,100 @@ export class TableView {
       ])
       // Por delante del gigante, que es donde acaban las palomas.
       .setDepth(depth + 4);
+    this.rain = scene.add
+      .container(0, 0)
+      .setDepth(depth + 4)
+      .setVisible(false);
     this.shown = game.pieces;
     this.setVisible(false);
   }
 
   setVisible(visible: boolean): void {
+    this.onStage = visible;
     this.root.setVisible(visible);
     this.front.setVisible(visible);
+  }
+
+  /** En el bis la mesa se despeja para la lluvia de dados: fuera manual, dado y carteles. */
+  drawHoard(dice: readonly FallingDie[] | null, dtMs: number): void {
+    const hidden = dice === null;
+    this.root.setVisible(hidden && this.onStage);
+    this.front.setVisible(hidden && this.onStage);
+    this.rain.setVisible(!hidden);
+    if (dice === null) return;
+    for (const [id, art] of this.falling) {
+      if (dice.some((die) => die.id === id)) continue;
+      art.destroy();
+      this.falling.delete(id);
+    }
+    for (const { id, face, x, y, ageMs } of dice) {
+      let art = this.falling.get(id);
+      if (!art) {
+        art = this.fallingDie(face);
+        this.rain.addAt(art, 0);
+        this.falling.set(id, art);
+      }
+      // Aparece creciendo. El 20 además late y le giran los destellos.
+      const pop = Math.min(1, 0.5 + ageMs / 240);
+      art.setPosition(x, y).setScale(face === 20 ? pop * (1 + 0.07 * Math.sin(ageMs / 90)) : pop);
+      if (face === 20) (art.first as Phaser.GameObjects.Graphics).setRotation(ageMs / 700);
+      else art.setRotation(Math.sin(ageMs / 210 + id) * 0.22);
+    }
+    for (const gain of this.catches) {
+      gain.ageMs += dtMs;
+      const t = gain.ageMs / SHOUT_MS;
+      gain.text.setY(gain.y - 36 * t).setAlpha(Math.min(1, (1 - t) * 3));
+      if (t >= 1) gain.text.destroy();
+    }
+    this.catches = this.catches.filter(({ ageMs }) => ageMs < SHOUT_MS);
+  }
+
+  /** Lo que sale donde se ha tocado un dado. */
+  grabbed(at: Point, content: string, good: boolean): void {
+    const label = this.text(good ? 34 : 22, good ? '#e0c060' : '#f7dcc0')
+      .setText(content)
+      .setPosition(at.x, at.y);
+    this.rain.add(label);
+    this.catches.push({ text: label, y: at.y, ageMs: 0 });
+  }
+
+  private fallingDie(face: number): Phaser.GameObjects.Container {
+    const lucky = face === 20;
+    const { radius } = HOARD;
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    if (lucky) {
+      // Destellos y un aro claro con su borde de tinta: se distingue sobre madera clara y oscura.
+      const glow = this.scene.add.graphics();
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        const at = (turn: number, reach: number) => ({
+          x: Math.cos(angle + turn) * reach,
+          y: Math.sin(angle + turn) * reach,
+        });
+        const [a, tip, b] = [at(-0.2, radius), at(0, radius + 17), at(0.2, radius)];
+        glow.fillStyle(COLORS.coin).fillTriangle(a.x, a.y, tip.x, tip.y, b.x, b.y);
+        glow.lineStyle(2, COLORS.ink).strokeTriangle(a.x, a.y, tip.x, tip.y, b.x, b.y);
+      }
+      glow.lineStyle(10, COLORS.ink).strokeCircle(0, 0, radius + 3);
+      glow.lineStyle(5, COLORS.flour).strokeCircle(0, 0, radius + 3);
+      parts.push(glow);
+    }
+    const body = this.scene.add.graphics();
+    const tones = lucky ? GOLD : STONE;
+    drawDie(body, radius, tones.fill, tones);
+    const number = this.text(lucky ? 28 : 20, lucky ? '#fff6dc' : '#d6c6ab').setText(String(face));
+    return this.scene.add.container(0, 0, [...parts, body, number]);
+  }
+
+  private text(size: number, color: string): Phaser.GameObjects.Text {
+    return addText(this.scene, 0, 0, '', {
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+      fontSize: `${size}px`,
+      color,
+    })
+      .setStroke(INK_TEXT, size > 30 ? 10 : 6)
+      .setOrigin(0.5);
   }
 
   /** El dado, mientras se lleva en el dedo; sin punto, se suelta. */
