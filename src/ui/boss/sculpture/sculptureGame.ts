@@ -45,6 +45,8 @@ function createSculptureGame({
   });
   bus.on('wrong', (mark) => {
     view.shout(es.boss.sculpture.wrong, { x: STATUE.x, y: markAt(mark).y });
+    // Se deforma en el acto: si no, al acabarla parecería mal dibujada.
+    view.pop(mark.part);
     view.shake();
     playSound('error');
   });
