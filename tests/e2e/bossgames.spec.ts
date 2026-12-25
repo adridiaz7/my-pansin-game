@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { SHOW } from '../../src/bossgames/shared/show';
 import type { ShopScene } from '../../src/scenes/ShopScene';
+import type { InputManager } from '../../src/ui/InputManager';
 import { missingImages, openGame } from './harness';
 
 /**
@@ -81,3 +83,78 @@ for (const id of ids) {
     expect(errors).toEqual([]);
   });
 }
+
+/** Juega con el bot hasta que la pelea llegue a `until`; con `holdMs`, se para en el último trozo. */
+const botUntil = (page: Page, until: string[], holdMs = 0) =>
+  page.evaluate(
+    ([phases, hold]) => {
+      const { game } = (window as unknown as GameWindow).__pansin;
+      const shop = game.scene.getScene('shop');
+      const input = (shop.registry.get('input') as InputManager)!;
+      for (let i = 0; i < 20_000; i++) {
+        const { boss } = shop.snapshot();
+        if (phases.includes(boss!.phase!)) return boss!;
+        // Para gastar reloj: con seis trozos no toca nada (los pelos tardan 3,8 s en comerse otro).
+        const idle = hold > 0 && boss!.pieces === 6 && boss!.leftMs > hold;
+        if (!idle) shop.bossGame!.playToWin(input);
+        shop.tick(16);
+      }
+      throw new Error(`No se llega a ${phases.join(' o ')}`);
+    },
+    [until, holdMs] as const,
+  );
+
+const advance = (page: Page, ms: number) =>
+  page.evaluate((time) => {
+    const shop = (window as unknown as GameWindow).__pansin.game.scene.getScene('shop');
+    for (let t = 0; t < time; t += 16) shop.tick(16);
+  }, ms);
+
+const touch = (page: Page) =>
+  page.evaluate(() => {
+    const shop = (window as unknown as GameWindow).__pansin.game.scene.getScene('shop');
+    const input = shop.registry.get('input') as InputManager;
+    input.pointerDown({ x: 480, y: 270, pointerId: 9 });
+    input.pointerUp({ x: 480, y: 270, pointerId: 9 });
+  });
+
+async function startFight(page: Page, id: string) {
+  const errors = await openGame(page, `/?jefe=${id}&intro=0&seed=otra`);
+  await expect.poll(async () => (await state(page)).boss?.intro).toBeDefined();
+  await page.evaluate(() => (window as unknown as GameWindow).__pansin.game.scene.pause('shop'));
+  await wait(page, 'boss', LONG_MS);
+  return errors;
+}
+
+test('bohemio: intermedio que se salta, y bis que paga más de 80', async ({ page }) => {
+  const errors = await startFight(page, 'bohemio');
+  const before = await botUntil(page, ['intermission']);
+  expect(before.pieces).toBe(7);
+  await advance(page, 300);
+  // Dentro de la guarda no vale.
+  await touch(page);
+  expect((await state(page)).boss).toMatchObject({ phase: 'intermission', leftMs: before.leftMs });
+  await advance(page, SHOW.intermission.guardMs);
+  await touch(page);
+  expect((await state(page)).boss!.phase).toBe('finale');
+
+  const bis = await botUntil(page, ['encore']);
+  expect(bis.leftMs).toBeGreaterThanOrEqual(SHOW.encore.minLeftMs);
+  expect(bis.result).toBeNull();
+  await botUntil(page, ['ended']);
+  await wait(page, 'results', LONG_MS);
+  const { boss, summary } = await state(page);
+  expect(boss!.result).toMatchObject({ completed: true, pieces: 7, leftMs: 0 });
+  expect(summary!.boss!.coins).toBeGreaterThan(80);
+  expect(summary!.boss!.coins).toBeLessThanOrEqual(80 + SHOW.encore.maxCoins);
+  expect(errors).toEqual([]);
+});
+
+test('bohemio: ganando con el reloj apurado no hay bis y cobra lo de siempre', async ({ page }) => {
+  const errors = await startFight(page, 'bohemio');
+  const end = await botUntil(page, ['announce', 'encore', 'ended'], 4_500);
+  expect(end.phase).toBe('ended');
+  expect(end.result).toMatchObject({ completed: true, coins: 80 });
+  expect(end.result!.leftMs).toBeLessThan(SHOW.encore.minLeftMs);
+  expect(errors).toEqual([]);
+});

@@ -274,6 +274,27 @@ export const es = {
       spoiled: '¡PUAJ! UNO MENOS',
       clean: '¡LIMPIO!',
       exit: 'SALIDA',
+      /** El intermedio: su carcajada, una de sus frases y lo que toca en el final. */
+      intermission: {
+        gag: '¡JAJAJAJA!',
+        lines: [
+          '¿Siete trozos? ¡Eso es mi merienda! ¡Que venga el postre!',
+          '¡Huele tan bien que me río solo! Bueno, solo ya me reía.',
+          '¡Un cubo sin pollo entero no es un cubo, es un aperitivo!',
+        ],
+        next: 'AHORA: se escapa un pollo entero. ¡Tócalo 3 veces para taparlo con el cubo!',
+        skip: 'TOCA PARA SEGUIR',
+      },
+      /** El bis: se atrapan pollos por monedas. */
+      encore: {
+        shout: '¡OTRA!',
+        prize: (max: number) => `¡PREMIO! Toca los pollos:\nhasta ${max} monedas más`,
+        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        full: '¡EXTRA A TOPE!',
+        catch: (coins: number) => `+${coins}`,
+        /** Con el extra ya lleno, se sigue atrapando por gusto. */
+        enough: '¡JA!',
+      },
       /** Lo que dice el pollo entero. */
       chicken: {
         start: '¡YO AL CUBO NO!',
