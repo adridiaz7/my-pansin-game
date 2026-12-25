@@ -8,6 +8,7 @@ import { INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
 import { CRUST, CRUST_SHINE, drawBucket, drawDrumstick, drawPan, drawRunner, WINDOW } from './art';
 import { BUCKET, chickAt, FLOOR_Y, HOVER_Y, MOUTH_Y, PAN, RUN_Y } from './layout';
+import type { Bird } from './encore';
 import { FRIED, type Chicken } from './logic';
 
 const TEXTS = es.boss.bohemio;
@@ -64,6 +65,11 @@ export class ChickenView {
   private pinnedMs = 0;
   private fledX: number | undefined;
   private shown = 0;
+  /** La tienda quiere que se vea. */
+  private onStage = false;
+  private readonly flock: Phaser.GameObjects.Container;
+  private readonly birds = new Map<number, Phaser.GameObjects.Graphics>();
+  private catches: { art: Phaser.GameObjects.Container; y: number; ageMs: number }[] = [];
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -71,15 +77,7 @@ export class ChickenView {
     private readonly game: Chicken,
   ) {
     const graphics = () => scene.add.graphics();
-    const sticker = (size: number, color = '#f7dcc0') =>
-      addText(scene, 0, 0, '', {
-        fontFamily: 'monospace',
-        fontStyle: 'bold',
-        fontSize: `${size}px`,
-        color,
-      })
-        .setStroke(INK_TEXT, size > 30 ? 10 : 6)
-        .setOrigin(0.5);
+    const sticker = (size: number, color?: string) => this.sticker(size, color);
 
     const pan = graphics();
     drawPan(pan);
@@ -153,11 +151,67 @@ export class ChickenView {
       ])
       // Por delante del bohemio, que no tape la sartén.
       .setDepth(depth + 4);
+    this.flock = scene.add
+      .container(0, 0)
+      .setDepth(depth + 4)
+      .setVisible(false);
     this.setVisible(false);
   }
 
+  private sticker(size: number, color = '#f7dcc0'): Phaser.GameObjects.Text {
+    return addText(this.scene, 0, 0, '', {
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+      fontSize: `${size}px`,
+      color,
+    })
+      .setStroke(INK_TEXT, size > 30 ? 10 : 6)
+      .setOrigin(0.5);
+  }
+
   setVisible(visible: boolean): void {
+    this.onStage = visible;
     this.root.setVisible(visible);
+  }
+
+  /** En el bis la mesa se despeja para la bandada: fuera cubo, sartén y carteles. */
+  drawBirds(birds: readonly Bird[] | null, dtMs: number): void {
+    this.root.setVisible(birds === null && this.onStage);
+    this.flock.setVisible(birds !== null);
+    if (birds === null) return;
+    for (const [id, art] of this.birds) {
+      if (birds.some((bird) => bird.id === id)) continue;
+      art.destroy();
+      this.birds.delete(id);
+    }
+    for (const { id, x, y, dir, ageMs } of birds) {
+      let art = this.birds.get(id);
+      if (!art) {
+        art = this.scene.add.graphics().setScale(0.75);
+        this.flock.add(art);
+        this.birds.set(id, art);
+      }
+      // Ladeado hacia donde va.
+      art.setPosition(x, y).setRotation(dir * 0.16);
+      drawRunner(art, ageMs / 55 + id, 'run');
+    }
+    for (const gain of this.catches) {
+      gain.ageMs += dtMs;
+      const t = gain.ageMs / SHOUT_MS;
+      gain.art.setY(gain.y - 40 * t).setAlpha(Math.min(1, (1 - t) * 3));
+      if (t >= 1) gain.art.destroy();
+    }
+    this.catches = this.catches.filter(({ ageMs }) => ageMs < SHOUT_MS);
+  }
+
+  /** Atrapado: lo que vale sale donde estaba, y saltan migas. */
+  grabbed(at: Point, text: string): void {
+    const art = this.scene.add.container(at.x, at.y);
+    const bone = this.scene.add.graphics();
+    drawDrumstick(bone, -26, 0, 0.8);
+    art.add([bone, this.sticker(30, '#e0c060').setText(text).setX(14)]);
+    this.flock.add(art);
+    this.catches.push({ art, y: at.y, ageMs: 0 });
   }
 
   shout(text: string, at: Point): void {
