@@ -666,7 +666,7 @@ export class ShopScene extends Phaser.Scene {
     });
     bus.on('streakChanged', ({ from, to }) => hud.streakChanged(from, to));
     bus.on('bossArrived', () => {
-      // La tienda ya está vacía: se guarda cómo estaban y se cierra lo que hubiera a medias.
+      // Los que quedaban ya no cuentan: se guarda dónde estaban, para verlos huir, y se corta lo que hubiera a medias.
       this.cut = {
         actors: this.queue.actors.map((actor) => ({ ...actor })),
         nowMs: this.clock.nowMs,
