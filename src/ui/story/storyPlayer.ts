@@ -61,7 +61,7 @@ export function createStoryPlayer(steps: readonly StoryStep[]): StoryPlayer {
     tap(option) {
       const step = current();
       const waits = !step || step.kind === 'guidedOrder' || step.kind === 'cutscene';
-      if (waits || elapsedMs < STORY.tapGuardMs) return;
+      if (waits || elapsedMs < (step.guardMs ?? STORY.tapGuardMs)) return;
       // El primer toque enseña lo que falta por salir; el siguiente, avanza.
       if (visibleSounds() < soundCount()) {
         allShown = true;

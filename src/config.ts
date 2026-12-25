@@ -515,6 +515,8 @@ export const STORY = {
   soundStaggerMs: 500,
   /** Con la abuela servida, cuánto se la ve marcharse antes de seguir. */
   servedPauseMs: 900,
+  /** Tras las viñetas, lo que tarda el plano en alejarse hasta el libro. */
+  zoomOutMs: 900,
   /** Lo que tarda Pansín en bajar la carta. */
   slideMs: 700,
   /** Al entrar en la tienda, cuánto se acerca la vista y en cuánto tiempo. */

@@ -10,7 +10,7 @@ import { resultButtons } from '../../src/ui/day/panelLayout';
 import { BUBBLE } from '../../src/ui/shop/queueLayout';
 import { OPTION_BUTTONS, SKIP_BUTTON } from '../../src/ui/story/storyLayout';
 import { STORY_STEPS } from '../../src/ui/story/storySteps';
-import { openGame } from './harness';
+import { missingImages, openGame } from './harness';
 
 /** La historia del principio, tocando como un jugador, hasta el día 1. */
 type StoryWindow = Window & {
@@ -221,6 +221,46 @@ test('el pedido guiado se puede servir con el microjuego de verdad', async ({ pa
   await expect.poll(() => stepId(page)).toBe('reputacion');
   expect(errors).toEqual([]);
 });
+
+for (const width of [960, 1200]) {
+  test.describe(`el libro, a ${width} de ancho`, () => {
+    test.use({ viewport: { width, height: 540 } });
+
+    test('la viñeta se aleja hasta el libro y un toque de más no se salta el texto', async ({
+      page,
+    }) => {
+      const errors = await open(page);
+      const suffix = width === 960 ? '' : '-ancho';
+      const capture = async (name: string) => {
+        await frames(page);
+        await page.screenshot({ path: `tests/e2e/screenshots/libro-${name}${suffix}.png` });
+      };
+      await playUntil(page, 'vineta-3');
+      await advance(page, SETTLE_MS);
+      await tap(page, ANYWHERE);
+      await expect.poll(() => stepId(page)).toBe('vuelta');
+      await advance(page, STORY.zoomOutMs / 2);
+      await capture('1-alejandose');
+      // Ya pasada la guarda normal de toques, pero aún sin haber podido leer el texto.
+      await advance(page, STORY.tapGuardMs);
+      await tap(page, ANYWHERE);
+      expect(await stepId(page)).toBe('vuelta');
+      await advance(page, SETTLE_MS);
+      await capture('2-leyendo');
+      for (const [id, name] of [
+        ['oferta', '3-oferta'],
+        ['a-currar', '4-a-currar'],
+      ] as const) {
+        await tap(page, id === 'oferta' ? ANYWHERE : center(OPTION_BUTTONS[0]));
+        await expect.poll(() => stepId(page)).toBe(id);
+        await advance(page, SETTLE_MS);
+        await capture(name);
+      }
+      expect(await missingImages(page)).toBe(0);
+      expect(errors).toEqual([]);
+    });
+  });
+}
 
 for (const target of ['toca', 'oferta', 'pedido']) {
   test(`saltar en "${target}" lleva a la presentación completa del día 1`, async ({ page }) => {

@@ -34,6 +34,19 @@ function playerAt(id: string) {
 }
 
 describe('el reproductor de la historia', () => {
+  it('un paso puede pedir que se ignoren los toques más tiempo', () => {
+    const player = createStoryPlayer([
+      { kind: 'show', id: 'lento', layers: [], guardMs: 1200 },
+      { kind: 'show', id: 'fin', layers: [] },
+    ]);
+    player.advance(1100);
+    player.tap();
+    expect(player.step?.id).toBe('lento');
+    player.advance(100);
+    player.tap();
+    expect(player.step?.id).toBe('fin');
+  });
+
   it('una escena no se pasa tocando: acaba cuando se lo dicen', () => {
     const player = createStoryPlayer([
       { kind: 'cutscene', id: 'escena' },

@@ -25,6 +25,7 @@ import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
 import { createRollView, type RollView } from '../ui/day/reputationRoll';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
+import { BOOK, createBook, createPage } from '../ui/story/bookArt';
 import { drawHand } from '../ui/story/hand';
 import {
   HAND_TIP,
@@ -37,7 +38,7 @@ import {
   TEXT_BOX,
 } from '../ui/story/storyLayout';
 import { createStoryPlayer, type StoryPlayer } from '../ui/story/storyPlayer';
-import { STORY_STEPS, type Layer, type StoryStep } from '../ui/story/storySteps';
+import { PANEL_RECT, STORY_STEPS, type Layer, type StoryStep } from '../ui/story/storySteps';
 import { addText } from '../ui/text';
 
 export type GuidedStep = Extract<StoryStep, { kind: 'guidedOrder' }>;
@@ -52,11 +53,11 @@ export interface StoryData {
   onFinished(skipped: boolean): void;
 }
 
+/** Para encontrar el libro cuando la viñeta encoge hasta él. */
+const BOOK_NAME = 'book';
+
 /** Donde Pansín grita durante el pedido guiado: sobre el mostrador, como un cliente más. */
 const SHOUTING_PANSIN_X = 790;
-
-/** Borde claro de las viñetas, como el papel de un cómic: la tinta no se vería sobre el negro. */
-const PANEL_FRAME = 5;
 
 /**
  * La historia del principio, paso a paso, por encima de la tienda. Durante el pedido guiado se hace
@@ -252,13 +253,14 @@ export class StoryScene extends Phaser.Scene {
     for (const layer of step.layers) this.drawLayer(layer);
 
     if (step.kind === 'choice') {
-      this.drawBubble(QUESTION_BOX, step.text, 28);
+      this.drawBubble(step.bubble?.rect ?? QUESTION_BOX, step.text, step.bubble ? 23 : 28);
       step.options.forEach((label, i) => {
         const rect = OPTION_BUTTONS[i]!;
         this.drawBubble(rect, label, 24, COLORS.timer);
       });
       return;
     }
+    const first = this.objects.length;
     for (const sound of step.sounds?.slice(0, this.player.visibleSounds) ?? []) {
       this.drawSound(sound.text, sound.x, sound.y);
     }
@@ -270,6 +272,40 @@ export class StoryScene extends Phaser.Scene {
     }
     // Con ruidos por salir, el toque los enseña: aún no se puede seguir.
     if (this.player.visibleSounds === (step.sounds?.length ?? 0)) this.drawCue(!!step.text);
+    if (step.zoomOut) this.drawZoomOut(step.zoomOut, this.objects.slice(first));
+  }
+
+  /**
+   * El plano se aleja: la última viñeta encoge hasta perderse en el libro que Pansín tiene en las manos.
+   * El texto no sale hasta que llega.
+   */
+  private drawZoomOut(texture: string, later: Phaser.GameObjects.GameObject[]): void {
+    const book = this.objects.find((object) => object.name === BOOK_NAME) as
+      Phaser.GameObjects.Graphics | undefined;
+    if (!book) return;
+    const black = this.graphics()
+      .fillStyle(COLORS.outline)
+      .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
+    const page = createPage(this, texture, PANEL_RECT);
+    this.objects.push(page);
+    const from = { x: page.x, y: page.y };
+    const to = { x: book.x, y: book.y - BOOK.height / 2 };
+    const small = BOOK.width / (PANEL_RECT.width + 80);
+    this.animate(() => {
+      const t = Math.min(1, (this.clock.nowMs - this.stepSinceMs) / STORY.zoomOutMs);
+      const eased = Phaser.Math.Easing.Sine.InOut(t);
+      page
+        .setPosition(
+          Phaser.Math.Linear(from.x, to.x, eased),
+          Phaser.Math.Linear(from.y, to.y, eased),
+        )
+        .setScale(Phaser.Math.Linear(1, small, eased))
+        // Al final se funde con la tapa.
+        .setAlpha(Math.min(1, (1 - t) / 0.25))
+        .setVisible(t < 1);
+      black.setAlpha(Math.max(0, 1 - t / 0.45));
+      for (const object of later) (object as Phaser.GameObjects.Image).setVisible(t >= 1);
+    });
   }
 
   /** El triangulito de "sigue": en tinta sobre la caja de texto, y claro sobre el negro. */
@@ -305,18 +341,16 @@ export class StoryScene extends Phaser.Scene {
       return;
     }
     if (layer.kind === 'panel') {
-      const { x, y, width, height } = layer.rect;
-      this.graphics()
-        .fillStyle(COLORS.bubble)
-        .fillRect(
-          x - PANEL_FRAME,
-          y - PANEL_FRAME,
-          width + PANEL_FRAME * 2,
-          height + PANEL_FRAME * 2,
-        );
-      this.objects.push(
-        this.add.image(x, y, layer.texture).setOrigin(0).setDisplaySize(width, height),
-      );
+      this.objects.push(createPage(this, layer.texture, layer.rect));
+      return;
+    }
+    if (layer.kind === 'book') {
+      const { x, y, fromY } = layer;
+      const book = createBook(this, x, y).setName(BOOK_NAME);
+      this.objects.push(book);
+      if (fromY !== undefined) {
+        this.animate(() => book.setY(fromY + (y - fromY) * this.eased(STORY.slideMs)));
+      }
       return;
     }
     if (layer.kind === 'sprite') {
