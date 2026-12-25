@@ -30,14 +30,7 @@ const playUntil = (page: Page, pieces: number, phase?: string) =>
       const input = shop.registry.get('input') as InputManager;
       for (let i = 0; i < 20_000; i++) {
         const { boss } = shop.snapshot();
-        // `hairy` no es una fase: es el cubo del bohemio lleno de pelos.
-        const reached =
-          until === 'hairy'
-            ? (shop.bossGame!.fight as { hairy?: boolean }).hairy
-            : until
-              ? boss!.phase === until
-              : boss!.pieces >= count;
-        if (reached) return;
+        if (until ? boss!.phase === until : boss!.pieces >= count) return;
         shop.bossGame!.playToWin(input);
         shop.tick(16);
       }
@@ -71,7 +64,7 @@ const MOMENTS: Record<string, [name: string, pieces: number, phase?: string][]> 
   ],
   bohemio: [
     ['mitad', 3],
-    ['pelos', 0, 'hairy'],
+    ['pelos', 0, 'twist'],
     ['final', 0, 'finale'],
     ['bis', 0, 'encore'],
   ],
@@ -94,7 +87,8 @@ for (const [width, shape] of [
       await shot('inicio');
       for (const [name, pieces, phase] of moments) {
         await playUntil(page, pieces, phase);
-        await pass(page, name === 'bis' ? 1800 : 320);
+        // Los pelos caen con su carcajada, a los tres segundos de empezar el giro si no se toca nada.
+        await pass(page, name === 'bis' ? 1800 : name === 'pelos' ? 3600 : 320);
         await shot(name);
       }
       expect(await missingImages(page)).toBe(0);
