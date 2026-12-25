@@ -36,7 +36,7 @@ export const RAMEN = {
     naruto: { gesture: 'drop', needed: 0 },
     scallion: { gesture: 'tap', needed: 5 },
     pork: { gesture: 'tap', needed: 4 },
-  },
+  } as Record<Ingredient, { gesture: Gesture; needed: number }>,
   /** Huecos de la bandeja: sobran dos, para que la posición cambie más. */
   slots: 9,
   /** Sin poder cocinar, tras echar lo que no era o tras un «¡ERROR!». */
