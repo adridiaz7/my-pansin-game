@@ -5,7 +5,7 @@ import type { Point } from '../../ui/coords';
 import type { ShowStage } from '../shared/show';
 import { ShowView } from '../shared/ShowView';
 import type { BossGame, BossGameContext, BossGameDefinition } from '../types';
-import { drawHand } from './art';
+import { drawHand, preloadShip } from './art';
 import { RINGS } from './encore';
 import { createPirata } from './fight';
 import { SmokeView } from './view';
@@ -189,6 +189,7 @@ function createSmokeGame({
 
 export const bossGame: BossGameDefinition = {
   rules: es.boss.pirata.rules,
+  preload: preloadShip,
   sounds: [
     'plop',
     'aire',
