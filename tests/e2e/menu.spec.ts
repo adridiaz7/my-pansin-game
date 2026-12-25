@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ANOCHE, MENU, TITLE_DROP } from '../../src/config';
 import { es } from '../../src/i18n/es';
+import type { MenuScene } from '../../src/scenes/MenuScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import type { StoryScene } from '../../src/scenes/StoryScene';
 import { CONFIRM_BUTTONS, SETTINGS_BUTTONS, signRects } from '../../src/ui/menu/menuLayout';
@@ -27,6 +28,8 @@ type Win = Window & {
     game: {
       scene: {
         isActive(key: string): boolean;
+        pause(key: string): void;
+        resume(key: string): void;
         getScene(key: string): { children: { list: unknown[] } };
       };
     };
@@ -94,9 +97,20 @@ async function firstTap(page: Page) {
   await expect.poll(() => menuPhase(page)).not.toBe('toca');
 }
 
-/** Lleva la caída del título hasta ese instante. */
+/**
+ * Lleva la caída del título hasta ese instante y la deja quieta, para que la captura salga clavada: la
+ * escena en pausa se sigue pintando, pero el reloj real ya no la mueve.
+ */
 async function dropTo(page: Page, ms: number) {
-  await advance(page, Math.max(0, ms - (await menuState(page))!.dropMs));
+  await page.evaluate((target) => {
+    const { game } = (window as unknown as Win).__pansin;
+    if (game.scene.isActive('menu')) game.scene.pause('menu');
+    const scene = game.scene.getScene('menu') as unknown as MenuScene;
+    for (let left = target - scene.snapshot().dropMs; left > 0; left -= 50) {
+      scene.tick(Math.min(left, 50));
+    }
+  }, ms);
+  await frames(page);
 }
 
 test.use({ viewport: { width: 960, height: 540 } });
@@ -131,6 +145,7 @@ test('la primera vez: «Toca», «Anoche», el título golpe a golpe y el menú;
     await shot(page, name);
   }
   await dropTo(page, titleReadyMs(3) + 3000);
+  await page.evaluate(() => (window as unknown as Win).__pansin.game.scene.resume('menu'));
   await expectPhase(page, 'menu');
   expect(await missingImages(page)).toBe(0);
   expect(await texts(page)).toEqual(

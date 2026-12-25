@@ -7,7 +7,7 @@ import type { Rect } from '../coords';
 import { ART } from './anocheLayout';
 
 /** Abierto, visto por fuera. (x, y) de la capa es el centro de su borde de abajo. */
-export const BOOK = { width: 184, height: 160 };
+export const BOOK = { width: 216, height: 188 };
 
 /** Lo que sobresalen las tapas de la página. */
 const COVER = 16;
@@ -33,29 +33,31 @@ export function createBook(
   x: number,
   y: number,
 ): Phaser.GameObjects.Container {
+  // Los puños y las palmas, detrás de la tapa; por delante solo asoman los dedos.
+  const palms = scene.add.graphics();
   const cover = scene.add
     .image(0, 0, ART.book)
     .setOrigin(0.5, 1)
     .setScale(1 / RENDER_SCALE);
-  const hands = scene.add.graphics();
-  for (const side of [-1, 1]) drawHand(hands, side);
-  return scene.add.container(x, y, [cover, hands]);
+  const fingers = scene.add.graphics();
+  for (const side of [-1, 1]) drawHand(palms, fingers, side);
+  return scene.add.container(x, y, [palms, cover, fingers]);
 }
 
-/** Cuatro dedos que abrazan la tapa desde fuera, con el pulgar detrás y el puño de la camisa. */
-function drawHand(g: Graphics, side: number): void {
-  const edge = side * (BOOK.width / 2 - 6);
-  const capsule = (fromX: number, toX: number, y: number, thick: number, color: number) => {
-    const left = Math.min(fromX, toX);
-    const width = Math.abs(toX - fromX);
-    g.fillStyle(COLORS.ink).fillRoundedRect(left - 3, y - 3, width + 6, thick + 6, (thick + 6) / 2);
-    g.fillStyle(color).fillRoundedRect(left, y, width, thick, thick / 2);
+/** Una mano agarrando el canto: `side` es -1 a la izquierda y 1 a la derecha. */
+function drawHand(palms: Graphics, fingers: Graphics, side: number): void {
+  const edge = side * (BOOK.width / 2 - 8);
+  const blob = (g: Graphics, color: number, x: number, y: number, w: number, h: number) => {
+    g.fillStyle(COLORS.ink).fillEllipse(x, y, w + 5, h + 5);
+    g.fillStyle(color).fillEllipse(x, y, w, h);
   };
-  capsule(edge + side * 10, edge + side * 38, -58, 30, SHIRT);
-  capsule(edge - side * 2, edge + side * 22, -70, 46, SKIN);
-  for (let finger = 0; finger < 4; finger++) {
-    capsule(edge - side * (24 - finger * 2), edge + side * 8, -72 + finger * 13, 11, SKIN);
-  }
+  blob(palms, SHIRT, edge + side * 20, -48, 34, 40);
+  blob(palms, SKIN, edge + side * 5, -68, 30, 50);
+  [-86, -73, -60, -48].forEach((y, i) => {
+    // El meñique, más corto.
+    const length = i === 3 ? 20 : 27 - i;
+    blob(fingers, SKIN, edge - side * (length / 2 - 7), y, length, 12);
+  });
 }
 
 /**

@@ -106,7 +106,6 @@ export class MenuScene extends Phaser.Scene {
 
   /** Pasa tiempo real; el reloj decide cuánto es de juego. */
   tick(dtMs: number): void {
-    if (!this.scene.isActive()) return;
     const gameMs = this.clock.advance(dtMs);
     const { phase, phaseMs, dropMs } = this.flow;
     const effects = this.flow.advance(gameMs);
@@ -119,7 +118,7 @@ export class MenuScene extends Phaser.Scene {
       if (sound) this.play([sound]);
     }
     this.apply(effects);
-    if (this.scene.isActive()) this.draw();
+    this.draw();
   }
 
   /** Lo que se ve ahora, para los tests en navegador. */
@@ -179,7 +178,7 @@ export class MenuScene extends Phaser.Scene {
       else if (effect === 'continue') this.resume();
       else this.startStory();
     }
-    if (effects.length > 0 && this.scene.isActive()) this.draw();
+    if (effects.length > 0) this.draw();
   }
 
   /** Sin historia: ya se vio al empezar esta partida. */

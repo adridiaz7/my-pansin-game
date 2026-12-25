@@ -22,6 +22,14 @@ const CHAIN = 44;
 /** La etiqueta de «Cerrado por obras», al pie, para que la X se vea. */
 const CLOSED_TAG = { width: 156, height: 24 };
 const CLOSED_TINT = 0xc4b4a4;
+/** Las nubes de cada golpe: dónde (en anchos de tablón, desde el centro), su tamaño y cuánto suben. */
+const CLOUDS = [
+  { at: -0.5, size: 17, lift: 26 },
+  { at: -0.36, size: 10, lift: -6 },
+  { at: -0.08, size: 7, lift: -14 },
+  { at: 0.3, size: 11, lift: -10 },
+  { at: 0.5, size: 15, lift: 34 },
+];
 
 export interface Sign {
   id: SignId;
@@ -158,7 +166,7 @@ export class TitleView {
     this.drawDust(frame);
   }
 
-  /** Harina y polvo saliendo por debajo de cada tablón que acaba de dar. */
+  /** Nubes de cómic por debajo de cada tablón que acaba de dar: salen hacia fuera y se encogen. */
   private drawDust({ dust, planks }: TitleDropFrame): void {
     const g = this.dust.clear();
     for (const { plank, ms } of dust) {
@@ -166,15 +174,23 @@ export class TitleView {
       if (!pose) continue;
       const t = ms / TITLE_DROP.dustMs;
       const { width, height } = PLANKS[plank];
-      for (let i = 0; i < 16; i++) {
-        // Nubecillas desiguales que salen disparadas hacia las puntas.
-        const [a, b] = [Math.abs(Math.sin(i * 12.9)), Math.abs(Math.sin(i * 78.2))];
-        const side = i % 2 ? 1 : -1;
-        const x = pose.x + side * ((width / 2) * (0.25 + 0.75 * a) + t * (40 + 110 * b));
-        const y = pose.y + height / 2 - 4 + (b - 0.5) * 22 - t * a * 34;
-        const radius = 4 + b * b * 15 + t * 10;
-        g.fillStyle(COLORS.flour, 0.85 * (1 - t)).fillCircle(x, y, radius);
-        g.lineStyle(2.5, COLORS.ink, 0.6 * (1 - t)).strokeCircle(x, y, radius);
+      for (const { at, size, lift } of CLOUDS) {
+        const x = pose.x + at * (width + 180 * Math.sqrt(t));
+        const y = pose.y + height / 2 - lift * t;
+        const radius = size * (1 - t * t);
+        const balls = [
+          [0, 0, radius],
+          [-radius, radius * 0.25, radius * 0.7],
+          [radius, radius * 0.3, radius * 0.6],
+        ] as const;
+        // Primero toda la tinta y luego la harina: así cada nube tiene un solo contorno.
+        for (const [color, border] of [
+          [COLORS.ink, 3],
+          [COLORS.flour, 0],
+        ] as const) {
+          g.fillStyle(color);
+          for (const [dx, dy, r] of balls) g.fillCircle(x + dx, y + dy, r + border);
+        }
       }
     }
   }

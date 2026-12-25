@@ -11,7 +11,7 @@ export default {
   alto: 588,
   desde: 0,
   // En píxeles del original (1344×756): 144 y 24 de juego. A la izquierda no se llega a la luna.
-  borde: { lados: 202, vertical: 34, bandas: [140, 90] },
+  borde: { lados: 202, vertical: 34, bandas: [96, 90] },
   // Es de noche: sin aclararlo como a los demás fondos.
   ajustes: { contraste: 1, brillo: 104, papel: 0.12 },
 };
