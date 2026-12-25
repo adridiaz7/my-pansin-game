@@ -128,7 +128,7 @@ Decidido con el autor el 2026-12-25:
 Las mejoras entre días quedan para una segunda versión o para el modo infinito.
 
 ### Guion de la intro
-Aprobado por el autor. El jugador entra a comprar y acaba contratado por la cara. Antes va la escena «Anoche» (GDD §2.2).
+Aprobado por el autor (el remate del libro y la calma del final son propuesta: los textos los retocará él). El jugador entra a comprar y acaba contratado por la cara. Antes va la escena «Anoche» (GDD §2.2).
 
 | Momento | Qué pasa | Texto |
 |---|---|---|
@@ -140,13 +140,19 @@ Aprobado por el autor. El jugador entra a comprar y acaba contratado por la cara
 | Viñeta 2 | Él, en el váter | "Lo oí todo, pero me estaba cagando vivo." |
 | Viñeta 3 | La nota | "Quieren una pasta. En siete días." |
 | Vuelta, en el baño | Se aleja el plano: las viñetas eran las páginas de un libro. Pansín lo tiene en las manos, sentado, con la puerta del baño abierta: era él quien leía la escena | "Joder, siete días… y yo sin poder salir del váter." |
+| Remate del libro | Pasa la página y no hay más | "Y ya está. Vaya mierda de final." |
 | Oferta, en el baño | Baja el libro y te mira. Dos respuestas: "No, la verdad" y "Para nada" | "¡Eh, tú! ¿Te gustaría trabajar aquí?" |
 | Da igual la respuesta | Aún en el baño; después, el pedido ya es en el mostrador | "Me la suda, a currar." |
 | Primer pedido guiado | La abuela pide pan en rebanadas; no pierde paciencia y, si se falla, se repite | "¡Toca el bocadillo, coño!" |
 | Pedido hecho | El rollo de la reputación, en grande, se va gastando | "Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos." |
 | Objetivo | El marcador del día, en grande | "Doscientas monedas al día. Y a los tres minutos, cierro." |
 | Racha | El marcador, ya en verde y con la racha en marcha | "¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha." |
-| Final | Huida al baño, portazo y empieza el día 1 | "Pues ya sabes. ¡ME CAGO!" |
+| Huida | Corre al baño y portazo | "Pues ya sabes. ¡ME CAGO!" |
+| La calma | Tienda vacía y en silencio un par de segundos: el único respiro antes del jaleo | — |
+| Tras la puerta | Pansín, desde dentro y más bajito | "¿Sigues ahí?" |
+| Tras la puerta | — | "Ella me hacía el café por las mañanas. Negro como su bigote." |
+| Tras la puerta | — | "Tráemela de vuelta. …Y papel. Sobre todo papel." |
+| Final | Suena la campanilla y empieza el día 1 | — |
 
 Los ruidos del baño volverán a sonar de vez en cuando durante los días, espaciados y sin tapar los de acierto y fallo (T1.13).
 
