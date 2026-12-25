@@ -21,6 +21,13 @@ export interface ThroatLayer extends LayerBase {
   readonly nose?: Curve;
   /** Pedorreta: veces por segundo que se cierran los labios. */
   readonly lipFlap?: Curve;
+  /** Estrechar la boca en un punto: 36 los dientes, 29 el paladar, 22 el fondo. Con 1,5 no hace nada. */
+  readonly constriction?: { readonly index: Curve; readonly diameter: Curve };
+  /**
+   * La boca obedece a las curvas al momento. Sin esto se mueve a la velocidad de la biblioteca,
+   * demasiado lenta para decir siete sílabas por segundo.
+   */
+  readonly quick?: boolean;
 }
 
 /** Muestras entre un movimiento de la boca y el siguiente: 1,5 ms, para que quepa la pedorreta. */
@@ -65,16 +72,24 @@ export function renderThroat(layer: ThroatLayer, out: Float32Array, sr: number, 
       ? curveAt(layer.tongue.opening, time)
       : REST.tongueOpening;
     let lips = layer.lips ? curveAt(layer.lips, time) : REST.lips;
-    if (layer.lipFlap) {
-      flapPhase += (2 * Math.PI * curveAt(layer.lipFlap, time) * STEP) / sr;
+    const flapRate = layer.lipFlap ? curveAt(layer.lipFlap, time) : 0;
+    if (flapRate > 0) {
+      flapPhase += (2 * Math.PI * flapRate * STEP) / sr;
       lips = Math.max(MIN_FLAP_OPENING, lips * Math.sin(flapPhase));
     }
+    const at = layer.constriction ? curveAt(layer.constriction.index, time) : 0;
+    const narrow = layer.constriction ? curveAt(layer.constriction.diameter, time) : REST.lips;
+    if (layer.quick) tract.noseDiameter[0] = tractShaper.velumTarget;
     for (let i = 0; i < tract.n; i++) {
       const isLip = i >= tract.lipStart;
-      const target = isLip ? Math.min(lips, REST.lips) : tractShaper.getRestDiameter(i);
+      let target = isLip ? Math.min(lips, REST.lips) : tractShaper.getRestDiameter(i);
+      const distance = Math.abs(i - at);
+      if (layer.constriction && narrow < REST.lips && distance < 3) {
+        target = Math.min(target, narrow + 0.2 * distance ** 2);
+      }
       tractShaper.targetDiameter[i] = target;
       // Los labios de la pedorreta van más deprisa de lo que la biblioteca deja mover la boca.
-      if (isLip && layer.lipFlap) tract.diameter[i] = target;
+      if (layer.quick || (isLip && flapRate > 0)) tract.diameter[i] = target;
     }
     synth.synthesize(
       start < 0 ? discarded : out.subarray(start, Math.min(start + STEP, out.length)),
