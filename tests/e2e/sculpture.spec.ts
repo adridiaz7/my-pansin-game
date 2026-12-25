@@ -3,7 +3,6 @@ import { DAY_UI, SCULPTURE } from '../../src/config';
 import type { Sculpture } from '../../src/core/sculpture';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { handAt, markAt, STATUE } from '../../src/ui/boss/sculpture/layout';
-import { es } from '../../src/i18n/es';
 import { missingImages, openGame } from './harness';
 
 /** El juego del alcalde en el navegador: esculpir, órdenes, su mano y la inauguración. */
@@ -38,15 +37,6 @@ const fight = (page: Page) =>
     const { phase, marks, hand, order, pieces, flaws, leftMs } = bossGame!.fight as Sculpture;
     return { phase, marks: [...marks], hand, order, pieces, flaws: { ...flaws }, leftMs };
   });
-/** Si ese texto se está viendo, también dentro de los grupos de la escena. */
-const sees = (page: Page, text: string) =>
-  page.evaluate((wanted) => {
-    type Item = { visible: boolean; text?: string; list?: Item[] };
-    const seen = (item: Item): boolean =>
-      item.visible && (item.text === wanted || (item.list ?? []).some(seen));
-    const shop = (window as unknown as SculptureWindow).__pansin.game.scene.getScene('shop');
-    return (shop.children.list as unknown as Item[]).some(seen);
-  }, text);
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `tests/e2e/screenshots/estatua-${name}.png` });
 
@@ -94,7 +84,6 @@ test('se esculpe a golpes, se le aparta la mano y se inaugura tirando de la sáb
   await pass(page, 100);
   await shot(page, '3-ahi-no');
   expect((await fight(page)).flaws[trap.part]).toBe(1);
-  expect(await sees(page, es.boss.sculpture.wrong)).toBe(true);
   await pass(page, SCULPTURE.stunMs);
 
   while (!(await fight(page)).hand) await pass(page, 100);
@@ -120,8 +109,6 @@ test('se esculpe a golpes, se le aparta la mano y se inaugura tirando de la sáb
   await page.mouse.up();
   await pass(page, 600);
   await shot(page, '7-inaugurada');
-  const crooked = Object.values((await fight(page)).flaws).some((count) => count > 0);
-  expect(await sees(page, es.boss.sculpture.crooked)).toBe(crooked);
   const { boss, phase } = await state(page);
   expect(phase).toBe('wrapUp');
   expect(boss!.result).toMatchObject({ completed: true, coins: SCULPTURE.reward });

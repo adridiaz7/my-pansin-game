@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { BOSS_UI, COLORS } from '../../../config';
+import { COLORS } from '../../../config';
 import { createRng } from '../../../core/rng';
 import { STATUE_PARTS, type Sculpture, type StatuePart } from '../../../core/sculpture';
 import { es } from '../../../i18n/es';
@@ -21,8 +21,6 @@ const FORK = { retreatMs: 260, tines: 4, gap: 13, length: 46, neck: 30 };
 const POP_MS = 280;
 const SHOUT_MS = 800;
 const REVEAL_MS = 350;
-/** Lo que se ve su comentario al inaugurarla torcida: se quita antes de que él salga en grande. */
-const CROOKED_MS = BOSS_UI.outro.lookMs;
 /** Con cada golpe donde no era: la parte se ensancha o se encoge, y se ladea. */
 const FLAWS = [
   { scale: 1, shift: 0 },
@@ -67,7 +65,6 @@ export class SculptureView {
   private retreat: { at: Point; ms: number } | undefined;
   private revealMs = 0;
   private stunShakeMs = 0;
-  private endedMs = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -182,7 +179,6 @@ export class SculptureView {
   update(dtMs: number, playing: boolean): void {
     const { game } = this;
     this.timeMs += dtMs;
-    if (game.phase === 'ended') this.endedMs += dtMs;
     this.stunShakeMs = Math.max(0, this.stunShakeMs - dtMs);
     this.root.setX(this.stunShakeMs > 0 ? Math.sin(this.timeMs / 14) * 5 : 0);
     for (const part of STATUE_PARTS) this.drawPart(part, dtMs);
@@ -207,11 +203,8 @@ export class SculptureView {
     const done = game.done[part];
     view.popMs = Math.max(0, view.popMs - dtMs);
     const bounce = 1 + 0.16 * Math.sin((view.popMs / POP_MS) * Math.PI);
+    view.lump.setVisible(!done).setScale(bounce);
     const flaw = FLAWS[Math.min(game.flaws[part], FLAWS.length - 1)]!;
-    view.lump
-      .setVisible(!done)
-      .setX(STATUE.x + flaw.shift)
-      .setScale(flaw.scale * bounce, bounce);
     view.carved
       .setVisible(done)
       .setX(STATUE.x + flaw.shift)
@@ -313,30 +306,14 @@ export class SculptureView {
     line(3, STEEL.shine, point(-reach + 6, -3), point(-FORK.neck, -3));
   }
 
-  /** Recién inaugurada y con alguna parte deformada: lo comenta. */
-  private get showsCrooked(): boolean {
-    const { phase, result, flaws } = this.game;
-    return (
-      phase === 'ended' &&
-      result!.completed &&
-      this.endedMs < CROOKED_MS &&
-      STATUE_PARTS.some((part) => flaws[part] > 0)
-    );
-  }
-
   private drawOrder(playing: boolean): void {
     const { order, phase } = this.game;
     const sheet = phase === 'sheet';
-    const crooked = this.showsCrooked;
-    const visible = crooked || (playing && (sheet || order !== null));
+    const visible = playing && (sheet || order !== null);
     for (const item of [this.bubble, this.orderText]) item.setVisible(visible);
-    this.notText.setVisible(visible && !crooked && !!order?.not);
+    this.notText.setVisible(visible && !!order?.not);
     if (!visible) return;
     const middle = ORDER.y + ORDER.height / 2;
-    if (crooked) {
-      this.orderText.setText(es.boss.sculpture.crooked).setY(middle);
-      return;
-    }
     this.orderText.setText(sheet ? es.boss.sculpture.sheet : es.boss.sculpture.orders[order!.part]);
     if (!order?.not) {
       this.orderText.setY(middle);

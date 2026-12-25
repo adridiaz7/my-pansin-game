@@ -199,12 +199,10 @@ export const es = {
         face: '¡La papada NO!',
         quiff: '¡El tupé NO!',
       },
-      wrong: '¡PLOF!',
+      wrong: '¡AHÍ NO!',
       slap: '¡ZAS!',
       sheet: '¡A inaugurarla! ¡Tire de la sábana!',
       reveal: '¡OOOH!',
-      /** Al inaugurarla con alguna parte deformada. */
-      crooked: '¿Ese soy yo?',
     },
     /**
      * «Tacha la frase», el juego del escritor. Las frases son provisionales: basta con editar estas listas.
