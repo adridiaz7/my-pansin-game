@@ -329,7 +329,7 @@ export const es = {
       intermission: {
         gag: '¡COF, COF, COF!',
         lines: [
-          'Siete señales. Con tanto humo ya no veo ni el mar. Qué más da.',
+          'Siete señales. Con tanto humo no veo ni el mar. Qué más da.',
           'El otro capitán me debe un chocolate. Y un saludo. Qué pereza.',
           'He cruzado siete mares para esto. Para humo.',
         ],
