@@ -5,7 +5,7 @@ import toiletUrl from './assets/pansin_vater.webp';
 import flyingUrl from './assets/pansin_volando.webp';
 
 /**
- * Dibujo de "¡Pilótalo!": Pansín son dos dibujos del juego; la puerta, el chorro y las manchas, por código.
+ * Dibujo de "¡Pilótalo!": Pansin son dos dibujos del juego; la puerta, el chorro y las manchas, por código.
  * Lee la lógica y la pinta: aquí no se decide nada.
  */
 
@@ -283,7 +283,7 @@ export class RocketView {
     g.lineStyle(INK, COLORS.ink).strokeRect(x, y, width, height);
   }
 
-  /** Los ojos en el dintel: miran a Pansín, se asustan, jadean o se ríen. */
+  /** Los ojos en el dintel: miran a Pansin, se asustan, jadean o se ríen. */
   private drawFace(
     g: Graphics,
     x: number,

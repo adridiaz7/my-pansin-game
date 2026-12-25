@@ -10,6 +10,9 @@ import { MUTE_BUTTON, MUTE_ICON } from '../ui/sound/muteLayout';
 export class SoundButtonScene extends Phaser.Scene {
   static readonly KEY = 'soundButton';
 
+  private icon!: Phaser.GameObjects.Graphics;
+  private drawnMuted = false;
+
   constructor() {
     super(SoundButtonScene.KEY);
   }
@@ -18,15 +21,25 @@ export class SoundButtonScene extends Phaser.Scene {
     followSafeZone(this);
     const audio = this.registry.get('audio') as GameAudio;
     const input = this.registry.get('input') as InputManager;
-    const icon = this.add.graphics().setPosition(MUTE_ICON.x, MUTE_ICON.y);
-    drawSpeaker(icon, audio.muted);
+    this.icon = this.add.graphics().setPosition(MUTE_ICON.x, MUTE_ICON.y);
+    this.redraw();
     // La zona se queda con el toque: si no, también abriría el día o pasaría la historia.
     const off = input.addTapZone(MUTE_BUTTON, () => {
       audio.toggleMuted();
       audio.play(MOMENTS.button);
-      drawSpeaker(icon, audio.muted);
+      this.redraw();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
+  }
+
+  /** El silencio también se cambia desde los ajustes del menú. */
+  update(): void {
+    if ((this.registry.get('audio') as GameAudio).muted !== this.drawnMuted) this.redraw();
+  }
+
+  private redraw(): void {
+    this.drawnMuted = (this.registry.get('audio') as GameAudio).muted;
+    drawSpeaker(this.icon, this.drawnMuted);
   }
 }
 

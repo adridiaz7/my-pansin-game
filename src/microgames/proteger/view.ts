@@ -248,7 +248,7 @@ export class ShieldView {
 
     const r = game.radius;
     const half = game.half;
-    // Mango, puño y la mano de Pansín.
+    // Mango, puño y la mano de Pansin.
     g.lineStyle(13, COLORS.ink).lineBetween(0, -62, 0, -r - 8);
     g.lineStyle(6, BROLLY.wood).lineBetween(0, -62, 0, -r - 8);
     g.fillStyle(SKIN).fillCircle(0, -68, 12);

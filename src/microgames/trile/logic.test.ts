@@ -42,7 +42,7 @@ describe('trile', () => {
     }
   });
 
-  test('el de Pansín se mueve al menos dos veces', () => {
+  test('el de Pansin se mueve al menos dos veces', () => {
     for (const seed of SEEDS) {
       const { swaps, pansin } = make({ seed });
       const moves = swaps.filter(({ jumper, slider }) => jumper === pansin || slider === pansin);
@@ -173,7 +173,7 @@ describe('trile', () => {
     expect(shell.choice).toBeUndefined();
   });
 
-  test('tocar el de Pansín gana, y antes da más puntos', () => {
+  test('tocar el de Pansin gana, y antes da más puntos', () => {
     const [fast, slow] = [make(), make()];
     stop(fast);
     stop(slow);

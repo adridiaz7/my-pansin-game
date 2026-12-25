@@ -9,7 +9,7 @@ export const PANSIN_TEXTURE = 'pansin_tranquilo';
 const PANEL = { x: 200, y: 120, width: 560, height: 300 };
 const TEXT_X = 550;
 
-/** Pansín presenta el día, o se despide al acabar la semana. Devuelve cómo quitarlo. */
+/** Pansin presenta el día, o se despide al acabar la semana. Devuelve cómo quitarlo. */
 export function showPansinPanel(
   scene: Phaser.Scene,
   depth: number,
@@ -17,7 +17,7 @@ export function showPansinPanel(
     title: string;
     lines: string[];
     action: 'open' | 'restart' | 'confirm';
-    /** false: sin Pansín, con el texto centrado. */
+    /** false: sin Pansin, con el texto centrado. */
     portrait?: boolean;
   },
 ): () => void {

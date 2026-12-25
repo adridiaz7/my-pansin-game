@@ -39,7 +39,7 @@ describe('selección de la mesa de voces', () => {
         ['alcalde', 'Alcalde'],
         ['abuela', 'Abuela'],
         ['dormilon', 'Dormilón'],
-        ['pansin', 'Pansín'],
+        ['pansin', 'Pansin'],
       ],
     );
     expect(texto.split('\n')).toEqual([

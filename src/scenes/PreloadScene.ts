@@ -17,7 +17,7 @@ import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
 import { ROLL_TEXTURE } from '../ui/day/reputationRoll';
 import { followSafeZone } from '../ui/safeZone';
 import type { GameSave } from '../ui/save/gameSave';
-import { ANOCHE_SILHOUETTES } from '../ui/story/anocheLayout';
+import { ANOCHE_SILHOUETTES, ART } from '../ui/story/anocheLayout';
 import {
   BATHROOM_TEXTURE,
   CRUMPLED_LETTER_TEXTURE,
@@ -28,7 +28,7 @@ import {
   STORY_WALL_TEXTURE,
 } from '../ui/story/storySteps';
 import { addText } from '../ui/text';
-import { SaveMenuScene } from './SaveMenuScene';
+import { MenuScene } from './MenuScene';
 import { SaveNoticeScene } from './SaveNoticeScene';
 import { SoundButtonScene } from './SoundButtonScene';
 import { SHOP_COUNTER, SHOP_WALL } from './ShopScene';
@@ -44,10 +44,10 @@ const SPRITES = import.meta.glob<string>(
     '../../assets/sprites/pansin_tranquilo.png',
     '../../assets/sprites/{producto,alcalde}_*.webp',
     '../../assets/sprites/*_grande{,_mania}.webp',
-    '../../assets/backgrounds/{jefe,mesa}_*.webp',
+    '../../assets/backgrounds/{jefe,mesa,noche}_*.webp',
     '../../assets/sprites/pansin_historia.webp',
     '../../assets/sprites/historia_*.webp',
-    '../../assets/sprites/anoche_*.webp',
+    '../../assets/sprites/{anoche,menu}_*.webp',
     '../../assets/sprites/rollo.webp',
   ],
   { eager: true, query: '?url', import: 'default' },
@@ -107,6 +107,11 @@ export class PreloadScene extends Phaser.Scene {
       CRUMPLED_LETTER_TEXTURE,
       ROLL_TEXTURE,
       ANOCHE_SILHOUETTES.amada,
+      ART.facade,
+      ART.shoe,
+      ART.book,
+      ...Object.values(ART.planks),
+      ...Object.values(ART.signs),
     ])
       this.load.image(key, URLS.get(key)!);
     for (const game of Object.values(BOSS_GAMES)) game.preload?.(this);
@@ -118,7 +123,8 @@ export class PreloadScene extends Phaser.Scene {
     const save = this.registry.get('save') as GameSave;
     if (save.enabled) this.scene.launch(SaveNoticeScene.KEY);
     this.scene.launch(SoundButtonScene.KEY);
-    // Con partida guardada se pregunta antes de abrir la tienda.
-    this.scene.start(save.saved ? SaveMenuScene.KEY : 'shop');
+    // Con partida guardada siempre se pregunta antes de abrir la tienda, pida o no el menú la dirección.
+    const menu = this.registry.get('menuWanted') === true || save.saved !== null;
+    this.scene.start(menu ? MenuScene.KEY : 'shop');
   }
 }

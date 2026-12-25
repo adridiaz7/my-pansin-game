@@ -1,6 +1,6 @@
 # Trile de váteres
 
-Imprevisto (GDD §6.7, desde el día 7): Pansín asoma de un váter, cae la tapa y los tres cambian de sitio a
+Imprevisto (GDD §6.7, desde el día 7): Pansin asoma de un váter, cae la tapa y los tres cambian de sitio a
 saltos. Al pararse, hay que tocar el suyo.
 
 **Para jugarlo:** `npm run dev` y abre `?microgame=trile&difficulty=1`. También admite `variant`, `speed`,
@@ -12,11 +12,11 @@ Solo puntero (ratón o dedo). No usa el botón de acción.
 
 | Acción | Efecto |
 |---|---|
-| Tocar el váter de Pansín, ya parados | Acierto: la tapa sale volando y aparece apretando. |
-| Tocar otro, ya parados | Fallo: chorro marrón, y Pansín saluda desde el suyo. |
+| Tocar el váter de Pansin, ya parados | Acierto: la tapa sale volando y aparece apretando. |
+| Tocar otro, ya parados | Fallo: chorro marrón, y Pansin saluda desde el suyo. |
 | Tocar antes de que paren | Nada: no castiga. |
 | Tocar fuera de las tres columnas | Nada. |
-| No tocar | Fallo al agotarse el tiempo: Pansín saluda desde el suyo. |
+| No tocar | Fallo al agotarse el tiempo: Pansin saluda desde el suyo. |
 
 Cada váter se toca en una columna de 210 px de ancho, sin huecos entre ellas, para el dedo y para el temblor.
 
@@ -38,7 +38,7 @@ Cada váter se toca en una columna de 210 px de ancho, sin huecos entre ellas, p
 Ningún cambio baja de 0,5 s (`MIN_SWAP_MS`): si no caben, se hacen menos, con un mínimo de 3. Para elegir
 quedan siempre 1,2 s o más.
 
-El sitio donde acaba Pansín se sortea **antes** que los cambios, así que los tres salen igual de veces: elegir
+El sitio donde acaba Pansin se sortea **antes** que los cambios, así que los tres salen igual de veces: elegir
 siempre el mismo, o el del principio, acierta 1 de cada 3. Además, se mueve al menos dos veces y nunca se
 repite la misma pareja seguida.
 
@@ -53,7 +53,7 @@ repite la misma pareja seguida.
 `pansin.webp` y `pansin_saluda.webp` son recortes de `historia_pansin_bano` e `historia_pansin_drama`, dibujos
 propios del juego. Los váteres, el chorro y el baño se dibujan por código.
 
-Imágenes pendientes: váter cerrado, tapa suelta, Pansín apretando dentro del váter, Pansín saludando desde
+Imágenes pendientes: váter cerrado, tapa suelta, Pansin apretando dentro del váter, Pansin saludando desde
 dentro y salpicón marrón.
 
 ## Archivos

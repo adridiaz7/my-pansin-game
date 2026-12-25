@@ -12,7 +12,7 @@ import {
   type VoiceProposal,
 } from './voices';
 
-/** Todas las voces que deben existir: cada tipo de cliente, el guest de los enanos, Pansín y los jefes. */
+/** Todas las voces que deben existir: cada tipo de cliente, el guest de los enanos, Pansin y los jefes. */
 const REQUIRED_VOICES: readonly VoiceId[] = [...CLIENT_TYPE_IDS, 'enanos', 'pansin', ...BOSS_IDS];
 
 const DURATION_S = 3;
@@ -31,7 +31,7 @@ function mean(values: readonly number[]): number {
 }
 
 describe('voces (voices.ts)', () => {
-  it('todos los clientes, Pansín y los jefes tienen voz', () => {
+  it('todos los clientes, Pansin y los jefes tienen voz', () => {
     for (const id of REQUIRED_VOICES) {
       expect(VOICES[id], `falta la voz de ${id}`).toBeDefined();
     }

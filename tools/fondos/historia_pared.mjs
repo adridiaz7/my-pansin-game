@@ -1,4 +1,4 @@
-/** La misma pared de la tienda, con más alto: en la historia, Pansín habla de medio cuerpo tras el mostrador. */
+/** La misma pared de la tienda, con más alto: en la historia, Pansin habla de medio cuerpo tras el mostrador. */
 export default {
   imagen: 'ref/fondos/pared_tienda.jpeg',
   tonos: 18,

@@ -2,7 +2,7 @@ import type { Rng } from '../../core/rng';
 import type { Difficulty, MicrogameResult } from '../types';
 
 /**
- * Reglas de "¡Aguanta!": Pansín empuja la puerta del baño desde dentro y hay que cerrarla a empujones.
+ * Reglas de "¡Aguanta!": Pansin empuja la puerta del baño desde dentro y hay que cerrarla a empujones.
  * La apertura va de 0 (cerrada) a 1 (de par en par). Sin Phaser ni navegador.
  */
 
@@ -19,7 +19,7 @@ export const BASE_DURATION_MS = 5000;
 const START_APERTURE = 0.5;
 
 /**
- * `push`: apertura por segundo que gana Pansín. `press`: lo que cierra una pulsación entera.
+ * `push`: apertura por segundo que gana Pansin. `press`: lo que cierra una pulsación entera.
  * `durationMs` es la duración para la que están pensados: con más `speed`, la puerta se mueve más deprisa
  * en los dos sentidos, así que los ritmos que hay que aguantar no cambian.
  */
@@ -40,14 +40,14 @@ const STRENGTH = { perSecond: 7, reserve: 1.3, samePressMs: 30 };
 export const WARN_MS = 400;
 /**
  * En cada tramo de `everyMs` hay una embestida de `lastsMs`. La base empuja `base` veces lo normal y la
- * embestida pone el resto del tramo: al acabar cada tramo, Pansín ha empujado lo mismo que sin ellas.
+ * embestida pone el resto del tramo: al acabar cada tramo, Pansin ha empujado lo mismo que sin ellas.
  * De media cae a mitad del tramo, para que cerrar pronto o tarde no salga más a cuenta.
  */
 const LUNGE = { everyMs: 1400, lastsMs: 300, base: 0.6 };
 
 const SCORE = { last: 50, instant: 100 };
 
-/** Qué está haciendo Pansín: empujar, coger impulso o embestir. */
+/** Qué está haciendo Pansin: empujar, coger impulso o embestir. */
 export type DoorMood = 'calm' | 'warn' | 'lunge';
 
 export interface DoorOptions {
@@ -93,7 +93,7 @@ export function createDoor({ difficulty, variant, durationMs, rng }: DoorOptions
       )
     : [];
 
-  /** Todo lo que ha empujado Pansín hasta `ms`. Solo crece, y no depende de los fotogramas. */
+  /** Todo lo que ha empujado Pansin hasta `ms`. Solo crece, y no depende de los fotogramas. */
   const pushed = (ms: number) =>
     starts.reduce(
       (sum, start) => sum + extra * Math.min(1, Math.max(0, (ms - start) / lastsMs)),

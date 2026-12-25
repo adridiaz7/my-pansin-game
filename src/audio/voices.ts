@@ -2,7 +2,7 @@
  * Voces de balbuceo sintético (Web Audio, sin grabaciones). Este archivo es puro: los datos y el
  * plan de sílabas. Tocarlo por el navegador está en `reproduccion.ts`.
  *
- * Cada tipo de cliente (y Pansín, los jefes y los enanos) tiene 2 o 3 propuestas. Una propuesta
+ * Cada tipo de cliente (y Pansin, los jefes y los enanos) tiene 2 o 3 propuestas. Una propuesta
  * suena en tres estados: tranquilo, alterado (más rápido) y enfadado (más grave y entrecortado).
  */
 import type { BossId } from '../core/bosses';
@@ -12,7 +12,7 @@ import { ALCALDE_THROAT, BOSS_VOICES } from './bossVoices';
 import { NEW_VOICES } from './newVoices';
 import type { Mouth } from './throatBabble';
 
-/** Quién habla: un tipo de cliente de `core/clients`, Pansín o un jefe. */
+/** Quién habla: un tipo de cliente de `core/clients`, Pansin o un jefe. */
 export type VoiceId = ClientTypeId | keyof typeof NEW_VOICES | 'pansin' | BossId;
 export type Mood = 'tranquilo' | 'alterado' | 'enfadado';
 export type Wave = 'sine' | 'triangle' | 'square' | 'sawtooth';
@@ -338,7 +338,7 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
       'vater-1',
       'Váter hueco con eco',
       'Lento y hueco, como si hablara desde dentro.',
-      'Glu, glu, te veo, Pansín.',
+      'Glu, glu, te veo, Pansin.',
       160,
       1.6,
       'triangle',
@@ -406,7 +406,7 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
   pansin: [
     p(
       'pansin-1',
-      'Pansín apurado',
+      'Pansin apurado',
       'Aguda y apurada, de panadero con prisa.',
       '¡Un momento, que me explota el horno!',
       220,
@@ -419,7 +419,7 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
     ),
     p(
       'pansin-2',
-      'Pansín con retortijón',
+      'Pansin con retortijón',
       'Grave y entrecortada, de quien tiene un retortijón.',
       'Ay, ay, ay... ¿dónde está el baño?',
       140,
@@ -432,7 +432,7 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
     ),
     p(
       'pansin-3',
-      'Pansín de panadero',
+      'Pansin de panadero',
       'Voz de panadero sereno, sin prisa.',
       'Tranquila, que sale recién hecho.',
       190,

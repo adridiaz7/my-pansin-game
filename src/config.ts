@@ -277,7 +277,7 @@ export interface DayPlan {
   blackouts?: boolean;
   /** Cuántos pedos sísmicos. */
   quakes?: number;
-  /** Cuántas veces se queda Pansín sin papel. */
+  /** Cuántas veces se queda Pansin sin papel. */
   papers?: number;
   /** Si vienen los tres enanos cabezones. */
   dwarfs?: boolean;
@@ -304,7 +304,7 @@ export const RUSH = {
 /** Entre qué fracciones de la jornada caen las sorpresas; si hay hora punta, siempre antes de ella. */
 export const SURPRISES = { min: 0.2, max: 0.95 };
 
-/** Pansín se queda sin papel: hay que lanzarle rollos entre pedidos, o gasta el de la reputación. */
+/** Pansin se queda sin papel: hay que lanzarle rollos entre pedidos, o gasta el de la reputación. */
 export const PAPER = {
   rolls: 3,
   /** Un pedido dura unos 10 s: da tiempo a acabar el que se tenga a medias. */
@@ -522,7 +522,7 @@ export const STORY = {
   calm: { silenceMs: 2000, guardMs: 700, bellMs: 1600, fadeMs: 500 },
   /** Tras las viñetas, lo que tarda el plano en alejarse hasta el libro. */
   zoomOutMs: 900,
-  /** Lo que tarda Pansín en bajar la carta. */
+  /** Lo que tarda Pansin en bajar la carta. */
   slideMs: 700,
   /** Al entrar en la tienda, cuánto se acerca la vista y en cuánto tiempo. */
   approach: { zoom: 0.08, ms: 6000 },
@@ -555,19 +555,55 @@ export const ANOCHE = {
     leave: 19_400,
     gone: 20_400,
     shoe: 19_000,
-    flush: 20_500,
-    title: 21_300,
-    dawn: 23_200,
-    fade: 24_300,
-    end: 25_200,
+    /** Silencio, y enlaza con el título (`TITLE_DROP`). */
+    end: 21_000,
   },
   /** Entre paso y paso de los enanos a la carrera. */
   stepMs: 240,
   shoeFallMs: 420,
-  titleFallMs: 340,
-  titleBounceMs: 320,
-  titleBouncePx: 26,
-  shakeMs: 320,
-  shakePx: 10,
+};
+
+/** El título que cae sobre la fachada (GDD §2.3) y, detrás, los carteles del menú. */
+export const TITLE_DROP = {
+  /** Cuándo empieza a caer cada cosa; `flush` es la cisterna. */
+  at: { pansin: 150, bakery: 850, flush: 2200, shitty: 2900, signs: 4000 },
+  fallMs: 340,
+  bounceMs: 320,
+  bouncePx: 26,
+  squashMs: 160,
+  shakeMs: 280,
+  shakePx: 9,
   dustMs: 650,
+  /** Entre cartel y cartel, y lo que tarda cada uno. */
+  signStepMs: 240,
+  signFallMs: 230,
+  signBounceMs: 180,
+  signBouncePx: 9,
+  /** SHITTY colgando del clavo: ángulos en grados, horario en positivo. */
+  swing: {
+    entry: -16,
+    rest: 8,
+    periodMs: 900,
+    /** En cuánto se le va el primer balanceo. */
+    dampMs: 800,
+    idle: 1.2,
+    idlePeriodMs: 2600,
+  },
+};
+
+/** El menú principal (GDD §2.3). */
+export const MENU = {
+  /** Al cambiar de momento, cuánto se ignoran los toques. */
+  tapGuardMs: 350,
+  /** «Historia»: amanece y funde a negro. */
+  dawnMs: 1100,
+  fadeMs: 700,
+  /** «Infinito», cerrado: cuánto se menea. */
+  wobbleMs: 500,
+  /** Los ruidos de Pansin: el primero, los huecos entre ellos y lo que dura cada uno. */
+  noise: {
+    firstMs: [3500, 5500] as const,
+    gapMs: [6000, 11_000] as const,
+    lastsMs: 900,
+  },
 };

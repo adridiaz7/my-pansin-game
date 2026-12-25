@@ -345,7 +345,7 @@ document
     el('div', { class: 'barra' }, el('label', {}, 'Volumen ', volumen), parar),
     ...grupo('Empieza por estos tres', PRINCIPALES),
     ...grupo('Los otros jefes', JEFES),
-    ...grupo('Pansín', ['pansin']),
+    ...grupo('Pansin', ['pansin']),
     ...grupo('Clientes y demás', OTROS),
     el('h2', {}, 'Tu selección'),
     salidaTexto,

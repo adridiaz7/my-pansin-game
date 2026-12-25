@@ -85,8 +85,8 @@ function fly(game: Rocket, lagMs = 0, onFrame?: () => void): number {
   return elapsed;
 }
 
-describe('Pansín cohete', () => {
-  it('sin tocar, Pansín no se mueve y se pierde al agotarse el tiempo, no antes', () => {
+describe('Pansin cohete', () => {
+  it('sin tocar, Pansin no se mueve y se pierde al agotarse el tiempo, no antes', () => {
     for (const difficulty of DIFFICULTIES) {
       const game = rocket({ difficulty });
       const start = { x: game.pansin.x, y: game.pansin.y };
@@ -188,7 +188,7 @@ describe('Pansín cohete', () => {
     expect(game.pansin.x).toBe(x);
   });
 
-  it('la puerta está quieta mientras Pansín está lejos y huye cuando se acerca', () => {
+  it('la puerta está quieta mientras Pansin está lejos y huye cuando se acerca', () => {
     const game = endless();
     const start = game.door.x;
     advance(game, 1000);
@@ -199,7 +199,7 @@ describe('Pansín cohete', () => {
     expect(game.door.x).not.toBe(start);
   });
 
-  it('la puerta es más lenta que Pansín y se cansa: jadea sin moverse', () => {
+  it('la puerta es más lenta que Pansin y se cansa: jadea sin moverse', () => {
     for (const difficulty of DIFFICULTIES) {
       expect(LEVELS[difficulty].doorSpeed).toBeLessThan(PANSIN.maxSpeed * 0.6);
       const game = endless({ difficulty });

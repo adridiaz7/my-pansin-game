@@ -75,7 +75,7 @@ export type StoryStep =
     }
   | { kind: 'guidedOrder'; id: string; client: ClientTypeId; product: ProductId; hint: string };
 
-/** Pansín de cuerpo entero. Las tres de pie miden lo mismo, para que no dé saltos al cambiar. */
+/** Pansin de cuerpo entero. Las tres de pie miden lo mismo, para que no dé saltos al cambiar. */
 export const PANSIN_POSES = {
   calm: 'pansin_historia',
   drama: 'historia_pansin_drama',
@@ -95,7 +95,7 @@ export const STORY_PANEL_TEXTURES = [
   'historia_vineta_2',
   'historia_vineta_3',
 ] as const;
-/** Más abajo que en el juego: así Pansín habla de medio cuerpo. */
+/** Más abajo que en el juego: así Pansin habla de medio cuerpo. */
 const COUNTER_Y = 310;
 
 const { story } = es;
@@ -111,7 +111,7 @@ const inBathroom = (letter: { y: number; fromY?: number }): Layer[] => [
 ];
 
 /** Leyendo, el libro alto le tapa el bigote; cuando te ve, lo baja. */
-const BOOK_Y = { reading: 322, lowered: 404 };
+const BOOK_Y = { reading: 376, lowered: 404 };
 
 /** En el baño, con la puerta abierta, leyendo en el libro lo que acaba de contar. */
 const withBook = (book: { y: number; fromY?: number }): Layer[] => [
@@ -123,7 +123,7 @@ const withBook = (book: { y: number; fromY?: number }): Layer[] => [
 /** Con los brazos abiertos la imagen es más ancha: se corrige para que la cabeza no se mueva. */
 const ARMS_OFFSET = -4;
 
-/** Pansín en la tienda: el mostrador va delante y le tapa las piernas. */
+/** Pansin en la tienda: el mostrador va delante y le tapa las piernas. */
 const inShop = (pose: 'calm' | 'drama' | 'belly' = 'calm', x = 480): Layer[] => [
   { kind: 'backdrop', texture: STORY_WALL_TEXTURE, y: 0 },
   {

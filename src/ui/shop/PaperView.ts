@@ -51,7 +51,7 @@ export class PaperView {
     this.flying.clear();
   }
 
-  /** `visible`: Pansín los está esperando y no hay ningún pedido en marcha. */
+  /** `visible`: Pansin los está esperando y no hay ningún pedido en marcha. */
   update({ visible, leftMs }: { visible: boolean; leftMs: number }, dtMs: number): void {
     this.label.setVisible(visible).setText(es.day.throwPaper(remainingText(0, leftMs)));
     this.rolls.forEach((roll, i) => {

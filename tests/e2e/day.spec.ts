@@ -119,7 +119,7 @@ async function letItEnd(page: Page) {
 
 test.use({ viewport: { width: 960, height: 540 } });
 
-test('Pansín presenta el día y nada avanza hasta que se abre', async ({ page }) => {
+test('Pansin presenta el día y nada avanza hasta que se abre', async ({ page }) => {
   const errors = await openGame(page, SHORT);
   await advance(page, 30_000);
   expect(await state(page)).toMatchObject({ phase: 'intro', customers: [], earned: 0 });
@@ -451,7 +451,7 @@ test('sin portapapeles, el resumen sale en un cuadro para copiarlo a mano', asyn
   await openGame(page, `${SHORT}&intro=0`);
   await letItEnd(page);
   await press(page, 'copy');
-  await expect(page.locator('#pansin-text-box textarea')).toHaveValue(/Pansín, día 1/);
+  await expect(page.locator('#pansin-text-box textarea')).toHaveValue(/Pansin, día 1/);
   await page.getByRole('button', { name: es.day.closeBox }).click();
   await expect(page.locator('#pansin-text-box')).toHaveCount(0);
 });

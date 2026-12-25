@@ -44,7 +44,7 @@ export const es = {
     copy: 'Copiar resumen',
     copied: 'Copiado',
     closeBox: 'Cerrar',
-    /** Lo que dice Pansín al abrir cada día. Provisionales, salvo la primera. */
+    /** Lo que dice Pansin al abrir cada día. Provisionales, salvo la primera. */
     openings: [
       'Yo estaré en el baño. No preguntes.',
       'Anoche cené lentejas. Si algo tiembla, soy yo.',
@@ -77,12 +77,21 @@ export const es = {
       reputation: 'Hay una denuncia y una pintada. Cerramos.',
     },
   },
-  /** La partida guardada: el panel del principio y sus avisos. Frases provisionales. */
+  /** El menú principal (GDD §2.3). El título va en inglés a propósito. */
+  menu: {
+    title: { pansin: "PANSIN'S", shitty: 'SHITTY', bakery: 'BAKERY' },
+    story: 'Historia',
+    infinite: 'Infinito',
+    closed: 'Cerrado por obras',
+    settings: 'Ajustes',
+    soundOn: 'Sonido: sí',
+    soundOff: 'Sonido: no',
+    replay: 'Ver «Anoche»',
+    back: 'Volver',
+  },
+  /** La partida guardada: sus carteles del menú y sus avisos. Frases provisionales. */
   save: {
-    title: 'Pansín',
-    saved: 'Tienes una partida a medias.',
-    finished: 'La semana ya ha terminado.',
-    continue: (day: number) => `Continuar (día ${day})`,
+    continue: (day: number) => `Continuar, día ${day}`,
     ending: 'Ver el final',
     newGame: 'Partida nueva',
     confirm: 'Se borrará la partida guardada. ¿Seguro?',
@@ -571,10 +580,9 @@ export const es = {
   /** La escena de entrada «Anoche» (GDD §2.2). Los ruidos del cuerpo son los de la historia. */
   anoche: {
     card: 'Anoche',
-    shout: '¡PANSÍÍÍN!',
+    shout: '¡PANSIIIN!',
     yes: '¡YA VOY!',
     no: '…No voy.',
-    title: 'PANSÍN',
     crickets: 'cri, cri',
     steps: 'tip, tip, tip',
     flush: '¡FLUSHHH!',
@@ -641,7 +649,7 @@ export const es = {
     proteger: { name: 'Paraguas heroico', instruction: '¡PROTEGE!' },
     esconder: { name: 'Inspector de sanidad', instruction: '¡ESCÓNDELAS!' },
     esquivar: { name: 'Payaso vengativo', instruction: '¡ESQUIVA!' },
-    pilotar: { name: 'Pansín cohete', instruction: '¡PILÓTALO!' },
+    pilotar: { name: 'Pansin cohete', instruction: '¡PILÓTALO!' },
     trile: { name: 'Trile de váteres', instruction: '¿DÓNDE ESTÁ?' },
     saltar: { name: 'Baguette a la fuga', instruction: '¡SALTA!' },
   },

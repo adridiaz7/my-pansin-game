@@ -432,7 +432,7 @@ function drawWings(g: Phaser.GameObjects.Graphics, flap: number): void {
   }
 }
 
-/** El puño de Pansín, con la manga, saliendo por el borde izquierdo. */
+/** El puño de Pansin, con la manga, saliendo por el borde izquierdo. */
 function drawHand(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
   const sleeve = [x + 2, y - 21 * s, 36, 42 * s, 8] as const;
   g.fillStyle(PALETTE.cream).fillRoundedRect(...sleeve);

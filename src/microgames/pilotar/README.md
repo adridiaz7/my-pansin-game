@@ -1,7 +1,7 @@
-# Pansín cohete (`pilotar`)
+# Pansin cohete (`pilotar`)
 
-Imprevisto (GDD §6.7), desde el día 7: Pansín sale propulsado por su propia diarrea y hay que meterlo por la
-puerta del baño, que tiene patas y ojos y no se deja. Al acertar, portazo y Pansín en el váter; al fallar,
+Imprevisto (GDD §6.7), desde el día 7: Pansin sale propulsado por su propia diarrea y hay que meterlo por la
+puerta del baño, que tiene patas y ojos y no se deja. Al acertar, portazo y Pansin en el váter; al fallar,
 se desploma en su charco y la puerta se ríe.
 
 **Para jugarlo:** `npm run dev` y abre `?microgame=pilotar&difficulty=1&variant=1`. También admite `rush=1`,
@@ -11,23 +11,23 @@ se desploma en su charco y la puerta se ríe.
 
 | Acción | Efecto |
 |---|---|
-| Mantener pulsado | Pansín acelera hacia el dedo o el ratón. |
+| Mantener pulsado | Pansin acelera hacia el dedo o el ratón. |
 | Arrastrar | Cambia hacia dónde va. |
 | Soltar | Planea y frena (unos 170 px desde la velocidad máxima). |
 
 Solo cuenta el primer dedo. No usa el botón de acción.
 
-- **Acierto:** el centro de Pansín entra en el hueco con la puerta abierta. No importa a qué velocidad.
+- **Acierto:** el centro de Pansin entra en el hueco con la puerta abierta. No importa a qué velocidad.
 - **Fallo:** se acaba el tiempo. Sin tocar nada se pierde siempre.
 - **Chocar** con paredes, suelo o techo deja una mancha y no resta nada.
 - **Puntos:** de 50 a 100 según el tiempo que sobre.
 
 ## La puerta
 
-- **Regate:** la primera vez que Pansín se le echa encima (a menos de 250 px y acercándose a más de 150 px/s),
+- **Regate:** la primera vez que Pansin se le echa encima (a menos de 250 px y acercándose a más de 150 px/s),
   se cierra de un portazo, le salta por encima, cae en la otra punta y jadea. Cerrada no se puede entrar.
 - **Huida:** después corre lejos de él cuando está cerca. A los 1,1 s seguidos, o si llega a la pared, jadea.
-- **Por qué el regate:** la puerta es más lenta que Pansín. Sin él, bastaba con dejar el dedo quieto más allá
+- **Por qué el regate:** la puerta es más lenta que Pansin. Sin él, bastaba con dejar el dedo quieto más allá
   de ella para atravesarla. Un test recorre toda la zona y comprueba que ningún punto quieto gana.
 
 ## Variantes
@@ -45,7 +45,7 @@ Solo cuenta el primer dedo. No usa el botón de acción.
 | 2 | 7 s (5,8) | 130 x 170 | 210 | 260 px | 0,6 s |
 | 3 | 6,3 s (5,3) | 110 x 160 | 270 | 300 px | 0,4 s |
 
-Pansín llega a 500 px/s (aceleración 1500, freno 3 por segundo). La física avanza en pasos fijos de 1/120 s:
+Pansin llega a 500 px/s (aceleración 1500, freno 3 por segundo). La física avanza en pasos fijos de 1/120 s:
 da el mismo resultado a cualquier ritmo de fotogramas. Los números están juntos al principio de `logic.ts`.
 
 ## Sonidos
@@ -53,7 +53,7 @@ da el mismo resultado a cualquier ritmo de fotogramas. Los números están junto
 `chorro` (al pulsar), `aire` (cada 0,45 s mientras se mantiene), `plaf` (golpe), `cerrar` y `saltar` (la
 puerta), `portazo` (acierto) y `chof` (fallo).
 
-**Faltan:** una pedorreta propulsora continua, las patitas de la puerta y un grito de Pansín.
+**Faltan:** una pedorreta propulsora continua, las patitas de la puerta y un grito de Pansin.
 
 ## Assets
 
@@ -61,7 +61,7 @@ puerta), `portazo` (acierto) y `chof` (fallo).
   `historia_pansin_bano`, del propio juego.
 - La puerta, el chorro, las manchas y la sala se dibujan por código.
 
-**Imágenes pendientes (del autor):** Pansín volando de lado con cara de pánico, y la puerta con patas.
+**Imágenes pendientes (del autor):** Pansin volando de lado con cara de pánico, y la puerta con patas.
 
 ## Archivos
 

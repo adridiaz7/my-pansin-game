@@ -2,7 +2,7 @@ import { pick, randomInt, type Rng } from '../../core/rng';
 import type { Difficulty, MicrogameResult } from '../types';
 
 /**
- * Reglas de "Trile de váteres": Pansín está en uno de tres váteres, cambian de sitio a saltos y hay que
+ * Reglas de "Trile de váteres": Pansin está en uno de tres váteres, cambian de sitio a saltos y hay que
  * tocar el suyo. Sin Phaser ni navegador. Las posiciones van en píxeles de la zona del microjuego.
  */
 
@@ -33,7 +33,7 @@ const LEVELS = {
 };
 /** Más rápido que esto la vista no sigue el salto: se hacen menos cambios. */
 export const MIN_SWAP_MS = 500;
-/** Con menos cambios, el de Pansín no podría moverse dos veces y volver a su sitio. */
+/** Con menos cambios, el de Pansin no podría moverse dos veces y volver a su sitio. */
 const MIN_SWAPS = 3;
 /** Fracciones de la duración para mirar y para elegir, y lo mínimo para elegir. */
 const REVEAL = 0.18;
@@ -114,14 +114,14 @@ export type Phase = 'reveal' | 'shuffle' | 'choose' | 'done';
 export interface Shell {
   readonly phase: Phase;
   readonly elapsedMs: number;
-  /** El váter de Pansín: 0, 1 o 2. */
+  /** El váter de Pansin: 0, 1 o 2. */
   readonly pansin: number;
   readonly swaps: readonly Swap[];
   readonly swapMs: number;
   readonly revealMs: number;
   /** Cuándo se paran los váteres. */
   readonly stopMs: number;
-  /** La tapa del de Pansín: 1 abierta, 0 cerrada. */
+  /** La tapa del de Pansin: 1 abierta, 0 cerrada. */
   readonly lidOpen: number;
   /** Cuántos cambios han aterrizado ya. */
   readonly landed: number;

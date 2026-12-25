@@ -29,5 +29,5 @@ export const NOMBRE_VOZ: Readonly<Record<VoiceId, string>> = {
   rana: 'Rana',
   vater: 'Váter',
   enanos: 'Los tres enanos',
-  pansin: 'Pansín',
+  pansin: 'Pansin',
 };

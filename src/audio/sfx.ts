@@ -328,7 +328,7 @@ export const SFX_EFECTOS: readonly SfxEffect[] = [
     ],
   ]),
   // ---- Baño e historia ---------------------------------------------------------------------
-  fx('puertaBano', 'Puerta del baño al abrirse', 'Cuando Pansín sale del baño.', [
+  fx('puertaBano', 'Puerta del baño al abrirse', 'Cuando Pansin sale del baño.', [
     [
       'Chirrido de bisagra',
       { volume: 0.5, frequency: 500, slide: 2.5, modulation: 8, sustain: 0.1, release: 0.3 },
@@ -376,7 +376,7 @@ export const SFX_EFECTOS: readonly SfxEffect[] = [
   fx(
     'pasos',
     'Pasos',
-    'Pasos de Pansín o de un cliente al caminar. Se repite: con variación de tono.',
+    'Pasos de Pansin o de un cliente al caminar. Se repite: con variación de tono.',
     [
       [
         'Pasos de zapato',
@@ -413,7 +413,7 @@ export const SFX_EFECTOS: readonly SfxEffect[] = [
   ]),
   fx(
     'banoPansin',
-    'Ruidos del baño de Pansín',
+    'Ruidos del baño de Pansin',
     'Ruidos cómicos del baño, espaciados y sin tapar los de acierto y fallo.',
     [
       [
@@ -443,7 +443,7 @@ export const SFX_EFECTOS: readonly SfxEffect[] = [
   fx(
     'tripas',
     'Rugido de tripas',
-    'Le rugen las tripas a Pansín: grave y ondulante, con más de animal que de cañería.',
+    'Le rugen las tripas a Pansin: grave y ondulante, con más de animal que de cañería.',
     [
       [
         'Fiera con hambre',
@@ -498,7 +498,7 @@ export const SFX_EFECTOS: readonly SfxEffect[] = [
   fx(
     'pedoSismico',
     'Pedo sísmico',
-    'El pedo épico de Pansín. Grave, largo y con trémolo, nunca más de 1,2 s.',
+    'El pedo épico de Pansin. Grave, largo y con trémolo, nunca más de 1,2 s.',
     [
       [
         'Trompeta de tubo',

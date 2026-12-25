@@ -67,7 +67,7 @@ export const trile: MicrogameDefinition = {
         view.destroy();
       },
       testHooks: {
-        // El bot espera a que se paren y toca el váter de Pansín, como haría quien no le ha quitado ojo.
+        // El bot espera a que se paren y toca el váter de Pansin, como haría quien no le ha quitado ojo.
         playToWin(bot) {
           if (shell.phase !== 'choose') return;
           const { x, y } = shell.pose(shell.pansin);

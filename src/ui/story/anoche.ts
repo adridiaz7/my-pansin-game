@@ -3,7 +3,7 @@
  * tiempos están en `config.ts` y dibujarlo es cosa de `AnocheView`.
  */
 import { ANOCHE, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
-import { CARRY, SHOE, TITLE } from './anocheLayout';
+import { CARRY, SHOE } from './anocheLayout';
 
 export type AnocheWord = 'crickets' | 'cramp' | 'fart' | 'steps' | 'flush';
 
@@ -33,13 +33,6 @@ export interface AnocheFrame {
   carry: { x: number } | null;
   /** `fall`: de 0 (se le sale del pie) a 1 (en el suelo). */
   shoe: { x: number; y: number; fall: number } | null;
-  title: { y: number; fall: number; bounce: number; squash: number } | null;
-  /** Lo que hace que el título dio en la fachada, mientras hay polvo. */
-  dustMs: number | null;
-  shake: { x: number; y: number };
-  dawn: number;
-  /** A negro, de 0 a 1. */
-  fade: number;
 }
 
 const { at } = ANOCHE;
@@ -55,8 +48,6 @@ const SPASMS: readonly (readonly [number, number])[] = [
   [at.growl, at.sit + 200],
   [at.relief, at.relief + 600],
 ];
-const DAWN_MS = at.fade - at.dawn;
-const FADE_MS = 700;
 
 /** Parte de un tramo que ha pasado, de 0 a 1. */
 const part = (ms: number, from: number, lasts: number) =>
@@ -74,7 +65,6 @@ const WORDS: [AnocheWord, number, number][] = [
   ['cramp', at.growl, at.no],
   ['fart', at.relief, at.carry],
   ['steps', at.carry + 200, at.gone],
-  ['flush', at.flush, at.title + 500],
 ];
 
 function pansin(ms: number): AnocheFrame['pansin'] {
@@ -103,28 +93,6 @@ function carryX(ms: number): number {
   const [fromMs, fromX] = path[next - 1]!;
   const [toMs, toX] = path[next]!;
   return fromX + (toX - fromX) * part(ms, fromMs, toMs - fromMs);
-}
-
-function title(ms: number): Pick<AnocheFrame, 'title' | 'dustMs' | 'shake'> {
-  const { titleFallMs, titleBounceMs, titleBouncePx, shakeMs, shakePx, dustMs } = ANOCHE;
-  const since = ms - at.title - titleFallMs;
-  // Cae como un peso: cada vez más deprisa.
-  const fall = part(ms, at.title, titleFallMs) ** 2;
-  const bouncing = since >= 0 && since < titleBounceMs;
-  const bounce = bouncing ? Math.sin((since / titleBounceMs) * Math.PI) * titleBouncePx : 0;
-  const squash = since >= 0 ? 1 - part(since, 0, 140) : 0;
-  const left = since >= 0 && since < shakeMs ? (1 - since / shakeMs) * shakePx : 0;
-  return {
-    title:
-      ms < at.title
-        ? null
-        : { y: TITLE.fromY + (TITLE.y - TITLE.fromY) * fall, fall, bounce, squash },
-    dustMs: since >= 0 && since < dustMs ? since : null,
-    shake:
-      left > 0
-        ? { x: Math.sin(since / 13 + 2) * left * 0.6, y: Math.sin(since / 17 + 1) * left }
-        : { x: 0, y: 0 },
-  };
 }
 
 export function anocheFrame(ms: number): AnocheFrame {
@@ -161,9 +129,6 @@ export function anocheFrame(ms: number): AnocheFrame {
               Math.sin(part(ms, at.shoe + ANOCHE.shoeFallMs, 260) * Math.PI) * 14,
             fall,
           },
-    ...title(ms),
-    dawn: part(ms, at.dawn, DAWN_MS),
-    fade: part(ms, at.fade, FADE_MS),
   };
 }
 
@@ -184,9 +149,6 @@ const CUES: readonly { at: number; sound: string }[] = [
     sound: 'pasos',
   })),
   { at: at.shoe + ANOCHE.shoeFallMs, sound: 'plop' },
-  // La cisterna: la cascada de la intro.
-  { at: at.flush, sound: 'banoPansin' },
-  { at: at.title + ANOCHE.titleFallMs, sound: 'portazo' },
 ].sort((a, b) => a.at - b.at);
 
 /** Lo que suena después de `fromMs` y hasta `toMs`, incluido. */

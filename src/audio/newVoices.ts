@@ -104,7 +104,7 @@ export const NEW_VOICES = {
       'abueloRadio-3',
       'Abuelo bajito',
       'Susurra pensando que grita.',
-      'Pansín, ¿tú eres el de los pasteles?',
+      'Pansin, ¿tú eres el de los pasteles?',
       200,
       1.5,
       'triangle',

@@ -30,7 +30,7 @@ const C = {
 };
 /** Las piezas se dibujan desde el centro; el contenedor, desde la base. */
 const BASE = -TOILET.height / 2;
-/** Base de Pansín dentro de la taza: lo de abajo lo tapa la porcelana. */
+/** Base de Pansin dentro de la taza: lo de abajo lo tapa la porcelana. */
 const PANSIN_Y = 6;
 /** Lo que dura el chapuzón y el aplastón al caer. */
 const SPLASH_MS = 320;
@@ -225,7 +225,7 @@ export class ShellView {
     }
   }
 
-  /** Abre la tapa de un váter y saca a Pansín de un salto. */
+  /** Abre la tapa de un váter y saca a Pansin de un salto. */
   private open(id: number, texture: keyof typeof PANSIN_WIDTH, delay: number): void {
     const toilet = this.toilets[id]!;
     this.reveal = this.scene.time.delayedCall(delay, () => {
@@ -401,7 +401,7 @@ function drawBowl(g: G): void {
   g.fillStyle(C.shade).fillEllipse(30, 17, 18, 30);
 }
 
-/** El borde delantero del asiento levantado: pasa por delante de Pansín. */
+/** El borde delantero del asiento levantado: pasa por delante de Pansin. */
 function drawRim(g: G): void {
   const half = (rx: number, ry: number) =>
     Array.from({ length: 21 }, (_, i) => {

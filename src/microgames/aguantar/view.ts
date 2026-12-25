@@ -88,7 +88,7 @@ export class DoorView {
     const jab = presses > 0 ? Math.max(0, 1 - idleMs / JAB_MS) : 0;
     const warn = mood === 'warn';
     const lunge = mood === 'lunge';
-    // Sin sacudir la cámara: tiemblan la puerta y Pansín.
+    // Sin sacudir la cámara: tiemblan la puerta y Pansin.
     const shake = warn ? Math.sin(timeMs / 14) * 5 : lunge ? Math.sin(timeMs / 11) * 8 : 0;
     const bulge = warn ? 14 + Math.sin(timeMs / 40) * 4 : lunge ? 8 : 0;
     this.paintInside(timeMs, shake, warn || lunge);
@@ -225,7 +225,7 @@ export class DoorView {
     g.fillStyle(INSIDE.light, 0.7).fillEllipse(left + width / 2, floor - 120, width * 0.55, 160);
   }
 
-  /** Pansín asomado a la rendija: gorra, bigote y un ojo fuera de sí. */
+  /** Pansin asomado a la rendija: gorra, bigote y un ojo fuera de sí. */
   private paintInside(timeMs: number, shake: number, furious: boolean): void {
     const g = this.inside.clear();
     this.paintDoorway();
@@ -312,7 +312,7 @@ export class DoorView {
   private paintDoor(aperture: number, shake: number, bulge: number): void {
     const g = this.door.clear();
     const at = this.onDoor(aperture, shake);
-    // La silueta, con los bordes hinchados cuando Pansín coge impulso.
+    // La silueta, con los bordes hinchados cuando Pansin coge impulso.
     const steps = 10;
     const along = Array.from({ length: steps }, (_, i) => i / steps);
     const swell = (t: number) => Math.sin(t * Math.PI) * bulge;
@@ -387,7 +387,7 @@ export class DoorView {
     g.strokeCircle(x - 10, this.boltY() - 14, 9);
   }
 
-  /** Los dedos de Pansín, enganchados en el canto. */
+  /** Los dedos de Pansin, enganchados en el canto. */
   private paintFingers(aperture: number, shake: number): void {
     const g = this.fingers.clear();
     if (aperture <= 0.02) return;
@@ -533,7 +533,7 @@ export class DoorView {
     g.lineStyle(4, COLORS.ink).strokePoints(points, true);
   }
 
-  /** Pansín en el trono, con el periódico tapando lo que hay que tapar. */
+  /** Pansin en el trono, con el periódico tapando lo que hay que tapar. */
   private paintThrone(): void {
     const g = this.inside;
     const x = this.left + DOORWAY.width / 2 + 12;
@@ -600,7 +600,7 @@ export class DoorView {
     }
   }
 
-  /** La nube verde que sale de golpe: rodea el hueco y deja ver a Pansín. */
+  /** La nube verde que sale de golpe: rodea el hueco y deja ver a Pansin. */
   private paintBurst(grow: number): void {
     const g = this.clouds;
     const right = this.left + DOORWAY.width;
