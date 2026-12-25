@@ -42,12 +42,24 @@ El final lo decide el **dinero total reunido** al terminar el día 7 frente al r
 | Final | Condición | Resumen |
 |---|---|---|
 | **Rescate completo** | ≥ 100 % del rescate | Pansin recupera a su amada. |
-| **Rescate parcial** | 60–99 % | Desenlace agridulce o cómico (*Idea:* la banda devuelve a la amada "por partes": primero el sombrero…). |
+| **Rescate parcial** | 60–99 % | Desenlace agridulce o cómico La banda la devuelve "por partes": primero, el zapato. |
 | **Rescate fallido** | < 60 % | No la recuperan. Final triste, contado con humor. |
 
 **El rescate es fijo: 2600 monedas.** Todo lo demás (objetivos, paga del jefe, duración del día) se ajusta a esa cifra. La regla: **cumplir justo el objetivo los siete días da el rescate parcial;** para el completo hay que ganar más.
 
 **Objetivo de equilibrio:** los tres finales deben poder conseguirse. Un jugador medio en su primera partida debería quedar cerca del rescate parcial.
+
+**Cómo se cuentan: «Siete noches después».** El espejo de «Anoche» (§2.2): la misma fachada de noche, unos 20 segundos, y después una viñeta con tres frases. Se puede saltar siempre, y desde el menú se vuelve a ver mientras no se borre la partida.
+
+Los tres empiezan igual. Pansin saca el saco a la puerta, le rugen las tripas y corre al baño. Llegan los tres enanos y cuentan el dinero a la vista, moneda a moneda, hasta lo que haya reunido el jugador.
+
+| Final | En la calle | La viñeta | La última broma |
+|---|---|---|---|
+| **Completo** | La traen a hombros y acaban reventados. Ella grita «¡PANSIIIN!» y él responde «¡YA VOY!»; esta vez **sí** sale | Ella lo coge en brazos al amanecer | «…Espera. Ahora vengo.» |
+| **Parcial** | Se van con el saco. Vuelve uno solo, deja una caja con lazo y huye | Pansin mira con amor el zapato que ella perdió en «Anoche» | Una nota: «El resto, a plazos». A lo lejos, ella les grita |
+| **Fallido** | «…¿Ya está?». Se van con el saco, empieza a llover y Pansin sale a la calle vacía | Abraza una baguette con lazo y vestido, y una paloma se la come | «Ella tampoco paraba de comer.» |
+
+Las demás frases son provisionales.
 
 ### 2.2 Escena de entrada: «Anoche»
 Unos 25 segundos, en un solo plano: la fachada de la panadería de noche. Sale entera la primera vez que se abre el juego, acaba en el menú (§2.3) y se puede saltar siempre.
@@ -64,7 +76,7 @@ Unos 25 segundos, en un solo plano: la fachada de la panadería de noche. Sale e
 | 17–20 | Tres sombras cruzan la calle con ella a hombros, encantada. Se le cae un zapato delante de la puerta | Pasitos a la carrera |
 | 20–25 | Silencio. Cae el título sobre la fachada, tablón a tablón, y se queda el menú (§2.3) | Tres golpes |
 
-El **zapato** queda para los finales (*idea:* que sea lo primero que devuelven en el rescate parcial).
+El **zapato** vuelve en el rescate parcial: es lo primero que devuelven (§2.1).
 
 ### 2.3 Título y menú principal
 **El juego se llama «Pansin's Shitty Bakery»**, en inglés para que sea más absurdo. Pansin va sin tilde: viene de «Pansingluten».
