@@ -48,8 +48,6 @@ export interface SculptureEvents {
 export interface Sculpture extends BossFight {
   readonly phase: 'sculpt' | 'sheet' | 'ended';
   readonly done: Readonly<Record<StatuePart, boolean>>;
-  /** Golpes dados donde no era: la vista deforma esa parte. */
-  readonly flaws: Readonly<Record<StatuePart, number>>;
   readonly order: SculptureOrder | null;
   /** Golpes que lleva la parte pedida. */
   readonly hits: number;
@@ -86,7 +84,6 @@ export function createSculpture({
 }): Sculpture {
   const total = STATUE_PARTS.length;
   const done = forEachPart(false);
-  const flaws = forEachPart(0);
   const everyMs = rules.handEveryMs / speed;
   const reachMs = rules.handReachMs / speed;
   let phase: Sculpture['phase'] = 'sculpt';
@@ -161,7 +158,6 @@ export function createSculpture({
       return;
     }
     done[handPart] = false;
-    flaws[handPart] = 0;
     eaten++;
     handPart = null;
     handMs = everyMs;
@@ -185,7 +181,6 @@ export function createSculpture({
       return result;
     },
     done,
-    flaws,
     get order() {
       return order;
     },
@@ -228,7 +223,6 @@ export function createSculpture({
       const mark = marks.find(({ id }) => id === markId);
       if (!mark || stunMs > 0 || phase !== 'sculpt') return false;
       if (mark.trap) {
-        flaws[mark.part]++;
         stunMs = rules.stunMs;
         bus.emit('wrong', mark);
         return true;

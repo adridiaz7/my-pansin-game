@@ -34,8 +34,8 @@ const fight = (page: Page) =>
     const { bossGame } = (window as unknown as SculptureWindow).__pansin.game.scene.getScene(
       'shop',
     );
-    const { phase, marks, hand, order, pieces, flaws, leftMs } = bossGame!.fight as Sculpture;
-    return { phase, marks: [...marks], hand, order, pieces, flaws: { ...flaws }, leftMs };
+    const { phase, marks, hand, order, pieces, leftMs } = bossGame!.fight as Sculpture;
+    return { phase, marks: [...marks], hand, order, pieces, leftMs };
   });
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `tests/e2e/screenshots/estatua-${name}.png` });
@@ -77,13 +77,13 @@ test('se esculpe a golpes, se le aparta la mano y se inaugura tirando de la sáb
     await pass(page, 32);
   }
 
-  // Golpear donde ha dicho que no deforma esa parte.
+  // Golpear donde ha dicho que no: se protesta, pero la estatua no cambia.
   const { marks } = await fight(page);
   const trap = marks.find((mark) => mark.trap)!;
   await tap(page, markAt(trap));
   await pass(page, 100);
   await shot(page, '3-ahi-no');
-  expect((await fight(page)).flaws[trap.part]).toBe(1);
+  expect((await fight(page)).pieces).toBe(SCULPTURE.trapsFrom);
   await pass(page, SCULPTURE.stunMs);
 
   while (!(await fight(page)).hand) await pass(page, 100);

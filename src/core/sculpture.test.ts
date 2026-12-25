@@ -81,11 +81,11 @@ describe('esculpir la estatua: cambia de opinión', () => {
     expect(trap.part).not.toBe(game.order!.part);
   });
 
-  it('golpear donde no era deforma esa parte y te deja un momento parado', () => {
+  it('golpear donde no era no estropea nada, pero te deja un momento parado', () => {
     const { game, names } = setup({ ...calm, trapsFrom: 0 });
     const trap = game.marks.find((mark) => mark.trap)!;
     game.hit(trap.id);
-    expect(game.flaws[trap.part]).toBe(1);
+    expect(game.done[trap.part]).toBe(false);
     expect(names()).toEqual(['wrong']);
     expect(game.hit(good(game).id)).toBe(false);
     game.advance(SCULPTURE.stunMs);
