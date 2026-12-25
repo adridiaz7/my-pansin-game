@@ -398,10 +398,10 @@ function rubberStamp(g: Brush, [x, y]: Spot): void {
 // ---------------------------------------------------------------- El bohemio
 
 const PRINT = {
-  field: '#874049',
-  deep: '#4f2230',
+  // Azul verdoso, como las puertas de la aldea: su bata es fucsia y los muslos, naranjas.
+  field: '#3d6f6b',
+  deep: '#1d3a40',
   marigold: '#c4813a',
-  teal: '#4d7a70',
   pink: '#b25a6c',
 };
 
@@ -528,13 +528,13 @@ function printedCloth(g: Brush): void {
       points.slice(0, -1).forEach((at, i) => {
         if (i === 0) flower(g, at, 4, CREAM);
         else if (i % 2) paisley(g, at, size, (index * Math.PI) / 2 + (i % 4 === 1 ? 1.2 : -1.2));
-        else flower(g, at, 2.5, PRINT.teal);
+        else flower(g, at, 2.5, PRINT.pink);
       });
     }
 
     const rim = inset(20, 20, 19);
     const field = inset(24, 24, 23);
-    shape(g, rim, PRINT.teal, 2);
+    shape(g, rim, PRINT.pink, 2);
     g.setLineDash([2, 7]);
     line(g, [...inset(22, 22, 21), inset(22, 22, 21)[0]!], CREAM, 2);
     g.setLineDash([]);
