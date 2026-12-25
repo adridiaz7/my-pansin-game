@@ -182,3 +182,53 @@ describe('su despedida', () => {
     expect(outroSounds(closeAt + closeMs, closeAt + closeMs + 100)).toEqual([]);
   });
 });
+
+describe('las transiciones de su entrada', () => {
+  const { worldZoom, settleMs, riseMs, popMs } = BOSS_UI.transition;
+
+  it('la música no suena con la persiana cerrada: entra cuando ya se ve su mundo', () => {
+    const { intro, frame } = at(OPEN_AT);
+    expect(frame.music).toBe(false);
+    let lift = 0;
+    while (!intro.frame.music) {
+      intro.advance(10);
+      lift = intro.frame.curtain!.lift;
+    }
+    expect(lift).toBeGreaterThanOrEqual(BOSS_UI.transition.musicLift);
+    expect(lift).toBeLessThan(BOSS_UI.transition.musicLift + 0.1);
+  });
+
+  it('saltando la persiana, la música entra con la presentación', () => {
+    const intro = create();
+    tapAfter(intro, guard);
+    expect(intro.frame.music).toBe(true);
+  });
+
+  it('su mundo se acerca mientras sube la persiana y se asienta después', () => {
+    expect(at(BIG_AT).frame.zoom).toBeCloseTo(worldZoom);
+    expect(at(BIG_AT + settleMs).frame.zoom).toBe(1);
+    expect(at(RULES_AT).frame.zoom).toBe(1);
+  });
+
+  it('la mesa sube con las reglas, también si se ha saltado todo', () => {
+    expect(at(RULES_AT).frame.rise).toBe(0);
+    expect(at(RULES_AT + riseMs).frame.rise).toBe(1);
+    const intro = create();
+    tapAfter(intro, guard);
+    tapAfter(intro, guard);
+    expect(intro.frame).toMatchObject({ stage: 'rules', rise: 0, zoom: 1, speech: 0, plaque: 0 });
+    intro.advance(riseMs);
+    expect(intro.frame.rise).toBe(1);
+    // La mesa llega antes de que un toque pueda empezar la pelea.
+    expect(riseMs).toBeLessThan(guard);
+  });
+
+  it('el bocadillo y las reglas salen y se quitan poco a poco', () => {
+    const talkAt = BIG_AT + enterMs;
+    expect(at(talkAt + popMs / 2).frame.speech).toBeCloseTo(0.5);
+    expect(at(talkAt + popMs).frame.speech).toBe(1);
+    expect(at(talkAt + talkMs - popMs / 2).frame.speech).toBeCloseTo(0.5);
+    expect(at(RULES_AT + popMs / 2).frame.rules).toBeCloseTo(0.5);
+    expect(at(RULES_AT + rulesMs - popMs / 2).frame.rules).toBeCloseTo(0.5);
+  });
+});

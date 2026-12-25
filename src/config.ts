@@ -442,6 +442,27 @@ export const BOSS_UI = {
   /** Cuando queda menos de esto, el reloj avisa. */
   hurryMs: 10_000,
   biteMs: 900,
+  /** Los pasos de una pantalla a otra. Van con el tiempo de juego, así que la pausa los para. */
+  transition: {
+    /** El microjuego que corta el jefe: cae y se desvanece. */
+    leaveMs: 250,
+    leavePx: 70,
+    /** Su mundo se acerca mientras sube la persiana y se asienta al terminar. */
+    worldZoom: 1.06,
+    settleMs: 350,
+    /** Cuánto ha de subir la persiana para que entre su música, de 0 a 1. */
+    musicLift: 0.35,
+    /** La mesa y su juego suben desde abajo, con un rebote. */
+    riseMs: 420,
+    risePx: 240,
+    /** Bocadillo, cartel y reglas: lo que tardan en salir y en quitarse. */
+    popMs: 200,
+    /** La evaluación: aparece acercándose un poco. */
+    revealMs: 280,
+    revealZoom: 1.07,
+    /** Al pasar de día, la persiana sube y deja ver la tienda. */
+    raiseMs: 450,
+  },
 };
 
 /** Reputación (GDD §7.1). Todo en puntos enteros. */

@@ -68,6 +68,10 @@ export class ShutterView {
     return Math.min(1, Math.max(0, 1 + y / TRAVEL));
   }
 
+  destroy(): void {
+    this.root.destroy(true);
+  }
+
   show(frame: ShutterFrame | null): void {
     this.root.setVisible(frame !== null);
     if (!frame) return;

@@ -109,6 +109,11 @@ export class BossView {
       .setScale(1 + 0.1 * Math.sin((this.popMs / POP_MS) * Math.PI));
   }
 
+  /** Lo construido sube con la mesa. */
+  rise(offsetY: number, alpha: number): void {
+    this.statue.setY(STATUE.y + offsetY).setAlpha(alpha);
+  }
+
   /** Dónde sale lo que paga. */
   get paymentAt() {
     return { x: STATUE.x + 90, y: 70 };

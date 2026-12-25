@@ -17,6 +17,7 @@ import {
   PAPER,
   QUAKE,
   DAY_UI,
+  GAME_HEIGHT,
   GAME_WIDTH,
   RENDER_SCALE,
   SHOP_UI,
@@ -51,6 +52,8 @@ import {
   type BossIntro,
   type IntroStage,
 } from '../ui/boss/cinematic';
+import { groupByDepth } from '../ui/boss/groupByDepth';
+import { leaveFrame, raiseFrame, revealFrame, riseFrame } from '../ui/boss/transitions';
 import { CinematicView } from '../ui/boss/CinematicView';
 import { fleeing } from '../ui/boss/flee';
 import { OPENINGS } from '../ui/boss/openings';
@@ -146,8 +149,6 @@ const DEPTH = {
 };
 /** En estos tramos de su entrada aún se ve la tienda. */
 const SHOP_STILL_SEEN: readonly IntroStage[] = ['freeze', 'flee', 'drop'];
-/** Y en estos, tras la persiana cerrada, aún no suena su música. */
-const STILL_SILENT: readonly IntroStage[] = [...SHOP_STILL_SEEN, 'silence', 'knocks'];
 const INK_LINE = 2;
 /** Cómo se anuncia cada suceso. */
 const ANNOUNCE: Record<DayEventKind, string> = {
@@ -205,8 +206,19 @@ export class ShopScene extends Phaser.Scene {
   /** La frase que está diciendo el jefe, si habla. */
   private bossLine: 'enter' | 'won' | 'lost' | undefined;
   private resultsShown = false;
+  /** El microjuego que ha cortado el jefe, mientras se va. */
+  private leaving:
+    { ms: number; camera: Phaser.Cameras.Scene2D.Camera; scrollY: number } | undefined;
+  /** Los dibujos del juego del jefe, para hacerlos entrar juntos. */
+  private bossDrawings: Phaser.GameObjects.Container[] = [];
+  /** La persiana que sube al empezar el día siguiente al jefe. */
+  private raising: { view: ShutterView; ms: number } | undefined;
+  /** Lo que lleva apareciendo la evaluación. */
+  private revealMs = 0;
   /** La historia está en pantalla: aún no hay día. */
   private inStory = false;
+  /** El corte que se está haciendo es el del jefe. */
+  private dismissing = false;
   /** Tiempo que lleva servida la abuela del pedido guiado; `null` mientras no lo está. */
   private servedMs: number | null = null;
   /** Tras la historia, cuánto se ignoran los toques sobre la presentación del día. */
@@ -225,6 +237,9 @@ export class ShopScene extends Phaser.Scene {
     this.boss = this.bossGame = this.bossRunner = this.bossView = undefined;
     this.bossIntro = this.bossStage = this.cinematic = undefined;
     this.shutter = this.cut = undefined;
+    this.leaving = this.raising = undefined;
+    this.bossDrawings = [];
+    this.revealMs = 0;
     this.inBossWorld = false;
     this.shutterShake = null;
     this.outroMs = 0;
@@ -272,6 +287,7 @@ export class ShopScene extends Phaser.Scene {
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
     }
     this.lighting.touch = input.isTouch;
+    this.raiseShutter();
     this.tick(0);
     addActionButton(this, input);
   }
@@ -332,6 +348,69 @@ export class ShopScene extends Phaser.Scene {
     // La tienda, como en el pedo sísmico, solo se mueve de lado.
     if (this.shutterShake !== null) shakeView(this, { x: this.shutterShake, y: 0 });
     if (flow?.phase === 'results' && !this.resultsShown) this.showResults();
+    this.tickTransitions(gameMs);
+  }
+
+  /** Lo que se mueve de una pantalla a otra sin formar parte del guion del jefe. */
+  private tickTransitions(gameMs: number): void {
+    const { leaving, raising } = this;
+    if (leaving) {
+      leaving.ms += gameMs;
+      const frame = leaveFrame(leaving.ms);
+      if (frame) {
+        leaving.camera.setAlpha(frame.alpha);
+        leaving.camera.scrollY = leaving.scrollY - frame.offsetY;
+      } else {
+        this.leaving = undefined;
+        this.game.scene.stop(MicrogameScene.KEY);
+      }
+    }
+    if (raising) {
+      raising.ms += gameMs;
+      const frame = raiseFrame(raising.ms);
+      raising.view.show(frame);
+      if (!frame) {
+        raising.view.destroy();
+        this.raising = undefined;
+      }
+    }
+    // La escena de la evaluación arranca en el fotograma siguiente al que la pide.
+    if (this.resultsShown && this.scene.isActive('results')) {
+      this.revealMs += gameMs;
+      const { alpha, zoom } = revealFrame(this.revealMs);
+      this.scene
+        .get('results')
+        .cameras.main.setAlpha(alpha)
+        .setZoom(RENDER_SCALE * zoom);
+    }
+  }
+
+  /** En vez de quitarlo de golpe, se para y se le deja caer: ya no atiende a nadie. */
+  private dismissMicrogame(): void {
+    const { scene: manager } = this.game;
+    if (this.leaving) return;
+    if (!manager.isActive(MicrogameScene.KEY)) return void manager.stop(MicrogameScene.KEY);
+    const microgame = manager.getScene(MicrogameScene.KEY) as MicrogameScene;
+    microgame.scopedInput.close();
+    manager.pause(MicrogameScene.KEY);
+    const camera = microgame.cameras.main;
+    this.leaving = { ms: 0, camera, scrollY: camera.scrollY };
+  }
+
+  /** Si se viene de un día con jefe, la tienda aparece al subir la persiana que quedó abajo. */
+  private raiseShutter(): void {
+    const id = this.registry.get('shutterDown') as BossId | undefined;
+    if (!id) return;
+    this.registry.set('shutterDown', undefined);
+    this.raising = { view: new ShutterView(this, DEPTH.shutter, OPENINGS[id]), ms: 0 };
+  }
+
+  /** La mesa y el juego del jefe, a medio subir (`progress` de 0 a 1). */
+  private riseBoss(progress: number): void {
+    const { offsetY, alpha } = riseFrame(progress);
+    this.bossStage!.rise(offsetY, alpha);
+    this.bossView!.rise(offsetY, alpha);
+    for (const drawing of this.bossDrawings) drawing.setY(offsetY).setAlpha(alpha);
   }
 
   /** La cola; cortado el servicio, los que quedaban se quedan quietos un momento y salen corriendo. */
@@ -418,6 +497,19 @@ export class ShopScene extends Phaser.Scene {
             phase: this.bossGame?.fight.phase,
           }
         : null,
+      /** Lo que se mueve entre pantallas, para las pruebas. */
+      transition: {
+        /** Cuánto se aparta la cámara de la tienda de su sitio: con el jefe jugando, nada. */
+        camera: {
+          zoom: this.cameras.main.zoom / RENDER_SCALE,
+          x: this.cameras.main.scrollX + this.cameras.main.width / 2 - GAME_WIDTH / 2,
+          y: this.cameras.main.scrollY + this.cameras.main.height / 2 - GAME_HEIGHT / 2,
+        },
+        world: this.bossStage?.placement ?? null,
+        drawings: this.bossDrawings.map(({ y, alpha }) => ({ y, alpha })),
+        leaving: this.leaving !== undefined,
+        raising: this.raising?.view.covering ?? null,
+      },
       customers: (this.shop?.customers ?? []).map((customer) => {
         const actor = this.queue.actors.find(({ id }) => id === customer.id);
         return {
@@ -600,7 +692,10 @@ export class ShopScene extends Phaser.Scene {
       speed,
       isRush: () => day.isActive('rush'),
       open: (launch) => openMicrogame(this.game, launch),
-      stop: () => this.game.scene.stop(MicrogameScene.KEY),
+      stop: () => {
+        if (this.dismissing) this.dismissMicrogame();
+        else this.game.scene.stop(MicrogameScene.KEY);
+      },
       report: ({ attempt, success, playedMs, durationMs: available, difficulty: level }) =>
         log.step(day.elapsedMs, {
           customerId: attempt.customerId,
@@ -671,7 +766,10 @@ export class ShopScene extends Phaser.Scene {
         actors: this.queue.actors.map((actor) => ({ ...actor })),
         nowMs: this.clock.nowMs,
       };
+      // Solo aquí se deja caer: en los demás cortes, se quita como siempre.
+      this.dismissing = true;
       runner.abort();
+      this.dismissing = false;
       flow.bossArrives();
     });
     bus.on('dayEnded', ({ cancelledAttemptId }) => {
@@ -705,7 +803,9 @@ export class ShopScene extends Phaser.Scene {
   /** Cae la persiana, el jefe la abre, se presenta, se pelea, se despide y vuelve a caer. */
   private tickBoss(gameMs: number): void {
     const flow = this.flow!;
-    if (flow?.phase === 'bossIntro' && !this.boss && !this.launcher!.busy) this.openBoss();
+    // El que se está yendo no estorba: se monta ya y cae mientras los clientes siguen quietos.
+    const free = !this.launcher?.busy || this.leaving !== undefined;
+    if (flow?.phase === 'bossIntro' && !this.boss && free) this.openBoss();
     if (!this.boss) return;
     const { boss, bossGame, bossIntro, bossView, cinematic, shutter } = this;
     if (flow.phase === 'bossIntro') {
@@ -720,11 +820,16 @@ export class ShopScene extends Phaser.Scene {
       bossView!.setSeated(frame.seated);
       bossGame?.setVisible(frame.seated);
       if (!SHOP_STILL_SEEN.includes(frame.stage)) this.enterBossWorld();
-      if (!STILL_SILENT.includes(frame.stage)) this.audio.music(BOSS_MUSIC[this.bossId]);
+      if (frame.music) this.audio.music(BOSS_MUSIC[this.bossId]);
+      this.bossStage!.zoom(frame.zoom);
+      this.riseBoss(frame.rise);
     }
     if (flow.phase === 'boss') {
       cinematic!.hide();
       shutter!.show(null);
+      // Antes de que corra su reloj, todo en su sitio exacto.
+      this.bossStage!.zoom(1);
+      this.riseBoss(1);
       this.shutterShake = 0;
       this.bossSays(undefined);
       this.bossRunner?.tick(gameMs);
@@ -759,8 +864,12 @@ export class ShopScene extends Phaser.Scene {
     const id = this.bossId;
     const ownGame = this.setup.boss === 'orders' ? undefined : BOSS_GAMES[id];
     this.bossStage = new BossStage(this, DEPTH.boss, { id, niche: !ownGame });
-    if (ownGame) this.openBossGame(ownGame, bus);
-    else this.openBossOrders(bus);
+    if (ownGame) {
+      const before = new Set(this.children.list);
+      this.openBossGame(ownGame, bus);
+      const drawings = this.children.list.filter((object) => !before.has(object));
+      this.bossDrawings = groupByDepth(this, drawings);
+    } else this.openBossOrders(bus);
     const bossView = new BossView(this, DEPTH.boss + 1, { id, statue: !ownGame });
     this.bossView = bossView;
     const { cast } = es.boss;
@@ -820,7 +929,7 @@ export class ShopScene extends Phaser.Scene {
       speed,
       zone: 'boss',
       open: (launch) => openMicrogame(this.game, launch),
-      stop: () => this.game.scene.stop(MicrogameScene.KEY),
+      stop: () => this.dismissMicrogame(),
       report: ({ attempt, success, playedMs, durationMs, difficulty: level }) =>
         this.log!.step(this.day!.elapsedMs + BOSS.durationMs - boss.leftMs, {
           customerId: attempt.customerId,
@@ -905,6 +1014,7 @@ export class ShopScene extends Phaser.Scene {
 
   private startDay(campaign: Campaign): void {
     this.registry.set('campaign', campaign);
+    if (this.boss) this.registry.set('shutterDown', this.bossId);
     this.scene.stop('results');
     this.scene.restart();
   }

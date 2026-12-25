@@ -35,6 +35,8 @@ export interface CinematicFrame {
   /** Cuánto se ha apartado hacia su sitio, de 0 a 1. */
   shrink: number;
   talking: boolean;
+  /** Su bocadillo, de 0 (no se ve) a 1: sale y se quita sin cortes. */
+  speech: number;
   /** `null`: no se ve. */
   curtain: ShutterFrame | null;
   /** Sacudida del suelo en este instante, en píxeles. */
@@ -47,6 +49,15 @@ export interface IntroFrame extends CinematicFrame {
   fleeMs: number;
   /** Ya está en su sitio, a la izquierda. */
   seated: boolean;
+  /** Suena su música: la persiana ya ha subido lo bastante para ver su mundo. */
+  music: boolean;
+  /** A qué tamaño se ve su mundo; 1 es el suyo. */
+  zoom: number;
+  /** Cuánto han subido la mesa y su juego, de 0 (fuera) a 1 (en su sitio). */
+  rise: number;
+  /** El cartel con su nombre y el de las reglas, de 0 a 1. */
+  plaque: number;
+  rules: number;
 }
 
 export interface BossIntro {
@@ -67,6 +78,21 @@ const KNOCKS = 3;
 const part = (ms: number, from: number, lasts: number) =>
   Math.min(1, Math.max(0, (ms - from) / lasts));
 
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/** 1 entre `from` y `to`, entrando y saliendo suave. */
+const shown = (ms: number, from: number, to: number) => {
+  const { popMs } = BOSS_UI.transition;
+  return part(ms, from, popMs) * (1 - part(ms, to - popMs, popMs));
+};
+
+/** En qué punto de la apertura sube ya `lift`. */
+function liftedAt(opening: ShutterOpening, lift: number): number {
+  let progress = 0;
+  while (progress < 1 && opening.lift(progress) < lift) progress += 0.01;
+  return Math.min(1, progress);
+}
+
 /** Vaivén que se apaga. */
 function tremor(sinceMs: number): number {
   const { shakeMs, shakePx } = BOSS_UI.curtain;
@@ -86,6 +112,16 @@ export function createBossIntro(opening: ShutterOpening, pressGuardMs: number): 
   const shrinkAt = talkAt + talkMs;
   const rulesAt = shrinkAt + shrinkMs;
   const endAt = rulesAt + rulesMs;
+  const { worldZoom, settleMs, musicLift, riseMs } = BOSS_UI.transition;
+  const musicAt = openAt + liftedAt(opening, musicLift) * opening.ms;
+  const movesAt = openAt + liftedAt(opening, 0.01) * opening.ms;
+
+  /** Se acerca mientras sube la persiana y, ya abierta, se asienta. */
+  const zoom = () =>
+    1 +
+    (worldZoom - 1) *
+      smooth(part(ms, movesAt, bigAt - movesAt)) *
+      (1 - smooth(part(ms, bigAt, settleMs)));
 
   const cues = [
     { at: freezeMs, sound: 'empujon' },
@@ -139,7 +175,16 @@ export function createBossIntro(opening: ShutterOpening, pressGuardMs: number): 
         enter: part(ms, bigAt, enterMs),
         shrink: part(ms, shrinkAt, shrinkMs),
         talking: now === 'big' && ms >= talkAt,
+        speech: now === 'big' ? shown(ms, talkAt, shrinkAt) : 0,
         seated: now === 'rules',
+        music: ms >= musicAt,
+        zoom: zoom(),
+        rise: part(ms, rulesAt, riseMs),
+        plaque:
+          now === 'big'
+            ? 1 - part(ms, shrinkAt - BOSS_UI.transition.popMs, BOSS_UI.transition.popMs)
+            : 0,
+        rules: now === 'rules' ? shown(ms, rulesAt, endAt) : 0,
       };
     },
     get done() {
@@ -176,6 +221,7 @@ export function outroFrame(ms: number): CinematicFrame {
     enter,
     shrink: 0,
     talking: enter === 1,
+    speech: part(ms, lookMs + enterMs, BOSS_UI.transition.popMs),
     // La misma persiana, con sus bollos.
     curtain:
       ms < closeAt
