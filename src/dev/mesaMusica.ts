@@ -12,7 +12,7 @@ const CANDIDATES: Readonly<
   Record<BossId, { name: string; tracks: readonly (readonly [string, string])[] }>
 > = {
   alcalde: {
-    name: 'El alcalde',
+    name: 'El presidente',
     tracks: [
       ['Bumbly March', 'Marcha torpona de tuba, trombones y bombo.'],
       ['Waunobe March', 'Marcha tocada por una banda «semicompetente» de 23 músicos.'],

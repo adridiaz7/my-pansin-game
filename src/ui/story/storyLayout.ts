@@ -13,6 +13,8 @@ export const NEXT_CUE = { x: 812, y: 484 };
 
 /** La pregunta y sus dos respuestas. */
 export const QUESTION_BOX: Rect = { x: 390, y: 180, width: 500, height: 130 };
+/** La pregunta en el baño: a la derecha de Pansín, para no taparle la cara ni el libro. */
+export const BATHROOM_QUESTION: Rect = { x: 636, y: 130, width: 310, height: 140 };
 export const OPTION_BUTTONS: readonly [Rect, Rect] = [
   { x: 150, y: 420, width: 300, height: 80 },
   { x: 510, y: 420, width: 300, height: 80 },

@@ -5,7 +5,7 @@ import type { Difficulty } from '../microgames/types';
 /**
  * Parámetros de desarrollo para probar y equilibrar un día: `?duracion=60&objetivo=60` (un día corto),
  * `dificultad=1..3`, `velocidad=1.2`, `dia=3`, `intro=0` (ni historia ni presentación del día) e
- * `historia=0` (sin la historia del principio). `imprevistos=0` los quita e `imprevistos=todos` pone uno
+ * `historia=0` (sin la historia del principio). `anoche=1` repite solo la escena de entrada. `imprevistos=0` los quita e `imprevistos=todos` pone uno
  * en cada pedido. `jefe=0` lo quita y `jefe=ya` va directo a él, sin servicio;
  * `jefe=pedidos`, también, pero encadenando pedidos en vez de con su propio juego. `jefe=bohemio` (o
  * cualquier otro de `core/bosses`) trae a ese.
@@ -22,6 +22,8 @@ export interface DayParams {
   pot?: number;
   intro?: boolean;
   story?: boolean;
+  /** La escena de entrada sola, una y otra vez. */
+  anoche?: boolean;
   incidents?: 'none' | 'all';
   boss?: 'none' | 'now' | 'orders';
   bossId?: BossId;
@@ -80,6 +82,7 @@ export function parseDayParams(params: URLSearchParams): { values: DayParams; er
   );
   if (params.get('intro') === '0') values.intro = false;
   if (params.get('historia') === '0') values.story = false;
+  if (params.get('anoche') === '1') values.anoche = true;
   const incidents = params.get('imprevistos');
   if (incidents === '0') values.incidents = 'none';
   else if (incidents === 'todos') values.incidents = 'all';

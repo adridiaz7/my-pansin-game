@@ -12,6 +12,7 @@ const SIN_ELEGIR = [
   'portazo',
   'pasos',
   'banoPansin',
+  'tripas',
   'pedoSismico',
   'estornudo',
   'caja',
@@ -37,7 +38,7 @@ describe('selección de voces', () => {
 });
 
 describe('selección de sonidos', () => {
-  it('los 13 efectos sin elegir no tienen elección en CHOICES', () => {
+  it('los 14 efectos sin elegir no tienen elección en CHOICES', () => {
     for (const name of SIN_ELEGIR) {
       expect(CHOICES[name], name).toBeUndefined();
     }

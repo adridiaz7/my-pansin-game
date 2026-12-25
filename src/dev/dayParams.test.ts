@@ -59,6 +59,10 @@ describe('el apagón en desarrollo', () => {
 });
 
 describe('la historia en desarrollo', () => {
+  it('`anoche=1` pide la escena de entrada sola', () => {
+    expect(parse('anoche=1').values).toEqual({ anoche: true });
+  });
+
   it('`historia=0` la quita', () => {
     expect(parse('historia=0').values).toEqual({ story: false });
   });

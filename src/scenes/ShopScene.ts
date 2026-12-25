@@ -271,6 +271,8 @@ export class ShopScene extends Phaser.Scene {
       .rectangle(GAME_WIDTH / 2, DARK_TOP / 2, MAX_GAME_WIDTH, DARK_TOP, COLORS.outline)
       .setDepth(DEPTH.dark);
 
+    // Tras la calma de la historia se llega desde el negro. Antes de que la presentación lo consuma.
+    if (this.registry.get('fromStory') === true) this.fadeFromBlack();
     if (isWeekOver(this.campaign)) this.showWeekOver();
     else if (this.registry.get('storyPending')) this.openStory();
     else this.openDay();
@@ -531,10 +533,17 @@ export class ShopScene extends Phaser.Scene {
     return this.registry.get('shop') as ShopSetup;
   }
 
+  private fadeFromBlack(): void {
+    const { red, green, blue } = Phaser.Display.Color.ValueToColor(COLORS.outline);
+    this.cameras.main.fadeIn(STORY.calm.fadeMs, red, green, blue);
+  }
+
   /** La historia va en su escena; la tienda solo pone el pedido guiado cuando se lo piden. */
   private openStory(): void {
     this.inStory = true;
+    const steps = this.registry.get('storySteps') as StoryData['steps'];
     const data: StoryData = {
+      ...(steps && { steps }),
       onGuidedOrder: (step) => this.openGuidedOrder(step),
       isWaitingForTap: () => this.bubble.visible && this.runner?.activeCustomerId === null,
       onFinished: (skipped) => this.closeStory(skipped),
@@ -589,6 +598,12 @@ export class ShopScene extends Phaser.Scene {
 
   private closeStory(skipped: boolean): void {
     this.runner?.abort();
+    // La escena suelta (`?anoche=1`) vuelve a empezar.
+    if (this.registry.get('storySteps')) {
+      this.scene.stop(StoryScene.KEY);
+      this.scene.restart();
+      return;
+    }
     this.registry.set('storyPending', false);
     // Solo quien ha visto la huida de Pansín se ahorra volver a verlo en la presentación.
     this.registry.set('fromStory', !skipped);

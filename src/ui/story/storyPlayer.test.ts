@@ -34,6 +34,51 @@ function playerAt(id: string) {
 }
 
 describe('el reproductor de la historia', () => {
+  it('un paso con `autoMs` avanza solo, y un toque lo salta a él y a nada más', () => {
+    const steps: StoryStep[] = [
+      { kind: 'show', id: 'calma', layers: [], autoMs: 2000 },
+      { kind: 'show', id: 'voz', layers: [], text: 'hola' },
+    ];
+    const alone = createStoryPlayer(steps);
+    alone.advance(1999);
+    expect(alone.step?.id).toBe('calma');
+    alone.advance(1);
+    expect(alone.step?.id).toBe('voz');
+
+    const tapped = createStoryPlayer(steps);
+    tapped.advance(STORY.tapGuardMs);
+    tapped.tap();
+    tapped.tap();
+    expect(tapped.step?.id).toBe('voz');
+  });
+
+  it('un paso puede pedir que se ignoren los toques más tiempo', () => {
+    const player = createStoryPlayer([
+      { kind: 'show', id: 'lento', layers: [], guardMs: 1200 },
+      { kind: 'show', id: 'fin', layers: [] },
+    ]);
+    player.advance(1100);
+    player.tap();
+    expect(player.step?.id).toBe('lento');
+    player.advance(100);
+    player.tap();
+    expect(player.step?.id).toBe('fin');
+  });
+
+  it('una escena no se pasa tocando: acaba cuando se lo dicen', () => {
+    const player = createStoryPlayer([
+      { kind: 'cutscene', id: 'escena' },
+      { kind: 'show', id: 'fin', layers: [] },
+    ]);
+    player.advance(STORY.tapGuardMs);
+    player.tap();
+    expect(player.step?.id).toBe('escena');
+    player.finishCutscene();
+    expect(player.step?.id).toBe('fin');
+    player.finishCutscene();
+    expect(player.step?.id).toBe('fin');
+  });
+
   it('las onomatopeyas salen de una en una', () => {
     const player = createStoryPlayer(STEPS);
     expect(player.visibleSounds).toBe(1);

@@ -17,7 +17,7 @@ export type Choice = string | { readonly file: string };
 export const CHOICES: Readonly<Partial<Record<string, Choice>>> = {
   // Selección PROVISIONAL del autor (puede cambiar tras la mesa de sonidos). Sin elegir, siguen
   // sin estar aquí: acierto, finDiaSuperado, finDiaNoSuperado, puertaBano, portazo, pasos,
-  // banoPansin, pedoSismico, estornudo, caja, derrumbe, encajar, pestillo.
+  // banoPansin, tripas, pedoSismico, estornudo, caja, derrumbe, encajar, pestillo.
   tocarBoton: 'tocarBoton-3',
   fallo: 'fallo-3',
   racha: 'racha-1',

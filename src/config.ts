@@ -515,10 +515,58 @@ export const STORY = {
   soundStaggerMs: 500,
   /** Con la abuela servida, cuánto se la ve marcharse antes de seguir. */
   servedPauseMs: 900,
+  /** En «fin del libro», cuándo pasa la página y cuánto tarda. */
+  pageTurn: { delayMs: 250, ms: 600 },
+  /** La calma tras el portazo: el silencio, la guarda de toques, la campanilla y los fundidos. */
+  calm: { silenceMs: 2000, guardMs: 700, bellMs: 1600, fadeMs: 500 },
+  /** Tras las viñetas, lo que tarda el plano en alejarse hasta el libro. */
+  zoomOutMs: 900,
   /** Lo que tarda Pansín en bajar la carta. */
   slideMs: 700,
   /** Al entrar en la tienda, cuánto se acerca la vista y en cuánto tiempo. */
   approach: { zoom: 0.08, ms: 6000 },
   /** Al explicar la reputación, lo que tarda el rollo en gastarse antes de volver a empezar. */
   rollDrainMs: 2600,
+};
+
+/** La escena de entrada «Anoche» (GDD §2.2): en qué milisegundo pasa cada cosa. */
+export const ANOCHE = {
+  at: {
+    cramp: 3000,
+    fart: 4200,
+    /** Cuándo asoma cada cabezón. */
+    dwarfs: [6200, 7500, 8800],
+    lightsOut: 10_000,
+    shout: 11_100,
+    standUp: 13_000,
+    /** Aquí se le bajan los brazos: se lo está pensando. */
+    doubt: 13_850,
+    /** Le rugen las tripas: por eso no va. */
+    growl: 14_000,
+    sit: 14_900,
+    /** «…No voy.», con él ya casi sentado. */
+    no: 15_400,
+    /** Y, ya sentado, el pedo. */
+    relief: 16_300,
+    /** Entran las sombras, frenan delante de la casa, arrancan otra vez y se han ido. */
+    carry: 17_200,
+    slow: 18_000,
+    leave: 19_400,
+    gone: 20_400,
+    shoe: 19_000,
+    flush: 20_500,
+    title: 21_300,
+    dawn: 23_200,
+    fade: 24_300,
+    end: 25_200,
+  },
+  /** Entre paso y paso de los enanos a la carrera. */
+  stepMs: 240,
+  shoeFallMs: 420,
+  titleFallMs: 340,
+  titleBounceMs: 320,
+  titleBouncePx: 26,
+  shakeMs: 320,
+  shakePx: 10,
+  dustMs: 650,
 };

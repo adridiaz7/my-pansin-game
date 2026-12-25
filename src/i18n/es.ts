@@ -105,10 +105,11 @@ export const es = {
     /** `quirk`: lo que se lee cuando sale su manía y se pierde un trozo. */
     cast: {
       alcalde: {
-        name: 'EL ALCALDE',
-        summary: 'Alcalde',
+        name: 'EL PRESIDENTE',
+        summary: 'Presidente',
         rules: 'Cada acierto pone un trozo de su estatua. Él se la va comiendo, y si fallas, más.',
-        enter: 'Joven, vengo a por mi estatua. Tamaño natural. Bueno, más grande.',
+        enter:
+          'Presidente de la asociación de vecinos. Vengo a por mi estatua. Tamaño natural. Bueno, más grande.',
         won: 'Soy yo. Qué guapo. Póngala en la plaza, si llega.',
         lost: 'Me ha sabido a poco. Como su servicio.',
         quirk: '¡ÑAM!',
@@ -209,7 +210,7 @@ export const es = {
       intermission: {
         gag: '¡EJEM, EJEM!',
         lines: [
-          'Vecinos: hoy este pueblo recibe lo que más necesitaba: a mí, en chocolate.',
+          'Vecinos: hoy este barrio recibe lo que más necesitaba: a mí, en chocolate.',
           'No pensaba hacerme un monumento. Lo pensé, lo encargué y aquí está.',
           'Que conste en acta: el parecido es asombroso y la modestia, enteramente mía.',
         ],
@@ -561,6 +562,17 @@ export const es = {
       `${name}: ${pieces} de ${total} trozos (+${coins} monedas)`,
   },
   /** La historia del principio: el guion aprobado, al pie de la letra (PLAN, hito 1B). */
+  /** La escena de entrada «Anoche» (GDD §2.2). Los ruidos del cuerpo son los de la historia. */
+  anoche: {
+    card: 'Anoche',
+    shout: '¡PANSÍÍÍN!',
+    yes: '¡YA VOY!',
+    no: '…No voy.',
+    title: 'PANSÍN',
+    crickets: 'cri, cri',
+    steps: 'tip, tip, tip',
+    flush: '¡FLUSHHH!',
+  },
   story: {
     tap: 'Toca',
     skip: 'SALTAR',
@@ -570,6 +582,7 @@ export const es = {
     heard: 'Lo oí todo, pero me estaba cagando vivo.',
     ransom: 'Quieren una pasta. En siete días.',
     sevenDays: 'Joder, siete días… y yo sin poder salir del váter.',
+    bookEnd: 'Y ya está. Vaya mierda de final.',
     offer: '¡Eh, tú! ¿Te gustaría trabajar aquí?',
     no: 'No, la verdad',
     notAtAll: 'Para nada',
@@ -581,6 +594,10 @@ export const es = {
     streak:
       '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
     run: 'Pues ya sabes. ¡ME CAGO!',
+    /** Tras el último portazo, bajito y desde detrás de la puerta. */
+    stillThere: '¿Sigues ahí?',
+    coffee: 'Ella me hacía el café por las mañanas. Negro como su bigote.',
+    bringBack: 'Tráemela de vuelta. …Y papel. Sobre todo papel.',
     /** Los sonidos, escritos mientras no haya audio. */
     sounds: {
       steps: 'TAP, TAP, TAP',

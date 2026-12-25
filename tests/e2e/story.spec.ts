@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DAY, DAY_UI, SHOP, STORY } from '../../src/config';
+import { ANOCHE, DAY, DAY_UI, SHOP, STORY } from '../../src/config';
 import { es } from '../../src/i18n/es';
 import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
@@ -10,7 +10,7 @@ import { resultButtons } from '../../src/ui/day/panelLayout';
 import { BUBBLE } from '../../src/ui/shop/queueLayout';
 import { OPTION_BUTTONS, SKIP_BUTTON } from '../../src/ui/story/storyLayout';
 import { STORY_STEPS } from '../../src/ui/story/storySteps';
-import { openGame } from './harness';
+import { missingImages, openGame } from './harness';
 
 /** La historia del principio, tocando como un jugador, hasta el día 1. */
 type StoryWindow = Window & {
@@ -102,10 +102,19 @@ async function playUntil(page: Page, target: string, prefix?: string) {
     const current = (await stepId(page))!;
     if (current === target) return;
     await advance(page, SETTLE_MS);
-    if (prefix !== undefined)
-      await shot(page, `${prefix}${String(i + 1).padStart(2, '0')}-${current}`);
     const step = STORY_STEPS.find(({ id }) => id === current)!;
-    await tap(page, step.kind === 'choice' ? center(OPTION_BUTTONS[1]) : ANYWHERE);
+    if (step.kind === 'show' && step.autoMs !== undefined) {
+      // Avanza solo.
+      await advance(page, step.autoMs);
+    } else if (step.kind === 'cutscene') {
+      // Corre sola: se deja llegar al final. Tiene su propio test (anoche.spec.ts).
+      await advance(page, ANOCHE.at.end);
+    } else {
+      if (prefix !== undefined)
+        await shot(page, `${prefix}${String(i + 1).padStart(2, '0')}-${current}`);
+      const where = step.kind === 'choice' ? center(OPTION_BUTTONS[1]) : ANYWHERE;
+      await tap(page, where);
+    }
     await expect.poll(() => stepId(page)).not.toBe(current);
   }
 }
@@ -166,6 +175,9 @@ test('la historia entera: se falla tres veces el pedido, se sirve y empieza el d
   await advance(page, SETTLE_MS);
   await shot(page, '17-portazo-final');
   await tap(page, ANYWHERE);
+  await expect.poll(() => stepId(page)).toBe('calma');
+  await playUntil(page, 'campanilla');
+  await advance(page, STORY.calm.bellMs);
 
   await expect.poll(async () => (await shop(page)).phase).toBe('intro');
   expect(await story(page)).toBeNull();
@@ -213,6 +225,94 @@ test('el pedido guiado se puede servir con el microjuego de verdad', async ({ pa
       }),
   );
   await expect.poll(() => stepId(page)).toBe('reputacion');
+  expect(errors).toEqual([]);
+});
+
+for (const width of [960, 1200]) {
+  test.describe(`el libro, a ${width} de ancho`, () => {
+    test.use({ viewport: { width, height: 540 } });
+
+    test('la viñeta se aleja hasta el libro y un toque de más no se salta el texto', async ({
+      page,
+    }) => {
+      const errors = await open(page);
+      const suffix = width === 960 ? '' : '-ancho';
+      const capture = async (name: string) => {
+        await frames(page);
+        await page.screenshot({ path: `tests/e2e/screenshots/libro-${name}${suffix}.png` });
+      };
+      await playUntil(page, 'vineta-3');
+      await advance(page, SETTLE_MS);
+      await tap(page, ANYWHERE);
+      await expect.poll(() => stepId(page)).toBe('vuelta');
+      // Ya pasada la guarda normal de toques, pero a medio alejarse: el texto aún no se ha podido
+      // leer. La captura, después: el reloj real también corre y se comería el margen.
+      await advance(page, STORY.tapGuardMs + 50);
+      await tap(page, ANYWHERE);
+      expect(await stepId(page)).toBe('vuelta');
+      await capture('1-alejandose');
+      await advance(page, SETTLE_MS);
+      await capture('2-leyendo');
+      for (const [id, name] of [
+        ['fin-libro', '2b-fin-del-libro'],
+        ['oferta', '3-oferta'],
+        ['a-currar', '4-a-currar'],
+      ] as const) {
+        await tap(page, id === 'a-currar' ? center(OPTION_BUTTONS[0]) : ANYWHERE);
+        await expect.poll(() => stepId(page)).toBe(id);
+        if (id === 'fin-libro') {
+          await advance(page, STORY.pageTurn.delayMs + STORY.pageTurn.ms / 3);
+          await capture('2a-pasa-la-pagina');
+        }
+        await advance(page, SETTLE_MS);
+        await capture(name);
+      }
+      expect(await missingImages(page)).toBe(0);
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+test('la calma tras el portazo: no se salta de un toque de más y acaba en el día 1', async ({
+  page,
+}) => {
+  test.slow();
+  const errors = await open(page);
+  const capture = async (name: string) => {
+    await frames(page);
+    await page.screenshot({ path: `tests/e2e/screenshots/calma-${name}.png` });
+  };
+  await playUntil(page, 'pedido');
+  await startGuidedOrder(page);
+  await tap(page, STAND_IN.success);
+  await expect.poll(() => stepId(page)).toBe('reputacion');
+  await playUntil(page, 'portazo-final');
+  await advance(page, SETTLE_MS);
+  // Dos toques seguidos: el segundo cae ya en la calma y no cuenta.
+  await tap(page, ANYWHERE);
+  await tap(page, ANYWHERE);
+  await expect.poll(() => stepId(page)).toBe('calma');
+  await advance(page, STORY.calm.fadeMs);
+  expect(await stepId(page)).toBe('calma');
+  await capture('1-calma');
+  // Sin tocar, avanza sola.
+  await advance(page, STORY.calm.silenceMs);
+  for (const [id, name] of [
+    ['tras-la-puerta-1', '2-sigues-ahi'],
+    ['tras-la-puerta-2', '3-cafe'],
+    ['tras-la-puerta-3', '4-papel'],
+  ] as const) {
+    await expect.poll(() => stepId(page)).toBe(id);
+    await advance(page, STORY.tapGuardMs);
+    await capture(name);
+    await tap(page, ANYWHERE);
+  }
+  await expect.poll(() => stepId(page)).toBe('campanilla');
+  await advance(page, 300);
+  await capture('5-campanilla');
+  await advance(page, STORY.calm.bellMs);
+  await expect.poll(async () => (await shop(page)).phase).toBe('intro');
+  expect(await story(page)).toBeNull();
   expect(errors).toEqual([]);
 });
 
@@ -268,9 +368,8 @@ test.describe('en un móvil', () => {
     await expect.poll(() => stepId(page)).toBe('reputacion');
     await advance(page, SETTLE_MS);
     await shot(page, 'movil-15-reputacion');
-    await playUntil(page, 'portazo-final', 'movil-tras-');
-    await advance(page, SETTLE_MS);
-    await tap(page, ANYWHERE);
+    await playUntil(page, 'campanilla', 'movil-tras-');
+    await advance(page, STORY.calm.bellMs);
     await expect.poll(async () => (await shop(page)).phase).toBe('intro');
     await shot(page, 'movil-17-panel-dia-1');
     expect(errors).toEqual([]);
