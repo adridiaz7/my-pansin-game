@@ -175,7 +175,7 @@ function createRamenGame({
       }
       view.update(dtMs, playing);
     },
-    paymentAt: { x: 700, y: 380 },
+    paymentAt: { x: 790, y: 470 },
     playToWin(bot) {
       if (frame++ % BOT_FRAMES > 0) return;
       const { finale, work } = fight;

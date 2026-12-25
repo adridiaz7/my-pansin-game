@@ -286,7 +286,7 @@ export const es = {
       /** Las ventanas emergentes: `title` en la barra (16 letras) y `body` dentro (unas 40). */
       popups: [
         { title: 'ACTUALIZANDO', body: 'Quedan 3 minutos. Desde el martes.' },
-        { title: 'DESCARGA', body: '99 %... 99 %... 99 %...' },
+        { title: 'DESCARGA', body: 'Va por el 99 %. Desde ayer.' },
         { title: 'COOKIES', body: '¿Aceptas cookies? Son de chocolate.' },
         { title: 'ABUELA', body: 'Tu abuela está en línea.' },
         { title: '¡PREMIO!', body: 'Eres el visitante 1 000 000 de la panadería.' },
@@ -314,7 +314,7 @@ export const es = {
       no: 'NO',
       dialogTitle: 'AVISO FINAL',
       hung: 'SISTEMA COLGADO',
-      hungHint: ':(  Has pulsado lo que no era.',
+      hungHint: ':(  Respuesta incorrecta.',
       final: '¡COMPILADO!',
     },
     /** El juego de src/bossgames/dormilon. */

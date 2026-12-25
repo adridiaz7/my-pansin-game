@@ -65,6 +65,8 @@ export class RamenView {
   private readonly front: Phaser.GameObjects.Container;
   private readonly tray: G;
   private readonly icons = new Map<Ingredient, Phaser.GameObjects.Container>();
+  /** Lo que se golpea, encima del cuenco. */
+  private readonly workIcons = new Map<Ingredient, Phaser.GameObjects.Container>();
   private readonly noteIcons = new Map<Ingredient, Phaser.GameObjects.Container>();
   private readonly inBowl = new Map<Ingredient, G>();
   private readonly note: G;
@@ -134,6 +136,7 @@ export class RamenView {
       labels.push(label);
       this.icons.set(ingredient, art);
       this.noteIcons.set(ingredient, icon(ingredient));
+      this.workIcons.set(ingredient, icon(ingredient).setVisible(false));
       this.dragged.set(ingredient, icon(ingredient).setVisible(false));
     }
 
@@ -166,6 +169,7 @@ export class RamenView {
         ...this.inBowl.values(),
         front,
         this.fx,
+        ...this.workIcons.values(),
         this.count,
       ])
       .setDepth(depth);
@@ -188,7 +192,9 @@ export class RamenView {
       return { box, frame, title, body, close, id: 0, ageMs: 0 };
     });
     this.closing = graphics();
-    this.warning = sticker(24, '#e0c060').setPosition(628, 508).setText(es.boss.informatico.full);
+    this.warning = sticker(24, '#e0c060')
+      .setPosition(BOWL.x, 438)
+      .setText(es.boss.informatico.full);
     this.dialog = graphics();
     this.dialogTitle = text(18, '#f7dcc0').setText(es.boss.informatico.dialogTitle);
     this.dialogTitle.setPosition(DIALOG.x + DIALOG.width / 2, DIALOG.y + 25);
@@ -260,7 +266,7 @@ export class RamenView {
   }
 
   completed(): void {
-    this.shout(es.boss.informatico.final, { x: 628, y: 290 }, 1_600);
+    this.shout(es.boss.informatico.final, { x: 628, y: 210 }, 1_600);
   }
 
   /** El ingrediente que lleva el dedo; sin punto, vuelve a la bandeja. */
@@ -285,6 +291,7 @@ export class RamenView {
     this.drawWindows(dtMs, playing);
     this.drawDialog(playing);
     this.drawDrag();
+    this.clearTable();
     this.drawScreen(dtMs);
 
     this.shoutMs = Math.max(0, this.shoutMs - dtMs);
@@ -292,6 +299,22 @@ export class RamenView {
       .setVisible(this.shoutMs > 0)
       .setAlpha(Math.min(1, this.shoutMs / 200))
       .setRotation(-0.07);
+  }
+
+  /** Acabada la pelea, se recogen la nota y la bandeja: queda el ramen. */
+  private clearTable(): void {
+    if (this.game.phase !== 'ended') return;
+    for (const item of [
+      this.note,
+      this.nowLabel,
+      this.laterLabel,
+      this.nextName,
+      this.todo,
+      this.tray,
+      ...this.noteIcons.values(),
+      ...this.icons.values(),
+    ])
+      item.setVisible(false);
   }
 
   private drawNote(playing: boolean): void {
@@ -370,6 +393,7 @@ export class RamenView {
 
     const g = this.fx.clear();
     const done = game.result?.completed;
+    for (const art of this.workIcons.values()) art.setVisible(false);
     if (work) this.drawWork(g, work);
     // Humo cuando ya hay caldo.
     if (present.includes('broth')) {
@@ -431,7 +455,7 @@ export class RamenView {
     const beat = Math.sin(this.timeMs / 110);
     if (work.ingredient !== 'broth' && work.gesture !== 'stir') {
       // Lo que se golpea, encima del cuenco.
-      const art = this.noteIcons.get(work.ingredient)!;
+      const art = this.workIcons.get(work.ingredient)!.setVisible(true);
       g.fillStyle(PAPER, 0.92).fillCircle(x, y + 26, 54);
       g.lineStyle(4, COLORS.ink).strokeCircle(x, y + 26, 54);
       const squash = 1 + 0.1 * Math.sin(work.progress * 40);
@@ -507,8 +531,8 @@ export class RamenView {
       // La cuenta atrás, alrededor de la mesa.
       g.lineStyle(8, COLORS.button, 0.5 + 0.5 * Math.sin(this.timeMs / 70));
       g.strokeRect(316, 140, 624, 380);
-      g.fillStyle(COLORS.ink).fillRect(526, 524, 204, 12);
-      g.fillStyle(COLORS.timerLow).fillRect(528, 526, 200 * crash, 8);
+      g.fillStyle(COLORS.ink).fillRect(BOWL.x - 102, 456, 204, 12);
+      g.fillStyle(COLORS.timerLow).fillRect(BOWL.x - 100, 458, 200 * crash, 8);
     }
   }
 
