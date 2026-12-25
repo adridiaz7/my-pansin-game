@@ -2,6 +2,8 @@ import * as Phaser from 'phaser';
 import type { GameAudio } from '../audio/gameAudio';
 import { connectShopSounds, MOMENTS } from '../audio/moments';
 import { BOSS_MUSIC } from '../audio/music';
+import { BOSS_GAMES } from '../bossgames/registry';
+import type { BossGame, BossGameDefinition } from '../bossgames/types';
 import { speechSound } from '../audio/speech';
 import {
   BOSS,
@@ -32,7 +34,6 @@ import { createEventBus, type EventBus } from '../core/events';
 import { createIncidents, INCIDENT_IDS } from '../core/incidents';
 import { newestOn, unlockedOn } from '../core/unlocks';
 import { createRng } from '../core/rng';
-import type { SculptureEvents } from '../core/sculpture';
 import { endingFor, ransomPrice } from '../core/ransom';
 import type { ProductId } from '../core/recipes';
 import { createShop, type Shop, type ShopEvents } from '../core/shop';
@@ -40,7 +41,6 @@ import { es } from '../i18n/es';
 import type { Difficulty, MicrogameDefinition } from '../microgames/types';
 import { addActionButton } from '../ui/ActionButton';
 import { createBossRunner, type BossRunner } from '../ui/boss/bossRunner';
-import { createSculptureGame, type BossGame } from '../ui/boss/sculpture/sculptureGame';
 import { BossStage } from '../ui/boss/BossStage';
 import { BossView } from '../ui/boss/BossView';
 import { createBossIntro, outroFrame, type BossIntro } from '../ui/boss/cinematic';
@@ -690,17 +690,16 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private openBoss(): void {
-    const bus = createEventBus<BossEvents & SculptureEvents>();
+    const bus = createEventBus<BossEvents>();
     const id = this.bossId;
-    // El alcalde es el único con juego propio; los demás encadenan pedidos.
-    const ownGame = id === 'alcalde' && this.setup.boss !== 'orders';
+    const ownGame = this.setup.boss === 'orders' ? undefined : BOSS_GAMES[id];
     this.bossStage = new BossStage(this, DEPTH.boss, { id, niche: !ownGame });
-    if (ownGame) this.openBossGame(bus);
+    if (ownGame) this.openBossGame(ownGame, bus);
     else this.openBossOrders(bus);
     const bossView = new BossView(this, DEPTH.boss + 1, { id, statue: !ownGame });
     this.bossView = bossView;
-    const { cast, sculpture } = es.boss;
-    const rules = ownGame ? sculpture.rules : cast[id].rules;
+    const { cast } = es.boss;
+    const rules = ownGame?.rules ?? cast[id].rules;
     this.cinematic = new CinematicView(this, DEPTH.panel, id, rules);
     this.bossIntro = createBossIntro();
 
@@ -725,16 +724,19 @@ export class ShopScene extends Phaser.Scene {
     this.panelGuardMs = DAY_UI.pressGuardMs;
   }
 
-  /** Esculpir la estatua del alcalde. */
-  private openBossGame(bus: EventBus<BossEvents & SculptureEvents>): void {
-    const game = createSculptureGame({
+  private openBossGame(definition: BossGameDefinition, bus: EventBus<BossEvents>): void {
+    const game = definition.create({
       scene: this,
       depth: DEPTH.boss + 1,
       input: this.registry.get('input') as InputManager,
       bus,
       rng: createRng(`${daySeed(this.campaign)}/jefe`),
       speed: this.setup.speed,
-      playSound: (name) => this.audio.play(name),
+      playSound: (name) => {
+        // Como en los microjuegos: así las pruebas cazan los que estén mal escritos.
+        if (definition.sounds.includes(name)) this.audio.play(name);
+        else console.error(`El juego de ${this.bossId} no declara el sonido "${name}"`);
+      },
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => game.destroy());
     this.bossGame = game;
@@ -742,7 +744,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   /** Un pedido tras otro: para los jefes que aún no tienen juego propio. */
-  private openBossOrders(bus: EventBus<BossEvents & SculptureEvents>): void {
+  private openBossOrders(bus: EventBus<BossEvents>): void {
     const { microgames, speed } = this.setup;
     const { difficulty } = this.plan;
     const seed = `${daySeed(this.campaign)}/jefe`;

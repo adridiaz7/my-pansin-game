@@ -163,7 +163,10 @@ const shopSetup: ShopSetup = {
   intro,
   microgames: steps,
   ...(dayParams.incidents && { incidents: dayParams.incidents }),
-  ...(dayParams.boss && { boss: dayParams.boss }),
+  // Con todo de relleno, un jefe pide productos aunque tenga juego propio: así sus pruebas no cambian.
+  ...(dayParams.boss && {
+    boss: filling === 'todo' && dayParams.bossId ? 'orders' : dayParams.boss,
+  }),
   ...(dayParams.bossId && { bossId: dayParams.bossId }),
   ...(dayParams.rush !== undefined && { rush: dayParams.rush }),
   ...(dayParams.blackouts !== undefined && { blackouts: dayParams.blackouts }),

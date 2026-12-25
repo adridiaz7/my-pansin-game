@@ -7,6 +7,7 @@ import panel2Url from '../../assets/backgrounds/historia_vineta_2.webp';
 import panel3Url from '../../assets/backgrounds/historia_vineta_3.webp';
 import shopCounterUrl from '../../assets/backgrounds/tienda_mostrador.webp';
 import shopWallUrl from '../../assets/backgrounds/tienda_pared.webp';
+import { BOSS_GAMES } from '../bossgames/registry';
 import type { PreviewClient } from '../dev/clientFromUrl';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { es } from '../i18n/es';
@@ -104,6 +105,7 @@ export class PreloadScene extends Phaser.Scene {
       ROLL_TEXTURE,
     ])
       this.load.image(key, URLS.get(key)!);
+    for (const game of Object.values(BOSS_GAMES)) game.preload?.(this);
     const preview = this.registry.get('previewClient') as PreviewClient | undefined;
     for (const { key, url } of preview?.images ?? []) this.load.image(key, url);
   }
