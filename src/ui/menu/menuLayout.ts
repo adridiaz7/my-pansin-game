@@ -1,0 +1,57 @@
+/** Dónde va cada cosa del menú principal, en píxeles de juego y sin Phaser. */
+import type { Rect } from '../coords';
+
+export type PlankId = 'pansin' | 'bakery' | 'shitty';
+
+/**
+ * Los tres tablones del título: su tamaño, y dónde quedan antes de que llegue SHITTY (`y`) y después
+ * de que los aplaste (`crushY` y `tilt`, en grados). `x` e `y` son su centro. Las proporciones son las
+ * de la madera dibujada, para que ponerla no mueva nada.
+ */
+export const PLANKS: Record<
+  PlankId,
+  { width: number; height: number; x: number; y: number; crushY: number; tilt: number }
+> = {
+  pansin: { width: 460, height: 90, x: 540, y: 64, crushY: 57, tilt: -2.5 },
+  bakery: { width: 450, height: 90, x: 540, y: 258, crushY: 264, tilt: 2.5 },
+  // Su sitio sale del clavo: `y` es la del centro ya en reposo.
+  shitty: { width: 370, height: 96, x: 540, y: 160, crushY: 160, tilt: 0 },
+};
+
+/** El clavo del que cuelga SHITTY: dónde está clavado y en qué punto del tablón, desde su centro. */
+export const NAIL = { x: 398, y: 105, local: { x: -148, y: -36 } };
+
+export type SignId = 'continue' | 'newGame' | 'story' | 'infinite' | 'settings';
+
+export const signItems = (saved: boolean): SignId[] =>
+  saved ? ['continue', 'newGame', 'infinite', 'settings'] : ['story', 'infinite', 'settings'];
+
+/** La columna de carteles, a la izquierda de la casa; el primero, la opción principal, más grande. */
+const SIGNS = { x: 20, main: { width: 240, height: 96 }, rest: { width: 216, height: 88 }, gap: 8 };
+const SIGNS_BOTTOM = 536;
+
+export function signRects(count: number): Rect[] {
+  const { x, main, rest, gap } = SIGNS;
+  let y = SIGNS_BOTTOM - main.height - (count - 1) * (rest.height + gap);
+  return Array.from({ length: count }, (_, i) => {
+    const { width, height } = i === 0 ? main : rest;
+    const rect = { x: x + (main.width - width) / 2, y, width, height };
+    y += height + gap;
+    return rect;
+  });
+}
+
+/** El tablero de «¿Seguro?» y de los ajustes, a la derecha de la columna de carteles. */
+export const PANEL: Rect = { x: 290, y: 140, width: 560, height: 310 };
+
+export const CONFIRM_BUTTONS: { erase: Rect; cancel: Rect } = {
+  erase: { x: 320, y: 336, width: 240, height: 88 },
+  cancel: { x: 580, y: 336, width: 240, height: 88 },
+};
+
+export const SETTINGS_BUTTONS: { sound: Rect; replay: Rect; back: Rect } = {
+  sound: { x: 320, y: 230, width: 380, height: 88 },
+  replay: { x: 320, y: 336, width: 380, height: 88 },
+  // El cartel cuadrado y pequeño.
+  back: { x: 724, y: 328, width: 96, height: 96 },
+};
