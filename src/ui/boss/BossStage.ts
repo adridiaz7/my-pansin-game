@@ -10,6 +10,7 @@ import {
 import type { BossId } from '../../core/bosses';
 import { SHOP_COUNTER_TEXTURE } from '../story/storySteps';
 import { BOSS_ART } from './bosses';
+import { bossSurface } from './surfaces';
 
 /** Lo que asoma a cada lado en las pantallas más anchas. */
 const LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
@@ -60,8 +61,7 @@ const PORTRAITS = [
 /**
  * El mundo del jefe (GDD §6.3): tapa la tienda entera. El del alcalde, la asociación de vecinos, está
  * dibujado por código hasta que haya imagen (PROMPTS §12.8); los que aún no la tienen son un color liso.
- * La mesa es la madera del mostrador: los
- * microjuegos están pensados para verse sobre ella.
+ * Sobre qué se juega lo decide `table`.
  */
 export class BossStage {
   private readonly world: Phaser.GameObjects.Container;
@@ -74,7 +74,10 @@ export class BossStage {
       .setDepth(depth)
       .setVisible(false);
     // La mesa va aparte: entra después que su mundo, con el juego.
-    this.board = scene.add.container(0, 0, table(scene)).setDepth(depth).setVisible(false);
+    this.board = scene.add
+      .container(0, 0, table(scene, id, niche))
+      .setDepth(depth)
+      .setVisible(false);
   }
 
   show(): void {
@@ -181,7 +184,10 @@ function portrait(scene: Phaser.Scene, { x, y }: { x: number; y: number }) {
   return [frame, image];
 }
 
-function table(scene: Phaser.Scene) {
+/** La madera la usan los que no tienen superficie propia y el juego de pedidos, pensado para verse sobre ella. */
+function table(scene: Phaser.Scene, id: BossId, orders: boolean) {
+  const own = orders ? undefined : bossSurface(scene, id);
+  if (own) return [own];
   const { x, y, width, height } = TABLE;
   const edge = scene.add
     .graphics()
