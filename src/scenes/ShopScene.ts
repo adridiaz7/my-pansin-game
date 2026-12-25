@@ -705,16 +705,11 @@ export class ShopScene extends Phaser.Scene {
   /** Cae la persiana, el jefe la abre, se presenta, se pelea, se despide y vuelve a caer. */
   private tickBoss(gameMs: number): void {
     const flow = this.flow!;
-    let ms = gameMs;
-    if (flow?.phase === 'bossIntro' && !this.boss && !this.launcher!.busy) {
-      this.openBoss();
-      // El tiempo de este fotograma es de antes de que llegara.
-      ms = 0;
-    }
+    if (flow?.phase === 'bossIntro' && !this.boss && !this.launcher!.busy) this.openBoss();
     if (!this.boss) return;
     const { boss, bossGame, bossIntro, bossView, cinematic, shutter } = this;
     if (flow.phase === 'bossIntro') {
-      for (const sound of bossIntro!.advance(ms)) this.audio.play(sound);
+      for (const sound of bossIntro!.advance(gameMs)) this.audio.play(sound);
       const frame = bossIntro!.frame;
       if (bossIntro!.done) flow.fight();
       cinematic!.showIntro(frame, this.clock.nowMs);
@@ -732,14 +727,16 @@ export class ShopScene extends Phaser.Scene {
       shutter!.show(null);
       this.shutterShake = 0;
       this.bossSays(undefined);
-      this.bossRunner?.tick(ms);
+      this.bossRunner?.tick(gameMs);
     }
-    bossGame?.tick(ms, flow.phase === 'boss');
+    bossGame?.tick(gameMs, flow.phase === 'boss');
     const over = flow.phase === 'results';
     if (over || (flow.phase === 'wrapUp' && !this.launcher!.busy)) {
       const before = this.outroMs;
       // En la evaluación la persiana ya está abajo, aunque el último fotograma haya quedado corto.
-      this.outroMs = over ? Math.max(before, outroCloseAt() + BOSS_UI.outro.closeMs) : before + ms;
+      this.outroMs = over
+        ? Math.max(before, outroCloseAt() + BOSS_UI.outro.closeMs)
+        : before + gameMs;
       for (const sound of outroSounds(before, this.outroMs)) this.audio.play(sound);
       const frame = outroFrame(this.outroMs);
       if (frame.enter > 0) bossView!.leave();
@@ -749,7 +746,7 @@ export class ShopScene extends Phaser.Scene {
       this.shutterShake = frame.shake;
       if (frame.talking && !over) this.bossSays(completed ? 'won' : 'lost');
     }
-    bossView!.update(boss.pieces, ms);
+    bossView!.update(boss.pieces, gameMs);
   }
 
   /** Quién viene. Hasta decidir qué día sale cada uno, el alcalde (GDD §6.3). */
