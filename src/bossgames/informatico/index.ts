@@ -1,8 +1,9 @@
 /** Une las reglas de «Ramen contra ventanas» con su dibujo, los gestos del dedo y los sonidos. */
-import type { BossEvents } from '../../core/boss';
-import type { EventBus } from '../../core/events';
+import { pick } from '../../core/rng';
 import { es } from '../../i18n/es';
 import type { Point } from '../../ui/coords';
+import { ShowView } from '../shared/ShowView';
+import type { ShowStage } from '../shared/show';
 import type { BossGame, BossGameContext, BossGameDefinition } from '../types';
 import {
   BOWL,
@@ -16,11 +17,17 @@ import {
   popupRect,
   STIR_PASS,
 } from './layout';
-import { createRamen, type Ingredient, type RamenEvents } from './logic';
+import { drawAnswers } from './art';
+import { CASCADE } from './encore';
+import { CascadeView } from './encoreView';
+import { createInformatico } from './fight';
+import type { Ingredient } from './logic';
 import { RamenView } from './view';
 
-/** Los fotogramas que deja el bot entre gesto y gesto. */
+/** Los fotogramas que deja el bot entre gesto y gesto, antes de saltar el intermedio y entre ventanas. */
 const BOT_FRAMES = 5;
+const BOT_SKIP_FRAMES = 60;
+const BOT_POP_FRAMES = 20;
 const BOT = { pointerId: 1 };
 
 /** Lo que está haciendo un dedo. */
@@ -33,66 +40,88 @@ function createRamenGame({
   scene,
   depth,
   input,
-  bus: shared,
+  bus,
   rng,
   speed,
   playSound,
 }: BossGameContext): BossGame {
-  // El mismo bus, con los avisos que solo entiende este juego.
-  const bus = shared as EventBus<BossEvents & RamenEvents>;
-  const fight = createRamen({ bus, rng, speed, texts: es.boss.informatico });
-  const view = new RamenView(scene, depth, fight);
+  const texts = es.boss.informatico;
+  const { show, events, ramen, cascade, fight } = createInformatico({ bus, rng, speed, texts });
+  const view = new RamenView(scene, depth, ramen);
+  const windows = new CascadeView(scene, depth);
+  const { intermission, encore } = texts;
+  const answers = scene.add.container(0, 0);
+  drawAnswers(scene, answers, texts.yes, texts.no);
+  const showView = new ShowView(
+    scene,
+    depth + 5,
+    'informatico',
+    {
+      gag: intermission.gag,
+      next: intermission.next,
+      skip: intermission.skip,
+      encore: encore.shout,
+      prize: encore.prize,
+      counter: encore.counter,
+      full: encore.full,
+    },
+    show,
+    answers,
+  );
+  let stage: ShowStage = 'fight';
+  let onStage = false;
+  let waited = 0;
   const touches = new Map<number, Touch>();
   let playing = false;
   let frame = 0;
   let botHolding = false;
   let botSide = 1;
   /** Las que había antes del último paso del tiempo: un «¡ERROR!» las borra y hay que pintar cómo se van. */
-  let lastPopups = fight.popups;
+  let lastPopups = ramen.popups;
 
   /** Deja de arrastrar, remover y verter. */
   const release = () => {
     touches.clear();
-    fight.hold(false);
+    ramen.hold(false);
     view.setDrag(undefined);
   };
 
-  bus.on('working', ({ ingredient }) => {
+  events.on('working', ({ ingredient }) => {
     playSound(ingredient === 'broth' ? 'coger' : 'plop');
   });
-  bus.on('worked', () => {
+  events.on('worked', () => {
     release();
     playSound('lista');
   });
-  bus.on('added', ({ ingredient }) => {
+  events.on('added', ({ ingredient }) => {
     view.added(ingredient);
     playSound('plop');
   });
-  bus.on('removed', ({ ingredient }) => view.removed(ingredient));
-  bus.on('wrong', () => {
+  events.on('removed', ({ ingredient }) => view.removed(ingredient));
+  events.on('wrong', () => {
     view.wrong();
     playSound('error');
   });
-  bus.on('popupOut', () => playSound('tocarBoton'));
-  bus.on('popupClosed', ({ popup }) => {
+  events.on('popupOut', () => playSound('tocarBoton'));
+  events.on('popupClosed', ({ popup }) => {
     view.popupClosed(popup);
     playSound('apartar');
   });
-  bus.on('dodged', ({ popup }) => {
+  events.on('dodged', ({ popup }) => {
     view.dodged(popup);
     playSound('aire');
   });
-  bus.on('crashed', () => {
+  events.on('crashed', () => {
     release();
     view.crashed(lastPopups);
     playSound('derrumbe');
   });
-  bus.on('answered', () => playSound('apartar'));
-  bus.on('hung', () => {
+  events.on('answered', () => playSound('apartar'));
+  events.on('hung', () => {
     view.hung();
     playSound('derrumbe');
   });
-  bus.on('bossEnded', ({ completed }) => {
+  events.on('bossEnded', ({ completed }) => {
     release();
     if (!completed) return;
     view.completed();
@@ -100,26 +129,57 @@ function createRamenGame({
   });
 
   const tap = () => {
-    if (fight.tap()) playSound('picotazo');
+    if (ramen.tap()) playSound('picotazo');
+  };
+
+  const pop = (x: number, y: number) => {
+    const notice = cascade.tap(x, y);
+    if (!notice) return;
+    const before = show.extra;
+    show.earn(CASCADE.coins);
+    const added = show.extra - before;
+    windows.popped(notice, added > 0 ? encore.catch(added) : encore.enough);
+    playSound(added > 0 ? 'plop' : 'apartar');
+  };
+
+  /** Lo que suena y se dice al empezar cada etapa. */
+  const enter = (now: ShowStage) => {
+    stage = now;
+    release();
+    if (now === 'intermission') {
+      showView.say(pick(rng, intermission.lines));
+      playSound('lista');
+    } else if (now === 'announce') {
+      playSound('racha');
+    } else if (now === 'encore') {
+      playSound('tocarBoton');
+    } else if (now === 'done' && show.extra > 0) {
+      playSound('caja');
+    }
   };
 
   const offs = [
     input.on('pointerDown', ({ x, y, pointerId }) => {
       if (!playing) return;
+      // En el intermedio salta; en el bis revienta.
+      if (show.tap()) {
+        if (show.stage === 'encore') pop(x, y);
+        return;
+      }
       const at = { x, y };
-      const { finale, work } = fight;
+      const { finale, work } = ramen;
       if (finale) {
         const button = BUTTONS.findIndex((rect) => contains(rect, at));
-        if (button >= 0) fight.answer((button === 0) === finale.yesFirst);
+        if (button >= 0) ramen.answer((button === 0) === finale.yesFirst);
         return;
       }
       // Las ventanas tapan: la de encima se queda el toque.
-      const popup = [...fight.popups].reverse().find((item) => contains(popupRect(item), at));
+      const popup = [...ramen.popups].reverse().find((item) => contains(popupRect(item), at));
       if (popup) {
-        if (contains(closeRect(popup), at)) fight.pressClose(popup.id);
+        if (contains(closeRect(popup), at)) ramen.pressClose(popup.id);
         return;
       }
-      if (fight.stunned) return;
+      if (ramen.stunned) return;
       if (work) {
         if (!contains(BOWL_ZONE, at)) return;
         if (work.gesture === 'tap') tap();
@@ -127,12 +187,12 @@ function createRamenGame({
           touches.set(pointerId, { kind: 'stir', stirrer: createStirrer(x) });
         else {
           touches.set(pointerId, { kind: 'hold' });
-          fight.hold(true);
+          ramen.hold(true);
           playSound('chorro');
         }
         return;
       }
-      const ingredient = fight.tray.find(
+      const ingredient = ramen.tray.find(
         (item, slot) => item !== null && contains(cellRect(slot), at),
       );
       if (!ingredient) return;
@@ -142,20 +202,20 @@ function createRamenGame({
     }),
     input.on('pointerMove', ({ x, y, pointerId }) => {
       const touch = touches.get(pointerId);
-      if (!playing || !touch) return;
+      if (!playing || !touch || show.stage !== 'fight') return;
       const at = { x, y };
       if (touch.kind === 'drag') view.setDrag({ ingredient: touch.ingredient, at });
-      else if (touch.kind === 'hold') fight.hold(contains(BOWL_ZONE, at));
-      else if (contains(BOWL_ZONE, at) && touch.stirrer(x) && fight.stir()) playSound('chof');
+      else if (touch.kind === 'hold') ramen.hold(contains(BOWL_ZONE, at));
+      else if (contains(BOWL_ZONE, at) && touch.stirrer(x) && ramen.stir()) playSound('chof');
     }),
     input.on('pointerUp', ({ pointerId, x, y, cancelled }) => {
       const touch = touches.get(pointerId);
       if (!touch) return;
       touches.delete(pointerId);
-      if (touch.kind === 'hold') fight.hold(false);
+      if (touch.kind === 'hold') ramen.hold(false);
       if (touch.kind !== 'drag') return;
       view.setDrag(undefined);
-      if (playing && !cancelled && contains(BOWL_ZONE, { x, y })) fight.drop(touch.ingredient);
+      if (playing && !cancelled && contains(BOWL_ZONE, { x, y })) ramen.drop(touch.ingredient);
     }),
   ];
 
@@ -166,20 +226,42 @@ function createRamenGame({
 
   return {
     fight,
-    setVisible: (visible) => view.setVisible(visible),
+    setVisible(visible) {
+      onStage = visible;
+      view.setVisible(visible);
+    },
     tick(dtMs, isPlaying) {
       playing = isPlaying;
       if (playing) {
-        lastPopups = [...fight.popups];
+        lastPopups = [...ramen.popups];
         fight.advance(dtMs);
       }
-      view.update(dtMs, playing);
+      if (show.stage !== stage) enter(show.stage);
+      // Con la pelea parada o en el bis, la mesa no se mueve; en el bis, además, se despeja.
+      view.setVisible(onStage && stage !== 'encore');
+      view.update(dtMs, playing && stage === 'fight');
+      windows.update(stage === 'encore' ? cascade.windows : null, dtMs);
+      showView.update(dtMs, fight.leftMs);
     },
     paymentAt: { x: 790, y: 470 },
     playToWin(bot) {
-      if (frame++ % BOT_FRAMES > 0) return;
-      const { finale, work } = fight;
-      const popup = fight.popups.at(-1);
+      frame++;
+      if (show.stage !== 'fight') {
+        if (botHolding) {
+          botHolding = false;
+          bot.pointerUp({ ...BOWL, ...BOT });
+        }
+        waited++;
+        if (show.stage === 'intermission' && waited % BOT_SKIP_FRAMES === 0) press(bot, BOWL);
+        else if (show.stage === 'encore' && frame % BOT_POP_FRAMES === 0) {
+          const top = cascade.windows.at(-1);
+          if (top) press(bot, centerOf(top));
+        }
+        return;
+      }
+      if (frame % BOT_FRAMES > 0) return;
+      const { finale, work } = ramen;
+      const popup = ramen.popups.at(-1);
       // Antes de ir a por otra cosa, suelta lo que vertía.
       if (botHolding && (popup || work?.gesture !== 'hold')) {
         botHolding = false;
@@ -189,7 +271,7 @@ function createRamenGame({
         if (!finale.ready) return;
         press(bot, centerOf(BUTTONS[finale.question.yes === finale.yesFirst ? 0 : 1]));
       } else if (popup) press(bot, centerOf(closeRect(popup)));
-      else if (fight.stunned) return;
+      else if (ramen.stunned) return;
       else if (work?.gesture === 'tap') press(bot, BOWL);
       else if (work?.gesture === 'stir') {
         botSide = -botSide;
@@ -199,8 +281,8 @@ function createRamenGame({
       } else if (work) {
         if (!botHolding) bot.pointerDown({ ...BOWL, ...BOT });
         botHolding = true;
-      } else if (fight.next) {
-        const from = centerOf(cellRect(fight.tray.indexOf(fight.next)));
+      } else if (ramen.next) {
+        const from = centerOf(cellRect(ramen.tray.indexOf(ramen.next)));
         bot.pointerDown({ ...from, ...BOT });
         bot.pointerMove({ ...BOWL, ...BOT });
         bot.pointerUp({ ...BOWL, ...BOT });
@@ -227,6 +309,8 @@ export const bossGame: BossGameDefinition = {
     'error',
     'derrumbe',
     'encajar',
+    'racha',
+    'caja',
   ],
   create: createRamenGame,
 };

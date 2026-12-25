@@ -474,6 +474,28 @@ export const es = {
       yes: 'SÍ',
       no: 'NO',
       dialogTitle: 'AVISO FINAL',
+      /** El intermedio: su alegría, una de sus frases y lo que toca en el final. */
+      intermission: {
+        gag: '¡NIVEL FINAL!',
+        lines: [
+          '¡Siete de siete! ¡Combo perfecto! Yo el mío lo perdí en el tutorial.',
+          '¡Jiji! Ahora suena la música épica y el héroe lee la letra pequeña.',
+          '¡Qué ramen! Tiene más nivel que mi mago, y lo subo desde primavera.',
+        ],
+        next: 'AHORA: 3 preguntas. ¡LEE bien los botones, que hacen trampa! El grande y verde suele mentir.',
+        skip: 'TOCA PARA SEGUIR',
+      },
+      /** El bis: se revientan ventanas por monedas. */
+      encore: {
+        shout: '¡REPLAY!',
+        prize: (max: number) =>
+          `¡VENGANZA! Revienta las ventanas\ntocando donde sea: hasta ${max} más`,
+        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        full: '¡EXTRA A TOPE!',
+        catch: (coins: number) => `+${coins}`,
+        /** Con el extra ya lleno, se sigue reventando por gusto. */
+        enough: '¡PUM!',
+      },
       hung: 'SISTEMA COLGADO',
       hungHint: ':(  Respuesta incorrecta.',
       final: '¡COMPILADO!',

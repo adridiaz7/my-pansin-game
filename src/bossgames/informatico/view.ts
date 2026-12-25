@@ -5,7 +5,15 @@ import { es } from '../../i18n/es';
 import type { Point, Rect } from '../../ui/coords';
 import { drawBox, INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
-import { drawBowlBack, drawBowlFront, drawInBowl, drawIngredient } from './art';
+import {
+  drawBowlBack,
+  drawBowlFront,
+  drawInBowl,
+  drawIngredient,
+  GREY,
+  TITLE_BARS,
+  WINDOW,
+} from './art';
 import {
   BOWL,
   BUTTONS,
@@ -27,9 +35,6 @@ type Text = Phaser.GameObjects.Text;
 const PAPER = 0xf4ead8;
 const WOOD = 0x9e6038;
 const WOOD_DARK = 0x6b3a22;
-const WINDOW = 0xd9d4cc;
-const TITLE_BARS = [0x3f5f9e, 0x7a4a9e, 0x2f7d74, 0xb04a34] as const;
-const GREY = 0xa79f96;
 const BLUE = 0x2a4fb0;
 const POP_MS = 320;
 const SHOUT_MS = 800;
