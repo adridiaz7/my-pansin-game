@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BOSS_MUSIC } from '../../src/audio/music';
 import { BOSS, BOSS_UI, DAY_UI, MICROGAME_AREA } from '../../src/config';
-import { BOSS_IDS } from '../../src/core/bosses';
+import { BOSS_IDS, type BossId } from '../../src/core/bosses';
 import { es } from '../../src/i18n/es';
 import type { ShopScene } from '../../src/scenes/ShopScene';
+import { OPENINGS } from '../../src/ui/boss/openings';
 import { MUTE_ICON } from '../../src/ui/sound/muteLayout';
 import { missingImages, openGame } from './harness';
 
@@ -48,13 +49,21 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `tests/e2e/screenshots/jefe-${name}.png` });
 }
 
+/** Lo que dura hasta que sale en grande: la persiana entera, abierta a la manera de ese jefe. */
+function curtainMs(id: BossId = 'alcalde') {
+  const { freezeMs, fleeMs, dropMs, silenceMs, knockMs } = BOSS_UI.intro;
+  return freezeMs + fleeMs + dropMs + silenceMs + knockMs * 3 + OPENINGS[id].ms;
+}
+
+/** Se salta lo que quede de persiana, presentación y reglas: un toque por cada cosa y ni uno más. */
 async function startFight(page: Page) {
   await expect.poll(async () => (await state(page)).boss?.intro).toBeDefined();
-  await advance(page, DAY_UI.pressGuardMs);
-  await tap(page, { x: 480, y: 270 });
-  await expect.poll(async () => (await state(page)).boss?.intro).toBe('rules');
-  await advance(page, DAY_UI.pressGuardMs);
-  await tap(page, { x: 480, y: 270 });
+  for (let i = 0; i < 3; i++) {
+    await advance(page, DAY_UI.pressGuardMs);
+    // Un toque de más caería ya en la pelea, sobre el botón de acertar.
+    if ((await state(page)).phase !== 'bossIntro') break;
+    await tap(page, { x: 480, y: 270 });
+  }
   await expect.poll(async () => (await state(page)).phase).toBe('boss');
 }
 
@@ -73,11 +82,10 @@ test.use({ viewport: { width: 960, height: 540 } });
 
 test('entra a lo grande, se aparta hasta su sitio y explica las reglas', async ({ page }) => {
   const errors = await openGame(page, URL);
-  await expect.poll(async () => (await state(page)).boss?.intro).toBe('dark');
-  await shot(page, 'entrada-1-campanilla');
+  await expect.poll(async () => (await state(page)).boss?.intro).toBeDefined();
   // Se pasa de golpe por cada tramo: con fotogramas reales, el momento de la captura bailaría.
-  const { darkMs, enterMs, talkMs, shrinkMs, rulesMs } = BOSS_UI.intro;
-  await advance(page, darkMs + enterMs);
+  const { enterMs, talkMs, shrinkMs, rulesMs } = BOSS_UI.intro;
+  await advance(page, curtainMs() + enterMs);
   expect((await state(page)).boss?.intro).toBe('big');
   await shot(page, 'entrada-2-grande');
   expect(await missingImages(page), 'imágenes sin cargar').toBe(0);
@@ -188,9 +196,8 @@ test('viene todos los días, y con `jefe=0` ninguno', async ({ page }) => {
 for (const id of BOSS_IDS.filter((boss) => boss !== 'alcalde')) {
   test(`${id}: entra en su mundo, le da la manía y sale en la evaluación`, async ({ page }) => {
     const errors = await openGame(page, `/?jefe=${id}&intro=0&relleno=todo&seed=${id}`);
-    await expect.poll(async () => (await state(page)).boss?.intro).toBe('dark');
-    const { darkMs, enterMs } = BOSS_UI.intro;
-    await advance(page, darkMs + enterMs + 100);
+    await expect.poll(async () => (await state(page)).boss?.intro).toBeDefined();
+    await advance(page, curtainMs(id) + BOSS_UI.intro.enterMs + 100);
     await shot(page, `${id}-1-entrada`);
     await startFight(page);
     await playStep(page, SUCCESS);
@@ -220,13 +227,12 @@ test('habla con su voz y suena su música, que calla con el silencio y al acabar
       return { speech: speech(), music: music() };
     });
   const errors = await openGame(page, '/?jefe=pirata&intro=0&relleno=todo&seed=musica');
-  await expect.poll(async () => (await state(page)).boss?.intro).toBe('dark');
+  await expect.poll(async () => (await state(page)).boss?.intro).toBeDefined();
   // Dos toques al altavoz: el gesto que pide el navegador, sin cambiar nada.
   await tap(page, MUTE_ICON);
   await tap(page, MUTE_ICON);
   expect((await heard()).speech).toEqual([]);
-  const { darkMs, enterMs } = BOSS_UI.intro;
-  await advance(page, darkMs + enterMs + 100);
+  await advance(page, curtainMs('pirata') + BOSS_UI.intro.enterMs + 100);
   await expect.poll(heard).toEqual({ speech: ['pirata/enter'], music: BOSS_MUSIC.pirata });
 
   await tap(page, MUTE_ICON);

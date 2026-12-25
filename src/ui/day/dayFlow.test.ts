@@ -68,6 +68,18 @@ describe('las fases del día en pantalla', () => {
     expect(day.phase).toBe('results');
   });
 
+  it('si queda algo por ver de la despedida, se salta el resto y espera solo eso', () => {
+    const day = flow(false);
+    day.bossArrives();
+    day.fight();
+    day.end();
+    day.skipOutro(900);
+    day.advance(899, false);
+    expect(day.phase).toBe('wrapUp');
+    day.advance(1, false);
+    expect(day.phase).toBe('results');
+  });
+
   it('tras el jefe se ve un momento cómo ha quedado su objeto', () => {
     const day = flow(false);
     day.bossArrives();

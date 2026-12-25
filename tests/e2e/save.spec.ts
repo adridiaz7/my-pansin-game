@@ -91,11 +91,11 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `tests/e2e/screenshots/guardado-${name}.png` });
 }
 
-/** Deja el día sin atender a nadie hasta que se acabe. */
+/** Deja el día sin atender a nadie hasta que se acabe, jefe incluido: de ahí los saltos tan largos. */
 async function letItEnd(page: Page) {
   await expect
     .poll(async () => {
-      await page.evaluate(() => (window as unknown as SaveWindow).__pansin.advance(30_000));
+      await page.evaluate(() => (window as unknown as SaveWindow).__pansin.advance(60_000));
       return (await state(page)).phase;
     })
     .toBe('results');

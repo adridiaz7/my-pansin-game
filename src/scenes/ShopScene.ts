@@ -43,8 +43,18 @@ import { addActionButton } from '../ui/ActionButton';
 import { createBossRunner, type BossRunner } from '../ui/boss/bossRunner';
 import { BossStage } from '../ui/boss/BossStage';
 import { BossView } from '../ui/boss/BossView';
-import { createBossIntro, outroFrame, type BossIntro } from '../ui/boss/cinematic';
+import {
+  createBossIntro,
+  outroCloseAt,
+  outroFrame,
+  outroSounds,
+  type BossIntro,
+  type IntroStage,
+} from '../ui/boss/cinematic';
 import { CinematicView } from '../ui/boss/CinematicView';
+import { fleeing } from '../ui/boss/flee';
+import { OPENINGS } from '../ui/boss/openings';
+import { ShutterView } from '../ui/boss/ShutterView';
 import type { ClientArt } from '../ui/client/clientArt';
 import { CLIENT_ART } from '../ui/client/clients';
 import { isInside } from '../ui/coords';
@@ -77,7 +87,7 @@ import type { StepLauncher } from '../ui/shop/orderRunner';
 import { OrderBubble } from '../ui/shop/OrderBubble';
 import { createOrderRunner, type OrderRunner } from '../ui/shop/orderRunner';
 import { BUBBLE, SLOT_X, slotRect } from '../ui/shop/queueLayout';
-import { createQueueModel, type QueueModel } from '../ui/shop/queueModel';
+import { createQueueModel, type Actor, type QueueModel } from '../ui/shop/queueModel';
 import { QueueView } from '../ui/shop/QueueView';
 import { createGuidedOrder } from '../ui/story/guidedOrder';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
@@ -131,7 +141,13 @@ const DEPTH = {
   boss: 32,
   hud: 40,
   panel: 2000,
+  /** La persiana tapa hasta al jefe que se despide. */
+  shutter: 2001,
 };
+/** En estos tramos de su entrada aún se ve la tienda. */
+const SHOP_STILL_SEEN: readonly IntroStage[] = ['freeze', 'flee', 'drop'];
+/** Y en estos, tras la persiana cerrada, aún no suena su música. */
+const STILL_SILENT: readonly IntroStage[] = [...SHOP_STILL_SEEN, 'silence', 'knocks'];
 const INK_LINE = 2;
 /** Cómo se anuncia cada suceso. */
 const ANNOUNCE: Record<DayEventKind, string> = {
@@ -177,6 +193,13 @@ export class ShopScene extends Phaser.Scene {
   private bossStage: BossStage | undefined;
   private bossIntro: BossIntro | undefined;
   private cinematic: CinematicView | undefined;
+  private shutter: ShutterView | undefined;
+  /** Los clientes tal y como estaban al cortarse el servicio, para verlos huir. */
+  private cut: { actors: readonly Actor[]; nowMs: number } | undefined;
+  /** Ya se ve su mundo en vez de la tienda. */
+  private inBossWorld = false;
+  /** Sacudida de la persiana en este fotograma; `null` si no está en juego. */
+  private shutterShake: number | null = null;
   /** Lo que lleva la despedida del jefe. */
   private outroMs = 0;
   /** La frase que está diciendo el jefe, si habla. */
@@ -201,6 +224,9 @@ export class ShopScene extends Phaser.Scene {
     this.launcher = this.log = this.hud = this.closePanel = undefined;
     this.boss = this.bossGame = this.bossRunner = this.bossView = undefined;
     this.bossIntro = this.bossStage = this.cinematic = undefined;
+    this.shutter = this.cut = undefined;
+    this.inBossWorld = false;
+    this.shutterShake = null;
     this.outroMs = 0;
     this.bossLine = undefined;
     this.resultsShown = false;
@@ -268,9 +294,7 @@ export class ShopScene extends Phaser.Scene {
     this.tickBoss(gameMs);
     if (this.inStory) this.tickGuided(gameMs);
     this.panelGuardMs = Math.max(0, this.panelGuardMs - gameMs);
-    this.queue.sync(this.shop?.customers ?? []);
-    this.queue.advance(gameMs);
-    this.queueView.update(this.queue.actors, this.clock.nowMs);
+    this.drawQueue(gameMs);
 
     const attended = this.shop?.customers[0];
     const serving = flow?.phase === 'service' || (this.inStory && this.servedMs === null);
@@ -284,17 +308,19 @@ export class ShopScene extends Phaser.Scene {
     if (day) {
       const { reputation, earned, goal, streak, elapsedMs, durationMs } = day;
       const { boss } = this;
-      // Con el jefe, el reloj y el aviso son los suyos, y la racha no cuenta.
-      const leftMs = boss ? boss.leftMs : durationMs - elapsedMs;
+      // Con el jefe, el reloj y el aviso son los suyos, y la racha no cuenta. Hasta que se ve su mundo,
+      // el marcador sigue siendo el de la tienda recién cerrada.
+      const fighting = this.inBossWorld ? boss : undefined;
+      const leftMs = fighting ? fighting.leftMs : durationMs - elapsedMs;
       this.hud!.update(
         {
           reputation,
           earned,
           goal,
           time: remainingText(0, Math.max(0, leftMs)),
-          closed: day.phase !== 'open' && !boss,
-          hurry: leftMs <= (boss ? BOSS_UI.hurryMs : DAY_UI.hurryMs),
-          streak: boss ? null : streak,
+          closed: day.phase !== 'open' && !fighting,
+          hurry: leftMs <= (fighting ? BOSS_UI.hurryMs : DAY_UI.hurryMs),
+          streak: fighting ? null : streak,
           rush: day.isActive('rush'),
         },
         gameMs,
@@ -303,7 +329,22 @@ export class ShopScene extends Phaser.Scene {
     this.drawDarkness(gameMs);
     this.drawPaper(gameMs);
     this.drawQuake(gameMs);
+    // La tienda, como en el pedo sísmico, solo se mueve de lado.
+    if (this.shutterShake !== null) shakeView(this, { x: this.shutterShake, y: 0 });
     if (flow?.phase === 'results' && !this.resultsShown) this.showResults();
+  }
+
+  /** La cola; cortado el servicio, los que quedaban se quedan quietos un momento y salen corriendo. */
+  private drawQueue(gameMs: number): void {
+    const { cut, bossIntro } = this;
+    if (cut) {
+      const ms = bossIntro?.frame.fleeMs ?? 0;
+      this.queueView.update(fleeing(cut.actors, ms), ms > 0 ? this.clock.nowMs : cut.nowMs);
+      return;
+    }
+    this.queue.sync(this.shop?.customers ?? []);
+    this.queue.advance(gameMs);
+    this.queueView.update(this.queue.actors, this.clock.nowMs);
   }
 
   /** Con un pedido a medias no se ven: se lanzan entre uno y otro. */
@@ -372,6 +413,8 @@ export class ShopScene extends Phaser.Scene {
             leftMs: this.boss.leftMs,
             result: this.boss.result,
             intro: this.bossIntro!.frame.stage,
+            /** Cuánta pantalla tapa la persiana, de 0 a 1. */
+            shutter: this.shutter!.covering,
             phase: this.bossGame?.fight.phase,
           }
         : null,
@@ -622,7 +665,15 @@ export class ShopScene extends Phaser.Scene {
       else hud.announce(stolen > 0 ? es.day.robbed(stolen) : es.day.dwarfsAway);
     });
     bus.on('streakChanged', ({ from, to }) => hud.streakChanged(from, to));
-    bus.on('bossArrived', () => flow.bossArrives());
+    bus.on('bossArrived', () => {
+      // Los que quedaban ya no cuentan: se guarda dónde estaban, para verlos huir, y se corta lo que hubiera a medias.
+      this.cut = {
+        actors: this.queue.actors.map((actor) => ({ ...actor })),
+        nowMs: this.clock.nowMs,
+      };
+      runner.abort();
+      flow.bossArrives();
+    });
     bus.on('dayEnded', ({ cancelledAttemptId }) => {
       // Con `?microgame=` se está probando uno suelto: no se le pone la evaluación encima.
       if (freePlay) return;
@@ -651,35 +702,49 @@ export class ShopScene extends Phaser.Scene {
     }
   }
 
-  /** El jefe aparece cuando se cierra el último microjuego, se presenta, se pelea y se despide. */
+  /** Cae la persiana, el jefe la abre, se presenta, se pelea, se despide y vuelve a caer. */
   private tickBoss(gameMs: number): void {
     const flow = this.flow!;
     if (flow?.phase === 'bossIntro' && !this.boss && !this.launcher!.busy) this.openBoss();
     if (!this.boss) return;
-    const { boss, bossGame, bossIntro, bossView, cinematic } = this;
+    const { boss, bossGame, bossIntro, bossView, cinematic, shutter } = this;
     if (flow.phase === 'bossIntro') {
-      bossIntro!.advance(gameMs);
+      for (const sound of bossIntro!.advance(gameMs)) this.audio.play(sound);
+      const frame = bossIntro!.frame;
       if (bossIntro!.done) flow.fight();
-      cinematic!.showIntro(bossIntro!.frame, this.clock.nowMs);
-      this.bossSays(bossIntro!.frame.talking ? 'enter' : undefined);
-      bossView!.setSeated(bossIntro!.frame.seated);
-      bossGame?.setVisible(bossIntro!.frame.seated);
-      // La tienda se cambia por su mundo cuando está del todo a oscuras.
-      if (bossIntro!.frame.stage !== 'dark') this.enterBossWorld();
+      cinematic!.showIntro(frame, this.clock.nowMs);
+      shutter!.show(frame.curtain);
+      this.shutterShake = frame.shake;
+      // Se apartó antes de que acabara la frase: que la termine.
+      if (frame.talking) this.bossSays('enter');
+      bossView!.setSeated(frame.seated);
+      bossGame?.setVisible(frame.seated);
+      if (!SHOP_STILL_SEEN.includes(frame.stage)) this.enterBossWorld();
+      if (!STILL_SILENT.includes(frame.stage)) this.audio.music(BOSS_MUSIC[this.bossId]);
     }
     if (flow.phase === 'boss') {
       cinematic!.hide();
+      shutter!.show(null);
+      this.shutterShake = 0;
       this.bossSays(undefined);
       this.bossRunner?.tick(gameMs);
     }
     bossGame?.tick(gameMs, flow.phase === 'boss');
-    if (flow.phase === 'wrapUp' && !this.launcher!.busy) {
-      this.outroMs += gameMs;
+    const over = flow.phase === 'results';
+    if (over || (flow.phase === 'wrapUp' && !this.launcher!.busy)) {
+      const before = this.outroMs;
+      // En la evaluación la persiana ya está abajo, aunque el último fotograma haya quedado corto.
+      this.outroMs = over
+        ? Math.max(before, outroCloseAt() + BOSS_UI.outro.closeMs)
+        : before + gameMs;
+      for (const sound of outroSounds(before, this.outroMs)) this.audio.play(sound);
       const frame = outroFrame(this.outroMs);
       if (frame.enter > 0) bossView!.leave();
       const { completed } = boss.result!;
       cinematic!.showOutro(frame, completed, this.clock.nowMs);
-      if (frame.talking) this.bossSays(completed ? 'won' : 'lost');
+      shutter!.show(frame.curtain);
+      this.shutterShake = frame.shake;
+      if (frame.talking && !over) this.bossSays(completed ? 'won' : 'lost');
     }
     bossView!.update(boss.pieces, gameMs);
   }
@@ -701,7 +766,8 @@ export class ShopScene extends Phaser.Scene {
     const { cast } = es.boss;
     const rules = ownGame?.rules ?? cast[id].rules;
     this.cinematic = new CinematicView(this, DEPTH.panel, id, rules);
-    this.bossIntro = createBossIntro();
+    this.shutter = new ShutterView(this, DEPTH.shutter, OPENINGS[id]);
+    this.bossIntro = createBossIntro(OPENINGS[id], DAY_UI.pressGuardMs);
 
     bus.on('pieceEaten', () => bossView.quirk());
     bus.on('bossEnded', ({ completed, coins, pieces, total }) => {
@@ -714,14 +780,11 @@ export class ShopScene extends Phaser.Scene {
       this.hud!.notice(completed ? cast[id].completed : es.boss.timeUp);
     });
 
-    // Se van calculando mientras la tienda está a oscuras.
+    // Se van calculando mientras cae la persiana.
     for (const line of ['enter', 'won', 'lost'] as const) {
       const mood = line === 'lost' ? 'enfadado' : 'tranquilo';
       this.audio.prepareSpeech(`${id}/${line}`, speechSound(id, cast[id][line], mood));
     }
-    this.audio.play(MOMENTS.bossArrives);
-    // Se llega machacando: un momento sin hacer caso a los toques.
-    this.panelGuardMs = DAY_UI.pressGuardMs;
   }
 
   private openBossGame(definition: BossGameDefinition, bus: EventBus<BossEvents>): void {
@@ -775,9 +838,10 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private enterBossWorld(): void {
+    if (this.inBossWorld) return;
+    this.inBossWorld = true;
     this.bossStage!.show();
     this.hud!.hideReputation();
-    this.audio.music(BOSS_MUSIC[this.bossId]);
   }
 
   /** Se llama en cada fotograma: solo habla o se calla cuando cambia la frase. */
@@ -877,15 +941,18 @@ export class ShopScene extends Phaser.Scene {
       return;
     }
     if (this.flow?.phase === 'bossIntro') {
-      if (!this.boss || this.panelGuardMs > 0) return;
-      this.bossIntro!.skip();
-      // El segundo toque se salta las reglas: que no sea un doble toque sin querer.
-      this.panelGuardMs = DAY_UI.pressGuardMs;
+      // El guion sabe cuándo un toque es machaque y no cuenta.
+      this.bossIntro?.skip();
       return;
     }
     if (this.flow?.phase === 'wrapUp') {
-      const { lookMs, enterMs } = BOSS_UI.outro;
-      if (this.outroMs > lookMs + enterMs + DAY_UI.pressGuardMs) this.flow.skipOutro();
+      const { lookMs, enterMs, closeMs } = BOSS_UI.outro;
+      const closeAt = outroCloseAt();
+      // Un toque corta la despedida, pero la persiana cae igual.
+      if (this.outroMs > lookMs + enterMs + DAY_UI.pressGuardMs && this.outroMs < closeAt) {
+        this.outroMs = closeAt;
+        this.flow.skipOutro(closeMs);
+      }
       return;
     }
     if (this.flow?.phase !== 'service') return;

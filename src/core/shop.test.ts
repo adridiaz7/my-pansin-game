@@ -415,3 +415,20 @@ describe('tienda: parada en seco', () => {
     expect(shop.stop()).toBeNull();
   });
 });
+
+describe('tienda: desalojo', () => {
+  it('se vacía en silencio, devuelve quién había y el paso que se corta, y ya no avanza', () => {
+    const { shop, log } = setup();
+    fill(shop, 2);
+    const attempt = shop.startStep()!;
+    const before = shop.customers;
+    const seen = log.length;
+    expect(shop.evacuate()).toEqual({ customers: before, cancelledAttemptId: attempt.id });
+    expect(shop.customers).toEqual([]);
+    expect(shop.attempt).toBeNull();
+    expect(shop.resolveStep(attempt.id, true)).toBe(false);
+    shop.advance(SHOP.arrivalIntervalMs.max * 3);
+    expect(shop.customers).toEqual([]);
+    expect(log).toHaveLength(seen);
+  });
+});

@@ -418,12 +418,27 @@ export const SCULPTURE = {
 /** El jefe en pantalla. */
 export const BOSS_UI = {
   /**
-   * Su entrada, por tramos: se oscurece la tienda, sale en grande, habla, se aparta hasta su sitio y se
-   * explican las reglas. Se puede saltar tocando.
+   * Su entrada (GDD §6.3): todos quietos, huida, cae la persiana, silencio, tres golpes (`knockMs` cada
+   * uno) y la abre (`openMs`); detrás, sale en grande, habla, se aparta hasta su sitio y se explican las
+   * reglas. Se puede saltar tocando.
    */
-  intro: { darkMs: 700, enterMs: 350, talkMs: 2_800, shrinkMs: 400, rulesMs: 3_500 },
-  /** Al acabar: se ve cómo ha quedado el objeto, vuelve a salir en grande y habla. */
-  outro: { lookMs: 1_200, enterMs: 300, talkMs: 2_800 },
+  intro: {
+    freezeMs: 350,
+    fleeMs: 650,
+    dropMs: 350,
+    silenceMs: 350,
+    knockMs: 350,
+    enterMs: 300,
+    talkMs: 2_300,
+    shrinkMs: 400,
+    rulesMs: 3_500,
+  },
+  /** Lo que tarda en abrirse la persiana según cómo la abra (`ui/boss/openings.ts`). */
+  openMs: { common: 1_100, key: 2_200 },
+  /** Al acabar: se ve cómo ha quedado el objeto, vuelve a salir en grande, habla y cae la persiana. */
+  outro: { lookMs: 1_200, enterMs: 300, talkMs: 2_800, closeMs: 900 },
+  /** El peso de la persiana: rebote, sacudida, onomatopeya de cada golpe y polvo. */
+  curtain: { bounceMs: 260, bouncePx: 24, shakePx: 9, shakeMs: 280, burstMs: 280, dustMs: 550 },
   /** Cuando queda menos de esto, el reloj avisa. */
   hurryMs: 10_000,
   biteMs: 900,

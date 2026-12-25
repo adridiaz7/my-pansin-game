@@ -13,8 +13,8 @@ export interface DayFlow {
   bossArrives(): void;
   /** Se acabó su presentación, o se ha saltado: cuánto dura lo dice `boss/cinematic.ts`. */
   fight(): void;
-  /** No esperar más a la evaluación: ya se ha visto la despedida del jefe. */
-  skipOutro(): void;
+  /** Ya se ha visto la despedida del jefe: no esperar a la evaluación más de `leftMs`. */
+  skipOutro(leftMs?: number): void;
   /** El día ha acabado según el core. */
   end(): void;
   /** `busy`: aún hay un microjuego en pantalla. */
@@ -53,8 +53,8 @@ export function createDayFlow({
     fight() {
       if (phase === 'bossIntro') phase = 'boss';
     },
-    skipOutro() {
-      if (phase === 'wrapUp') waitMs = 0;
+    skipOutro(leftMs = 0) {
+      if (phase === 'wrapUp') waitMs = Math.min(waitMs, leftMs);
     },
     end() {
       if (phase !== 'service' && phase !== 'boss') return;
