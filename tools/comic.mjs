@@ -330,19 +330,50 @@ async function entintar({ rgb, alfa, tono, w, h }, tonos, estilo) {
 }
 
 /**
+ * Alarga una imagen por sus cuatro lados reflejando una banda de cada orilla, de ida y vuelta: para
+ * que un dibujo de 16:9 cubra pantallas más anchas sin repetir lo del centro. En píxeles del original:
+ * `lados` y `vertical`, cuánto se añade; `bandas`, lo ancho que es lo que se refleja a cada lado.
+ */
+async function alargar(imagen, { lados, vertical, bandas: [izquierda, derecha] }) {
+  const { data, info } = await sharp(imagen)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const [w, h] = [width + lados * 2, height + vertical * 2];
+  const vaiven = (d, n) => (d % (n * 2) < n ? d % (n * 2) : n * 2 - 1 - (d % (n * 2)));
+  const columna = (x) =>
+    x < 0 ? vaiven(-x - 1, izquierda) : x >= width ? width - 1 - vaiven(x - width, derecha) : x;
+  const fila = (y) => (y < 0 ? -y - 1 : y >= height ? height * 2 - 1 - y : y);
+  const out = Buffer.alloc(w * h * 3);
+  for (let y = 0; y < h; y++) {
+    const sy = fila(y - vertical);
+    for (let x = 0; x < w; x++) {
+      const i = (sy * width + columna(x - lados)) * 3;
+      data.copy(out, (y * w + x) * 3, i, i + 3);
+    }
+  }
+  return sharp(out, { raw: { width: w, height: h, channels: 3 } })
+    .png()
+    .toBuffer();
+}
+
+/**
  * Un fondo: la franja que pide su ficha, al doble de su tamaño en el juego y sin transparencia.
  * Opcional en la ficha: `lados` recorta esa parte del ancho por cada lado, `estilo` usa otra fuerza y
- * `ajustes` cambia alguno de sus valores solo en esa imagen.
+ * `ajustes` cambia alguno de sus valores solo en esa imagen. Con `borde`, la imagen se alarga antes
+ * reflejando sus orillas (ver `alargar`).
  */
 export async function generarFondo(ficha) {
   const [ancho, alto] = [ficha.ancho * 2, ficha.alto * 2];
-  const original = await sharp(ficha.imagen).metadata();
+  const fuente = ficha.borde ? await alargar(ficha.imagen, ficha.borde) : ficha.imagen;
+  const original = await sharp(fuente).metadata();
   const left = Math.round(original.width * (ficha.lados ?? 0));
   const width = original.width - left * 2;
   const franja = Math.round((width * alto) / ancho);
   const w = Math.round(ancho * ESCALA_TRABAJO);
   const h = Math.round(alto * ESCALA_TRABAJO);
-  const rgb = await sharp(ficha.imagen)
+  const rgb = await sharp(fuente)
     .extract({
       left,
       top: Math.round(original.height * ficha.desde),

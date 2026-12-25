@@ -7,7 +7,6 @@ import { CARRY, DOOR } from './anocheLayout';
 const { at } = ANOCHE;
 const frame = anocheFrame;
 const heard = (from: number, to: number) => anocheSounds(from, to);
-const LAND = at.title + ANOCHE.titleFallMs;
 
 describe('las luces y el dormitorio', () => {
   it('empieza con las dos ventanas encendidas, el cartel y él sentado', () => {
@@ -15,10 +14,7 @@ describe('las luces y el dormitorio', () => {
       bedroomLight: 1,
       pansin: { pose: 'toilet', rise: 0 },
       carry: null,
-      title: null,
       shoe: null,
-      dawn: 0,
-      fade: 0,
     });
     expect(frame(500).card).toBeGreaterThan(0.9);
     expect(frame(at.cramp).card).toBe(0);
@@ -29,7 +25,6 @@ describe('las luces y el dormitorio', () => {
     const cramp = frame(at.fart + 100);
     expect(cramp.pansin.hunch).toBeGreaterThan(0.5);
     expect(cramp.windowShake).not.toBe(0);
-    expect(cramp.shake).toEqual({ x: 0, y: 0 });
     expect(frame(at.dwarfs[0]!).windowShake).toBe(0);
   });
 
@@ -113,35 +108,12 @@ describe('las sombras', () => {
   });
 });
 
-describe('el título y el amanecer', () => {
-  it('cae, rebota y sacude la pantalla una sola vez, corta', () => {
-    expect(frame(at.title - 1).title).toBeNull();
-    expect(frame(at.title + 100).title!.fall).toBeLessThan(1);
-    expect(frame(LAND).title).toMatchObject({ fall: 1 });
-    expect(frame(LAND + ANOCHE.titleBounceMs / 2).title!.bounce).toBeGreaterThan(10);
-    const shaking: number[] = [];
-    for (let ms = 0; ms <= at.end; ms += 16) {
-      const { x, y } = frame(ms).shake;
-      if (x !== 0 || y !== 0) shaking.push(ms);
-    }
-    expect(shaking[0]).toBeGreaterThanOrEqual(LAND);
-    expect(shaking.at(-1)).toBeLessThan(LAND + ANOCHE.shakeMs);
-  });
-
-  it('amanece y funde a negro del todo antes de acabar', () => {
-    expect(frame(at.dawn).dawn).toBe(0);
-    expect(frame(at.fade).dawn).toBe(1);
-    expect(frame(at.end - 100).fade).toBe(1);
-  });
-});
-
 describe('lo que suena', () => {
   it('cada cosa suena una vez, al cruzar su instante', () => {
     expect(heard(0, at.cramp - 1)).toEqual([]);
     expect(heard(at.cramp - 1, at.cramp)).toEqual(['tripas']);
     expect(heard(at.cramp, at.cramp)).toEqual([]);
     expect(heard(at.fart - 16, at.fart)).toEqual(['pedoSismico']);
-    expect(heard(LAND - 16, LAND)).toEqual(['portazo']);
   });
 
   it('de tres en tres pasitos y luego a la carrera', () => {

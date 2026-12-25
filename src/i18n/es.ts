@@ -77,12 +77,21 @@ export const es = {
       reputation: 'Hay una denuncia y una pintada. Cerramos.',
     },
   },
-  /** La partida guardada: el panel del principio y sus avisos. Frases provisionales. */
+  /** El menú principal (GDD §2.3). El título va en inglés a propósito. */
+  menu: {
+    title: { pansin: "PANSIN'S", shitty: 'SHITTY', bakery: 'BAKERY' },
+    story: 'Historia',
+    infinite: 'Infinito',
+    closed: 'Cerrado por obras',
+    settings: 'Ajustes',
+    soundOn: 'Sonido: sí',
+    soundOff: 'Sonido: no',
+    replay: 'Ver «Anoche»',
+    back: 'Volver',
+  },
+  /** La partida guardada: sus carteles del menú y sus avisos. Frases provisionales. */
   save: {
-    title: 'Pansin',
-    saved: 'Tienes una partida a medias.',
-    finished: 'La semana ya ha terminado.',
-    continue: (day: number) => `Continuar (día ${day})`,
+    continue: (day: number) => `Continuar, día ${day}`,
     ending: 'Ver el final',
     newGame: 'Partida nueva',
     confirm: 'Se borrará la partida guardada. ¿Seguro?',
@@ -568,7 +577,6 @@ export const es = {
     shout: '¡PANSIIIN!',
     yes: '¡YA VOY!',
     no: '…No voy.',
-    title: 'PANSIN',
     crickets: 'cri, cri',
     steps: 'tip, tip, tip',
     flush: '¡FLUSHHH!',

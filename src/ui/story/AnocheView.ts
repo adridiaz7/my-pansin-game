@@ -1,19 +1,12 @@
 import * as Phaser from 'phaser';
-import { ANOCHE, COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
+import { ANOCHE, COLORS, GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../../config';
 import { es } from '../../i18n/es';
 import type { Rect } from '../coords';
 import { drawBox, inkText } from '../day/panelParts';
 import { addText } from '../text';
 import type { AnocheFrame, AnocheWord } from './anoche';
-import { drawFacade, drawShoe, drawSky, drawStar } from './anocheArt';
-import {
-  ANOCHE_SILHOUETTES,
-  BATHROOM,
-  BEDROOM,
-  CARRY,
-  FACADE_TEXTURE,
-  TITLE,
-} from './anocheLayout';
+import { drawStar } from './anocheArt';
+import { ANOCHE_SILHOUETTES, ART, BATHROOM, BEDROOM, CARRY } from './anocheLayout';
 
 type Graphics = Phaser.GameObjects.Graphics;
 type Image = Phaser.GameObjects.Image;
@@ -24,26 +17,28 @@ const UNLIT = 0x1a2038;
 const CURTAIN = 0xc9783c;
 /** El filo de luna que separa las sombras de la noche. */
 const RIM = 0x9db2e8;
+/** La madera de los marcos de la fachada. */
+const FRAME = 0x6e4a2e;
 const WARM_RIM = 0xf29a3c;
 
-/** Alto de Pansin en la ventana, en píxeles de juego, y dónde queda su coronilla. */
-const PANSIN = { height: 184, toiletHeight: 156, seatedTop: 380, standingTop: 330 };
+/** Alto de Pansin en la ventana y dónde queda su coronilla, desde el borde de arriba del hueco. */
+const PANSIN = { height: 162, toiletHeight: 138, seatedTop: 30, standingTop: -3 };
 /** Ancho de ella asomada: casi toda la ventana. */
-const AMADA_WIDTH = 270;
+const AMADA_WIDTH = 214;
 /** Los tres cabezones del dormitorio: dónde asoman y cada cual más gordo. */
 const HEADS = [
-  { x: 36, radius: 21 },
-  { x: 262, radius: 29 },
-  { x: 196, radius: 39 },
+  { x: 29, radius: 17 },
+  { x: 208, radius: 23 },
+  { x: 156, radius: 31 },
 ];
 /** Los que cargan con ella, respecto al centro de la comitiva. */
 const PORTERS = [-112, -4, 104];
 const STARS = [
-  { x: 58, y: 42 },
-  { x: 238, y: 30 },
-  { x: 150, y: 74 },
-  { x: 96, y: 108 },
-  { x: 262, y: 96 },
+  { x: 46, y: 32 },
+  { x: 189, y: 23 },
+  { x: 119, y: 57 },
+  { x: 76, y: 83 },
+  { x: 208, y: 74 },
 ];
 /** Las copias de ella que hacen de filo, por detrás, y al final ella. */
 const LAYERS: readonly (readonly [number, number])[] = [
@@ -81,17 +76,13 @@ export class AnocheView {
   private readonly porters: Graphics;
   private readonly lying: Image[];
   private readonly cheer: Graphics;
-  private readonly shoe: Graphics | Image;
+  private readonly shoe: Image;
   private readonly stars: Graphics;
   private readonly words: Map<AnocheWord, Phaser.GameObjects.Text>;
   private readonly card: Phaser.GameObjects.Container;
   private readonly shout: Phaser.GameObjects.Container;
   private readonly yes: Phaser.GameObjects.Container;
   private readonly no: Phaser.GameObjects.Container;
-  private readonly title: Phaser.GameObjects.Text;
-  private readonly dust: Graphics;
-  private readonly dawn: Graphics;
-  private readonly fade: Graphics;
 
   constructor(private readonly scene: Phaser.Scene) {
     const graphics = () => scene.add.graphics();
@@ -102,16 +93,9 @@ export class AnocheView {
         .setTint(COLORS.outline)
         .setTintMode(Phaser.TintModes.FILL);
 
-    const sky = graphics();
-    drawSky(sky);
-    let facade: Graphics | Image;
-    if (FACADE_TEXTURE) {
-      facade = scene.add.image(GAME_WIDTH / 2, 0, FACADE_TEXTURE).setOrigin(0.5, 0);
-      facade.setDisplaySize(MAX_GAME_WIDTH, GAME_HEIGHT);
-    } else {
-      facade = graphics();
-      drawFacade(facade);
-    }
+    const facade = scene.add
+      .image(GAME_WIDTH / 2, GAME_HEIGHT / 2, ART.facade)
+      .setScale(1 / RENDER_SCALE);
     this.rooms = graphics();
     this.amada = silhouette(ANOCHE_SILHOUETTES.amada);
     this.heads = graphics();
@@ -129,9 +113,10 @@ export class AnocheView {
     this.cheer = graphics();
     this.carry = scene.add.container(0, 0, [this.porters, ...this.lying, this.cheer]);
 
-    this.shoe = ANOCHE_SILHOUETTES.shoe
-      ? scene.add.image(0, 0, ANOCHE_SILHOUETTES.shoe).setOrigin(0.5, 1).setScale(0.5)
-      : graphics();
+    this.shoe = scene.add
+      .image(0, 0, ART.shoe)
+      .setOrigin(0.5, 1)
+      .setScale(1 / RENDER_SCALE);
     this.stars = graphics();
 
     this.words = new Map(
@@ -141,34 +126,22 @@ export class AnocheView {
       }),
     );
     this.card = this.balloon({ x: 96, y: 24, width: 196, height: 62 }, es.anoche.card, 30);
-    const shout = { x: 650, y: 186, width: 290, height: 88 };
-    this.shout = this.balloon(shout, es.anoche.shout, 38, [648, 262]);
+    const shout = { x: 610, y: 190, width: 290, height: 88 };
+    this.shout = this.balloon(shout, es.anoche.shout, 38, [582, 272]);
     this.yes = this.balloon(
-      { x: 700, y: 236, width: 214, height: 70 },
+      { x: 690, y: 246, width: 214, height: 70 },
       es.anoche.yes,
       32,
-      [736, 342],
+      [718, 346],
     );
     this.no = this.balloon(
-      { x: 786, y: 284, width: 132, height: 46 },
+      { x: 822, y: 288, width: 126, height: 46 },
       es.anoche.no,
       17,
-      [778, 362],
+      [802, 364],
     );
 
-    this.title = this.comicText(TITLE.x, TITLE.y, es.anoche.title, 138)
-      .setStroke('#1e130f', 24)
-      .setShadow(9, 11, '#7a2a20', 0, true, true);
-    this.dust = graphics();
-    const cover = (color: number) =>
-      graphics()
-        .fillStyle(color)
-        .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2 - 24, -24, MAX_GAME_WIDTH + 48, 600);
-    this.dawn = cover(0xf29a5c).setBlendMode(Phaser.BlendModes.SCREEN);
-    this.fade = cover(COLORS.outline);
-
     this.root = scene.add.container(0, 0, [
-      sky,
       facade,
       this.rooms,
       this.amada,
@@ -182,11 +155,12 @@ export class AnocheView {
       this.shout,
       this.yes,
       this.no,
-      this.dawn,
-      this.title,
-      this.dust,
-      this.fade,
     ]);
+  }
+
+  /** Para que quien la usa la ponga en su capa o la sacuda. */
+  get container(): Phaser.GameObjects.Container {
+    return this.root;
   }
 
   destroy(): void {
@@ -194,7 +168,6 @@ export class AnocheView {
   }
 
   show(frame: AnocheFrame): void {
-    this.root.setPosition(frame.shake.x, frame.shake.y);
     this.drawRooms(frame);
     this.drawBedroom(frame);
     this.drawPansin(frame);
@@ -213,10 +186,6 @@ export class AnocheView {
     pop(this.shout, frame.shout, Math.sin(frame.ms / 40) * 3);
     pop(this.yes, frame.yes, 0);
     pop(this.no, frame.no, 0);
-
-    this.drawTitle(frame);
-    this.dawn.setAlpha(frame.dawn * 0.75);
-    this.fade.setAlpha(frame.fade);
   }
 
   /** El interior de las dos ventanas: la luz. */
@@ -266,10 +235,11 @@ export class AnocheView {
     if (this.pansin.texture.key !== texture) this.pansin.setTexture(texture);
     const height = pose === 'toilet' ? PANSIN.toiletHeight : PANSIN.height;
     const scale = height / this.pansin.height;
-    const top =
+    const offset =
       pose === 'toilet'
         ? PANSIN.seatedTop
         : Phaser.Math.Linear(PANSIN.seatedTop, PANSIN.standingTop, rise);
+    const top = BATHROOM.y + offset;
     // Encogido: más ancho, más bajo y tiritando.
     this.pansin
       .setScale(scale * (1 + 0.1 * hunch), scale * (1 - 0.16 * hunch))
@@ -385,9 +355,7 @@ export class AnocheView {
     this.shoe.setVisible(shoe !== null);
     if (!shoe) return;
     const tilt = (1 - shoe.fall) * 2.4;
-    if (this.shoe instanceof Phaser.GameObjects.Graphics) {
-      drawShoe(this.shoe, shoe.x, shoe.y, tilt);
-    } else this.shoe.setPosition(shoe.x, shoe.y).setRotation(tilt);
+    this.shoe.setPosition(shoe.x, shoe.y).setRotation(tilt);
   }
 
   private drawStars({ stars }: AnocheFrame): void {
@@ -399,25 +367,6 @@ export class AnocheView {
       if (t < 0 || t > 1) return;
       drawStar(g, BEDROOM.x + x, BEDROOM.y + y, 8 + Math.sin(t * Math.PI) * 14, t * 1.6);
     });
-  }
-
-  private drawTitle({ title, dustMs }: AnocheFrame): void {
-    this.title.setVisible(title !== null);
-    if (title) {
-      const { y, bounce, squash } = title;
-      this.title.setPosition(TITLE.x, y - bounce).setScale(1 + 0.12 * squash, 1 - 0.2 * squash);
-    }
-    const g = this.dust.clear();
-    if (dustMs === null) return;
-    const t = dustMs / ANOCHE.dustMs;
-    for (let i = 0; i < 18; i++) {
-      const spread = Math.abs(Math.sin(i * 12.9));
-      const x = TITLE.x + (i / 17 - 0.5) * (560 + 180 * t);
-      const y = TITLE.y + 72 + t * (spread * 40 - 10);
-      const radius = 10 + spread * 14 + t * 14;
-      g.fillStyle(COLORS.flour, 0.9 * (1 - t)).fillCircle(x, y, radius);
-      g.lineStyle(3, COLORS.ink, 0.7 * (1 - t)).strokeCircle(x, y, radius);
-    }
   }
 
   /** Letra de cómic: amarilla con borde de tinta. */
@@ -458,7 +407,12 @@ export class AnocheView {
 function drawRoom(g: Graphics, rect: Rect, light: number, dx: number): void {
   const { x, y, width, height } = rect;
   const left = x + dx;
-  if (dx !== 0) g.fillStyle(COLORS.ink).fillRect(left - 9, y - 9, width + 18, height + 18);
+  // Al temblar, el marco va con la luz y tapa el que está pintado.
+  if (dx !== 0) {
+    g.fillStyle(COLORS.ink).fillRect(left - 9, y - 9, width + 18, height + 18);
+    g.fillStyle(FRAME).fillRect(left - 6, y - 6, width + 12, height + 12);
+    g.fillStyle(COLORS.ink).fillRect(left - 2, y - 2, width + 4, height + 4);
+  }
   g.fillStyle(UNLIT).fillRect(left, y, width, height);
   if (light <= 0) return;
   g.fillStyle(LIT, 0.16 * light).fillRect(left - 20, y - 20, width + 40, height + 40);

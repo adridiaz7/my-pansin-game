@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ANOCHE, DAY_UI } from '../../src/config';
+import { ANOCHE } from '../../src/config';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import type { StoryScene } from '../../src/scenes/StoryScene';
 import type { Rect } from '../../src/ui/coords';
-import { MENU_BUTTONS } from '../../src/ui/save/saveMenuLayout';
+import { signRects } from '../../src/ui/menu/menuLayout';
 import { SKIP_BUTTON } from '../../src/ui/story/storyLayout';
 import { missingImages } from './harness';
+import { expectPhase, menuPhase, reachMenu } from './menuHarness';
 
 /** «Anoche», la escena de entrada (GDD §2.2). */
 type Win = Window & {
@@ -30,7 +31,7 @@ const MOMENTS = {
   '5b-tripas': at.growl + 400,
   '5c-pedo': at.relief + 250,
   '6-sombras': at.shoe + 250,
-  '7-titulo': at.title + ANOCHE.titleFallMs + 900,
+  '7-silencio': at.gone + 300,
 };
 
 const frames = (page: Page) =>
@@ -104,12 +105,10 @@ test('se ve entera, con sus sonidos, y enlaza con la intro', async ({ page }) =>
     await tap(page, ANYWHERE);
     expect(await stepId(page)).toBe('anoche');
   }
-  await goTo(page, at.fade - 500);
-  await shot(page, '8-amanece');
   await goTo(page, at.end);
   await expect.poll(() => stepId(page)).toBe('negro');
   expect(await sounds(page)).toEqual(
-    expect.arrayContaining(['pedoSismico-1', 'pasos-1', 'apagon-2', 'saltar-2', 'portazo-1']),
+    expect.arrayContaining(['pedoSismico-1', 'pasos-1', 'apagon-2', 'saltar-2', 'plop-1']),
   );
   await shot(page, '9-empieza-la-intro');
   expect(errors).toEqual([]);
@@ -118,7 +117,7 @@ test('se ve entera, con sus sonidos, y enlaza con la intro', async ({ page }) =>
 for (const [when, ms] of [
   ['al principio', 0],
   ['a la mitad', at.shout],
-  ['mientras cae el título', at.title + 150],
+  ['cuando cae el zapato', at.shoe + 150],
 ] as const) {
   test(`saltarla ${when} lleva a la intro`, async ({ page }) => {
     const errors = await start(page);
@@ -148,7 +147,9 @@ test('la pausa la para', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('no sale al continuar una partida, y sí al empezar otra', async ({ page }) => {
+test('al abrir el juego sale una vez desde el menú, y no al continuar ni después', async ({
+  page,
+}) => {
   await page.goto('/?historia=0&seed=preparar');
   await page.evaluate(() =>
     localStorage.setItem(
@@ -166,27 +167,22 @@ test('no sale al continuar una partida, y sí al empezar otra', async ({ page })
     ),
   );
   await page.goto('/');
-  const menu = () =>
-    page.evaluate(() =>
-      (window as unknown as Partial<Win>).__pansin?.game.scene.isActive('saveMenu'),
-    );
-  await expect.poll(menu).toBe(true);
-  await page.waitForTimeout(DAY_UI.pressGuardMs + 200);
-  await tap(page, MENU_BUTTONS.left);
-  await expect.poll(menu).toBe(false);
+  await expectPhase(page, 'toca');
+  await advance(page, 500);
+  await tap(page, ANYWHERE);
+  await expectPhase(page, 'anoche');
+  await tap(page, SKIP_BUTTON);
+  await reachMenu(page);
+  await tap(page, signRects(4)[0]!);
+  await expect.poll(() => menuPhase(page)).toBeNull();
   await expect.poll(() => phase(page)).toBe('intro');
   expect(await story(page)).toBeNull();
 
   await page.reload();
-  await expect.poll(menu).toBe(true);
-  await page.waitForTimeout(DAY_UI.pressGuardMs + 200);
-  await tap(page, MENU_BUTTONS.right);
-  await page.waitForTimeout(DAY_UI.pressGuardMs + 200);
-  await tap(page, MENU_BUTTONS.left);
-  await expect.poll(() => stepId(page)).toBe('toca');
+  await expectPhase(page, 'toca');
   await advance(page, 500);
   await tap(page, ANYWHERE);
-  await expect.poll(() => stepId(page)).toBe('anoche');
+  await expectPhase(page, 'drop');
 });
 
 test('con `anoche=1` se repite sola', async ({ page }) => {

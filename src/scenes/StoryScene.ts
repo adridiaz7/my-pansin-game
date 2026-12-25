@@ -324,7 +324,7 @@ export class StoryScene extends Phaser.Scene {
    */
   private drawZoomOut(texture: string, later: Phaser.GameObjects.GameObject[]): void {
     const book = this.objects.find((object) => object.name === BOOK_NAME) as
-      Phaser.GameObjects.Graphics | undefined;
+      Phaser.GameObjects.Container | undefined;
     if (!book) return;
     const black = this.graphics()
       .fillStyle(COLORS.outline)

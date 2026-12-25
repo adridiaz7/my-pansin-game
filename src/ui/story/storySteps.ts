@@ -111,7 +111,7 @@ const inBathroom = (letter: { y: number; fromY?: number }): Layer[] => [
 ];
 
 /** Leyendo, el libro alto le tapa el bigote; cuando te ve, lo baja. */
-const BOOK_Y = { reading: 322, lowered: 404 };
+const BOOK_Y = { reading: 354, lowered: 404 };
 
 /** En el baño, con la puerta abierta, leyendo en el libro lo que acaba de contar. */
 const withBook = (book: { y: number; fromY?: number }): Layer[] => [

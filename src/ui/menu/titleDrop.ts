@@ -82,7 +82,8 @@ function flat(ms: number, plank: PlankId): PlankPose {
 /** El balanceo desde que se engancha: grande al principio y, al final, apenas. */
 function swingAngle(since: number): number {
   const fading = Math.exp(-since / swing.dampMs);
-  const main = (swing.entry - swing.rest) * fading * Math.cos((since / swing.periodMs) * 2 * Math.PI);
+  const main =
+    (swing.entry - swing.rest) * fading * Math.cos((since / swing.periodMs) * 2 * Math.PI);
   const idle = swing.idle * (1 - fading) * Math.sin((since / swing.idlePeriodMs) * 2 * Math.PI);
   return swing.rest + main + idle;
 }

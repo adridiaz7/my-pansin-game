@@ -50,8 +50,8 @@ export const CONFIRM_BUTTONS: { erase: Rect; cancel: Rect } = {
 };
 
 export const SETTINGS_BUTTONS: { sound: Rect; replay: Rect; back: Rect } = {
-  sound: { x: 320, y: 230, width: 380, height: 88 },
-  replay: { x: 320, y: 336, width: 380, height: 88 },
+  sound: { x: 320, y: 252, width: 240, height: 96 },
+  replay: { x: 580, y: 254, width: 224, height: 92 },
   // El cartel cuadrado y pequeño.
-  back: { x: 724, y: 328, width: 96, height: 96 },
+  back: { x: 510, y: 392, width: 104, height: 88 },
 };

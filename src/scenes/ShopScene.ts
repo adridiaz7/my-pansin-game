@@ -541,7 +541,9 @@ export class ShopScene extends Phaser.Scene {
   /** La historia va en su escena; la tienda solo pone el pedido guiado cuando se lo piden. */
   private openStory(): void {
     this.inStory = true;
-    const steps = this.registry.get('storySteps') as StoryData['steps'];
+    // `storySteps`: una escena suelta. `introSteps`: la historia sin lo que ya enseñó el menú.
+    const steps = (this.registry.get('storySteps') ??
+      this.registry.get('introSteps')) as StoryData['steps'];
     const data: StoryData = {
       ...(steps && { steps }),
       onGuidedOrder: (step) => this.openGuidedOrder(step),

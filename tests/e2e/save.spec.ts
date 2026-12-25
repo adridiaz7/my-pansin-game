@@ -3,8 +3,9 @@ import { DAY_UI, STORY_DAYS } from '../../src/config';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { es } from '../../src/i18n/es';
 import { RESTART_BUTTON, RESTART_CONFIRM, resultButtons } from '../../src/ui/day/panelLayout';
-import { MENU_BUTTONS } from '../../src/ui/save/saveMenuLayout';
+import { CONFIRM_BUTTONS, signRects } from '../../src/ui/menu/menuLayout';
 import { openGame } from './harness';
+import { advance, menuPhase, reachMenu } from './menuHarness';
 
 /**
  * La partida guardada en el navegador. Aquí las direcciones van sin parámetros de prueba (salvo
@@ -15,7 +16,7 @@ type SaveWindow = Window & {
     game: {
       scene: {
         isActive(key: string): boolean;
-        getScene(key: string): { children: { list: { text?: string }[] } };
+        getScene(key: string): { children: { list: unknown[] } };
       };
     };
     shop(): ReturnType<ShopScene['snapshot']>;
@@ -26,6 +27,8 @@ type SaveWindow = Window & {
 };
 
 const KEY = 'pansin.save';
+/** Con partida: «Continuar» (o «Ver el final») y «Partida nueva». */
+const [CONTINUE, NEW_GAME] = signRects(4);
 const GAME = {
   version: 2,
   day: 3,
@@ -44,14 +47,17 @@ const active = (page: Page, key: string) =>
     (k) => (window as unknown as Partial<SaveWindow>).__pansin?.game.scene.isActive(k) ?? false,
     key,
   );
+/** Lo escrito en una escena, también dentro de sus carteles. */
 const texts = (page: Page, key: string) =>
-  page.evaluate(
-    (k) =>
-      (window as unknown as SaveWindow).__pansin.game.scene
-        .getScene(k)
-        .children.list.flatMap(({ text }) => (text ? [text] : [])),
-    key,
-  );
+  page.evaluate((k) => {
+    type Item = { text?: string; visible?: boolean; list?: Item[] };
+    const read = (items: Item[]): string[] =>
+      items.flatMap(({ text, visible, list }) =>
+        visible === false ? [] : [...(text ? [text] : []), ...(list ? read(list) : [])],
+      );
+    const scene = (window as unknown as SaveWindow).__pansin.game.scene.getScene(k);
+    return read(scene.children.list as Item[]);
+  }, key);
 const stored = (page: Page, key = KEY) => page.evaluate((k) => localStorage.getItem(k), key);
 const savedGame = async (page: Page) => JSON.parse((await stored(page))!) as typeof GAME;
 
@@ -62,7 +68,8 @@ async function openWith(page: Page, raw: string, url = '/?historia=0'): Promise<
   await page.goto(url);
 }
 
-const menuIsOpen = (page: Page) => expect.poll(() => active(page, 'saveMenu')).toBe(true);
+/** Al abrir sin más pasa por «Toca» y el título; con `historia=0` ya está puesto. */
+const menuIsOpen = reachMenu;
 const shopIsOpen = (page: Page) => expect.poll(() => active(page, 'shop')).toBe(true);
 const notice = (page: Page) =>
   expect.poll(async () => (await active(page, 'saveNotice')) && texts(page, 'saveNotice'));
@@ -127,9 +134,9 @@ test('al superar el día se guarda, y al recargar en la evaluación se continúa
 
   await page.reload();
   await menuIsOpen(page);
-  expect(await texts(page, 'saveMenu')).toContain(es.save.continue(2));
+  expect(await texts(page, 'menu')).toContain(es.save.continue(2));
   await shot(page, '01-continuar');
-  await tap(page, MENU_BUTTONS.left);
+  await tap(page, CONTINUE!);
   await shopIsOpen(page);
   expect(await state(page)).toMatchObject({ phase: 'intro', day: 2, pot: summary!.potEnd });
   await shot(page, '02-dia-2');
@@ -170,21 +177,24 @@ test('partida nueva pide confirmación, y hasta entonces no borra nada', async (
   await openWith(page, JSON.stringify(GAME), '/');
   await menuIsOpen(page);
   // Doble toque: el segundo no llega a confirmar nada.
-  await tap(page, MENU_BUTTONS.right);
-  await tap(page, MENU_BUTTONS.right);
-  expect(await texts(page, 'saveMenu')).toContain(es.save.confirm);
+  await tap(page, NEW_GAME!);
+  await tap(page, NEW_GAME!);
+  expect(await texts(page, 'menu')).toContain(es.save.confirm);
   await shot(page, '03-confirmar');
 
   // El Espacio, en la confirmación, se vuelve atrás.
   await settle(page);
   await page.keyboard.press('Space');
-  await expect.poll(() => texts(page, 'saveMenu')).toContain(es.save.saved);
+  await expect.poll(() => menuPhase(page)).toBe('menu');
+  expect(await texts(page, 'menu')).not.toContain(es.save.confirm);
   expect(await savedGame(page)).toEqual(GAME);
 
   await settle(page);
-  await tap(page, MENU_BUTTONS.right);
+  await tap(page, NEW_GAME!);
   await settle(page);
-  await tap(page, MENU_BUTTONS.left);
+  await tap(page, CONFIRM_BUTTONS.erase);
+  // Amanece antes de la intro.
+  await advance(page, 2500);
   await shopIsOpen(page);
   await expect.poll(() => active(page, 'story')).toBe(true);
   expect(await state(page)).toMatchObject({ day: 1, pot: 0, phase: 'story' });
@@ -194,8 +204,9 @@ test('partida nueva pide confirmación, y hasta entonces no borra nada', async (
 test('con la semana terminada se puede volver a ver el final', async ({ page }) => {
   await openWith(page, JSON.stringify({ ...GAME, day: STORY_DAYS + 1, pot: 99_999 }));
   await menuIsOpen(page);
+  expect(await texts(page, 'menu')).toContain(es.save.ending);
   await shot(page, '04-semana-terminada');
-  await tap(page, MENU_BUTTONS.left);
+  await tap(page, CONTINUE!);
   await shopIsOpen(page);
   expect((await state(page)).phase).toBe('weekOver');
   expect(await texts(page, 'shop')).toContain(es.day.endings.full.title);
@@ -264,7 +275,7 @@ test('las direcciones de prueba no leen ni escriben la partida', async ({ page }
   const raw = JSON.stringify(GAME);
   await openWith(page, raw, '/?historia=0&dia=5&bote=10&duracion=1');
   await shopIsOpen(page);
-  expect(await active(page, 'saveMenu')).toBe(false);
+  expect(await active(page, 'menu')).toBe(false);
   expect(await state(page)).toMatchObject({ day: 5, pot: 10 });
   await openDoors(page);
   await letItEnd(page);
@@ -276,7 +287,7 @@ test('las direcciones de prueba no leen ni escriben la partida', async ({ page }
   for (const query of ['seed=x', 'microgame=hornear', 'client=monja']) {
     await page.goto(`/?historia=0&${query}`);
     await shopIsOpen(page);
-    expect(await active(page, 'saveMenu'), query).toBe(false);
+    expect(await active(page, 'menu'), query).toBe(false);
     expect(await state(page), query).toMatchObject({ day: 1, pot: 0 });
     expect(await stored(page), query).toBe(raw);
   }
@@ -290,11 +301,11 @@ test.describe('en un móvil', () => {
     isMobile: true,
   });
 
-  test('el panel se maneja con el dedo', async ({ page }) => {
+  test('el menú se maneja con el dedo', async ({ page }) => {
     await openWith(page, JSON.stringify(GAME));
     await menuIsOpen(page);
     await shot(page, '09-movil');
-    await tap(page, MENU_BUTTONS.left);
+    await tap(page, CONTINUE!);
     await shopIsOpen(page);
     expect(await state(page)).toMatchObject({ day: 3 });
   });

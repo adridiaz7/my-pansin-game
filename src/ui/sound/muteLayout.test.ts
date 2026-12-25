@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ACTION_BUTTON, GAME_HEIGHT, GAME_WIDTH, MICROGAME_AREA } from '../../config';
 import type { Rect } from '../coords';
 import { RESTART_BUTTON, RESTART_CONFIRM, resultButtons } from '../day/panelLayout';
-import { MENU_BUTTONS } from '../save/saveMenuLayout';
+import { CONFIRM_BUTTONS, SETTINGS_BUTTONS, signRects } from '../menu/menuLayout';
 import { paperRect } from '../shop/paperLayout';
 import { BUBBLE, slotRect } from '../shop/queueLayout';
 import { OPTION_BUTTONS, SKIP_BUTTON } from '../story/storyLayout';
@@ -34,8 +34,10 @@ describe('botón de silencio', () => {
       RESTART_CONFIRM.erase,
       RESTART_CONFIRM.cancel,
       ...Object.values(resultButtons(true)),
-      MENU_BUTTONS.left,
-      MENU_BUTTONS.right,
+      ...signRects(3),
+      ...signRects(4),
+      ...Object.values(CONFIRM_BUTTONS),
+      ...Object.values(SETTINGS_BUTTONS),
     ];
     for (const rect of touchable) {
       expect(overlap(MUTE_BUTTON, rect), JSON.stringify(rect)).toBe(false);

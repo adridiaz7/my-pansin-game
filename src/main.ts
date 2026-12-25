@@ -18,10 +18,10 @@ import { createStorage } from './platform/storage';
 import { watchUserGestures } from './platform/userGesture';
 import { watchVisibility } from './platform/visibility';
 import { BootScene } from './scenes/BootScene';
+import { MenuScene } from './scenes/MenuScene';
 import { MicrogameScene } from './scenes/MicrogameScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { ResultsScene } from './scenes/ResultsScene';
-import { SaveMenuScene } from './scenes/SaveMenuScene';
 import { SaveNoticeScene } from './scenes/SaveNoticeScene';
 import { ShopScene, type ShopSetup } from './scenes/ShopScene';
 import { SoundButtonScene } from './scenes/SoundButtonScene';
@@ -88,7 +88,7 @@ const game = new Phaser.Game({
   scene: [
     BootScene,
     PreloadScene,
-    SaveMenuScene,
+    MenuScene,
     ShopScene,
     MicrogameScene,
     StoryScene,
@@ -116,7 +116,7 @@ game.registry.set(
 // Con los parámetros de prueba no se toca la partida guardada (ui/save/testRun.ts).
 const testRun = isTestRun(params, import.meta.env.DEV);
 game.registry.set('save', createGameSave(testRun ? null : createStorage()));
-// Si hay partida guardada, SaveMenuScene cambia esta semana por ella. La hora solo elige la semilla: con `?seed=` la partida es repetible.
+// Si hay partida guardada, MenuScene cambia esta semana por ella. La hora solo elige la semilla: con `?seed=` la partida es repetible.
 const campaign = startCampaign(params.get('seed') ?? String(Date.now()), firstDay);
 game.registry.set('campaign', { ...campaign, pot: dayParams.pot ?? campaign.pot });
 
@@ -146,10 +146,21 @@ const backend: AudioBackend = !import.meta.env.DEV
         speaker.pauseMusic();
       },
     };
-// El silencio se recuerda también en las partidas de prueba: es una preferencia, no la partida.
+// El silencio (y haber visto «Anoche») se recuerda también en las partidas de prueba: son
+// preferencias, no la partida.
+const preferences = createStorage();
+game.registry.set('preferences', preferences);
+// El menú sale al abrir el juego. Las direcciones de prueba entran directas, salvo con `?menu=1`,
+// que además se salta «Anoche».
+const menuAsked = import.meta.env.DEV && params.get('menu') === '1';
+game.registry.set('menuAsked', menuAsked);
+game.registry.set(
+  'menuWanted',
+  menuAsked || (!testRun && !params.has('historia') && !params.has('intro')),
+);
 const audio = createGameAudio({
   backend,
-  storage: createStorage(),
+  storage: preferences,
   rng: createRng(`${campaign.seed}/audio`),
   ...(import.meta.env.DEV && { warn: (message: string) => console.warn(message) }),
 });
@@ -217,6 +228,10 @@ if (import.meta.env.DEV) {
           ? (game.scene.getScene(StoryScene.KEY) as StoryScene).snapshot()
           : null,
       playDay: () => playDay(game),
+      menu: () =>
+        game.scene.isActive(MenuScene.KEY)
+          ? (game.scene.getScene(MenuScene.KEY) as MenuScene).snapshot()
+          : null,
       sounds: () =>
         soundLog.map(({ source }) => (source.kind === 'zzfx' ? source.variant.id : source.url)),
       speech: () => [...speechLog],
@@ -224,7 +239,10 @@ if (import.meta.env.DEV) {
       /** Adelanta el tiempo simulado sin esperar; respeta la pausa y el paso máximo del reloj. */
       advance(ms: number) {
         for (let left = ms; left > 0; left -= CLOCK_MAX_STEP_MS) {
-          shop().tick(Math.min(left, CLOCK_MAX_STEP_MS));
+          const step = Math.min(left, CLOCK_MAX_STEP_MS);
+          if (game.scene.isActive(MenuScene.KEY)) {
+            (game.scene.getScene(MenuScene.KEY) as MenuScene).tick(step);
+          } else shop().tick(step);
         }
       },
     },

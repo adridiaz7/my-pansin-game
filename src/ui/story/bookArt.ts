@@ -1,21 +1,23 @@
 /**
- * El libro que Pansin lee en el baño y las viñetas como páginas suyas, dibujados por código. Para
- * cambiarlos por imágenes basta con cambiar lo que pintan estas dos funciones.
+ * El libro que Pansin lee en el baño, con sus manos encima, y las viñetas como páginas suyas.
  */
 import * as Phaser from 'phaser';
-import { COLORS } from '../../config';
+import { COLORS, RENDER_SCALE } from '../../config';
 import type { Rect } from '../coords';
+import { ART } from './anocheLayout';
 
 /** Abierto, visto por fuera. (x, y) de la capa es el centro de su borde de abajo. */
-export const BOOK = { width: 228, height: 128 };
+export const BOOK = { width: 184, height: 160 };
 
 /** Lo que sobresalen las tapas de la página. */
 const COVER = 16;
 const LEATHER = 0x7a4a2a;
-const LEATHER_LIGHT = 0x96613a;
 const LEATHER_DARK = 0x52301c;
 const PAPER = 0xf7dcc0;
 const PAPER_EDGE = 0xcdb18e;
+/** Sus manos y los puños de la camisa. */
+const SKIN = 0xd89668;
+const SHIRT = 0xb27a2c;
 
 type Graphics = Phaser.GameObjects.Graphics;
 
@@ -25,63 +27,35 @@ function shape(g: Graphics, color: number, points: [number, number][]): void {
   g.lineStyle(3, COLORS.ink).strokePoints(path, true, true);
 }
 
-/** El libro por fuera: dos tapas en uve, el lomo en medio y el canto de las hojas asomando. */
-export function createBook(scene: Phaser.Scene, x: number, y: number): Graphics {
-  const g = scene.add.graphics().setPosition(x, y);
-  const half = BOOK.width / 2;
-  const top = -BOOK.height;
-  for (const side of [-1, 1]) {
-    // Las hojas, por detrás de la tapa.
-    shape(g, PAPER_EDGE, [
-      [0, top + 12],
-      [side * (half - 8), top - 10],
-      [side * (half - 8), -16],
-      [0, -2],
-    ]);
-    shape(g, side < 0 ? LEATHER : LEATHER_LIGHT, [
-      [0, top + 18],
-      [side * half, top],
-      [side * half, -14],
-      [0, 0],
-    ]);
-    // El filete de la tapa y las esquinas gastadas.
-    g.lineStyle(2, LEATHER_DARK).strokePoints(
-      [
-        new Phaser.Math.Vector2(side * 16, top + 27),
-        new Phaser.Math.Vector2(side * (half - 12), top + 12),
-        new Phaser.Math.Vector2(side * (half - 12), -25),
-        new Phaser.Math.Vector2(side * 16, -13),
-      ],
-      true,
-      true,
-    );
-    shape(g, LEATHER_DARK, [
-      [side * half, top],
-      [side * (half - 22), top + 2],
-      [side * half, top + 24],
-    ]);
-    shape(g, LEATHER_DARK, [
-      [side * half, -14],
-      [side * (half - 22), -12],
-      [side * half, -38],
-    ]);
-    for (const [dx, dy] of [
-      [46, 52],
-      [78, 86],
-      [30, 100],
-    ] as const) {
-      g.fillStyle(PAPER, 0.14).fillEllipse(side * dx, top + dy, 22, 6);
-    }
+/** El libro por fuera, sujeto por los lados. (x, y): el centro de su borde de abajo. */
+export function createBook(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+): Phaser.GameObjects.Container {
+  const cover = scene.add
+    .image(0, 0, ART.book)
+    .setOrigin(0.5, 1)
+    .setScale(1 / RENDER_SCALE);
+  const hands = scene.add.graphics();
+  for (const side of [-1, 1]) drawHand(hands, side);
+  return scene.add.container(x, y, [cover, hands]);
+}
+
+/** Cuatro dedos que abrazan la tapa desde fuera, con el pulgar detrás y el puño de la camisa. */
+function drawHand(g: Graphics, side: number): void {
+  const edge = side * (BOOK.width / 2 - 6);
+  const capsule = (fromX: number, toX: number, y: number, thick: number, color: number) => {
+    const left = Math.min(fromX, toX);
+    const width = Math.abs(toX - fromX);
+    g.fillStyle(COLORS.ink).fillRoundedRect(left - 3, y - 3, width + 6, thick + 6, (thick + 6) / 2);
+    g.fillStyle(color).fillRoundedRect(left, y, width, thick, thick / 2);
+  };
+  capsule(edge + side * 10, edge + side * 38, -58, 30, SHIRT);
+  capsule(edge - side * 2, edge + side * 22, -70, 46, SKIN);
+  for (let finger = 0; finger < 4; finger++) {
+    capsule(edge - side * (24 - finger * 2), edge + side * 8, -72 + finger * 13, 11, SKIN);
   }
-  shape(g, LEATHER_DARK, [
-    [-10, top + 17],
-    [10, top + 17],
-    [10, 0],
-    [-10, 0],
-  ]);
-  g.lineStyle(3, PAPER_EDGE, 0.5);
-  for (const rib of [top + 34, -20]) g.lineBetween(-10, rib, 10, rib);
-  return g;
 }
 
 /**
