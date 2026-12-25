@@ -62,6 +62,12 @@ describe('la cascada de ventanas', () => {
     }
   });
 
+  it('no repite aviso hasta que han salido todos', () => {
+    const cascade = setup();
+    pass(cascade, 5_000);
+    expect(new Set(cascade.windows.slice(0, 14).map(({ text }) => text)).size).toBe(14);
+  });
+
   it('se revienta tocando en cualquier parte, y el toque se lo lleva la de encima', () => {
     const cascade = setup();
     pass(cascade, 5_000);

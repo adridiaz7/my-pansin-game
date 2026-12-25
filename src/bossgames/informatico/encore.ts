@@ -9,7 +9,7 @@ export const CASCADE = {
   /** Huecos: veinte ventanas a la vez. */
   columns: 5,
   rows: 4,
-  width: 150,
+  width: 132,
   height: 92,
   /** La mesa, por debajo del cartel del extra. */
   zone: { x: 316, y: 222, width: 624, height: 298 } as Rect,
@@ -63,13 +63,20 @@ export function createCascade({
     open.push({
       id: nextId++,
       slot,
-      text: randomInt(rng, 0, texts - 1),
+      text: nextText(),
       x: Math.min(zone.x + zone.width - width, Math.max(zone.x, jittered)),
       y: zone.y + (Math.floor(slot / columns) * (zone.height - height)) / (rows - 1),
       width,
       height,
     });
     filled ||= free.length === 0;
+  };
+
+  /** Los textos que aún no han salido en esta vuelta. */
+  let bag: number[] = [];
+  const nextText = () => {
+    if (bag.length === 0) bag = Array.from({ length: texts }, (_, i) => i);
+    return bag.splice(randomInt(rng, 0, bag.length - 1), 1)[0]!;
   };
 
   const interval = () => (filled ? CASCADE.refillMs : CASCADE.cascadeMs) / speed;
