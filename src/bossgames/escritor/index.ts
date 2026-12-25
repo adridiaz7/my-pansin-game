@@ -177,7 +177,7 @@ function createWriterGame({
   };
 }
 
-export const writerGame: BossGameDefinition = {
+export const bossGame: BossGameDefinition = {
   rules: es.boss.escritor.rules,
   sounds: ['apartar', 'error', 'plop', 'chof', 'aire', 'plaf', 'portazo', 'encajar'],
   create: createWriterGame,

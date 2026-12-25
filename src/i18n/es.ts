@@ -255,6 +255,22 @@ export const es = {
       final: '¡FINAL!',
       slam: '¡PLAM!',
     },
+    /** El juego de src/bossgames/bohemio. */
+    bohemio: {
+      rules: '',
+    },
+    /** El juego de src/bossgames/gigante. */
+    gigante: {
+      rules: '',
+    },
+    /** El juego de src/bossgames/informatico. */
+    informatico: {
+      rules: '',
+    },
+    /** El juego de src/bossgames/dormilon. */
+    dormilon: {
+      rules: '',
+    },
     start: 'Toca para empezar',
     timeUp: '¡SE ACABÓ!',
     summary: (name: string, pieces: number, total: number, coins: number) =>
