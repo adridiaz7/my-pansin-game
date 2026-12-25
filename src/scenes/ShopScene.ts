@@ -25,7 +25,7 @@ import {
   UNLOCK_DAY,
 } from '../config';
 import { createBoss, type BossEvents, type BossFight } from '../core/boss';
-import type { BossId } from '../core/bosses';
+import { type BossId, bossForDay } from '../core/bosses';
 import { clientsOn, debutsOn, type ClientTypeId } from '../core/clients';
 import type { Clock } from '../core/clock';
 import { createDay, type Day, type DayEvents } from '../core/day';
@@ -869,9 +869,9 @@ export class ShopScene extends Phaser.Scene {
     bossView!.update(boss.pieces, gameMs);
   }
 
-  /** Quién viene. Hasta decidir qué día sale cada uno, el alcalde (GDD §6.3). */
+  /** Quién viene hoy, según el sorteo de la partida (GDD §6.3) o el que pida la dirección de prueba. */
   private get bossId(): BossId {
-    return this.setup.bossId ?? 'alcalde';
+    return this.setup.bossId ?? bossForDay(this.campaign.seed, this.campaign.day);
   }
 
   private openBoss(): void {
