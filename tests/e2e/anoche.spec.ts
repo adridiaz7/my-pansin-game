@@ -98,12 +98,15 @@ test('se ve entera, con sus sonidos, y enlaza con la intro', async ({ page }) =>
   const errors = await start(page);
   for (const [name, ms] of Object.entries(MOMENTS)) {
     await goTo(page, ms);
+    // El reloj, parado mientras se mira: si no, el último momento se acaba durante la captura.
+    await page.evaluate(() => (window as unknown as Win).__pansin.clock.pause('captura'));
     expect(await stepId(page)).toBe('anoche');
     expect(await missingImages(page)).toBe(0);
     await shot(page, name);
     // Un toque fuera de SALTAR no la pasa.
     await tap(page, ANYWHERE);
     expect(await stepId(page)).toBe('anoche');
+    await page.evaluate(() => (window as unknown as Win).__pansin.clock.resume('captura'));
   }
   await goTo(page, at.end);
   await expect.poll(() => stepId(page)).toBe('negro');
