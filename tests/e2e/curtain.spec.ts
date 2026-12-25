@@ -134,6 +134,9 @@ for (const [size, viewport] of [
         })
         .toBe('results');
       expect((await state(page)).boss!.shutter).toBe(1);
+      // La evaluación aparece poco a poco, y aquí el tiempo solo pasa si se dice.
+      await page.waitForTimeout(100);
+      await pass(page, BOSS_UI.transition.revealMs);
       await shot(page, `7-evaluacion${size}`);
       expect(errors).toEqual([]);
     });
