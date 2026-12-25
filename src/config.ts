@@ -426,7 +426,7 @@ export const BOSS_UI = {
     freezeMs: 350,
     fleeMs: 650,
     dropMs: 350,
-    silenceMs: 350,
+    silenceMs: 900,
     knockMs: 350,
     enterMs: 300,
     talkMs: 2_300,

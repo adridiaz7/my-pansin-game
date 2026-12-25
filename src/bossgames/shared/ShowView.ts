@@ -54,7 +54,7 @@ export class ShowView {
   private popMs = 0;
   private extra = 0;
   private startMs = 0;
-  private paused = false;
+  private stage: Show['stage'] = 'fight';
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -121,7 +121,7 @@ export class ShowView {
 
     this.shout = sticker(316, 230, 96, GOLD, texts.encore);
     const max = show.rules.encore.maxCoins;
-    this.prize = sticker(316, 370, 26, '#f7dcc0', texts.prize(max)).setWordWrapWidth(520);
+    this.prize = sticker(316, 380, 28, '#f7dcc0', texts.prize(max)).setWordWrapWidth(560);
 
     const board = graphics();
     drawBox(board, { x: -170, y: -34, width: 340, height: 78 }, COLORS.bubble, 14);
@@ -160,9 +160,9 @@ export class ShowView {
   update(dtMs: number, leftMs: number): void {
     const { show } = this;
     const paused = show.stage === 'intermission' || show.stage === 'announce';
-    // Saltado el intermedio, la sacudida no sigue sobre la pelea.
-    if (this.paused && !paused) this.scene.cameras.main.shakeEffect.reset();
-    this.paused = paused;
+    // Solo tiembla el intermedio: ni la pelea ni el bis heredan la sacudida.
+    if (show.stage !== this.stage) this.scene.cameras.main.shakeEffect.reset();
+    this.stage = show.stage;
     this.timeMs += dtMs;
     const { stage, stageMs, rules } = show;
     this.root.setVisible(paused || stage === 'encore');
@@ -176,9 +176,7 @@ export class ShowView {
       object.setVisible(stage === 'announce');
     }
     this.counter.setVisible(stage === 'encore');
-    this.skip
-      .setVisible(stage === 'intermission' && show.skippable)
-      .setAlpha(0.8 + 0.2 * Math.sin(this.timeMs / 160));
+    this.skip.setVisible(show.skippable).setAlpha(0.8 + 0.2 * Math.sin(this.timeMs / 160));
 
     if (paused) this.drawBoss(dtMs, stageMs, stage);
     else this.drawCounter(dtMs, show.extra, rules.encore.maxCoins, leftMs);
@@ -188,22 +186,24 @@ export class ShowView {
     const enter = Math.min(1, stageMs / 250);
     // En el «¡Otra!», primero se deja ver lo que se acaba de ganar.
     this.root.setAlpha(stage === 'announce' ? Math.min(1, stageMs / 400) : 1);
-    // Se ríe: sube y baja a golpes, y con él la pantalla.
-    const laugh = Math.abs(Math.sin(this.timeMs / 75));
+    // Se ríe: sube y baja a golpes, y con él la pantalla. En el anuncio del bis, no.
+    const laugh = stage === 'intermission' ? Math.abs(Math.sin(this.timeMs / 75)) : 0;
     posed(this.boss, BOSS_ART[this.id], true, BIG_X + (1 - enter) * 340).setY(
       BOSS_SEAT.y + bossSway(this.timeMs) + laugh * 9,
     );
-    this.shakeMs -= dtMs;
-    if (this.shakeMs <= 0) {
-      this.shakeMs = 1_100;
-      this.scene.cameras.main.shake(550, stage === 'intermission' ? 0.012 : 0.006);
+    if (stage === 'intermission') {
+      this.shakeMs -= dtMs;
+      if (this.shakeMs <= 0) {
+        this.shakeMs = 1_100;
+        this.scene.cameras.main.shake(550, 0.012);
+      }
     }
     this.gag.setScale(1 + 0.14 * laugh).setRotation(Math.sin(this.timeMs / 130) * 0.05);
 
     if (stage === 'announce') {
       this.shout
-        .setScale(0.5 + 0.5 * enter + 0.08 * laugh)
-        .setRotation(Math.sin(this.timeMs / 110) * 0.07);
+        // Entra de golpe y se queda quieto: debajo hay algo que leer.
+        .setScale(0.5 + 0.5 * enter);
       this.drawRays(this.shout.x, this.shout.y);
     }
   }
