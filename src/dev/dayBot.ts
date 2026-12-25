@@ -7,6 +7,11 @@ import { BUBBLE } from '../ui/shop/queueLayout';
 
 /** Un fotograma simulado. */
 const STEP_MS = 16;
+/**
+ * El juego propio de un jefe no abre pantallas: basta con dejar pintar de vez en cuando. Con un fotograma
+ * real por cada simulado, una pelea duraría lo mismo que jugándola.
+ */
+const BOSS_STEPS_PER_FRAME = 8;
 /** Tope de fotogramas, para que un fallo no deje el bot dando vueltas. */
 const MAX_STEPS = 100_000;
 
@@ -46,6 +51,7 @@ export async function playDay(game: Phaser.Game): Promise<void> {
     // El resultado es una promesa: se atiende antes del siguiente fotograma.
     await Promise.resolve();
     await Promise.resolve();
+    if (phase === 'boss' && shop().bossGame && i % BOSS_STEPS_PER_FRAME > 0) continue;
     // Abrir y cerrar pantallas necesita un fotograma de verdad.
     const closed = !active || microgame().phase === 'closed';
     if (closed && (active || ordering !== null || phase === 'boss' || phase === 'wrapUp'))

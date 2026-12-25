@@ -25,7 +25,14 @@ export interface BossGameContext {
   /** Su capa: el jefe está en la siguiente, y lo que deba taparlo va de `depth + 4` en adelante. */
   depth: number;
   input: InputSource;
-  /** Aquí se avisa de `pieceAdded`, `pieceEaten` (el jefe hace su manía) y `bossEnded` (cobra). */
+  /**
+   * Aquí se avisa de lo que pasa, y la tienda hace el resto:
+   * - `pieceAdded`: un trozo más.
+   * - `pieceEaten`: uno menos. El jefe hace su manía y suelta su grito, arriba, hacia (500, 60).
+   * - `bossEnded`, una sola vez: se cobra, sale el aviso y empieza la despedida.
+   *
+   * Para añadir avisos propios se convierte de tipo, como en `sculptureGame.ts`.
+   */
   bus: EventBus<BossEvents>;
   /** Azar con semilla: nada de Math.random(). */
   rng: Rng;
@@ -40,7 +47,10 @@ export interface BossGame {
   readonly fight: BossFight & { readonly phase: string };
   /** Se ve desde que él se sienta. */
   setVisible(visible: boolean): void;
-  /** `playing`: si ya se juega. Antes y después solo se dibuja. */
+  /**
+   * `playing`: si ya se juega. Antes y después solo se dibuja: en la despedida se sigue viendo la mesa, así
+   * que lo que la tape tiene que quitarse solo.
+   */
   tick(dtMs: number, playing: boolean): void;
   /** Dónde sale lo que paga. */
   readonly paymentAt: Point;
