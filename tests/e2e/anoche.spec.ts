@@ -27,6 +27,8 @@ const MOMENTS = {
   '3-cabezones': at.dwarfs[2]! + 700,
   '4-estrellitas': at.shout + 700,
   '5-duda': at.standUp + 500,
+  '5b-tripas': at.growl + 400,
+  '5c-pedo': at.relief + 250,
   '6-sombras': at.shoe + 250,
   '7-titulo': at.title + ANOCHE.titleFallMs + 900,
 };

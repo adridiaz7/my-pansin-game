@@ -49,6 +49,12 @@ const LIGHT_MS = 120;
 const STAND_MS = 160;
 const SIT_MS = 900;
 const CRAMP_UNTIL = 5800;
+/** Los ratos en que se encoge y tiembla su ventana: el retortijón, el rugido y el pedo final. */
+const SPASMS: readonly (readonly [number, number])[] = [
+  [at.cramp, CRAMP_UNTIL],
+  [at.growl, at.sit + 200],
+  [at.relief, at.relief + 600],
+];
 const DAWN_MS = at.fade - at.dawn;
 const FADE_MS = 700;
 
@@ -65,12 +71,16 @@ const WORDS: [AnocheWord, number, number][] = [
   ['crickets', 500, at.cramp],
   ['cramp', at.cramp, 5400],
   ['fart', at.fart, 6000],
+  ['cramp', at.growl, at.no],
+  ['fart', at.relief, at.carry],
   ['steps', at.carry + 200, at.gone],
   ['flush', at.flush, at.title + 500],
 ];
 
 function pansin(ms: number): AnocheFrame['pansin'] {
-  const hunch = part(ms, at.cramp, 500) * (1 - part(ms, CRAMP_UNTIL - 300, 300));
+  const hunch = Math.max(
+    ...SPASMS.map(([from, to]) => part(ms, from, 300) * (1 - part(ms, to - 300, 300))),
+  );
   if (ms < at.standUp) return { pose: 'toilet', rise: 0, hunch };
   if (ms < at.sit) {
     const rise = ms < at.doubt ? overshoot(part(ms, at.standUp, STAND_MS)) : 1;
@@ -118,7 +128,7 @@ function title(ms: number): Pick<AnocheFrame, 'title' | 'dustMs' | 'shake'> {
 }
 
 export function anocheFrame(ms: number): AnocheFrame {
-  const cramping = ms >= at.cramp && ms < CRAMP_UNTIL;
+  const cramping = SPASMS.some(([from, to]) => ms >= from && ms < to);
   const fall = part(ms, at.shoe, ANOCHE.shoeFallMs);
   // Se han ido abajo a cargar con ella: la ventana queda vacía.
   const upstairs = ms < at.standUp;
@@ -159,14 +169,16 @@ export function anocheFrame(ms: number): AnocheFrame {
 
 /** Los ruidos de la escena, en orden. Grillos no hay: van solo escritos. */
 const CUES: readonly { at: number; sound: string }[] = [
-  { at: at.cramp, sound: 'banoPansin' },
+  { at: at.cramp, sound: 'tripas' },
   { at: at.fart, sound: 'pedoSismico' },
   ...at.dwarfs.map((ms) => ({ at: ms, sound: 'pasos' })),
   { at: at.lightsOut, sound: 'apagon' },
   // Las estrellitas: no pueden con ella.
   { at: at.lightsOut + 350, sound: 'derrumbe' },
   { at: at.standUp, sound: 'saltar' },
+  { at: at.growl, sound: 'tripas' },
   { at: at.no, sound: 'suspiro' },
+  { at: at.relief, sound: 'pedoSismico' },
   ...Array.from({ length: Math.ceil((at.gone - at.carry) / ANOCHE.stepMs) }, (_, i) => ({
     at: at.carry + i * ANOCHE.stepMs,
     sound: 'pasos',

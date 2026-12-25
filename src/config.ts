@@ -541,20 +541,24 @@ export const ANOCHE = {
     standUp: 13_000,
     /** Aquí se le bajan los brazos: se lo está pensando. */
     doubt: 13_850,
-    sit: 14_500,
+    /** Le rugen las tripas: por eso no va. */
+    growl: 14_000,
+    sit: 14_900,
     /** «…No voy.», con él ya casi sentado. */
-    no: 15_000,
+    no: 15_400,
+    /** Y, ya sentado, el pedo. */
+    relief: 16_300,
     /** Entran las sombras, frenan delante de la casa, arrancan otra vez y se han ido. */
-    carry: 16_000,
-    slow: 16_800,
-    leave: 18_200,
-    gone: 19_200,
-    shoe: 17_800,
-    flush: 19_300,
-    title: 20_100,
-    dawn: 22_000,
-    fade: 23_100,
-    end: 24_000,
+    carry: 17_200,
+    slow: 18_000,
+    leave: 19_400,
+    gone: 20_400,
+    shoe: 19_000,
+    flush: 20_500,
+    title: 21_300,
+    dawn: 23_200,
+    fade: 24_300,
+    end: 25_200,
   },
   /** Entre paso y paso de los enanos a la carrera. */
   stepMs: 240,

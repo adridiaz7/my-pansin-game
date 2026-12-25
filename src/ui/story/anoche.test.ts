@@ -60,6 +60,34 @@ describe('la duda', () => {
   });
 });
 
+describe('por qué no va', () => {
+  const word = (ms: number, id: string) => frame(ms).words.some((written) => written.id === id);
+
+  it('le rugen las tripas mientras duda: se encoge y tiembla su ventana', () => {
+    expect(at.growl).toBeGreaterThanOrEqual(at.doubt);
+    expect(at.growl).toBeLessThan(at.sit);
+    expect(heard(at.growl - 1, at.growl)).toEqual(['tripas']);
+    expect(frame(at.growl + 350).pansin.hunch).toBeGreaterThan(0.5);
+    expect(frame(at.growl + 350).windowShake).not.toBe(0);
+    expect(word(at.growl + 350, 'cramp')).toBe(true);
+  });
+
+  it('dice que no va y, ya sentado, se le escapa', () => {
+    expect(at.relief).toBeGreaterThan(at.no);
+    expect(frame(at.relief).pansin).toMatchObject({ pose: 'toilet', rise: 0 });
+    expect(heard(at.relief - 1, at.relief)).toEqual(['pedoSismico']);
+    expect(frame(at.relief + 300).no).toBe(1);
+    expect(word(at.relief + 300, 'fart')).toBe(true);
+    expect(frame(at.relief + 120).windowShake).not.toBe(0);
+  });
+
+  it('las sombras esperan a que acabe', () => {
+    expect(at.carry - at.relief).toBeGreaterThanOrEqual(800);
+    expect(word(at.carry, 'fart')).toBe(false);
+    expect(frame(at.carry).windowShake).toBe(0);
+  });
+});
+
 describe('las sombras', () => {
   it('entran por la derecha, de fuera de la pantalla, y se van por la izquierda', () => {
     const halfWide = (MAX_GAME_WIDTH - GAME_WIDTH) / 2;
@@ -110,7 +138,7 @@ describe('el título y el amanecer', () => {
 describe('lo que suena', () => {
   it('cada cosa suena una vez, al cruzar su instante', () => {
     expect(heard(0, at.cramp - 1)).toEqual([]);
-    expect(heard(at.cramp - 1, at.cramp)).toEqual(['banoPansin']);
+    expect(heard(at.cramp - 1, at.cramp)).toEqual(['tripas']);
     expect(heard(at.cramp, at.cramp)).toEqual([]);
     expect(heard(at.fart - 16, at.fart)).toEqual(['pedoSismico']);
     expect(heard(LAND - 16, LAND)).toEqual(['portazo']);
