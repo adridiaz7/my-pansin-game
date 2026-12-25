@@ -21,13 +21,6 @@ const FORK = { retreatMs: 260, tines: 4, gap: 13, length: 46, neck: 30 };
 const POP_MS = 280;
 const SHOUT_MS = 800;
 const REVEAL_MS = 350;
-/** Con cada golpe donde no era: la parte se ensancha o se encoge, y se ladea. */
-const FLAWS = [
-  { scale: 1, shift: 0 },
-  { scale: 1.42, shift: 8 },
-  { scale: 0.62, shift: -12 },
-  { scale: 1.7, shift: 14 },
-];
 
 interface Chip extends Point {
   vx: number;
@@ -204,11 +197,7 @@ export class SculptureView {
     view.popMs = Math.max(0, view.popMs - dtMs);
     const bounce = 1 + 0.16 * Math.sin((view.popMs / POP_MS) * Math.PI);
     view.lump.setVisible(!done).setScale(bounce);
-    const flaw = FLAWS[Math.min(game.flaws[part], FLAWS.length - 1)]!;
-    view.carved
-      .setVisible(done)
-      .setX(STATUE.x + flaw.shift)
-      .setScale(this.scaleOf(part) * flaw.scale * bounce, this.scaleOf(part));
+    view.carved.setVisible(done).setScale(this.scaleOf(part) * bounce, this.scaleOf(part));
   }
 
   private scaleOf(part: StatuePart): number {
@@ -356,7 +345,7 @@ export class SculptureView {
   }
 }
 
-/** Un trozo de la imagen a la altura que le toca. Se deforma desde su centro. */
+/** Un trozo de la imagen a la altura que le toca. Bota desde su centro. */
 function cropStatue(scene: Phaser.Scene, from: number, height: number) {
   const { scale, x, top } = STATUE;
   return scene.add
