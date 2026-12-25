@@ -105,6 +105,8 @@ export interface SleeperEvents {
   silenced: { alarm: number };
   /** El saltarín se escapa: desde dónde. */
   jumped: { alarm: number; from: number };
+  /** Empiezan a sonar los despertadores. */
+  finaleStarted: undefined;
   /** El ruido se ha llenado. */
   woke: undefined;
 }
@@ -225,6 +227,7 @@ export function createSleeper({
     dream = null;
     outcome = null;
     step = 'alarms';
+    bus.emit('finaleStarted', undefined);
   };
 
   const elapsed = () => dreamMs - remainingMs;
