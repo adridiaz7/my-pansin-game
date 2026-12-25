@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SHOW } from '../../src/bossgames/shared/show';
 import { DAY_UI, SCULPTURE } from '../../src/config';
 import type { Sculpture } from '../../src/core/sculpture';
 import type { ShopScene } from '../../src/scenes/ShopScene';
+import type { Doves } from '../../src/ui/boss/sculpture/encore';
 import { handAt, markAt, STATUE } from '../../src/ui/boss/sculpture/layout';
 import { missingImages, openGame } from './harness';
 
@@ -35,10 +37,35 @@ const fight = (page: Page) =>
       'shop',
     );
     const { phase, marks, hand, order, pieces, leftMs } = bossGame!.fight as Sculpture;
-    return { phase, marks: [...marks], hand, order, pieces, leftMs };
+    return { phase: phase as string, marks: [...marks], hand, order, pieces, leftMs };
   });
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `tests/e2e/screenshots/estatua-${name}.png` });
+
+const juego = (page: Page, name: string) =>
+  page.screenshot({ path: `tests/e2e/screenshots/juego-alcalde-${name}.png` });
+/** Las palomas en vuelo. */
+const flying = (page: Page) =>
+  page.evaluate(() => {
+    const { bossGame } = (window as unknown as SculptureWindow).__pansin.game.scene.getScene(
+      'shop',
+    );
+    const { doves } = bossGame!.fight as unknown as { doves: Doves };
+    return doves.doves.filter(({ perched }) => !perched);
+  });
+/** Las escalas de los trozos de la estatua: a lo ancho y a lo alto han de ser iguales, siempre. */
+const statueScales = (page: Page) =>
+  page.evaluate(() => {
+    const shop = (window as unknown as SculptureWindow).__pansin.game.scene.getScene('shop');
+    type Node = { texture?: { key: string }; list?: Node[]; scaleX: number; scaleY: number };
+    const found: [number, number][] = [];
+    const walk = (node: Node) => {
+      if (node.texture?.key === 'alcalde_estatua') found.push([node.scaleX, node.scaleY]);
+      node.list?.forEach(walk);
+    };
+    (shop.children.list as unknown as Node[]).forEach(walk);
+    return found;
+  });
 
 /** Con la ventana a 960×540, un píxel de juego es uno de pantalla. */
 const tap = (page: Page, { x, y }: { x: number; y: number }) => page.mouse.click(x, y);
@@ -75,6 +102,13 @@ test('se esculpe a golpes, se le aparta la mano y se inaugura tirando de la sáb
   await carve(page);
   await pass(page, 100);
   await shot(page, '2-golpe');
+  for (let i = 1; i < SCULPTURE.hitsPerPart; i++) await carve(page);
+  // En pleno bote: la estatua no se estira.
+  await pass(page, 100);
+  await shot(page, '2-parte');
+  const scales = await statueScales(page);
+  expect(scales.length).toBeGreaterThan(0);
+  for (const [x, y] of scales) expect(x).toBeCloseTo(y);
   while ((await fight(page)).pieces < SCULPTURE.trapsFrom) {
     await carve(page);
     await pass(page, 32);
@@ -103,6 +137,14 @@ test('se esculpe a golpes, se le aparta la mano y se inaugura tirando de la sáb
     else await carve(page);
     await pass(page, 32);
   }
+  expect((await fight(page)).phase).toBe('intermission');
+  await pass(page, 1_000);
+  await juego(page, 'intermedio-1');
+  const { leftMs } = await fight(page);
+  // Un toque de verdad lo salta; el clic no tira de la sábana.
+  await tap(page, { x: 480, y: 270 });
+  expect((await fight(page)).phase).toBe('sheet');
+  expect((await fight(page)).leftMs).toBe(leftMs);
   await pass(page, 100);
   await shot(page, '6-sabana');
   expect(await missingImages(page), 'imágenes sin cargar').toBe(0);
@@ -110,11 +152,35 @@ test('se esculpe a golpes, se le aparta la mano y se inaugura tirando de la sáb
   await page.mouse.down();
   await page.mouse.move(STATUE.x, 240 + SCULPTURE.pullPx + 20, { steps: 5 });
   await page.mouse.up();
-  await pass(page, 600);
+  await pass(page, 300);
   await shot(page, '7-inaugurada');
+  expect((await fight(page)).phase).toBe('announce');
+  await pass(page, 800);
+  await juego(page, 'bis-1-anuncio');
+  await pass(page, SHOW.encore.introMs);
+  expect((await fight(page)).phase).toBe('encore');
+  await juego(page, 'bis-2-palomas');
+
+  // Con el ratón se espanta la primera que haya.
+  await tap(page, (await flying(page))[0]!);
+  await pass(page, 100);
+  await juego(page, 'bis-3-espantada');
+  // Sin tocar un rato, se posan.
+  await pass(page, 3_500);
+  await juego(page, 'bis-4-posadas');
+  for (const [x, y] of await statueScales(page)) expect(x).toBeCloseTo(y);
+  while ((await fight(page)).phase === 'encore') {
+    const [dove] = await flying(page);
+    if (dove) await tap(page, dove);
+    await pass(page, 320);
+  }
+  await pass(page, 400);
+  await juego(page, 'bis-5-final');
   const { boss, phase } = await state(page);
   expect(phase).toBe('wrapUp');
-  expect(boss!.result).toMatchObject({ completed: true, coins: SCULPTURE.reward });
+  expect(boss!.result).toMatchObject({ completed: true, leftMs: 0 });
+  expect(boss!.result!.coins).toBeGreaterThan(SCULPTURE.reward);
+  expect(boss!.result!.coins).toBeLessThanOrEqual(SCULPTURE.reward + SHOW.encore.maxCoins);
   expect(errors).toEqual([]);
 });
 
@@ -137,6 +203,22 @@ test('si nadie le aparta la mano, se la come; y al acabarse el tiempo paga lo qu
 test('el bot la termina entera', async ({ page }) => {
   const errors = await openGame(page, '/?jefe=ya&seed=alcalde');
   await page.evaluate(() => (window as unknown as SculptureWindow).__pansin.playDay());
-  expect((await state(page)).summary!.boss).toMatchObject({ coins: SCULPTURE.reward });
+  expect((await state(page)).summary!.boss!.coins).toBeGreaterThan(SCULPTURE.reward);
+  expect(errors).toEqual([]);
+});
+
+test('con el reloj apurado no hay bis y cobra lo de siempre', async ({ page }) => {
+  const errors = await start(page);
+  await pass(page, SCULPTURE.durationMs - 4_000);
+  while ((await fight(page)).phase === 'sculpt') await carve(page);
+  await pass(page, SHOW.intermission.durationMs + 100);
+  await page.mouse.move(STATUE.x, 240);
+  await page.mouse.down();
+  await page.mouse.move(STATUE.x, 240 + SCULPTURE.pullPx + 20, { steps: 5 });
+  await page.mouse.up();
+  await pass(page, 100);
+  const { boss, phase } = await state(page);
+  expect(phase).toBe('wrapUp');
+  expect(boss!.result).toMatchObject({ completed: true, coins: SCULPTURE.reward });
   expect(errors).toEqual([]);
 });

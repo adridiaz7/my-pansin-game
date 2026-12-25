@@ -30,6 +30,9 @@ const HALL = {
 const WAINSCOT_Y = 330;
 const FLOOR_Y = 478;
 
+/** Hacia dónde se acerca: al medio de la sala, algo por debajo. */
+const ZOOM_AT = { x: GAME_WIDTH / 2, y: GAME_HEIGHT * 0.7 };
+
 /** La mesa de juego: algo mayor que la zona, para que el microjuego no roce el borde. */
 const TABLE_MARGIN = 10;
 const { full } = MICROGAME_AREA.boss;
@@ -61,18 +64,42 @@ const PORTRAITS = [
  * Sobre qué se juega lo decide `table`.
  */
 export class BossStage {
-  private readonly root: Phaser.GameObjects.Container;
+  private readonly world: Phaser.GameObjects.Container;
+  private readonly board: Phaser.GameObjects.Container;
 
   /** `niche`: el hueco de la estatua pequeña del alcalde, para el juego que la construye con pedidos. */
   constructor(scene: Phaser.Scene, depth: number, { id, niche }: { id: BossId; niche: boolean }) {
-    this.root = scene.add
-      .container(0, 0, [...backdrop(scene, id, niche), ...table(scene, id, niche)])
+    this.world = scene.add
+      .container(0, 0, backdrop(scene, id, niche))
+      .setDepth(depth)
+      .setVisible(false);
+    // La mesa va aparte: entra después que su mundo, con el juego.
+    this.board = scene.add
+      .container(0, 0, table(scene, id, niche))
       .setDepth(depth)
       .setVisible(false);
   }
 
   show(): void {
-    this.root.setVisible(true);
+    this.world.setVisible(true);
+  }
+
+  /** Acerca su mundo alrededor de un punto de dentro, para que nunca asome un borde. */
+  zoom(scale: number): void {
+    this.world.setScale(scale).setPosition(ZOOM_AT.x * (1 - scale), ZOOM_AT.y * (1 - scale));
+  }
+
+  /** La mesa, `offsetY` por debajo de su sitio; con `alpha` a 0 no se ve. */
+  rise(offsetY: number, alpha: number): void {
+    this.board
+      .setVisible(alpha > 0)
+      .setAlpha(alpha)
+      .setY(offsetY);
+  }
+
+  /** Cómo está ahora mismo, para las pruebas. */
+  get placement() {
+    return { zoom: this.world.scale, tableY: this.board.y, tableAlpha: this.board.alpha };
   }
 }
 

@@ -205,6 +205,30 @@ export const es = {
       slap: '¡ZAS!',
       sheet: '¡A inaugurarla! ¡Tire de la sábana!',
       reveal: '¡OOOH!',
+      /** El intermedio: su discurso antes de inaugurarla. Las frases son provisionales. */
+      intermission: {
+        gag: '¡EJEM, EJEM!',
+        lines: [
+          'Vecinos: hoy este pueblo recibe lo que más necesitaba: a mí, en chocolate.',
+          'No pensaba hacerme un monumento. Lo pensé, lo encargué y aquí está.',
+          'Que conste en acta: el parecido es asombroso y la modestia, enteramente mía.',
+        ],
+        next: 'AHORA: ¡a inaugurarla! Arrastra el dedo para tirar de la sábana.',
+        skip: 'TOCA PARA SEGUIR',
+      },
+      /** El bis: las palomas. */
+      encore: {
+        shout: '¡BIS!',
+        prize: (max: number) => `¡PALOMAS! Tócalas antes de\nque se posen: hasta ${max} monedas`,
+        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        full: '¡EXTRA A TOPE!',
+        catch: (coins: number) => `+${coins}`,
+        /** Con el extra ya lleno, se siguen espantando por gusto. */
+        enough: '¡FUERA!',
+        /** Lo que grita mientras tanto, y cuando una se posa. */
+        outrage: ['¡Fuera, ratas con alas!', '¡Que es un monumento oficial!', '¡GUARDIAS!'],
+        landed: ['¡INDIGNANTE!', '¡En mi tupé NO!', '¡Eso va a la multa!'],
+      },
     },
     /**
      * «Tacha la frase», el juego del escritor. Las frases son provisionales: basta con editar estas listas.
@@ -376,6 +400,29 @@ export const es = {
         crit: 'Trozo de regalo',
         finale: 'Toca el dado cuando vaya a pararse',
       },
+      /** El intermedio: él, solemne como director de juego; ella, harta. Luego, lo que toca en el final. */
+      intermission: {
+        gag: '¡SILENCIO!',
+        lines: [
+          'ÉL: La última tirada decidirá el destino del reino.\nELLA: Que tires YA, pesado.',
+          'ÉL: Siete reliquias reunidas. Que hablen los dados.\nELLA: Tres horas llevas hablando tú.',
+          'ÉL: Como director de juego, declaro: a vida o muerte.\nELLA: Declaro que tengo hambre.',
+        ],
+        next: 'AHORA: ¡empuja el dado\nhasta el 20! Tócalo\ncada vez que vaya\na pararse.',
+        skip: 'TOCA PARA SEGUIR',
+      },
+      /** El bis: el reparto del tesoro, llueven dados y se cazan los 20. */
+      encore: {
+        shout: '¡BOTÍN!',
+        prize: (max: number) => `¡A repartir el tesoro! Toca los 20:\nhasta ${max} monedas más`,
+        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        full: '¡EXTRA A TOPE!',
+        catch: (coins: number) => `+${coins}`,
+        /** Con el extra ya lleno, se sigue cazando por gusto. */
+        enough: '¡20!',
+        /** Se ha tocado un dado con otro número. */
+        bah: '¡bah!',
+      },
     },
     /** El juego de src/bossgames/informatico. */
     informatico: {
@@ -427,6 +474,28 @@ export const es = {
       yes: 'SÍ',
       no: 'NO',
       dialogTitle: 'AVISO FINAL',
+      /** El intermedio: su alegría, una de sus frases y lo que toca en el final. */
+      intermission: {
+        gag: '¡NIVEL FINAL!',
+        lines: [
+          '¡Siete de siete! ¡Combo perfecto! Yo el mío lo perdí en el tutorial.',
+          '¡Jiji! Ahora suena la música épica y el héroe lee la letra pequeña.',
+          '¡Qué ramen! Tiene más nivel que mi mago, y lo subo desde primavera.',
+        ],
+        next: 'AHORA: 3 preguntas. ¡LEE bien los botones, que hacen trampa! El grande y verde suele mentir.',
+        skip: 'TOCA PARA SEGUIR',
+      },
+      /** El bis: se revientan ventanas por monedas. */
+      encore: {
+        shout: '¡REPLAY!',
+        prize: (max: number) =>
+          `¡VENGANZA! Revienta las ventanas\ntocando donde sea: hasta ${max} más`,
+        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        full: '¡EXTRA A TOPE!',
+        catch: (coins: number) => `+${coins}`,
+        /** Con el extra ya lleno, se sigue reventando por gusto. */
+        enough: '¡PUM!',
+      },
       hung: 'SISTEMA COLGADO',
       hungHint: ':(  Respuesta incorrecta.',
       final: '¡COMPILADO!',
@@ -466,6 +535,25 @@ export const es = {
       noise: 'RUIDO',
       woke: '¡SE DESPIERTA!',
       final: '¡SIGUE SOÑANDO!',
+      /** El intermedio: su ronquido, una de sus frases (dormido) y lo que toca en el final. */
+      intermission: {
+        gag: '¡ZZZ… RRRR!',
+        lines: [
+          'Zzz… siete sueños… y el octavo lo unto con mantequilla… zzz…',
+          'Zzz… señor cruasán, baje del armario, que hoy es lunes… zzz…',
+          'Zzz… yo no ronco… es la almohada, que está ensayando… zzz…',
+        ],
+        next: 'AHORA: suenan los despertadores. ¡Apágalos antes de que se despierte!',
+        skip: 'TOCA PARA SEGUIR',
+      },
+      /** El bis: se cuentan ovejas de masa por monedas. */
+      encore: {
+        shout: 'zzz…\n¡otra…!',
+        prize: (max: number) => `\n¡PREMIO! Cuenta ovejas:\nhasta ${max} monedas más`,
+        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        full: '¡EXTRA A TOPE!',
+        hint: '¡TÓCALAS CUANDO SALTAN!',
+      },
     },
     start: 'Toca para empezar',
     timeUp: '¡SE ACABÓ!',

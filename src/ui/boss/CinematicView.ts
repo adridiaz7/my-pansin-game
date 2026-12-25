@@ -25,6 +25,8 @@ export class CinematicView {
   private readonly plaque: Phaser.GameObjects.Container;
   private readonly rules: Phaser.GameObjects.Container;
   private readonly root: Phaser.GameObjects.Container;
+  /** Lo que se mueve el dibujo de la manía respecto al tranquilo. */
+  private quirkShift = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -87,16 +89,24 @@ export class CinematicView {
   showIntro(frame: IntroFrame, timeMs: number): void {
     this.show(frame, es.boss.cast[this.id].enter, false, timeMs);
     const { stage } = frame;
+    const arrive = Phaser.Math.Easing.Back.Out(frame.enter, 1.1);
+    this.place(Phaser.Math.Linear(BIG.fromX, BIG.x, arrive), frame);
     this.plaque
       .setVisible(stage === 'big' && frame.enter > 0)
+      .setAlpha(frame.plaque)
       .setX(this.fromLeft(PLAQUE, frame.enter));
-    this.rules.setVisible(stage === 'rules');
+    pop(this.rules, RULES, frame.rules);
   }
 
   /** `won`: el pedido está entero; si no, sale con su manía. */
   showOutro(frame: CinematicFrame, won: boolean, timeMs: number): void {
     const { won: happy, lost } = es.boss.cast[this.id];
     this.show(frame, won ? happy : lost, !won, timeMs);
+    // Sale desde su sitio, el camino de la entrada al revés: así no desaparece de un lado y entra por otro.
+    this.place(
+      Phaser.Math.Linear(BOSS_SEAT.x, BIG.x, Phaser.Math.Easing.Cubic.InOut(frame.enter)),
+      frame,
+    );
     for (const object of [this.plaque, this.rules]) object.setVisible(false);
   }
 
@@ -105,22 +115,39 @@ export class CinematicView {
   }
 
   private show(frame: CinematicFrame, line: string, quirk: boolean, timeMs: number): void {
-    const { shade, enter, shrink, talking } = frame;
+    const { shade, enter, shrink, speech } = frame;
     this.root.setVisible(true);
     this.shade.setAlpha(shade);
-    this.speech.setVisible(talking);
+    pop(this.speech, SPEECH, speech);
     if (this.line.text !== line) this.line.setText(line);
 
-    const arrive = Phaser.Math.Easing.Back.Out(enter, 1.1);
-    const seat = Phaser.Math.Easing.Cubic.InOut(shrink);
-    const lerp = Phaser.Math.Linear;
-    const x = lerp(lerp(BIG.fromX, BIG.x, arrive), BOSS_SEAT.x, seat);
-    posed(this.boss, BOSS_ART[this.id], quirk, x)
+    posed(this.boss, BOSS_ART[this.id], quirk, BIG.x)
       .setVisible(enter > 0 && shrink < 1)
       .setY(BOSS_SEAT.y + bossSway(timeMs));
+    this.quirkShift = this.boss.x - BIG.x;
+  }
+
+  /** Dónde está en este instante, contando con que puede ir de camino a su sitio. */
+  private place(bigX: number, { shrink }: CinematicFrame): void {
+    const seat = Phaser.Math.Easing.Cubic.InOut(shrink);
+    this.boss.setX(Phaser.Math.Linear(bigX, BOSS_SEAT.x, seat) + this.quirkShift);
   }
 
   private fromLeft({ x, width }: { x: number; width: number }, enter: number): number {
     return Phaser.Math.Linear(-width, x + width / 2, Phaser.Math.Easing.Cubic.Out(enter));
   }
+}
+
+/** Lo hace salir desde el centro de su caja, creciendo un poco. */
+function pop(
+  object: Phaser.GameObjects.Container,
+  { x, y, width, height }: { x: number; y: number; width: number; height: number },
+  amount: number,
+): void {
+  const scale = 0.8 + 0.2 * Phaser.Math.Easing.Back.Out(amount, 2);
+  object
+    .setVisible(amount > 0)
+    .setAlpha(amount)
+    .setScale(scale)
+    .setPosition((x + width / 2) * (1 - scale), (y + height / 2) * (1 - scale));
 }

@@ -1,56 +1,84 @@
+import type { ShowStage } from '../../../bossgames/shared/show';
+import { ShowView } from '../../../bossgames/shared/ShowView';
 import type { BossGame, BossGameContext, BossGameDefinition } from '../../../bossgames/types';
 import { SCULPTURE } from '../../../config';
-import type { BossEvents } from '../../../core/boss';
-import type { EventBus } from '../../../core/events';
-import { createSculpture, type SculptureEvents, type StatuePart } from '../../../core/sculpture';
+import type { StatuePart } from '../../../core/sculpture';
+import { pick } from '../../../core/rng';
 import { es } from '../../../i18n/es';
 import type { Point } from '../../coords';
+import { drawNext } from './art';
+import { DOVES } from './encore';
+import { createMayor } from './fight';
 import { handAt, markAt, markUnder, STATUE, touchesHand } from './layout';
 import { SculptureView } from './SculptureView';
 
 /** Los fotogramas que deja el bot entre golpe y golpe. */
 const BOT_FRAMES = 9;
 
+/** En el bis: cada cuánto cambia de grito, y los fotogramas que deja el bot. */
+const OUTRAGE_MS = 2_600;
+const BOT_SKIP = 60;
+const BOT_SHOO = 24;
+
 /** Une las reglas de la estatua con su dibujo, los toques y los sonidos. */
 function createSculptureGame({
   scene,
   depth,
   input,
-  bus: shared,
+  bus,
   rng,
   speed,
   playSound,
 }: BossGameContext): BossGame {
-  // El mismo bus, con los avisos que solo entiende este juego.
-  const bus = shared as EventBus<BossEvents & SculptureEvents>;
-  const fight = createSculpture({ bus, rng, speed });
-  const view = new SculptureView(scene, depth, fight);
+  const { show, events, sculpture, doves, fight } = createMayor({ bus, rng, speed });
+  const view = new SculptureView(scene, depth, sculpture);
+  const { intermission, encore } = es.boss.sculpture;
+  const showView = new ShowView(
+    scene,
+    depth + 5,
+    'alcalde',
+    {
+      gag: intermission.gag,
+      next: intermission.next,
+      skip: intermission.skip,
+      encore: encore.shout,
+      prize: encore.prize,
+      counter: encore.counter,
+      full: encore.full,
+    },
+    show,
+    drawNext(scene),
+  );
+  let stage: ShowStage = 'fight';
+  let outrageMs = 0;
+  let landed = 0;
+  let waited = 0;
   let playing = false;
   let dragging: { id: number; at: Point } | undefined;
   let carving: StatuePart | undefined;
   let frame = 0;
 
-  bus.on('chipped', (mark) => {
+  events.on('chipped', (mark) => {
     carving = mark.part;
     view.chip(markAt(mark));
     view.pop(mark.part);
     playSound('encajar');
   });
-  bus.on('pieceAdded', () => {
+  events.on('pieceAdded', () => {
     if (carving) {
       view.pop(carving);
       view.chip(markAt({ part: carving, spot: 2 }), 14);
     }
-    playSound(fight.phase === 'sheet' ? 'aire' : 'plop');
+    playSound(sculpture.phase === 'sheet' ? 'aire' : 'plop');
   });
-  bus.on('wrong', (mark) => {
+  events.on('wrong', (mark) => {
     view.shout(es.boss.sculpture.wrong, { x: STATUE.x, y: markAt(mark).y });
     view.shake();
     playSound('error');
   });
-  bus.on('slapped', () => playSound('plaf'));
-  bus.on('pieceEaten', () => playSound('chof'));
-  bus.on('bossEnded', ({ completed }) => {
+  events.on('slapped', () => playSound('plaf'));
+  events.on('pieceEaten', () => playSound('chof'));
+  events.on('bossEnded', ({ completed }) => {
     if (completed) view.shout(es.boss.sculpture.reveal, { x: STATUE.x, y: 160 });
   });
 
@@ -58,6 +86,18 @@ function createSculptureGame({
     input.on('pointerDown', ({ x, y, pointerId }) => {
       if (!playing) return;
       const at = { x, y };
+      if (show.tap()) {
+        // En el intermedio salta; en el bis espanta.
+        const dove = show.stage === 'encore' ? doves.tap(x, y) : undefined;
+        if (dove) {
+          const before = show.extra;
+          show.earn(DOVES.coins);
+          const added = show.extra - before;
+          view.shooed(at, dove.dir, added > 0 ? encore.catch(added) : encore.enough);
+          playSound('moneda_coger');
+        }
+        return;
+      }
       if (fight.phase === 'sheet') {
         dragging = { id: pointerId, at };
         return;
@@ -77,12 +117,35 @@ function createSculptureGame({
       if (dragging?.id !== pointerId) return;
       const { at } = dragging;
       dragging = { id: pointerId, at: { x, y } };
-      if (playing) fight.pull(Math.hypot(x - at.x, y - at.y));
+      if (playing && show.stage === 'fight') fight.pull(Math.hypot(x - at.x, y - at.y));
     }),
     input.on('pointerUp', ({ pointerId }) => {
       if (dragging?.id === pointerId) dragging = undefined;
     }),
   ];
+
+  const shout = (lines: readonly string[]) => {
+    view.complain(pick(rng, lines));
+    outrageMs = OUTRAGE_MS;
+  };
+
+  /** Lo que suena y se dice al empezar cada etapa. */
+  const enter = (now: ShowStage) => {
+    stage = now;
+    dragging = undefined;
+    if (now === 'intermission') {
+      showView.say(pick(rng, intermission.lines));
+      playSound('campanilla');
+    } else if (now === 'announce') {
+      playSound('racha');
+    } else if (now === 'encore') {
+      shout(encore.outrage);
+      playSound('zureo');
+    } else if (now === 'done') {
+      view.complain('');
+      if (show.extra > 0) playSound('caja');
+    }
+  };
 
   return {
     fight,
@@ -90,15 +153,36 @@ function createSculptureGame({
     tick(dtMs, isPlaying) {
       playing = isPlaying;
       if (playing) fight.advance(dtMs);
+      if (show.stage !== stage) enter(show.stage);
       view.update(dtMs, playing);
+      if (stage === 'encore') {
+        outrageMs -= dtMs;
+        if (doves.landed > landed) {
+          landed = doves.landed;
+          shout(encore.landed);
+          playSound('chof');
+        } else if (outrageMs <= 0) shout(encore.outrage);
+      }
+      view.drawBirds(stage === 'encore' ? doves.doves : null, doves.blots, dtMs);
+      showView.update(dtMs, fight.leftMs);
     },
     paymentAt: { x: STATUE.x + 150, y: 190 },
     playToWin(bot) {
-      if (frame++ % BOT_FRAMES > 0) return;
+      frame++;
       const tap = (at: Point) => {
         bot.pointerDown({ ...at, pointerId: 1 });
         bot.pointerUp({ ...at, pointerId: 1 });
       };
+      if (show.stage !== 'fight') {
+        waited++;
+        if (show.stage === 'intermission' && waited % BOT_SKIP === 0) tap({ x: 480, y: 270 });
+        else if (show.stage === 'encore' && waited % BOT_SHOO === 0) {
+          const dove = doves.doves.find(({ perched }) => !perched);
+          if (dove) tap(dove);
+        }
+        return;
+      }
+      if (frame % BOT_FRAMES > 0) return;
       if (fight.phase === 'sheet') {
         const start = { x: STATUE.x, y: 260, pointerId: 1 };
         bot.pointerDown(start);
@@ -118,6 +202,18 @@ function createSculptureGame({
 
 export const sculptureGame: BossGameDefinition = {
   rules: es.boss.sculpture.rules,
-  sounds: ['encajar', 'aire', 'plop', 'error', 'plaf', 'chof'],
+  sounds: [
+    'encajar',
+    'aire',
+    'plop',
+    'error',
+    'plaf',
+    'chof',
+    'campanilla',
+    'racha',
+    'zureo',
+    'moneda_coger',
+    'caja',
+  ],
   create: createSculptureGame,
 };

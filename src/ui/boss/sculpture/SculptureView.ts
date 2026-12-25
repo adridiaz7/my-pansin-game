@@ -6,7 +6,8 @@ import { es } from '../../../i18n/es';
 import type { Point } from '../../coords';
 import { drawBox, inkText } from '../../day/panelParts';
 import { addText } from '../../text';
-import { BANDS, handAt, markAt, FIST, STATUE, STATUE_IMAGE } from './layout';
+import type { Dove } from './encore';
+import { BANDS, BIS_STATUE, FIST, handAt, markAt, STATUE, STATUE_IMAGE } from './layout';
 
 const TEXTURE = 'alcalde_estatua';
 const CHOCOLATE = { dark: 0x4a2819, mid: 0x6b3a22, light: 0x9e6038, shine: 0xc98d5c };
@@ -21,12 +22,17 @@ const FORK = { retreatMs: 260, tines: 4, gap: 13, length: 46, neck: 30 };
 const POP_MS = 280;
 const SHOUT_MS = 800;
 const REVEAL_MS = 350;
+/** Lo que tarda en irse una paloma espantada. */
+const SHOO_MS = 500;
+const DOVE = { body: 0xd7dbe0, wing: 0x9aa3ad, beak: 0xf0a030 };
 
 interface Chip extends Point {
   vx: number;
   vy: number;
   size: number;
   ageMs: number;
+  /** De chocolate si no se dice otra cosa. */
+  color?: number;
 }
 
 interface PartView {
@@ -48,6 +54,13 @@ export class SculptureView {
   private readonly orderText: Phaser.GameObjects.Text;
   private readonly notText: Phaser.GameObjects.Text;
   private readonly shoutText: Phaser.GameObjects.Text;
+  private readonly statue: Phaser.GameObjects.Container;
+  private readonly blotArt: Phaser.GameObjects.Graphics;
+  private readonly doveArt: Phaser.GameObjects.Graphics;
+  /** Lo que grita él en el bis. */
+  private outrage = '';
+  private bis = false;
+  private gone: { at: Point; dir: number; ms: number; gain: Phaser.GameObjects.Text }[] = [];
   private readonly root: Phaser.GameObjects.Container;
   private readonly front: Phaser.GameObjects.Container;
   /** Solo adorna: su azar no cambia la partida. */
@@ -60,7 +73,7 @@ export class SculptureView {
   private stunShakeMs = 0;
 
   constructor(
-    scene: Phaser.Scene,
+    private readonly scene: Phaser.Scene,
     depth: number,
     private readonly game: Sculpture,
   ) {
@@ -85,13 +98,19 @@ export class SculptureView {
     this.sheet = scene.add.graphics().setPosition(STATUE.x, 0);
     drawSheet(this.sheet);
     const views = STATUE_PARTS.map((part) => this.parts[part]);
+    // Aparte, para poder verla entera algo más pequeña en el bis.
+    this.statue = scene.add.container(
+      0,
+      0,
+      views.map(({ carved }) => carved),
+    );
     this.root = scene.add
       .container(0, 0, [
         flour,
         this.rays,
         // Los bloques detrás: lo ya esculpido no se tapa.
         ...views.map(({ lump }) => lump),
-        ...views.map(({ carved }) => carved),
+        this.statue,
         this.cracks,
         this.marks,
         this.sheet,
@@ -119,8 +138,12 @@ export class SculptureView {
       stroke: '#1e130f',
       strokeThickness: 10,
     }).setOrigin(0.5);
+    this.blotArt = scene.add.graphics();
+    this.doveArt = scene.add.graphics();
     this.front = scene.add
       .container(0, 0, [
+        this.blotArt,
+        this.doveArt,
         this.fork,
         this.dust,
         this.bubble,
@@ -165,6 +188,77 @@ export class SculptureView {
     this.retreat = { at, ms: FORK.retreatMs };
   }
 
+  /** Él, indignado, desde su bocadillo. */
+  complain(text: string): void {
+    this.outrage = text;
+  }
+
+  /** Una paloma espantada: se va volando hacia arriba y deja lo que vale. */
+  shooed(at: Point, dir: number, gain: string): void {
+    const label = addText(this.scene, at.x, at.y, gain, {
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+      fontSize: '28px',
+      color: '#e0c060',
+      stroke: '#1e130f',
+      strokeThickness: 7,
+    }).setOrigin(0.5);
+    this.front.add(label);
+    this.gone.push({ at, dir, ms: 0, gain: label });
+    for (let i = 0; i < 4; i++) {
+      this.chips.push({
+        x: at.x,
+        y: at.y,
+        vx: (this.rng.next() - 0.5) * 0.4,
+        vy: -this.rng.next() * 0.2,
+        size: 4 + this.rng.next() * 4,
+        ageMs: 0,
+        color: DOVE.body,
+      });
+    }
+  }
+
+  /** Las palomas del bis (o `null` si no las hay) y los recuerdos que han dejado, que se quedan. */
+  drawBirds(doves: readonly Dove[] | null, blots: readonly Point[], dtMs: number): void {
+    const g = this.doveArt.clear();
+    if (doves) {
+      this.bis = true;
+      for (const { x, y, dir, perched, ageMs } of doves) drawDove(g, x, y, dir, ageMs, perched);
+      this.drawBlots(blots);
+    }
+    // La estatua entera, igual de ancho que de alto, con los pies donde estaban.
+    const scale = this.bis ? BIS_STATUE.scale : 1;
+    this.statue.setScale(scale).setPosition(STATUE.x * (1 - scale), BIS_STATUE.base * (1 - scale));
+    for (const bird of this.gone) {
+      bird.ms += dtMs;
+      const t = bird.ms / SHOO_MS;
+      bird.gain.setY(bird.at.y - 34 * t).setAlpha(Math.min(1, (1 - t) * 3));
+      if (t >= 1) bird.gain.destroy();
+      else
+        drawDove(g, bird.at.x - bird.dir * 120 * t, bird.at.y - 60 * t, -bird.dir, bird.ms, false);
+    }
+    this.gone = this.gone.filter(({ ms }) => ms < SHOO_MS);
+  }
+
+  private drawBlots(blots: readonly Point[]): void {
+    const g = this.blotArt.clear();
+    for (const { x, y } of blots) {
+      const drops = [
+        [0, 0, 10],
+        [-9, 2, 6],
+        [9, 1, 7],
+        [-3, 12, 4],
+        [6, 15, 3],
+      ] as const;
+      g.fillStyle(COLORS.ink);
+      for (const [dx, dy, r] of drops) g.fillCircle(x + dx, y + dy, r + 2.5);
+      g.fillStyle(0xfbfbf4);
+      for (const [dx, dy, r] of drops) g.fillCircle(x + dx, y + dy, r);
+      g.fillRect(x - 5, y, 4, 13).fillRect(x + 3, y, 4, 16);
+      g.fillStyle(0x8a8f6a).fillCircle(x + 2, y - 1, 3);
+    }
+  }
+
   shake(): void {
     this.stunShakeMs = 300;
   }
@@ -175,6 +269,8 @@ export class SculptureView {
     this.stunShakeMs = Math.max(0, this.stunShakeMs - dtMs);
     this.root.setX(this.stunShakeMs > 0 ? Math.sin(this.timeMs / 14) * 5 : 0);
     for (const part of STATUE_PARTS) this.drawPart(part, dtMs);
+    this.dust.clear();
+    this.drawSparkles();
     this.drawMarks(playing);
     this.drawSheet(dtMs);
     this.drawFork(dtMs);
@@ -187,7 +283,8 @@ export class SculptureView {
       .setScale(shown < 0.15 ? 1.7 - shown * 4.6 : 1)
       .setAlpha(Math.min(1, (this.shoutMs / SHOUT_MS) * 4))
       .setRotation(-0.07);
-    if (game.phase === 'ended' && game.result!.completed) this.drawRays();
+    this.rays.setVisible(!this.bis);
+    if (game.phase === 'ended' && game.result!.completed && !this.bis) this.drawRays();
   }
 
   private drawPart(part: StatuePart, dtMs: number): void {
@@ -196,12 +293,36 @@ export class SculptureView {
     const done = game.done[part];
     view.popMs = Math.max(0, view.popMs - dtMs);
     const bounce = 1 + 0.16 * Math.sin((view.popMs / POP_MS) * Math.PI);
+    // Solo el pedrusco bota: la estatua no cambia de forma nunca.
     view.lump.setVisible(!done).setScale(bounce);
-    view.carved.setVisible(done).setScale(this.scaleOf(part) * bounce, this.scaleOf(part));
+    view.carved.setVisible(done);
   }
 
-  private scaleOf(part: StatuePart): number {
-    return part === 'pedestal' ? 1 : STATUE.scale;
+  /** Al tallar un trozo, destellos a sus lados. */
+  private drawSparkles(): void {
+    for (const part of STATUE_PARTS) {
+      const { popMs } = this.parts[part];
+      if (popMs <= 0 || !this.game.done[part]) continue;
+      const { y, bottom, half } = BANDS[part];
+      const size = 16 * Math.sin((popMs / POP_MS) * Math.PI);
+      for (const side of [-1, 1]) {
+        const x = STATUE.x + side * (half + 20);
+        const cy = (y + bottom) / 2 + side * 8;
+        for (const [color, extra] of [
+          [COLORS.ink, 3],
+          [COLORS.coin, 0],
+        ] as const) {
+          const long = size + extra;
+          const thin = size / 4 + extra;
+          this.dust
+            .fillStyle(color)
+            .fillTriangle(x - long, cy, x, cy - thin, x, cy + thin)
+            .fillTriangle(x + long, cy, x, cy - thin, x, cy + thin)
+            .fillTriangle(x, cy - long, x - thin, cy, x + thin, cy)
+            .fillTriangle(x, cy + long, x - thin, cy, x + thin, cy);
+        }
+      }
+    }
   }
 
   private drawMarks(playing: boolean): void {
@@ -298,12 +419,14 @@ export class SculptureView {
   private drawOrder(playing: boolean): void {
     const { order, phase } = this.game;
     const sheet = phase === 'sheet';
-    const visible = playing && (sheet || order !== null);
+    const visible = playing && (sheet || order !== null || this.outrage !== '');
     for (const item of [this.bubble, this.orderText]) item.setVisible(visible);
     this.notText.setVisible(visible && !!order?.not);
     if (!visible) return;
     const middle = ORDER.y + ORDER.height / 2;
-    this.orderText.setText(sheet ? es.boss.sculpture.sheet : es.boss.sculpture.orders[order!.part]);
+    this.orderText.setText(
+      this.outrage || (sheet ? es.boss.sculpture.sheet : es.boss.sculpture.orders[order!.part]),
+    );
     if (!order?.not) {
       this.orderText.setY(middle);
       return;
@@ -314,7 +437,6 @@ export class SculptureView {
   }
 
   private drawChips(dtMs: number): void {
-    this.dust.clear();
     for (const chip of this.chips) {
       chip.ageMs += dtMs;
       chip.vy += 0.0012 * dtMs;
@@ -324,7 +446,9 @@ export class SculptureView {
       this.dust
         .fillStyle(COLORS.ink)
         .fillRect(x - size / 2 - 1.5, y - size / 2 - 1.5, size + 3, size + 3);
-      this.dust.fillStyle(CHOCOLATE.light).fillRect(x - size / 2, y - size / 2, size, size);
+      this.dust
+        .fillStyle(chip.color ?? CHOCOLATE.light)
+        .fillRect(x - size / 2, y - size / 2, size, size);
     }
     this.chips = this.chips.filter(({ ageMs, y }) => ageMs < 900 && y < 520);
   }
@@ -343,6 +467,41 @@ export class SculptureView {
       g.fillTriangle(center.x, center.y, a.x, a.y, b.x, b.y);
     }
   }
+}
+
+/** Una paloma, con contorno para que se lea sobre claro y sobre oscuro. Unos 60×40. */
+function drawDove(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  dir: number,
+  ageMs: number,
+  perched: boolean,
+) {
+  const at = (along: number, up: number) => [x + along * dir, y - up] as const;
+  const triangle = (color: number, a: Point, b: Point, c: Point) => {
+    const [p, q, r] = [a, b, c].map((point) => at(point.x, point.y)) as [
+      readonly [number, number],
+      readonly [number, number],
+      readonly [number, number],
+    ];
+    g.fillStyle(color).fillTriangle(...p, ...q, ...r);
+    g.lineStyle(3, COLORS.ink).strokeTriangle(...p, ...q, ...r);
+  };
+  if (perched) {
+    g.lineStyle(3, COLORS.ink);
+    for (const leg of [-5, 6]) g.lineBetween(...at(leg, -8), ...at(leg, -18));
+  }
+  triangle(DOVE.wing, { x: -12, y: 4 }, { x: -32, y: 8 }, { x: -30, y: -8 });
+  g.fillStyle(COLORS.ink).fillEllipse(x, y, 42, 29);
+  g.fillCircle(...at(17, 11), 13);
+  g.fillStyle(DOVE.body).fillEllipse(x, y, 36, 23);
+  g.fillCircle(...at(17, 11), 10);
+  triangle(DOVE.beak, { x: 26, y: 15 }, { x: 36, y: 9 }, { x: 25, y: 7 });
+  g.fillStyle(COLORS.ink).fillCircle(...at(19, 13), 2.5);
+  // Aleteando, el ala sube y baja; posada, la lleva recogida.
+  const lift = perched ? -6 : Math.sin(ageMs / 60) * 22;
+  triangle(DOVE.wing, { x: -12, y: 3 }, { x: 8, y: 3 }, { x: -12, y: lift });
 }
 
 /** Un trozo de la imagen a la altura que le toca. Bota desde su centro. */

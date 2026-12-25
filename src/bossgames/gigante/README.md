@@ -3,6 +3,9 @@
 Juego de jefe (GDD §6.3): uno largo, de 45 s y tres fases. Se lanza un dado de veinte y **el número decide la
 prueba**. Cada prueba superada da un trozo: seis cuadernillos del manual y, el último, el dado.
 
+Tiene además, a prueba y aún fuera del GDD, un **intermedio** antes del final y un **bis** si se gana con
+tiempo de sobra.
+
 ## Controles
 
 Solo puntero (dedo o ratón).
@@ -15,6 +18,8 @@ Solo puntero (dedo o ratón).
 - **¡SUJETA!** (pifia): 6 toques donde sea.
 - **Paloma:** cogerla y soltarla hacia la izquierda (basta con 40 px). Soltada de otra forma, sigue volando.
 - **Final:** tocar el dado cuando va a pararse.
+- **Intermedio:** un toque lo salta, pasados 0,6 s y si no se venía machacando.
+- **Bis:** tocar los dados que caen con un 20.
 
 ## Reglas
 
@@ -37,6 +42,27 @@ cualquier otra. No sale la misma prueba tres veces seguidas.
 
 Si se acaba el tiempo, termina sin completar y paga en proporción. Todo entero paga 80.
 
+## Intermedio y bis
+
+- **Intermedio (6 s).** Al ganar el séptimo trozo se paran el reloj y el juego: él, solemne como un director de
+  juego, anuncia la última tirada, y ella está harta (lista `es.boss.gigante.intermission.lines`, ahí van las
+  personalizadas). Debajo, qué toca hacer en el final.
+- **Bis («¡Botín!»).** Si se llega al 20 y quedan 5 s o más, se juega el tiempo que sobraba: llueven dados de
+  veinte y cada 20 tocado (de oro, con destellos) vale 2 monedas, hasta 40. Los demás son de piedra y solo dicen
+  «¡bah!»: no restan. Con menos de 5 s o con el final fallado, todo acaba sin bis. `bossEnded` sale una sola
+  vez, al final del bis.
+
+Para quitar cualquiera de los dos, su `enabled` a `false` en `SHOW` (`../shared/show.ts`), que es donde están
+también sus tiempos y el máximo. Los de la lluvia, en `HOARD` (`encore.ts`).
+
+Extra medio de un jugador simulado (80 partidas), según lo que tarda en cazar cada 20:
+
+| Pruebas falladas | cada 0,6 s | cada 0,8 s |
+|---|---|---|
+| 0 | 40 | 40 |
+| 1 | 29 | 23 |
+| 2 | 0 (no llega al bis) | 0 |
+
 ## Números
 
 Están juntos en `ROLE`, al principio de `logic.ts`. La velocidad del día divide los tiempos del juego.
@@ -50,5 +76,7 @@ que repone el trozo. El test «el ritmo» vigila estas proporciones.
 
 - `logic.ts`: las reglas, sin Phaser ni píxeles.
 - `layout.ts`: dónde va cada cosa y por dónde vuelan el bicho y la paloma.
+- `encore.ts`: la lluvia de dados del bis. `fight.ts`: une la partida, el intermedio y el bis. Sin Phaser.
+- `../shared/`: lo común a cualquier jefe: tiempos, guarda y monedas (`show.ts`) y su dibujo (`ShowView.ts`).
 - `view.ts` y `art.ts`: el dibujo, todo por código.
 - `index.ts`: une todo con la entrada, los sonidos y el bot.

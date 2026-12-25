@@ -1,10 +1,15 @@
 /** Los dibujos de «Ramen contra ventanas», todos por código: los ingredientes, el cuenco y lo que lleva. */
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
+import { drawBox, inkText } from '../../ui/day/panelParts';
 import { BOWL } from './layout';
 import type { Ingredient } from './logic';
 
 type G = Phaser.GameObjects.Graphics;
+
+export const GREY = 0xa79f96;
+export const WINDOW = 0xd9d4cc;
+export const TITLE_BARS = [0x3f5f9e, 0x7a4a9e, 0x2f7d74, 0xb04a34] as const;
 
 const INK = 4;
 const BROTH = { fill: 0xd98a2b, shine: 0xf2b552 };
@@ -218,4 +223,17 @@ export function drawBowlFront(g: G): void {
   g.fillStyle(0xd4705a).fillEllipse(x - rx * 0.66, y + 76, 18, 36);
   g.lineStyle(11, COLORS.ink).strokePoints(rim(0, Math.PI));
   g.lineStyle(5, COLORS.flour).strokePoints(rim(0, Math.PI));
+}
+
+/** Los dos botones de las preguntas, en pequeño: el grande y verde, y el gris. Para el intermedio. */
+export function drawAnswers(
+  scene: Phaser.Scene,
+  into: Phaser.GameObjects.Container,
+  yes: string,
+  no: string,
+): void {
+  const g = scene.add.graphics();
+  drawBox(g, { x: -52, y: -44, width: 104, height: 50 }, COLORS.good, 12);
+  drawBox(g, { x: -30, y: 16, width: 60, height: 30 }, GREY, 8);
+  into.add([g, inkText(scene, 0, -19, no, 28), inkText(scene, 0, 31, yes, 16)]);
 }
