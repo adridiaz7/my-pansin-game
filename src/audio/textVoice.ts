@@ -106,11 +106,11 @@ type Points = [number, number][];
 
 /** Lengua (dónde y cuánto se aparta) y labios de cada vocal. */
 const VOWEL_SHAPE: Readonly<Record<Vowel, { index: number; opening: number; lips: number }>> = {
-  a: { index: 13, opening: 3, lips: 1.5 },
-  e: { index: 22, opening: 2.55, lips: 1.3 },
-  i: { index: 28, opening: 2.05, lips: 1.1 },
-  o: { index: 15, opening: 2.1, lips: 0.75 },
-  u: { index: 22, opening: 2.05, lips: 0.5 },
+  a: { index: 13, opening: 3.3, lips: 1.5 },
+  e: { index: 23, opening: 2.8, lips: 1.5 },
+  i: { index: 28, opening: 2.6, lips: 1.5 },
+  o: { index: 15, opening: 2.4, lips: 0.9 },
+  u: { index: 23, opening: 2.3, lips: 0.7 },
 };
 
 /** Cómo se hace una consonante: dónde se cierra, cuánto suena mientras tanto y si sopla. */

@@ -121,7 +121,7 @@ function units(word: string, offset: number): Unit[] {
     // Tres letras iguales o más son una sola, alargada.
     if (run >= 3) {
       length = run;
-      stretch = Math.min(3, 1 + 0.4 * (run - 1));
+      stretch = Math.min(2.5, 1 + 0.3 * (run - 1));
     }
     const push = (unit: Omit<Unit, 'from' | 'to' | 'written' | 'stretch'>, size = length) => {
       out.push({ ...unit, from, to: from + size, written: letter, stretch });
