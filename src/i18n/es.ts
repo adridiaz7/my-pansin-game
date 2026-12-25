@@ -204,6 +204,57 @@ export const es = {
       sheet: '¡A inaugurarla! ¡Tire de la sábana!',
       reveal: '¡OOOH!',
     },
+    /**
+     * «Tacha la frase», el juego del escritor. Las frases son provisionales: basta con editar estas listas.
+     * `word` es la que hay que tachar. Máximo 5 palabras y 26 letras, y cada una con su punto al final.
+     */
+    escritor: {
+      rules: 'Lo que escribe se cumple. Tacha la palabra peligrosa antes del punto.',
+      hints: {
+        learn: 'Pasa el dedo por la palabra roja',
+        twist: 'Ahora lee: no todo se tacha',
+        finale: 'Arrastra «…al» detrás de «Fin»',
+      },
+      threats: [
+        { text: 'Entonces cayó un piano.', word: 'piano' },
+        { text: 'De pronto llovió un yunque.', word: 'yunque' },
+        { text: 'Del techo bajó una vaca.', word: 'vaca' },
+        { text: 'Un rayo partió la mesa.', word: 'rayo' },
+        { text: 'Estalló un volcán debajo.', word: 'volcán' },
+        { text: 'Llegó una ola de natillas.', word: 'ola' },
+        { text: 'Aterrizó un sofá furioso.', word: 'sofá' },
+        { text: 'Rodó un queso enorme.', word: 'queso' },
+        { text: 'Se desplomó la luna.', word: 'luna' },
+        { text: 'Cayó un armario de luto.', word: 'armario' },
+        { text: 'Pasó un tren sin frenos.', word: 'tren' },
+      ],
+      thieves: [
+        { text: 'Entró un mapache.', word: 'mapache' },
+        { text: 'Apareció un ministro.', word: 'ministro' },
+        { text: 'Llegó su cuñado con gula.', word: 'cuñado' },
+        { text: 'Asomó un pulpo goloso.', word: 'pulpo' },
+        { text: 'Volvió la abuela ninja.', word: 'abuela' },
+        { text: 'Trepó una ardilla ladrona.', word: 'ardilla' },
+        { text: 'Se coló un crítico.', word: 'crítico' },
+      ],
+      harmless: [
+        'Y salió el sol.',
+        'El gato bostezó un poco.',
+        'Olía a pan recién hecho.',
+        'Nadie dijo nada.',
+        'Era un martes cualquiera.',
+        'Él suspiró con calma.',
+      ],
+      wrong: '¡ESA NO!',
+      saved: '¡TACHADO!',
+      caught: '¡FUERA!',
+      stolen: '¡AL SACO!',
+      twist: '¡AHORA LEE!',
+      ending: '…al',
+      fin: 'Fin',
+      final: '¡FINAL!',
+      slam: '¡PLAM!',
+    },
     start: 'Toca para empezar',
     timeUp: '¡SE ACABÓ!',
     summary: (name: string, pieces: number, total: number, coins: number) =>
