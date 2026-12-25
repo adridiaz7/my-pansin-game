@@ -55,13 +55,7 @@ describe('división en sílabas', () => {
       planPhrase(text)
         .filter((s) => s.stressed)
         .map(({ from, to }) => text.slice(from, to));
-    expect(stressed('panadero reloj jamón árbol lunes')).toEqual([
-      'de',
-      'loj',
-      'món',
-      'ár',
-      'lu',
-    ]);
+    expect(stressed('panadero reloj jamón árbol lunes')).toEqual(['de', 'loj', 'món', 'ár', 'lu']);
     expect(stressed('de la sal')).toEqual(['sal']);
   });
 

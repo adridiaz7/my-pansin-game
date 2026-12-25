@@ -225,9 +225,7 @@ function wordSyllables(word: string, offset: number): Draft[] {
   const out = cores.map(([start, end], n) => {
     const group = list.slice(starts[n], starts[n + 1] ?? list.length);
     const before = list.slice(starts[n], start).filter((unit) => unit.consonant);
-    const after = list
-      .slice(end, starts[n + 1] ?? list.length)
-      .filter((unit) => unit.consonant);
+    const after = list.slice(end, starts[n + 1] ?? list.length).filter((unit) => unit.consonant);
     return syllable(
       group,
       before[0]?.consonant ?? null,
