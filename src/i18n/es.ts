@@ -282,7 +282,33 @@ export const es = {
     },
     /** El juego de src/bossgames/gigante. */
     gigante: {
-      rules: '',
+      rules: 'Lanza el dado y supera lo que salga. Las palomas, tíraselas de vuelta.',
+      roll: '¡LANZA!',
+      orders: {
+        attack: '¡ATACA!',
+        open: '¡ABRE!',
+        spell: '¡HECHIZO!',
+        fumble: '¡SUJETA!',
+        crit: '¡CRÍTICO!',
+      },
+      fumble: '¡PIFIA!',
+      done: '¡HECHO!',
+      failed: '¡AY!',
+      pigeons: '¡PALOMAS!',
+      sendBack: '¡DE VUELTA!',
+      returned: '¡TOMA!',
+      ripped: '¡RAS!',
+      push: '¡EMPUJA!',
+      win: '¡VEINTE!',
+      hints: {
+        ready: 'Agarra el dado y suéltalo',
+        attack: 'Dale al bicho',
+        open: 'Arrastra cada cerrojo hasta el final',
+        spell: 'Une las runas: 1, 2, 3, 4',
+        fumble: '¡Toca sin parar!',
+        crit: 'Trozo de regalo',
+        finale: 'Toca el dado cuando vaya a pararse',
+      },
     },
     /** El juego de src/bossgames/informatico. */
     informatico: {
