@@ -1,15 +1,8 @@
-import type * as Phaser from 'phaser';
+import type { BossGame, BossGameContext, BossGameDefinition } from '../../../bossgames/types';
 import { SCULPTURE } from '../../../config';
 import type { BossEvents } from '../../../core/boss';
 import type { EventBus } from '../../../core/events';
-import type { InputSource, SimulatedInput } from '../../../core/input';
-import type { Rng } from '../../../core/rng';
-import {
-  createSculpture,
-  type Sculpture,
-  type SculptureEvents,
-  type StatuePart,
-} from '../../../core/sculpture';
+import { createSculpture, type SculptureEvents, type StatuePart } from '../../../core/sculpture';
 import { es } from '../../../i18n/es';
 import type { Point } from '../../coords';
 import { handAt, markAt, markUnder, STATUE, touchesHand } from './layout';
@@ -18,37 +11,18 @@ import { SculptureView } from './SculptureView';
 /** Los fotogramas que deja el bot entre golpe y golpe. */
 const BOT_FRAMES = 9;
 
-/** Lo que la tienda maneja del juego propio de un jefe. */
-export interface BossGame {
-  readonly fight: Sculpture;
-  /** Se ve desde que él se sienta. */
-  setVisible(visible: boolean): void;
-  /** `playing`: si ya se juega. Antes y después solo se dibuja. */
-  tick(dtMs: number, playing: boolean): void;
-  readonly paymentAt: Point;
-  /** Un fotograma del bot: juega por la entrada, como un jugador. */
-  playToWin(input: SimulatedInput): void;
-  destroy(): void;
-}
-
 /** Une las reglas de la estatua con su dibujo, los toques y los sonidos. */
-export function createSculptureGame({
+function createSculptureGame({
   scene,
   depth,
   input,
-  bus,
+  bus: shared,
   rng,
   speed,
   playSound,
-}: {
-  scene: Phaser.Scene;
-  depth: number;
-  input: InputSource;
-  bus: EventBus<BossEvents & SculptureEvents>;
-  rng: Rng;
-  speed: number;
-  playSound(name: string): void;
-}): BossGame {
+}: BossGameContext): BossGame {
+  // El mismo bus, con los avisos que solo entiende este juego.
+  const bus = shared as EventBus<BossEvents & SculptureEvents>;
   const fight = createSculpture({ bus, rng, speed });
   const view = new SculptureView(scene, depth, fight);
   let playing = false;
@@ -141,3 +115,9 @@ export function createSculptureGame({
     },
   };
 }
+
+export const sculptureGame: BossGameDefinition = {
+  rules: es.boss.sculpture.rules,
+  sounds: ['encajar', 'aire', 'plop', 'error', 'plaf', 'chof'],
+  create: createSculptureGame,
+};

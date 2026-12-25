@@ -185,10 +185,10 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 ### 6.2 Dificultad
 Tres niveles por microjuego: más velocidad, menos margen y más distracciones. El nivel sube según el día, la velocidad de la jornada y los eventos.
 
-### 6.3 Pedido especial (microjuego jefe)
+### 6.3 Pedido especial (el juego del jefe)
 A la hora de cierre llega el **jefe del día**: un cliente estrella (§5.5) que pide un **objeto enorme** hecho de trozos.
-- **Construir:** se encadenan **microjuegos propios de cada jefe**, sin imprevistos. *Mientras no existan, se usan pedidos normales.* Cada paso acertado pone un trozo; al fallar, se repite.
-- **Sabotaje:** cada jefe tiene **una manía propia**, que no depende de los microjuegos.
+- **Un solo juego largo por jefe,** en tres fases: se aprende, se complica con su manía y acaba en un final loco. Lo que se acierta va poniendo trozos. *Mientras un jefe no tenga el suyo, encadena pedidos normales: cada paso acertado pone un trozo y, al fallar, se repite.*
+- **Sabotaje:** cada jefe tiene **una manía propia**, que complica su juego.
 - **Tiempo:** es una contrarreloj de 45 s **(ajustable)**. Si se acaba, paga en proporción a lo que quede en pie.
 - **Dinero:** el objeto entero paga 80 monedas **(ajustable)** y cuenta para el objetivo y las estrellas. La racha y la reputación no cambian.
 - **En pantalla:** cada jefe te lleva a **su mundo**, para que no se parezca a la tienda. Él ocupa la izquierda, enorme, y reacciona a lo que pasa; a la derecha van su pedido, el tiempo y el microjuego. Mientras se juega no habla, para no cortar el ritmo.
@@ -213,15 +213,27 @@ Al acabar, la persiana vuelve a caer y sale la evaluación del día.
 | **El informático otaku:** alegre y mofletudo | Un ramen gigante | **Ventanas emergentes** con guiños frikis, sin nombres de marcas, que se cierran con la X |
 | **El dormilón:** siempre dormido, en pijama y abrazado a su almohada | Algo que está soñando | **Sueña el pedido:** no lo dice claro y hay que adivinar una parte |
 
-| Jefe | Su mundo | Cómo abre la persiana | Microjuegos propios (*ideas*) |
+| Jefe | Su mundo | Cómo abre la persiana |
+|---|---|---|
+| **Alcalde** | La asociación de vecinos | Con su llave, despacio y muy digno |
+| **Bohemio** | Una aldea de la India, con gente menuda al fondo | Su carcajada la hace vibrar hasta que se cae |
+| **Escritor** | Dentro de su novela | Una pluma dibuja una puerta en ella |
+| **Gigante** | Una taberna de fantasía | Dos pinzas la rasgan |
+| **Pirata** | Un barco entre la niebla | El humo entra por debajo y lo tapa todo |
+| **Informático** | Su cuarto a oscuras | «Cargando… 99 %» y se deshace a cuadraditos |
+| **Dormilón** | Su sueño entre nubes de masa, con un cruasán por luna | *Idea:* bosteza, se contagia a todos y la persiana cae blanda, como una manta |
+
+**El juego de cada uno** (aprobados por el autor el 2026-12-25):
+
+| Jefe | Juego | Se complica | Final |
 |---|---|---|---|
-| **Alcalde** | La asociación de vecinos | Con su llave, despacio y muy digno | Por pensar |
-| **Bohemio** | Una aldea de la India, con gente menuda al fondo | Su carcajada la hace vibrar hasta que se cae | Rebozar el pollo · Sacarlo a tiempo de la freidora · Llenar el cubo |
-| **Escritor** | Dentro de su novela | Una pluma dibuja una puerta en ella | Rellenar la bellota sin pasarse · Bañarla en los tres chocolates en orden |
-| **Gigante** | Una taberna de fantasía | Dos pinzas la rasgan | Ordenar y grapar el manual · Parar el dado en el 20 |
-| **Pirata** | Un barco entre la niebla | El humo entra por debajo y lo tapa todo | Enrollar el canuto parejo · Fundir el chocolate sin quemarlo |
-| **Informático** | Su cuarto a oscuras | «Cargando… 99 %» y se deshace a cuadraditos | Escurrir los fideos · Colocar los ingredientes |
-| **Dormilón** | Su sueño entre nubes de masa, con un cruasán por luna | *Idea:* bosteza, se contagia a todos y la persiana cae blanda, como una manta | **Adivina el sueño** (elegido): una silueta borrosa se aclara poco a poco y, cuanto antes se acierta, más paga; luego el sueño mezcla dos cosas y al final hay que apagar despertadores |
+| **Alcalde** *(hecho)* | **Esculpir su estatua** a golpes de cincel, donde él ordena | Cambia de opinión y alarga un tenedor para comérsela: manotazo | Tirar de la sábana para inaugurarla |
+| **Bohemio** | **Pollo a la fuga:** los trozos saltan de la sartén y se cazan con el cubo | Su carcajada lo hace saltar todo y llena el cubo de pelos, que hay que quitar | Un pollo entero, frito y ofendido, intenta escapar |
+| **Escritor** | **Tacha la frase:** lo que escribe se cumple. «Entonces cayó un piano»: hay que tachar «piano» antes del punto | Escribe cada vez más rápido, y con personajes que roban la bellota | Escribe «Fin» y hay que añadir «…al» |
+| **Gigante** | **Partida de rol:** se lanza un dado enorme y el número decide la prueba; un 1 es una pifia horrible | Tira palomas sin cabeza: se cazan y se le devuelven | Su compañera, harta, hace trampas con el dado para ayudar |
+| **Pirata** | **Señales de humo:** él echa el humo y se moldea con el dedo, repasando una silueta de puntos, para pedir chocolate a un barco lejano | El viento deshace los dibujos y su tos añade borrones que hay que limpiar | El otro barco contesta con una señal enorme y obscena, y hay que devolvérsela más grande |
+| **Informático** | **Ramen contra ventanas:** echar los ingredientes en orden mientras se cierran avisos | Las ventanas se multiplican y la X huye del dedo | «¿Seguro que quieres ganar?», con los botones cambiados |
+| **Dormilón** | **Adivina el sueño:** una silueta borrosa se aclara y se elige entre varios objetos; cuanto antes se acierta, más paga | El sueño mezcla dos cosas, como un cruasán con patas; si se falla, se revuelve | Apagar despertadores para que no abra los ojos |
 
 **Por decidir:** qué día sale cada uno y las frases de los nuevos. **Mientras no estén hechos, repite el alcalde.**
 

@@ -92,6 +92,11 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 | T1B.18 | **Preparar la tercera tanda:** día mínimo de cada imprevisto y producto, la brocheta de rosquillas, los textos y los nombres nuevos en las reglas | Sesión principal y core-dev | `agente/core/tercera-tanda` | T1B.15 | Tests en verde; la tienda puede lanzar los nuevos según el día | ✅ |
 | T1B.19 | **Tercera tanda de microjuegos:** Clasificar, Ensartar, Alimentar, Abanicar, Proteger, Esconder, Esquivar, Pilotar, Trile y Saltar. En `main`; falta que el autor pruebe los últimos retoques | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.18 | Pasan el contrato y el bot; README; el autor los prueba | 👀 |
 | T1B.20 | **Más clientes:** 11 elegidos (GDD §5.4), en tres grados de absurdo, con equilibrio entre personas, animales y objetos | Autor (elige) y sesión principal (propone) | — | — | Lista cerrada y GDD §5.4 al día | ✅ |
+| T1B.21 | **Base de los juegos de jefe:** un contrato común sacado del juego del alcalde, un registro y una prueba que pasa cualquiera | Sesión principal | `agente/presentation/base-juegos-jefe` | T1B.10 | Tests en verde; el alcalde funciona igual que antes | 🔄 |
+| T1B.22 | **Tacha la frase,** el juego del escritor: el piloto, casi todo texto | microgame-dev | `agente/bossgame/escritor` | T1B.21 | Pasa la prueba de juegos de jefe; README; qa-tester; el autor lo prueba | 🔄 |
+| T1B.23 | **Cuatro juegos más** (GDD §6.3), uno por agente: bohemio, gigante, informático y dormilón | microgame-dev, en paralelo | `agente/bossgame/<jefe>` | T1B.22, apto en qa-tester | Como el del escritor | ⬜ |
+| T1B.25 | **Señales de humo,** el juego del pirata: el último, por si el autor cambia de opinión | microgame-dev | `agente/bossgame/pirata` | T1B.23 y confirmación del autor | Como el del escritor | ⬜ |
+| T1B.24 | **La persiana** de entrada, empezando por la del alcalde (GDD §6.3) | presentation-dev | `agente/presentation/persiana` | T1B.21 | Se ve, se salta y enlaza con la pelea; capturas; el autor la prueba | ⬜ |
 | T1B.7 | **Verificación** en `main`, junto con la T1.14 | qa-tester | — | Todas, más T1.12 y T1.13 | Informe ✅ apto | ⬜ |
 | T1B.8 | **Segunda partida de prueba:** ¿sigue siendo repetitivo? Detalle del hito 2 | Autor y sesión principal | — | T1B.7 | Hito 2 detallado | ⬜ |
 
@@ -134,12 +139,12 @@ Diseño cerrado con el autor en GDD §6.3: el alcalde y su estatua de chocolate.
 Desde el 2026-12-24 viene los 7 días, y repite el alcalde hasta que el autor diseñe los demás.
 
 ### Cierre de los jefes
-Los siete están montados con sus dibujos, en `agente/presentation/vista-jefe`. Se prueban con `?jefe=ya` (el alcalde) y `?jefe=bohemio`, `escritor`, `gigante`, `pirata`, `informatico` o `dormilon`. Falta:
-1. **Balbuceo y música de cada uno:** los elige el autor.
-2. **Su propio juego:** el del alcalde está hecho; los otros seis, uno a uno, desde el 2026-12-26.
+Los siete están en `main`, con sus dibujos, su voz y su música. Se prueban con `?jefe=ya` (el alcalde) y `?jefe=bohemio`, `escritor`, `gigante`, `pirata`, `informatico` o `dormilon`. Falta:
+1. **Voces:** elegidas y montadas; falta que el autor las confirme de oído.
+2. **Su propio juego:** el del alcalde está hecho; los otros seis, uno largo por jefe, están diseñados en GDD §6.3 (T1B.22, T1B.23 y T1B.25).
 3. **Fondos:** el sueño del dormilón, el cuarto del informático y la asociación de vecinos (PROMPTS §12).
 4. **Detalles visuales**, más adelante: restos claros del fondo en el contorno de algunos jefes (se arregla afinando el recorte en `tools/comic.mjs`) y el gigante, que se pierde contra la taberna.
-5. **La persiana** de entrada, qué día sale cada uno y sus frases definitivas.
+5. **La persiana** de entrada (T1B.24), qué día sale cada uno y sus frases definitivas.
 
 ### Pulido general
 Pedido por el autor; falta decidir cuándo entra cada cosa.
@@ -195,3 +200,4 @@ Pedido por el autor; falta decidir cuándo entra cada cosa.
 | 2026-12-24 | Tercera ronda de ideas: el autor elige diez microjuegos, sobre todo absurdos. La tienda se irá volviendo más absurda a lo largo de la semana (GDD §8.3). |
 | 2026-12-24 | Los diez microjuegos de la tercera tanda y los sprites de once clientes, fusionados en `main` sin conflictos. Pruebas con todo junto: 1290 unitarias y 256 de navegador en verde, tras corregir una prueba que no contaba con el día de desbloqueo de la brocheta. En marcha: los once clientes en la tienda, los sonidos elegidos y sus voces y una búsqueda de fallos. |
 | 2026-12-24 | Once clientes en la tienda, sonidos elegidos y voces nuevas, en `main`: 1377 pruebas unitarias y 267 de navegador en verde. Arreglos tras la búsqueda de fallos, en `agente/microgame/arreglos-qa`: más luz en cuatro microjuegos con el apagón, el dedo ya puesto cuenta al empezar, tarta del Payaso más lenta y castigo por barrer al aire en la Nube. |
+| 2026-12-25 | Los siete jefes en `main`, con su mundo, su voz y su música, y el alcalde con su propio juego. Los juegos de los otros seis, uno largo por jefe, pasan al GDD; el del escritor será el piloto. |
