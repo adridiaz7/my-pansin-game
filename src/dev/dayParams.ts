@@ -1,5 +1,6 @@
 import { STORY_DAYS } from '../config';
 import { isBossId, type BossId } from '../core/bosses';
+import type { Ending } from '../core/ransom';
 import type { Difficulty } from '../microgames/types';
 
 /**
@@ -11,7 +12,7 @@ import type { Difficulty } from '../microgames/types';
  * cualquier otro de `core/bosses`) trae a ese.
  * `punta=0` quita la hora punta y `punta=ya` la pone desde el principio, sea el día que sea.
  * `apagon=0` y `apagon=ya` hacen lo mismo con la luz. `suceso=pedo`, `papel` o `enanos` trae ese nada más
- * abrir. `bote=2000` abre con ese dinero.
+ * abrir. `bote=2000` abre con ese dinero. `final=completo`, `parcial` o `fallido` va directo a ese final.
  */
 export interface DayParams {
   durationMs?: number;
@@ -24,6 +25,8 @@ export interface DayParams {
   story?: boolean;
   /** La escena de entrada sola, una y otra vez. */
   anoche?: boolean;
+  /** Abre con la semana acabada, en ese final. */
+  ending?: Ending;
   incidents?: 'none' | 'all';
   boss?: 'none' | 'now' | 'orders';
   bossId?: BossId;
@@ -36,6 +39,7 @@ export interface DayParams {
 }
 
 const EVENTS = { pedo: 'quake', papel: 'paper', enanos: 'dwarfs' } as const;
+const FINALS = { completo: 'full', parcial: 'partial', fallido: 'failed' } as const;
 export type DevEvent = (typeof EVENTS)[keyof typeof EVENTS];
 
 export function parseDayParams(params: URLSearchParams): { values: DayParams; errors: string[] } {
@@ -83,6 +87,11 @@ export function parseDayParams(params: URLSearchParams): { values: DayParams; er
   if (params.get('intro') === '0') values.intro = false;
   if (params.get('historia') === '0') values.story = false;
   if (params.get('anoche') === '1') values.anoche = true;
+  const final = params.get('final');
+  if (final !== null) {
+    if (final in FINALS) values.ending = FINALS[final as keyof typeof FINALS];
+    else errors.push(`Valor no válido: final=${final}`);
+  }
   const incidents = params.get('imprevistos');
   if (incidents === '0') values.incidents = 'none';
   else if (incidents === 'todos') values.incidents = 'all';

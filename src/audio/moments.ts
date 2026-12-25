@@ -56,6 +56,10 @@ export const STORY_STEP_SOUNDS: Readonly<Record<string, string>> = {
   'vineta-2': 'intro.pagina',
   'vineta-3': 'intro.pagina',
   'fin-libro': 'intro.pagina',
+  'final-full-1': 'intro.pagina',
+  'final-partial-1': 'intro.pagina',
+  'final-failed-1': 'intro.pagina',
+  'final-full-3': 'intro.tripas',
   oferta: 'intro.libro',
 };
 

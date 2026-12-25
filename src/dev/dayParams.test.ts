@@ -59,6 +59,13 @@ describe('el apagón en desarrollo', () => {
 });
 
 describe('la historia en desarrollo', () => {
+  it('`final` va directo a uno de los tres', () => {
+    expect(parse('final=completo').values).toEqual({ ending: 'full' });
+    expect(parse('final=parcial').values).toEqual({ ending: 'partial' });
+    expect(parse('final=fallido').values).toEqual({ ending: 'failed' });
+    expect(parse('final=otro').errors).toHaveLength(1);
+  });
+
   it('`anoche=1` pide la escena de entrada sola', () => {
     expect(parse('anoche=1').values).toEqual({ anoche: true });
   });

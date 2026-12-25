@@ -62,7 +62,7 @@ export const es = {
       },
       partial: {
         title: 'Rescate a medias',
-        text: 'Me la devuelven por partes. De momento, el sombrero.',
+        text: 'Me la devuelven por partes. De momento, el zapato.',
       },
       failed: {
         title: 'Rescate fallido',
@@ -586,6 +586,32 @@ export const es = {
     crickets: 'cri, cri',
     steps: 'tip, tip, tip',
     flush: '¡FLUSHHH!',
+  },
+  /** Los tres finales (GDD §2.1): la calle y la viñeta. Frases provisionales, salvo las del guion. */
+  finale: {
+    card: 'Siete noches después',
+    counted: (coins: number, price: number) => `${coins} de ${price} monedas`,
+    /** Lo que dicen los enanos al acabar de contar. */
+    full: {
+      verdict: '¡Está todo! ¡Os la devolvemos!',
+      lines: ['¡Mi amada! ¡Has vuelto!', 'Dame un abrazo.', '…Espera. Ahora vengo.'],
+    },
+    partial: {
+      verdict: 'Aquí falta dinero…',
+      lines: [
+        'Su zapato. Todavía huele a ella. Y a pie.',
+        'Hay una nota: «El resto, a plazos».',
+        'A lo lejos: «¿¡A PLAZOS!? ¡VENID AQUÍ, CABEZONES!»',
+      ],
+    },
+    failed: {
+      verdict: '…¿Ya está?',
+      lines: [
+        'Se la quedan. Al menos ellos tienen dos baños.',
+        'Le he puesto su lazo. Casi no se nota la diferencia.',
+        'Ella tampoco paraba de comer.',
+      ],
+    },
   },
   story: {
     tap: 'Toca',

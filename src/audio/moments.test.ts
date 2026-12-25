@@ -4,6 +4,7 @@ import type { DayEvents } from '../core/day';
 import { createEventBus } from '../core/events';
 import type { ShopEvents } from '../core/shop';
 import { es } from '../i18n/es';
+import { endingSteps } from '../ui/story/ending';
 import { STORY_STEPS } from '../ui/story/storySteps';
 import { connectShopSounds, MOMENTS, STORY_STEP_SOUNDS, storySound } from './moments';
 import { resolveSound } from './seleccion';
@@ -76,7 +77,8 @@ describe('momentos con sonido', () => {
   });
 
   it('los pasos de la historia con ruido existen, y sus sonidos también', () => {
-    const steps = STORY_STEPS.map(({ id }) => id);
+    const finales = (['full', 'partial', 'failed'] as const).flatMap((e) => endingSteps(e, 0, 1));
+    const steps = [...STORY_STEPS, ...finales].map(({ id }) => id);
     for (const [id, sound] of Object.entries(STORY_STEP_SOUNDS)) {
       expect(steps).toContain(id);
       expect(resolveSound(sound), sound).toBeDefined();

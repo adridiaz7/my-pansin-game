@@ -18,6 +18,7 @@ const DEV_PARAMS = [
   'apagon',
   'suceso',
   'anoche',
+  'final',
   // Microjuego suelto, clientes cambiados y sustitutos.
   'microgame',
   'client',

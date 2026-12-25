@@ -19,6 +19,8 @@ import type { PointerPosition } from '../core/input';
 import { es } from '../i18n/es';
 import { anocheFrame, anocheSounds } from '../ui/story/anoche';
 import { AnocheView } from '../ui/story/AnocheView';
+import { endingEndMs, endingFrame, endingSounds } from '../ui/story/ending';
+import { EndingView } from '../ui/story/EndingView';
 import { isInside, type Rect } from '../ui/coords';
 import { drawBox, inkText } from '../ui/day/panelParts';
 import { remainingText } from '../ui/day/dayText';
@@ -47,6 +49,17 @@ import {
   type StoryStep,
 } from '../ui/story/storySteps';
 import { addText } from '../ui/text';
+
+type CutsceneStep = Extract<StoryStep, { kind: 'cutscene' }>;
+
+/** Una escena que corre sola: qué suena entre dos instantes, cómo se pinta uno y cuándo acaba. */
+interface Cutscene {
+  ms: number;
+  readonly endMs: number;
+  sounds(fromMs: number, toMs: number): string[];
+  show(ms: number): void;
+  destroy(): void;
+}
 
 export type GuidedStep = Extract<StoryStep, { kind: 'guidedOrder' }>;
 
@@ -91,8 +104,8 @@ export class StoryScene extends Phaser.Scene {
   /** Cuántas onomatopeyas del paso han sonado ya. */
   private heard = 0;
   private finished = false;
-  /** «Anoche», mientras está en pantalla, y lo que lleva. */
-  private anoche: { view: AnocheView; ms: number } | undefined;
+  /** «Anoche» o un final, mientras está en pantalla. */
+  private cutscene: Cutscene | undefined;
 
   constructor() {
     super(StoryScene.KEY);
@@ -103,7 +116,7 @@ export class StoryScene extends Phaser.Scene {
     this.story = data;
     this.audio.load(RECORDED_NAMES);
     this.player = createStoryPlayer(data.steps ?? STORY_STEPS);
-    this.anoche = undefined;
+    this.cutscene = undefined;
     this.clock = this.registry.get('clock') as Clock;
     this.lastMs = this.clock.nowMs;
     this.drawn = '';
@@ -137,13 +150,35 @@ export class StoryScene extends Phaser.Scene {
 
   /** Va con el reloj del juego, así que la pausa la para. */
   private tickCutscene(dtMs: number): void {
-    const scene = this.anoche;
+    const scene = this.cutscene;
     if (!scene || this.finished) return;
     const from = scene.ms;
     scene.ms += dtMs;
-    for (const sound of anocheSounds(from, scene.ms)) this.audio.play(sound);
-    scene.view.show(anocheFrame(scene.ms));
-    if (scene.ms >= ANOCHE.at.end) this.player.finishCutscene();
+    for (const sound of scene.sounds(from, scene.ms)) this.audio.play(sound);
+    scene.show(scene.ms);
+    if (scene.ms >= scene.endMs) this.player.finishCutscene();
+  }
+
+  private openCutscene({ ending: money }: CutsceneStep): Cutscene {
+    if (money) {
+      const { ending } = money;
+      const view = new EndingView(this, money);
+      return {
+        ms: 0,
+        endMs: endingEndMs(ending),
+        sounds: (from, to) => endingSounds(ending, from, to),
+        show: (ms) => view.show(endingFrame(ending, ms)),
+        destroy: () => view.destroy(),
+      };
+    }
+    const view = new AnocheView(this);
+    return {
+      ms: 0,
+      endMs: ANOCHE.at.end,
+      sounds: anocheSounds,
+      show: (ms) => view.show(anocheFrame(ms)),
+      destroy: () => view.destroy(),
+    };
   }
 
   /** Saltada: que no sigan los grillos. */
@@ -175,7 +210,7 @@ export class StoryScene extends Phaser.Scene {
   /** Lo que se ve ahora, para los tests en navegador. */
   snapshot() {
     const { step } = this.player;
-    const ms = this.anoche?.ms;
+    const ms = this.cutscene?.ms;
     return (
       step && {
         id: step.id,
@@ -190,7 +225,7 @@ export class StoryScene extends Phaser.Scene {
     if (this.finished) return;
     if (isInside(position, SKIP_BUTTON)) {
       this.audio.play(MOMENTS.button);
-      // En la escena de entrada, saltar lleva a la intro; en la intro, al juego.
+      // En una escena, saltar lleva a las viñetas; en ellas, a lo que venga después.
       if (this.player.step?.kind === 'cutscene') this.leaveCutscene();
       else this.player.skip();
     } else {
@@ -231,11 +266,11 @@ export class StoryScene extends Phaser.Scene {
     this.objects = [];
     this.hint = [];
     this.cue = this.roll = this.hand = undefined;
-    this.anoche?.view.destroy();
-    this.anoche = undefined;
+    this.cutscene?.destroy();
+    this.cutscene = undefined;
     if (step.kind === 'cutscene') {
-      this.anoche = { view: new AnocheView(this), ms: 0 };
-      this.anoche.view.show(anocheFrame(0));
+      this.cutscene = this.openCutscene(step);
+      this.cutscene.show(0);
       this.drawSkip();
     } else if (step.kind === 'guidedOrder') {
       this.drawHint(step.hint);

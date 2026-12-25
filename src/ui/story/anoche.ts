@@ -12,6 +12,8 @@ export interface AnocheFrame {
   /** El cartel «Anoche», de 0 a 1; como todos los textos. */
   card: number;
   bedroomLight: number;
+  /** Sin él, encendida: en «Anoche» no se apaga. */
+  bathroomLight?: number;
   /** Vaivén de la ventana del baño, en píxeles. */
   windowShake: number;
   pansin: {

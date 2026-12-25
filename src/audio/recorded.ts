@@ -106,6 +106,25 @@ export const RECORDED = {
   'intro.plof': clip('771698', 0.6, { lastsS: 2.2, fadeS: 0.2, fallback: FLUSH }),
   'intro.carta': clip('426816', 0.5, { lastsS: 1.2, fadeS: 0.2 }),
   'intro.portazo': clip('217787', 0.75, { lastsS: 1.8, fadeS: 0.5, fallback: 'portazo' }),
+  /** La lluvia del final fallido: ruido grave que entra y se va. */
+  'final.lluvia': layered('lluvia', 0.32, [
+    {
+      kind: 'noise',
+      durationS: 7,
+      gain: 1,
+      cutoff: [
+        [0, 1800],
+        [7, 2600],
+      ],
+      q: 0.5,
+      envelope: [
+        [0, 0],
+        [1, 1],
+        [5.5, 0.9],
+        [7, 0],
+      ],
+    },
+  ]),
   'intro.pagina': clip('257702', 0.5, { lastsS: 1.2, fadeS: 0.2 }),
   'intro.libro': layered('libro-polvo', 0.55, [
     { kind: 'knock', durationS: 0.35, gain: 1, hits: [[0, 1]], modes: SOFT },

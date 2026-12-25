@@ -94,6 +94,7 @@ import { BUBBLE, SLOT_X, slotRect } from '../ui/shop/queueLayout';
 import { createQueueModel, type Actor, type QueueModel } from '../ui/shop/queueModel';
 import { QueueView } from '../ui/shop/QueueView';
 import { createGuidedOrder } from '../ui/story/guidedOrder';
+import { endingSteps } from '../ui/story/ending';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
 import { SHOP_COUNTER_TEXTURE } from '../ui/story/storySteps';
 import { MicrogameScene, openMicrogame } from './MicrogameScene';
@@ -274,7 +275,7 @@ export class ShopScene extends Phaser.Scene {
 
     // Tras la calma de la historia se llega desde el negro. Antes de que la presentación lo consuma.
     if (this.registry.get('fromStory') === true) this.fadeFromBlack();
-    if (isWeekOver(this.campaign)) this.showWeekOver();
+    if (isWeekOver(this.campaign)) this.openEnding();
     else if (this.registry.get('storyPending')) this.openStory();
     else this.openDay();
 
@@ -992,6 +993,26 @@ export class ShopScene extends Phaser.Scene {
   private quietBoss(): void {
     this.bossSays(undefined);
     this.audio.music(null);
+  }
+
+  /** El final, por el mismo camino que la historia; al acabar o saltarlo, el resumen de la semana. */
+  private openEnding(): void {
+    this.inStory = true;
+    const { pot, clue } = this.campaign;
+    const data: StoryData = {
+      steps: endingSteps(endingFor(pot, clue), pot, ransomPrice(clue)),
+      onGuidedOrder: () => {},
+      isWaitingForTap: () => false,
+      onFinished: () => {
+        this.inStory = false;
+        this.audio.cut();
+        this.scene.stop(StoryScene.KEY);
+        this.showWeekOver();
+        // El toque que cierra la viñeta no empieza otra semana.
+        this.panelGuardMs = DAY_UI.pressGuardMs;
+      },
+    };
+    this.scene.launch(StoryScene.KEY, data);
   }
 
   /** El final o, con `confirming`, la pregunta antes de borrarlo. */
