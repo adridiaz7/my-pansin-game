@@ -9,6 +9,7 @@ export const servir: MicrogameDefinition = {
   id: 'servir',
   ...es.microgames.servir,
   usesActionButton: false,
+  needsFullWidth: true,
   variants: VARIANTS.length,
   sounds: ['chorro', 'rebosar', 'listo'],
   products: ['cafe'],

@@ -97,22 +97,117 @@ export const es = {
       noStorage: 'El navegador no deja guardar: se puede jugar, pero se perderá al cerrar.',
     },
   },
-  /** El jefe del día 1 (GDD §5.5). Textos provisionales: las frases las pone el autor. */
+  /** El jefe del día (GDD §6.3). Textos provisionales: las frases las pone el autor. */
   boss: {
-    name: 'EL ALCALDE',
     bell: '¡TILÍN, TILÍN!',
-    rules: 'Cada acierto pone un trozo de su estatua. Él se la va comiendo, y si fallas, más.',
-    phrases: {
-      enter: 'Joven, vengo a por mi estatua. Tamaño natural. Bueno, más grande.',
-      won: 'Soy yo. Qué guapo. Póngala en la plaza, si llega.',
-      lost: 'Me ha sabido a poco. Como su servicio.',
+    /** `quirk`: lo que se lee cuando sale su manía y se pierde un trozo. */
+    cast: {
+      alcalde: {
+        name: 'EL ALCALDE',
+        summary: 'Alcalde',
+        rules: 'Cada acierto pone un trozo de su estatua. Él se la va comiendo, y si fallas, más.',
+        enter: 'Joven, vengo a por mi estatua. Tamaño natural. Bueno, más grande.',
+        won: 'Soy yo. Qué guapo. Póngala en la plaza, si llega.',
+        lost: 'Me ha sabido a poco. Como su servicio.',
+        quirk: '¡ÑAM!',
+        completed: '¡ESTATUA LISTA!',
+      },
+      bohemio: {
+        name: 'EL BOHEMIO',
+        summary: 'Bohemio',
+        rules:
+          'Cada acierto llena su cubo de pollo. Sus carcajadas tiran trozos, y si fallas, más.',
+        enter: 'Ya sé que esto es una panadería. ¿Y mi cubo de pollo frito?',
+        won: '¡JAJAJA! ¡Qué cubo! Me lo llevo puesto.',
+        lost: '¡JAJAJA! ¡Si no hay ni un muslo!',
+        quirk: '¡JAJAJA!',
+        completed: '¡CUBO LLENO!',
+      },
+      escritor: {
+        name: 'EL ESCRITOR',
+        summary: 'Escritor',
+        rules:
+          'Cada acierto rellena su bellota. Lo que él escribe te quita trozos, y si fallas, más.',
+        enter: 'Una bellota rellena. ¿Y eso cómo te hace sentir?',
+        won: 'Final feliz. Qué poco creíble.',
+        lost: 'Lo sabía. Lo escribí en el capítulo uno.',
+        quirk: '¡PLOT TWIST!',
+        completed: '¡BELLOTA LISTA!',
+      },
+      gigante: {
+        name: 'EL GIGANTE VERDE',
+        summary: 'Gigante',
+        rules:
+          'Cada acierto añade algo a su partida. Sus palomas te quitan trozos, y si fallas, más.',
+        enter: 'Un manual. Y un dado de veinte caras. Ya. Ella tiene paciencia; yo no.',
+        won: 'Tirada perfecta. Te dejo vivir.',
+        lost: 'Pifia. Que alguien me sujete la paloma.',
+        quirk: '¡PALOMA VA!',
+        completed: '¡A JUGAR!',
+      },
+      pirata: {
+        name: 'EL PIRATA',
+        summary: 'Pirata',
+        rules: 'Cada acierto avanza su pedido. Su tos lo deshace, y si fallas, más.',
+        enter: 'Un canuto. Grande. Y chocolate. O no. Qué más da.',
+        won: 'Está bien. Supongo.',
+        lost: 'Como todo en esta vida.',
+        quirk: '¡COF, COF!',
+        completed: '¡PEDIDO LISTO!',
+      },
+      informatico: {
+        name: 'EL INFORMÁTICO',
+        summary: 'Informático',
+        rules:
+          'Cada acierto añade algo a su ramen. Sus ventanas te quitan trozos, y si fallas, más.',
+        enter: '¡Un ramen gigante! Con doble de todo. Es para uno.',
+        won: '¡Logro desbloqueado: cena!',
+        lost: '¿Has probado a apagarlo y volverlo a encender?',
+        quirk: '¡ERROR!',
+        completed: '¡RAMEN LISTO!',
+      },
+      dormilon: {
+        name: 'EL DORMILÓN',
+        summary: 'Dormilón',
+        rules:
+          'Cada acierto acerca su sueño. Si se revuelve, se esfuma un trozo, y si fallas, más.',
+        enter: 'Zzz… quiero uno de esos… con patas… zzz…',
+        won: 'Zzz… justo ese… zzz…',
+        lost: 'Zzz… eso era una pesadilla… zzz…',
+        quirk: '¡ZZZ!',
+        completed: '¡SUEÑO CUMPLIDO!',
+      },
+    },
+    /** El juego de esculpir su estatua: órdenes cortas, que se lean de un vistazo. */
+    sculpture: {
+      rules: 'Golpea donde te diga. Si saca el tenedor, ¡manotazo!',
+      orders: {
+        pedestal: '¡Más pedestal!',
+        shoes: '¡Lustre los zapatos!',
+        trousers: '¡Alise el pantalón!',
+        belly: '¡Menos barriga!',
+        chest: '¡Más pecho!',
+        face: '¡Menos papada!',
+        quiff: '¡Más tupé!',
+      },
+      not: {
+        pedestal: '¡El pedestal NO!',
+        shoes: '¡Los zapatos NO!',
+        trousers: '¡El pantalón NO!',
+        belly: '¡La barriga NO!',
+        chest: '¡El pecho NO!',
+        face: '¡La papada NO!',
+        quiff: '¡El tupé NO!',
+      },
+      wrong: '¡AHÍ NO!',
+      slap: '¡ZAS!',
+      sheet: '¡A inaugurarla! ¡Tire de la sábana!',
+      reveal: '¡OOOH!',
     },
     start: 'Toca para empezar',
-    bite: '¡ÑAM!',
-    completed: '¡ESTATUA LISTA!',
     timeUp: '¡SE ACABÓ!',
-    summary: (pieces: number, total: number, coins: number) =>
-      `Alcalde: ${pieces} de ${total} trozos (+${coins} monedas)`,
+    summary: (name: string, pieces: number, total: number, coins: number) =>
+      `${name}: ${pieces} de ${total} trozos (+${coins} monedas)`,
   },
   /** La historia del principio: el guion aprobado, al pie de la letra (PLAN, hito 1B). */
   story: {

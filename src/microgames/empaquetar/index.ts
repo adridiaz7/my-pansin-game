@@ -12,6 +12,7 @@ export const empaquetar: MicrogameDefinition = {
   id: 'empaquetar',
   ...es.microgames.empaquetar,
   usesActionButton: false,
+  needsFullWidth: true,
   variants: VARIANTS.length,
   sounds: ['coger', 'encajar', 'cerrar'],
   products: ['caja_rosquillas'],

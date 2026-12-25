@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BOSS_IDS } from '../core/bosses';
 import { CLIENT_TYPE_IDS } from '../core/clients';
 import { createRng } from '../core/rng';
 import { NEW_VOICES } from './newVoices';
@@ -11,8 +12,8 @@ import {
   type VoiceProposal,
 } from './voices';
 
-/** Todas las voces que deben existir: cada tipo de cliente, el guest de los enanos, Pansín y el alcalde. */
-const REQUIRED_VOICES: readonly VoiceId[] = [...CLIENT_TYPE_IDS, 'enanos', 'pansin', 'alcalde'];
+/** Todas las voces que deben existir: cada tipo de cliente, el guest de los enanos, Pansín y los jefes. */
+const REQUIRED_VOICES: readonly VoiceId[] = [...CLIENT_TYPE_IDS, 'enanos', 'pansin', ...BOSS_IDS];
 
 const DURATION_S = 3;
 
@@ -30,15 +31,15 @@ function mean(values: readonly number[]): number {
 }
 
 describe('voces (voices.ts)', () => {
-  it('todos los clientes, Pansín y el alcalde tienen voz', () => {
+  it('todos los clientes, Pansín y los jefes tienen voz', () => {
     for (const id of REQUIRED_VOICES) {
       expect(VOICES[id], `falta la voz de ${id}`).toBeDefined();
     }
   });
 
-  it.each(REQUIRED_VOICES.map((id) => [id] as const))('%s tiene de 2 a 3 propuestas', (id) => {
+  it.each(REQUIRED_VOICES.map((id) => [id] as const))('%s tiene de 2 a 4 propuestas', (id) => {
     expect(VOICES[id].length).toBeGreaterThanOrEqual(2);
-    expect(VOICES[id].length).toBeLessThanOrEqual(3);
+    expect(VOICES[id].length).toBeLessThanOrEqual(4);
   });
 
   it('los ids de propuesta son únicos', () => {
@@ -87,6 +88,17 @@ describe('voces (voices.ts)', () => {
       }
     }
     expect(firmas.size).toBe(nuevos.length * 3);
+  });
+
+  it('un narrador hace pausas y cada frase cae de tono', () => {
+    const gigante = VOICES.gigante.find(({ silabasPorFrase }) => silabasPorFrase)!;
+    const size = gigante.silabasPorFrase!;
+    const flat = { ...gigante, variacion: 0 };
+    const syllables = plan(flat, 'tranquilo', 'cuento', 6);
+    expect(syllables[size - 1]!.freqHz).toBeLessThan(syllables[0]!.freqHz * 0.7);
+    expect(syllables[size]!.freqHz).toBeCloseTo(syllables[0]!.freqHz);
+    const gap = (n: number) => syllables[n]!.startS - syllables[n - 1]!.startS;
+    expect(gap(size)).toBeGreaterThan(gap(1) * 1.7);
   });
 
   it('con la misma semilla, el balbuceo es idéntico', () => {

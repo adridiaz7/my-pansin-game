@@ -3,9 +3,12 @@
  * `src/audio` que toca el contexto de audio. Lo usa la mesa de sonidos y, más adelante,
  * la presentación del juego.
  */
+import { createRng } from '../core/rng';
+import { renderLayers } from './layers';
+import { throatBabble } from './throatBabble';
 import type { SfxVariant } from './sfx';
 import { SAMPLE_RATE, contextoAudio, renderSamples } from './zzfxRender';
-import { type Syllable, type VoiceProposal } from './voices';
+import { type Mood, type Syllable, type VoiceProposal } from './voices';
 
 /** Volumen general por defecto: prudente, para no asustar al empezar. */
 export const VOLUMEN_INICIAL = 0.3;
@@ -147,4 +150,26 @@ export function reproducirBalbuceo(
     }
   }
   return duracion;
+}
+
+/**
+ * Suena un balbuceo con la garganta simulada. Devuelve su duración en segundos. No se guarda como
+ * los efectos: cada frase es distinta.
+ */
+export function reproducirGarganta(
+  voz: VoiceProposal,
+  plan: readonly Syllable[],
+  estado: Mood,
+  semilla: string,
+): number {
+  const ctx = contextoAudio();
+  const muestras = renderLayers(throatBabble(voz, plan, estado, createRng(semilla)), SAMPLE_RATE);
+  const buffer = ctx.createBuffer(1, muestras.length, SAMPLE_RATE);
+  buffer.copyToChannel(muestras, 0);
+  const fuente = ctx.createBufferSource();
+  fuente.buffer = buffer;
+  fuente.connect(salidaGeneral());
+  registrar(fuente);
+  fuente.start();
+  return buffer.duration;
 }

@@ -2,15 +2,18 @@
  * Voces de balbuceo sintético (Web Audio, sin grabaciones). Este archivo es puro: los datos y el
  * plan de sílabas. Tocarlo por el navegador está en `reproduccion.ts`.
  *
- * Cada tipo de cliente (y Pansín, el alcalde y los enanos) tiene 2 o 3 propuestas. Una propuesta
+ * Cada tipo de cliente (y Pansín, los jefes y los enanos) tiene 2 o 3 propuestas. Una propuesta
  * suena en tres estados: tranquilo, alterado (más rápido) y enfadado (más grave y entrecortado).
  */
+import type { BossId } from '../core/bosses';
 import type { ClientTypeId } from '../core/clients';
 import { type Rng } from '../core/rng';
+import { ALCALDE_THROAT, BOSS_VOICES } from './bossVoices';
 import { NEW_VOICES } from './newVoices';
+import type { Mouth } from './throatBabble';
 
-/** Quién habla: un tipo de cliente de `core/clients`, Pansín o el alcalde. */
-export type VoiceId = ClientTypeId | keyof typeof NEW_VOICES | 'pansin' | 'alcalde';
+/** Quién habla: un tipo de cliente de `core/clients`, Pansín o un jefe. */
+export type VoiceId = ClientTypeId | keyof typeof NEW_VOICES | 'pansin' | BossId;
 export type Mood = 'tranquilo' | 'alterado' | 'enfadado';
 export type Wave = 'sine' | 'triangle' | 'square' | 'sawtooth';
 export type VoiceEffect = 'ninguno' | 'metalico' | 'eco';
@@ -39,6 +42,10 @@ export interface VoiceProposal {
    * Si no se pone, vale 1, el eco de siempre.
    */
   readonly eco?: number;
+  /** Si está, habla como un narrador: cada tantas sílabas la frase cae y hay una pausa. */
+  readonly silabasPorFrase?: number;
+  /** Si está, habla con la garganta simulada: no se usan `onda` ni `filtro`. */
+  readonly garganta?: Mouth;
 }
 
 /** Cómo cambia cada estado la voz: multiplicadores sobre la propuesta. */
@@ -101,6 +108,7 @@ const p = (
 /** Las propuestas de cada voz. Los valores son de partida: los decide el autor escuchando. */
 export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
   ...NEW_VOICES,
+  ...BOSS_VOICES,
   abuela: [
     p(
       'abuela-1',
@@ -464,6 +472,7 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
       1100,
       'metalico',
     ),
+    ALCALDE_THROAT,
   ],
 };
 
@@ -488,9 +497,12 @@ export function planBabble(
   const rate = voice.velocidad * shape.velocidadMul;
   const step = 1 / rate;
   const syllables: Syllable[] = [];
+  const phrase = voice.silabasPorFrase;
   let t = 0;
-  while (t < durationS) {
-    const base = voice.tono * shape.tonoMul * (1 + (rng.next() * 2 - 1) * voice.variacion);
+  for (let n = 0; t < durationS; n++) {
+    const place = phrase ? (n % phrase) / (phrase - 1) : 0;
+    const fall = phrase ? 1.3 - 0.45 * place : 1;
+    const base = voice.tono * shape.tonoMul * fall * (1 + (rng.next() * 2 - 1) * voice.variacion);
     const glide = 1 + (rng.next() * 2 - 1) * 0.25;
     const dur = step * shape.corte * (0.9 + rng.next() * 0.2);
     const volume = shape.volumen * (0.85 + rng.next() * 0.15);
@@ -510,6 +522,7 @@ export function planBabble(
       });
     }
     t += step * (1 + (rng.next() * 2 - 1) * 0.1);
+    if (place === 1) t += step * 1.2;
   }
   return syllables;
 }

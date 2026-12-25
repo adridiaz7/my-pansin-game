@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mesa de música · Pansín (desarrollo)</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 860px;
+        padding: 16px;
+        font-family: system-ui, sans-serif;
+        background: #fff7e6;
+        color: #2b1d0e;
+        line-height: 1.4;
+      }
+      .tema {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 12px;
+        align-items: center;
+        padding: 8px 0;
+        border-top: 1px solid #d9c7a3;
+      }
+      audio {
+        width: 100%;
+      }
+      textarea {
+        width: 100%;
+        height: 11em;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Música de los jefes</h1>
+    <p>
+      Temas de Kevin MacLeod (incompetech.com), CC BY 4.0. Se escuchan directamente desde su web.
+      Marca uno por jefe y copia el texto del final.
+    </p>
+    <main id="mesa"></main>
+    <h2>Tu selección</h2>
+    <textarea id="seleccion" readonly aria-label="Tu selección"></textarea>
+    <script type="module" src="/src/dev/mesaMusica.ts"></script>
+  </body>
+</html>

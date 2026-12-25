@@ -12,6 +12,7 @@ export const decorar: MicrogameDefinition = {
   id: 'decorar',
   ...es.microgames.decorar,
   usesActionButton: false,
+  needsFullWidth: true,
   variants: VARIANTS.length,
   sounds: [],
   products: ['magdalena', 'tarta', 'torre_profiteroles'],

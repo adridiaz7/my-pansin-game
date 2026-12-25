@@ -4,6 +4,7 @@ import { createRng } from '../core/rng';
 import { createMemoryStorage } from '../platform/storage';
 import { createGameAudio, createSilentBackend, MUTE_KEY } from './gameAudio';
 import { PITCH_VARIATION } from './sfx';
+import { speechSound } from './speech';
 
 function setup(storage = createMemoryStorage()) {
   const backend = createSilentBackend();
@@ -48,6 +49,36 @@ describe('audio del juego', () => {
     audio.toggleMuted();
     audio.play('acierto');
     expect(backend.played).toHaveLength(1);
+  });
+
+  it('la música espera al gesto, y vuelve al quitar el silencio o la pausa', () => {
+    const { audio, backend } = setup();
+    audio.music('Cattails');
+    expect(backend.playing).toBeNull();
+    audio.unlock();
+    expect(backend.playing).toBe('Cattails');
+    audio.toggleMuted();
+    expect(backend.playing).toBeNull();
+    audio.setPaused(true);
+    audio.toggleMuted();
+    expect(backend.playing).toBeNull();
+    audio.setPaused(false);
+    expect(backend.playing).toBe('Cattails');
+    audio.music(null);
+    expect(backend.playing).toBeNull();
+  });
+
+  it('solo dice lo que se ha preparado, y nada en silencio', () => {
+    const { audio, backend } = setup();
+    audio.unlock();
+    audio.prepareSpeech('hola', speechSound('pirata', 'Qué más da.', 'tranquilo'));
+    audio.prepareSpeech('sin voz', undefined);
+    audio.say('hola');
+    audio.say('sin voz');
+    audio.toggleMuted();
+    audio.say('hola');
+    expect(backend.prepared).toEqual(['hola']);
+    expect(backend.said).toEqual(['hola']);
   });
 
   it('el silencio se recuerda con su propia clave', () => {

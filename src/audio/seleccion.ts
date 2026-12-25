@@ -66,7 +66,13 @@ export const VOICE_CHOICES: Readonly<Partial<Record<VoiceId, string>>> = {
   vater: 'vater-1',
   enanos: 'enanos-2',
   pansin: 'pansin-1',
-  alcalde: 'alcalde-1',
+  alcalde: 'alcalde-3',
+  bohemio: 'bohemio-4',
+  escritor: 'escritor-4',
+  gigante: 'gigante-4',
+  pirata: 'pirata-4',
+  informatico: 'informatico-4',
+  dormilon: 'dormilon-4',
 };
 
 export type SoundSource =

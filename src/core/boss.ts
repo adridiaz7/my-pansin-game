@@ -39,16 +39,20 @@ export interface BossAttempt {
   readonly step: RecipeStep;
 }
 
-export interface Boss {
+/** Lo que la tienda necesita saber de la pelea, sea cual sea el juego del jefe. */
+export interface BossFight {
   readonly pieces: number;
   readonly total: number;
   readonly leftMs: number;
-  /** Posición en la receta del producto actual, desde 0. */
-  readonly stepIndex: number;
-  readonly attempt: BossAttempt | null;
   /** `null` hasta que se acaba. */
   readonly result: BossResult | null;
   advance(dtMs: number): void;
+}
+
+export interface Boss extends BossFight {
+  /** Posición en la receta del producto actual, desde 0. */
+  readonly stepIndex: number;
+  readonly attempt: BossAttempt | null;
   /** `null` si ya hay un paso en juego o se ha acabado. */
   startStep(): BossAttempt | null;
   /** `false` si el tique ya no vale. */

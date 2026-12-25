@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "phaser": "4.3.0",
+    "pink-trombone-mod": "0.1.0",
     "zzfx": "1.4.0"
   },
   "devDependencies": {

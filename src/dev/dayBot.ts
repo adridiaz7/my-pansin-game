@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import type { InputManager } from '../ui/InputManager';
+import { viewedInput } from '../ui/scopedInput';
 import type { MicrogameScene } from '../scenes/MicrogameScene';
 import type { ShopScene } from '../scenes/ShopScene';
 import { BUBBLE } from '../ui/shop/queueLayout';
@@ -36,8 +37,9 @@ export async function playDay(game: Phaser.Game): Promise<void> {
     const active = game.scene.isActive('microgame');
     if (phase === 'intro' || phase === 'bossIntro') tap();
     else if (active && microgame().phase === 'playing') {
-      microgame().instance!.testHooks.playToWin(input);
-    } else if (phase === 'service' && ordering === null && bubble) tap();
+      microgame().instance!.testHooks.playToWin(viewedInput(input, microgame().plan.view));
+    } else if (phase === 'boss') shop().bossGame?.playToWin(input);
+    else if (phase === 'service' && ordering === null && bubble) tap();
 
     shop().tick(STEP_MS);
     if (active) microgame().tick();

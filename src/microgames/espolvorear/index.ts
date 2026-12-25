@@ -12,6 +12,7 @@ export const espolvorear: MicrogameDefinition = {
   id: 'espolvorear',
   ...es.microgames.espolvorear,
   usesActionButton: false,
+  needsFullWidth: true,
   variants: VARIANTS.length,
   sounds: ['agitar', 'lista', 'enterrada'],
   products: ['caja_rosquillas'],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InputHub } from './InputHub';
-import { createScopedInput } from './scopedInput';
+import type { PointerPosition } from '../core/input';
+import { createScopedInput, viewedInput } from './scopedInput';
 
 const area = { x: 100, y: 100, width: 200, height: 100 };
 const inside = { x: 150, y: 150, pointerId: 1 };
@@ -69,5 +70,29 @@ describe('entrada de un microjuego', () => {
     hub.pointerDown(inside);
     hub.action();
     expect(log).toEqual([]);
+  });
+});
+
+describe('entrada de un microjuego encogido', () => {
+  // A la mitad: su zona de 200 × 100 en (100, 100) se ve de 100 × 50 en (400, 300).
+  const view = { scale: 0.5, world: { x: 100, y: 100 }, screen: { x: 400, y: 300 } };
+  const listen = () => {
+    const hub = new InputHub();
+    const got: PointerPosition[] = [];
+    createScopedInput(hub, area, view).on('pointerDown', (data) => got.push(data));
+    return { hub, got };
+  };
+
+  it('los toques le llegan en las medidas de su dibujo, y lo de fuera sigue sin ser suyo', () => {
+    const { hub, got } = listen();
+    hub.pointerDown({ x: 450, y: 325, pointerId: 1 });
+    hub.pointerDown({ x: 510, y: 325, pointerId: 2 });
+    expect(got).toEqual([{ x: 200, y: 150, pointerId: 1 }]);
+  });
+
+  it('el bot señala en su dibujo y acierta en pantalla', () => {
+    const { hub, got } = listen();
+    viewedInput(hub, view).pointerDown(inside);
+    expect(got).toEqual([inside]);
   });
 });
