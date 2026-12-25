@@ -24,7 +24,12 @@ const SHOUT_MS = 800;
 const REVEAL_MS = 350;
 /** Lo que tarda en irse una paloma espantada. */
 const SHOO_MS = 500;
-const DOVE = { body: 0xd7dbe0, wing: 0x9aa3ad, beak: 0xf0a030 };
+/** Las imágenes de la paloma, al doble de su tamaño. `feet`: dónde pisa la posada, en tanto de su alto. */
+const DOVE = {
+  perched: { texture: 'alcalde_paloma_posada', feet: 0.63 },
+  flying: { texture: 'alcalde_paloma_vuelo', feet: 0.55 },
+  feathers: 0xa8a6ac,
+};
 
 interface Chip extends Point {
   vx: number;
@@ -56,10 +61,13 @@ export class SculptureView {
   private readonly shoutText: Phaser.GameObjects.Text;
   private readonly statue: Phaser.GameObjects.Container;
   private readonly blotArt: Phaser.GameObjects.Graphics;
-  private readonly doveArt: Phaser.GameObjects.Graphics;
   /** Lo que grita él en el bis. */
   private outrage = '';
   private bis = false;
+  private readonly flock: Phaser.GameObjects.Container;
+  /** Las imágenes se reutilizan: en cada fotograma se colocan las que hagan falta. */
+  private readonly birds: Phaser.GameObjects.Image[] = [];
+  private used = 0;
   private gone: { at: Point; dir: number; ms: number; gain: Phaser.GameObjects.Text }[] = [];
   private readonly root: Phaser.GameObjects.Container;
   private readonly front: Phaser.GameObjects.Container;
@@ -139,11 +147,11 @@ export class SculptureView {
       strokeThickness: 10,
     }).setOrigin(0.5);
     this.blotArt = scene.add.graphics();
-    this.doveArt = scene.add.graphics();
+    this.flock = scene.add.container(0, 0);
     this.front = scene.add
       .container(0, 0, [
         this.blotArt,
-        this.doveArt,
+        this.flock,
         this.fork,
         this.dust,
         this.bubble,
@@ -213,17 +221,17 @@ export class SculptureView {
         vy: -this.rng.next() * 0.2,
         size: 4 + this.rng.next() * 4,
         ageMs: 0,
-        color: DOVE.body,
+        color: DOVE.feathers,
       });
     }
   }
 
   /** Las palomas del bis (o `null` si no las hay) y los recuerdos que han dejado, que se quedan. */
   drawBirds(doves: readonly Dove[] | null, blots: readonly Point[], dtMs: number): void {
-    const g = this.doveArt.clear();
+    this.used = 0;
     if (doves) {
       this.bis = true;
-      for (const { x, y, dir, perched, ageMs } of doves) drawDove(g, x, y, dir, ageMs, perched);
+      for (const { x, y, dir, perched, ageMs } of doves) this.dove(x, y, dir, ageMs, perched);
       this.drawBlots(blots);
     }
     // La estatua entera, igual de ancho que de alto, con los pies donde estaban.
@@ -234,10 +242,32 @@ export class SculptureView {
       const t = bird.ms / SHOO_MS;
       bird.gain.setY(bird.at.y - 34 * t).setAlpha(Math.min(1, (1 - t) * 3));
       if (t >= 1) bird.gain.destroy();
-      else
-        drawDove(g, bird.at.x - bird.dir * 120 * t, bird.at.y - 60 * t, -bird.dir, bird.ms, false);
+      else this.dove(bird.at.x - bird.dir * 120 * t, bird.at.y - 60 * t, -bird.dir, bird.ms, false);
     }
+    for (const art of this.birds.slice(this.used)) art.setVisible(false);
     this.gone = this.gone.filter(({ ms }) => ms < SHOO_MS);
+  }
+
+  /** Una paloma con su centro en (x, y). La imagen mira a la izquierda. */
+  private dove(x: number, y: number, dir: number, ageMs: number, perched: boolean): void {
+    let art = this.birds[this.used];
+    if (!art) {
+      art = this.scene.add.image(0, 0, DOVE.flying.texture);
+      this.birds.push(art);
+      this.flock.add(art);
+    }
+    this.used++;
+    const { texture, feet } = perched ? DOVE.perched : DOVE.flying;
+    // Solo hay un dibujo en el aire: el aleteo lo ponen el balanceo y el achuchón.
+    const flap = perched ? 0 : Math.sin(ageMs / 60);
+    art
+      .setTexture(texture)
+      .setOrigin(0.5, feet)
+      .setPosition(x, y)
+      .setFlipX(dir > 0)
+      .setRotation(flap * 0.12)
+      .setScale(0.5, 0.5 * (1 + flap * 0.08))
+      .setVisible(true);
   }
 
   private drawBlots(blots: readonly Point[]): void {
@@ -467,41 +497,6 @@ export class SculptureView {
       g.fillTriangle(center.x, center.y, a.x, a.y, b.x, b.y);
     }
   }
-}
-
-/** Una paloma, con contorno para que se lea sobre claro y sobre oscuro. Unos 60×40. */
-function drawDove(
-  g: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  dir: number,
-  ageMs: number,
-  perched: boolean,
-) {
-  const at = (along: number, up: number) => [x + along * dir, y - up] as const;
-  const triangle = (color: number, a: Point, b: Point, c: Point) => {
-    const [p, q, r] = [a, b, c].map((point) => at(point.x, point.y)) as [
-      readonly [number, number],
-      readonly [number, number],
-      readonly [number, number],
-    ];
-    g.fillStyle(color).fillTriangle(...p, ...q, ...r);
-    g.lineStyle(3, COLORS.ink).strokeTriangle(...p, ...q, ...r);
-  };
-  if (perched) {
-    g.lineStyle(3, COLORS.ink);
-    for (const leg of [-5, 6]) g.lineBetween(...at(leg, -8), ...at(leg, -18));
-  }
-  triangle(DOVE.wing, { x: -12, y: 4 }, { x: -32, y: 8 }, { x: -30, y: -8 });
-  g.fillStyle(COLORS.ink).fillEllipse(x, y, 42, 29);
-  g.fillCircle(...at(17, 11), 13);
-  g.fillStyle(DOVE.body).fillEllipse(x, y, 36, 23);
-  g.fillCircle(...at(17, 11), 10);
-  triangle(DOVE.beak, { x: 26, y: 15 }, { x: 36, y: 9 }, { x: 25, y: 7 });
-  g.fillStyle(COLORS.ink).fillCircle(...at(19, 13), 2.5);
-  // Aleteando, el ala sube y baja; posada, la lleva recogida.
-  const lift = perched ? -6 : Math.sin(ageMs / 60) * 22;
-  triangle(DOVE.wing, { x: -12, y: 3 }, { x: 8, y: 3 }, { x: -12, y: lift });
 }
 
 /** Un trozo de la imagen a la altura que le toca. Bota desde su centro. */

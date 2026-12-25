@@ -5,7 +5,7 @@ import type { Point } from '../../ui/coords';
 import type { ShowStage } from '../shared/show';
 import { ShowView } from '../shared/ShowView';
 import type { BossGame, BossGameContext, BossGameDefinition } from '../types';
-import { drawClock } from './art';
+import { addClock, poseClock, preloadNight } from './art';
 import { SHEEP } from './encore';
 import { createNight } from './fight';
 import { alarmAt, cardAt, cardRects, SLOTS } from './layout';
@@ -34,8 +34,8 @@ function createSleeperGame({
   const sheepView = new SheepView(scene, depth);
   const { intermission, encore } = es.boss.dormilon;
   // Lo que toca ahora, en un dibujo: un despertador sonando.
-  const clock = scene.add.graphics();
-  drawClock(clock, { x: 0, y: 0 }, { ringing: true, runner: false, timeMs: 0 });
+  const clock = addClock(scene);
+  poseClock(clock, { x: 0, y: 6 }, { ringing: true, runner: false, timeMs: 0 });
   const showView = new ShowView(
     scene,
     depth + 5,
@@ -50,7 +50,7 @@ function createSleeperGame({
       full: encore.full,
     },
     show,
-    scene.add.container(0, 0, [clock]),
+    scene.add.container(0, 0, [clock.root]),
   );
   let stage: ShowStage = 'fight';
   let playing = false;
@@ -176,6 +176,7 @@ function createSleeperGame({
 
 export const bossGame: BossGameDefinition = {
   rules: es.boss.dormilon.rules,
+  preload: preloadNight,
   sounds: [
     'encontrar',
     'plop',
