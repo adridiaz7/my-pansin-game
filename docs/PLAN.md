@@ -1,4 +1,4 @@
-# Plan de trabajo — Pansín
+# Plan de trabajo — Pansin
 
 > **Planificación en oleadas:** solo el hito actual está detallado; el siguiente, a grandes rasgos; el resto, en una línea.
 > Al cerrar cada hito se juega, se revisa y se detalla el siguiente con lo aprendido.
@@ -35,7 +35,7 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.7  →  T0.9  →  T0.5  →  T0.6  �
 
 ## Hito 1 — Un día jugable  *(bucle terminado; los remates se cierran con el hito 1B)*
 
-**Objetivo:** jugar un día completo, de la apertura a la evaluación de Pansín, para comprobar si el juego divierte. Clientes: abuela, monja y luchador, skins con su propio límite de paciencia (GDD §5.4). Productos y microjuegos: los 4 y 4 de GDD §6.5.
+**Objetivo:** jugar un día completo, de la apertura a la evaluación de Pansin, para comprobar si el juego divierte. Clientes: abuela, monja y luchador, skins con su propio límite de paciencia (GDD §5.4). Productos y microjuegos: los 4 y 4 de GDD §6.5.
 
 | ID | Tarea | Quién | Rama | Depende de | Terminado cuando… | Estado |
 |---|---|---|---|---|---|---|
@@ -48,7 +48,7 @@ T0.1  →  T0.2 ∥ T0.4  →  T0.3 ∥ T0.7  →  T0.9  →  T0.5  →  T0.6  �
 | T1.7 | **Microjuego Hornear** (barra, magdalena y tarta) | microgame-dev | `agente/microgame/hornear` | T1.5, T1.6 | Pasa el contrato y el bot; README | ✅ |
 | T1.8 | **Microjuego Decorar** (magdalena y tarta) | microgame-dev | `agente/microgame/decorar` | T1.5, T1.6 | Pasa el contrato y el bot; README | ✅ |
 | T1.9 | **Tienda real:** cola con los 3 clientes, bocadillo con el producto y pasos encadenados | presentation-dev | `agente/presentation/tienda` | T1.2, T1.4 | Se atiende un pedido de varios pasos; capturas | ✅ |
-| T1.10 | **Día completo:** objetivo, reputación, dinero, cierre y evaluación sencilla de Pansín | presentation-dev | `agente/presentation/dia` | T1.3, T1.9 | Se juega un día de principio a fin; el bot completa una jornada corta | ✅ |
+| T1.10 | **Día completo:** objetivo, reputación, dinero, cierre y evaluación sencilla de Pansin | presentation-dev | `agente/presentation/dia` | T1.3, T1.9 | Se juega un día de principio a fin; el bot completa una jornada corta | ✅ |
 | T1.11 | **Arte de la tienda:** fondo y dibujos de los 4 productos | Autor (imágenes) y art-pipeline | `agente/art/tienda` | — | Se ven en el juego y están en `CREDITOS.md` si son externos | ✅ |
 | T1.12 | **Pulido de personajes:** verlos juntos en la cola e igualar el tamaño de las cabezas, los contornos y el contraste, los tonos de piel, el nivel de detalle y la lectura de ojos y bocas. Comparados el 2026-12-24: encajan bien y no hace falta tocar los colores; solo desentonan los enanos, que esperan una imagen del autor | art-pipeline | `agente/art/pulido` | T1.9 | El autor da el visto bueno | 🔄 |
 | T1.13 | **Sonidos básicos** (ZzFX) | sound-designer | `agente/sound/basicos` (catálogo y mesas, en `main`) y `agente/presentation/audio` (en `main`: el juego suena con sonidos provisionales; falta la selección del autor) | T1.10 | El autor elige sonidos y voces en las dos mesas de desarrollo (sintéticos y reales); aciertos, fallos, dinero y microjuegos suenan | 🔄 |
@@ -74,20 +74,20 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 
 | ID | Tarea | Quién | Rama | Depende de | Terminado cuando… | Estado |
 |---|---|---|---|---|---|---|
-| T1B.1 | **Guion de la intro:** qué cuenta Pansín, en frases cortas, y si hacen falta viñetas (partiendo de PROMPTS §11) | Autor y sesión principal | — | — | Guion aprobado por el autor | ✅ |
+| T1B.1 | **Guion de la intro:** qué cuenta Pansin, en frases cortas, y si hacen falta viñetas (partiendo de PROMPTS §11) | Autor y sesión principal | — | — | Guion aprobado por el autor | ✅ |
 | T1B.2 | **Imágenes de la intro:** generarlas (PROMPTS §11.1 a §11.6, más las 3 viñetas, sin prompt todavía) y convertirlas a cómic retro | Autor (imágenes) y art-pipeline | `agente/art/intro` | T1B.1 | El autor da el visto bueno | ✅ |
 | T1B.3 | **Escena de la intro:** el guion de abajo, primero con imágenes provisionales y los sonidos escritos en pantalla. Se puede saltar siempre | presentation-dev | `agente/presentation/intro` | T1B.1; las imágenes definitivas, de T1B.2 | Se ve entera, se salta y enlaza con el día 1; capturas | ✅ |
 | T1B.4 | **Elegir microjuegos y recetas:** mecánicas distintas entre sí y productos que no pasen siempre por Hornear. Los absurdos entran como **imprevistos**: a veces, uno irrumpe entre dos pasos de un pedido. Elegidos: Equilibrar (torre de profiteroles) y tres imprevistos, Espantar, Buscar y Cobrar | Autor y sesión principal | — | — | Lista cerrada y GDD §6 al día | ✅ |
 | T1B.11 | **Imprevistos y torre de profiteroles en las reglas:** cuándo salen, propina y paciencia (GDD §6.7), la receta nueva y el contrato, que hoy ata cada microjuego a sus productos | Sesión principal (contrato) y core-dev | `agente/core/imprevistos` | T1B.4 | Tests en verde; la tienda puede lanzar un imprevisto | ✅ |
 | T1B.5 | **Microjuegos nuevos:** Equilibrar, Espantar, Buscar y Cobrar, uno por agente y rama | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.11 | Pasan el contrato y el bot; README | ✅ |
 | T1B.12 | **Segunda tanda de microjuegos:** Servir café, Espolvorear, Empaquetar y el imprevisto Aguantar la puerta, con el café y la caja de rosquillas; el luchador aguanta 40 s y Buscar dura 7,5 s | Sesión principal (recetas y ajustes) y microgame-dev, en paralelo | `agente/core/recetas-nuevas`, `agente/microgame/<nombre>` y `agente/core/ajustes-variedad` | T1B.5 | Pasan el contrato y el bot; README; el autor los prueba | ✅ |
-| T1B.6 | **Ritmo del día:** servicio de 3 minutos antes del jefe, con el objetivo de monedas ajustado; racha después del objetivo (GDD §7.2), tiempo restante en minutos y Pansín lo explica en la intro | Sesión principal | `agente/core/ritmo-dia` | — | El autor juega un día y no se le hace largo | 🔄 |
+| T1B.6 | **Ritmo del día:** servicio de 3 minutos antes del jefe, con el objetivo de monedas ajustado; racha después del objetivo (GDD §7.2), tiempo restante en minutos y Pansin lo explica en la intro | Sesión principal | `agente/core/ritmo-dia` | — | El autor juega un día y no se le hace largo | 🔄 |
 | T1B.9 | **Jefe del día, diseño:** concretar el concepto de abajo: objeto y sabotaje de cada jefe, qué paga y qué pasa si se falla | Autor y sesión principal | — | T1B.1 | Diseño aprobado y GDD §4, §5.5 y §6.3 al día | ✅ |
 | T1B.10 | **Jefe del día, con skin provisional:** llega a la hora de cierre y hace el pedido especial. Su aspecto va separado de su pedido, para cambiar solo la skin en el hito 7. Primero un jefe; si funciona, el resto de días | Sesión principal | `agente/core/jefe` | T1B.6, T1B.9 | El día se cierra con el jefe; el bot lo completa; capturas | ✅ |
 | T1B.13 | **Imágenes de los microjuegos:** las 20 que faltan (PROMPTS §13.11 a §13.29 y la guinda, §10.13), y montarlas. Hechos: Equilibrar y Espantar. Gafas y dentadura de Buscar, en su rama: no se fusiona hasta tener los trastos (§13.13 y §13.14), porque lo que se busca canta demasiado. Faltan el resto de Buscar, Cobrar, Servir, Espolvorear, Empaquetar, Aguantar y la guinda de Decorar. Aparte: repetir la paloma glotona y los 3 iconos de pedidos (§13.30 a §13.32) | Sesión principal (generar y montar) y autor (elegir y guardar) | `agente/microgame/imagenes-<nombre>` | T1B.5, T1B.12 | Ningún microjuego usa dibujos provisionales; el autor da el visto bueno | 🔄 |
 | T1B.14 | **Guardar la partida:** se guarda al acabar cada día; al abrir, «Continuar» o «Partida nueva»; confirmación antes de borrar, también en el final. En `main`; falta que el autor lo pruebe | core-dev y sesión principal | `agente/core/guardar-partida` | — | El autor cierra el juego, vuelve y sigue donde estaba | 👀 |
 | T1B.15 | **Tercera ronda de ideas de microjuegos:** 40 ideas y 10 elegidas (GDD §6.5 y §6.7) | Autor y sesión principal | — | — | Lista cerrada y GDD §6 al día | ✅ |
-| T1B.16 | **Menú principal:** propuesta hecha, «La pizarra del día», a falta de que el autor decida; elegir entre historia e infinito, más otras opciones por decidir. Se une al menú de la partida guardada. Por decidir también si el infinito (hito 8) se adelanta o sale bloqueado de momento | Autor (diseño) y presentation-dev | `agente/presentation/menu` | T1B.14 | Diseño aprobado por el autor; se entra a la historia desde el menú; capturas | ⬜ |
+| T1B.16 | **Título y menú principal** (GDD §2.3): «Pansin's Shitty Bakery» en tres tablones que caen, y el menú sobre la fachada de «Anoche». Se une al menú de la partida guardada; el infinito, «Cerrado por obras» | presentation-dev; imágenes, sesión principal | `agente/presentation/menu` | T1B.36 | Se entra a la historia desde el menú, con y sin partida guardada; la escena entera solo la primera vez; capturas; el autor lo aprueba | 🔄 |
 | T1B.17 | **Equilibrio de la semana:** jefe los 7 días (repite el alcalde) y perder un cliente quita 5 de reputación en vez de 8. Pendiente de decidir: objetivos de los días 4 a 7, umbral de las tres estrellas y objetivos secundarios | Sesión principal | `agente/core/equilibrio-semana` | T1B.10 | Lo juega el autor y alguien que no conozca el juego | 👀 |
 | T1B.18 | **Preparar la tercera tanda:** día mínimo de cada imprevisto y producto, la brocheta de rosquillas, los textos y los nombres nuevos en las reglas | Sesión principal y core-dev | `agente/core/tercera-tanda` | T1B.15 | Tests en verde; la tienda puede lanzar los nuevos según el día | ✅ |
 | T1B.19 | **Tercera tanda de microjuegos:** Clasificar, Ensartar, Alimentar, Abanicar, Proteger, Esconder, Esquivar, Pilotar, Trile y Saltar. En `main`; falta que el autor pruebe los últimos retoques | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.18 | Pasan el contrato y el bot; README; el autor los prueba | 👀 |
@@ -104,9 +104,10 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 | T1B.30 | **Sonidos definitivos:** elegir los de toda la partida, incluidos los de la persiana y la carcajada del bohemio, y confirmar las voces | Autor y sound-designer | `agente/sound/definitivos` | T1B.28 | Ninguno provisional; licencias en `CREDITOS.md` | ⬜ |
 | T1B.31 | **Los tres finales** (GDD §2.1): diseñarlos y hacerlos | Autor (diseño) y presentation-dev | `agente/presentation/finales` | T1B.28 | Se ven los tres; el autor los aprueba | ⬜ |
 | T1B.32 | **Diálogos de los amigos del autor** y textos definitivos, lo último de todo | Autor | `agente/presentation/dialogos` | Todas las demás | Ningún texto provisional | ⬜ |
-| T1B.33 | **Precios absurdos:** en el pueblo de Pansín la inflación ha hecho estragos y la moneda son los «Peñipuntos». Solo al mostrarlo, todo se multiplica por un millón (rescate: 2.600.000.000); por dentro, el juego sigue con sus números. Una única función para todos los sitios; en el marcador, lo ganado en grande y el objetivo debajo; Pansín dice «Doscientos millones al día». El microjuego Cobrar no cambia | presentation-dev | `agente/presentation/penipuntos` | T1B.24 | Ninguna cifra sin convertir ni cortada, también en móvil; mismas pruebas de lógica; capturas | ⬜ |
+| T1B.33 | **Precios absurdos:** en el pueblo de Pansin la inflación ha hecho estragos y la moneda son los «Peñipuntos». Solo al mostrarlo, todo se multiplica por un millón (rescate: 2.600.000.000); por dentro, el juego sigue con sus números. Una única función para todos los sitios; en el marcador, lo ganado en grande y el objetivo debajo; Pansin dice «Doscientos millones al día». El microjuego Cobrar no cambia | presentation-dev | `agente/presentation/penipuntos` | T1B.24 | Ninguna cifra sin convertir ni cortada, también en móvil; mismas pruebas de lógica; capturas | ⬜ |
 | T1B.34 | **Transiciones del jefe:** paso fluido entre la tienda, la persiana, la pelea y la evaluación, con lo que trae Phaser; la música entra cuando aparece el jefe | presentation-dev | `agente/presentation/transiciones-jefe` | T1B.24 | qa-tester; el autor lo prueba | ✅ |
-| T1B.36 | **Escena de entrada «Anoche»** (GDD §2.2): el secuestro en siluetas desde la calle y el título del juego, antes de la intro. Primero con fachada provisional; la definitiva, el título y el zapato, de Gemini | presentation-dev; imágenes, sesión principal | `agente/presentation/anoche` | T1B.3 | Se ve entera y se salta en cualquier momento; solo en partida nueva; capturas; el autor la aprueba | 🔄 |
+| T1B.36 | **Escena de entrada «Anoche»** (GDD §2.2): el secuestro en siluetas desde la calle y el título del juego, antes de la intro. Primero con fachada provisional; la definitiva se monta con el menú (T1B.16) | presentation-dev; imágenes, sesión principal | `agente/presentation/anoche` | T1B.3 | Se ve entera y se salta en cualquier momento; solo en partida nueva; capturas; el autor la aprueba | ✅ |
+| T1B.37 | **Sorteo de jefes** (GDD §6.3): el presidente, el día 1; los demás, barajados con la semilla de la partida y sin repetir | Sesión principal | `agente/core/sorteo-jefes` | T1B.14 | Tests en verde; al continuar una partida sale el mismo jefe | 🔄 |
 | T1B.35 | **Una superficie propia por jefe** en lugar de la madera de la tienda. Alcalde: mesa de plenos con tapete granate; bohemio: tela india; escritor: página de su novela; gigante: mapa de rol; pirata: cubierta del barco; informático: pantalla del ordenador; dormilón: sábana entre nubes. Primero alcalde y bohemio | presentation-dev | `agente/presentation/superficies-jefe` | T1B.24 | Los juegos se leen igual o mejor; capturas; el autor aprueba las dos primeras antes de seguir | ✅ |
 | T1B.7 | **Verificación** en `main`, junto con la T1.14 | qa-tester | — | Todas, más T1.12 y T1.13 | Informe ✅ apto | ⬜ |
 | T1B.8 | **Segunda partida de prueba:** ¿sigue siendo repetitivo? Detalle del hito 2 | Autor y sesión principal | — | T1B.7 | Hito 2 detallado | ⬜ |
@@ -134,12 +135,12 @@ Aprobado por el autor (el remate del libro y la calma del final son propuesta: l
 |---|---|---|
 | Negro | Pasos, campanilla, retortijón, pedo y cascada | — |
 | Tienda vacía | Más ruidos tras la puerta del fondo | — |
-| Baño | Pansín con la carta; la baja y te mira. Portazo | "…Ocupado." |
+| Baño | Pansin con la carta; la baja y te mira. Portazo | "…Ocupado." |
 | Mostrador | Brazos en alto | "¡Han secuestrado a mi amada!" |
 | Viñeta 1 | Se la llevan | "Fue anoche. Vinieron tres enanos cabezones." |
 | Viñeta 2 | Él, en el váter | "Lo oí todo, pero me estaba cagando vivo." |
 | Viñeta 3 | La nota | "Quieren una pasta. En siete días." |
-| Vuelta, en el baño | Se aleja el plano: las viñetas eran las páginas de un libro. Pansín lo tiene en las manos, sentado, con la puerta del baño abierta: era él quien leía la escena | "Joder, siete días… y yo sin poder salir del váter." |
+| Vuelta, en el baño | Se aleja el plano: las viñetas eran las páginas de un libro. Pansin lo tiene en las manos, sentado, con la puerta del baño abierta: era él quien leía la escena | "Joder, siete días… y yo sin poder salir del váter." |
 | Remate del libro | Pasa la página y no hay más | "Y ya está. Vaya mierda de final." |
 | Oferta, en el baño | Baja el libro y te mira. Dos respuestas: "No, la verdad" y "Para nada" | "¡Eh, tú! ¿Te gustaría trabajar aquí?" |
 | Da igual la respuesta | Aún en el baño; después, el pedido ya es en el mostrador | "Me la suda, a currar." |
@@ -149,7 +150,7 @@ Aprobado por el autor (el remate del libro y la calma del final son propuesta: l
 | Racha | El marcador, ya en verde y con la racha en marcha | "¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha." |
 | Huida | Corre al baño y portazo | "Pues ya sabes. ¡ME CAGO!" |
 | La calma | Tienda vacía y en silencio un par de segundos: el único respiro antes del jaleo | — |
-| Tras la puerta | Pansín, desde dentro y más bajito | "¿Sigues ahí?" |
+| Tras la puerta | Pansin, desde dentro y más bajito | "¿Sigues ahí?" |
 | Tras la puerta | — | "Ella me hacía el café por las mañanas. Negro como su bigote." |
 | Tras la puerta | — | "Tráemela de vuelta. …Y papel. Sobre todo papel." |
 | Final | Suena la campanilla y empieza el día 1 | — |
@@ -163,7 +164,7 @@ Diseño cerrado con el autor en GDD §6.3: el alcalde y su estatua de chocolate.
 3. Cinemática de entrada, planos grandes al entrar y al final, y tienda en penumbra *(hecho y aprobado)*. Las frases durante la pelea se probaron y se quitaron.
 4. Al final del proyecto: darle más protagonismo en la escena y, si convence, los microjuegos vestidos de chocolate.
 
-Desde el 2026-12-24 viene los 7 días, y repite el alcalde hasta que el autor diseñe los demás.
+Desde el 2026-12-24 viene los 7 días, y repite el alcalde (hoy, el presidente de la asociación de vecinos) hasta el sorteo de T1B.37.
 
 ### Cierre de los jefes
 Los siete están en `main`, con sus dibujos, su voz y su música. Se prueban con `?jefe=ya` (el alcalde) y `?jefe=bohemio`, `escritor`, `gigante`, `pirata`, `informatico` o `dormilon`. Falta:
@@ -176,9 +177,9 @@ Los siete están en `main`, con sus dibujos, su voz y su música. Se prueban con
 ### Pulido general
 Pedido por el autor; falta decidir cuándo entra cada cosa.
 - **Interfaz integrada con la estética del juego:** botones, tipografía, marcador de monedas y tiempo, el rótulo de la reputación y todo lo que hoy parezca ajeno.
-- **Reputación** *(hecho)*: un rollo de papel higiénico rotulado, a la izquierda de la cola, que se va gastando. Pansín lo explica en la intro.
-- **Sonido de abrir la puerta** cuando Pansín sale del baño (T1.13).
-- **Animar a Pansín** en toda la intro y cuando grita "¡Toca el bocadillo, coño!".
+- **Reputación** *(hecho)*: un rollo de papel higiénico rotulado, a la izquierda de la cola, que se va gastando. Pansin lo explica en la intro.
+- **Sonido de abrir la puerta** cuando Pansin sale del baño (T1.13).
+- **Animar a Pansin** en toda la intro y cuando grita "¡Toca el bocadillo, coño!".
 - **Retocar la intro**, al final del proyecto.
 - **Resaltar el bocadillo** en el pedido guiado *(hecho)*: la tienda se oscurece y una mano enseña dónde tocar.
 
@@ -203,7 +204,7 @@ Pedido por el autor; falta decidir cuándo entra cada cosa.
 | Fecha | Evento |
 |---|---|
 | 2026-12-21 | Diseño y preparación completos (documentos, agentes y permisos). Repositorio remoto creado. Plan iniciado. |
-| 2026-12-21 | Distribución de pantalla decidida: cola arriba y microjuego sobre el mostrador. Pansín interviene como termómetro del día. |
+| 2026-12-21 | Distribución de pantalla decidida: cola arriba y microjuego sobre el mostrador. Pansin interviene como termómetro del día. |
 | 2026-12-22 | Estilo visual decidido: cómic retro en lugar de pixel art. Se cambia antes de la T0.5 para que los microjuegos nazcan ya con él. |
 | 2026-12-22 | Hito 0 terminado: verificación en `main` apta (129 tests unitarios y 47 de navegador, versión final y lint). |
 | 2026-12-22 | Clientes simplificados: los normales son skins con su paciencia; las reglas especiales quedan para los clientes estrella. Hito 1 con abuela, monja y luchador. |
