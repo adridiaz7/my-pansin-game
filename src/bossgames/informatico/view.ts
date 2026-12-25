@@ -5,15 +5,7 @@ import { es } from '../../i18n/es';
 import type { Point, Rect } from '../../ui/coords';
 import { drawBox, INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
-import {
-  drawBowlBack,
-  drawBowlFront,
-  drawInBowl,
-  drawIngredient,
-  GREY,
-  TITLE_BARS,
-  WINDOW,
-} from './art';
+import { addBowl, addInBowl, addIngredient, GREY, MOUTH, TITLE_BARS, WINDOW } from './art';
 import {
   BOWL,
   BUTTONS,
@@ -73,7 +65,7 @@ export class RamenView {
   /** Lo que se golpea, encima del cuenco. */
   private readonly workIcons = new Map<Ingredient, Phaser.GameObjects.Container>();
   private readonly noteIcons = new Map<Ingredient, Phaser.GameObjects.Container>();
-  private readonly inBowl = new Map<Ingredient, G>();
+  private readonly inBowl = new Map<Ingredient, Phaser.GameObjects.Container>();
   private readonly note: G;
   private readonly nowLabel: Text;
   private readonly laterLabel: Text;
@@ -119,11 +111,8 @@ export class RamenView {
       }).setOrigin(0.5);
     const sticker = (size: number, color = '#f7dcc0') =>
       text(size, color).setStroke(INK_TEXT, size > 30 ? 10 : 6);
-    const icon = (ingredient: Ingredient) => {
-      const g = graphics();
-      drawIngredient(g, ingredient);
-      return scene.add.container(0, 0, [g]);
-    };
+    const icon = (ingredient: Ingredient) =>
+      scene.add.container(0, 0, [addIngredient(scene, ingredient)]);
     const names = es.boss.informatico.names;
 
     this.note = graphics();
@@ -146,16 +135,9 @@ export class RamenView {
     }
 
     this.rays = graphics();
-    const back = graphics();
-    drawBowlBack(back);
-    for (const ingredient of inOrder) {
-      // El origen en el centro del cuenco, para que al entrar bote en su sitio.
-      const g = graphics().setPosition(BOWL.x, BOWL.y);
-      drawInBowl(g.translateCanvas(-BOWL.x, -BOWL.y), ingredient);
-      this.inBowl.set(ingredient, g);
-    }
-    const front = graphics();
-    drawBowlFront(front);
+    const back = addBowl(scene);
+    for (const ingredient of inOrder) this.inBowl.set(ingredient, addInBowl(scene, ingredient));
+    const front = addBowl(scene, true);
     this.fx = graphics();
     this.count = sticker(30).setPosition(BOWL.x, 500);
 
@@ -381,7 +363,7 @@ export class RamenView {
       const pouring = work?.ingredient === ingredient && ingredient === 'broth';
       art.setVisible(present.includes(ingredient) || (pouring && work.progress > 0));
       art
-        .setPosition(BOWL.x, BOWL.y - bounce * 20)
+        .setPosition(MOUTH.x, MOUTH.y - bounce * 20)
         .setScale(pouring ? 0.3 + 0.7 * work.progress : 1 + 0.12 * bounce);
     }
     if (this.flying) {
@@ -392,7 +374,7 @@ export class RamenView {
         this.inBowl
           .get(this.flying.ingredient)!
           .setVisible(true)
-          .setPosition(BOWL.x + t * 260, BOWL.y - Math.sin(t * Math.PI) * 130)
+          .setPosition(MOUTH.x + t * 260, MOUTH.y - Math.sin(t * Math.PI) * 130)
           .setScale(1 - t * 0.5);
     }
 
@@ -433,7 +415,7 @@ export class RamenView {
     // Mientras se arrastra, el cuenco llama.
     if (this.drag) {
       g.lineStyle(5, COLORS.coin, 0.9);
-      g.strokeEllipse(BOWL.x, BOWL.y, BOWL.rx * 2 + 22, BOWL.ry * 2 + 22);
+      g.strokeEllipse(MOUTH.x, MOUTH.y, 296, 94);
     }
     this.count
       .setText(`${game.pieces}/${game.total}`)
@@ -469,7 +451,7 @@ export class RamenView {
       g.lineStyle(5, COLORS.ink);
       for (let i = 0; i < Math.round(work.progress * RAMEN.recipe[work.ingredient].needed); i++)
         g.lineBetween(x - 40 + i * 14, y - 12, x - 30 + i * 14, y + 8);
-      art.setPosition(x, y + 26).setScale(squash);
+      art.setPosition(x, y + 26).setScale(squash * 1.13);
     }
     if (work.gesture === 'stir') {
       for (const side of [-1, 1]) {

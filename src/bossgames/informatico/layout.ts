@@ -4,8 +4,8 @@ import type { Popup } from './logic';
 
 /** La nota de la receta, arriba de la mesa. */
 export const NOTE: Rect = { x: 322, y: 144, width: 612, height: 106 };
-/** El cuenco: el centro de su boca, sus radios y dónde apoya. */
-export const BOWL = { x: 466, y: 352, rx: 136, ry: 50, bottom: 482 };
+/** El cuenco: el centro de su boca. */
+export const BOWL = { x: 466, y: 352 };
 /** Donde se sueltan los ingredientes y se hacen los gestos. */
 export const BOWL_ZONE: Rect = { x: 316, y: 258, width: 300, height: 260 };
 /** La bandeja, en tres columnas. */
