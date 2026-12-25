@@ -105,10 +105,11 @@ export const es = {
     /** `quirk`: lo que se lee cuando sale su manía y se pierde un trozo. */
     cast: {
       alcalde: {
-        name: 'EL ALCALDE',
-        summary: 'Alcalde',
+        name: 'EL PRESIDENTE',
+        summary: 'Presidente',
         rules: 'Cada acierto pone un trozo de su estatua. Él se la va comiendo, y si fallas, más.',
-        enter: 'Joven, vengo a por mi estatua. Tamaño natural. Bueno, más grande.',
+        enter:
+          'Presidente de la asociación de vecinos. Vengo a por mi estatua. Tamaño natural. Bueno, más grande.',
         won: 'Soy yo. Qué guapo. Póngala en la plaza, si llega.',
         lost: 'Me ha sabido a poco. Como su servicio.',
         quirk: '¡ÑAM!',
@@ -209,7 +210,7 @@ export const es = {
       intermission: {
         gag: '¡EJEM, EJEM!',
         lines: [
-          'Vecinos: hoy este pueblo recibe lo que más necesitaba: a mí, en chocolate.',
+          'Vecinos: hoy este barrio recibe lo que más necesitaba: a mí, en chocolate.',
           'No pensaba hacerme un monumento. Lo pensé, lo encargué y aquí está.',
           'Que conste en acta: el parecido es asombroso y la modestia, enteramente mía.',
         ],
