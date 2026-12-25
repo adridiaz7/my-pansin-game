@@ -56,10 +56,10 @@ const LAYERS: readonly (readonly [number, number])[] = [
 
 const WORD_PLACES: Record<AnocheWord, { x: number; y: number; size: number; tilt: number }> = {
   crickets: { x: 112, y: 480, size: 26, tilt: -0.08 },
-  cramp: { x: 884, y: 318, size: 30, tilt: -0.14 },
-  fart: { x: 890, y: 420, size: 36, tilt: 0.12 },
+  cramp: { x: 896, y: 306, size: 28, tilt: -0.14 },
+  fart: { x: 904, y: 420, size: 34, tilt: 0.12 },
   steps: { x: 826, y: 512, size: 26, tilt: -0.06 },
-  flush: { x: 884, y: 375, size: 26, tilt: -0.1 },
+  flush: { x: 904, y: 375, size: 24, tilt: -0.1 },
 };
 
 const WORD_TEXTS: Record<AnocheWord, string> = {
