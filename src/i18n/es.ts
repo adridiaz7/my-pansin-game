@@ -205,6 +205,30 @@ export const es = {
       slap: '¡ZAS!',
       sheet: '¡A inaugurarla! ¡Tire de la sábana!',
       reveal: '¡OOOH!',
+      /** El intermedio: su discurso antes de inaugurarla. Las frases son provisionales. */
+      intermission: {
+        gag: '¡EJEM, EJEM!',
+        lines: [
+          'Vecinos: hoy este pueblo recibe lo que más necesitaba: a mí, en chocolate.',
+          'No pensaba hacerme un monumento. Lo pensé, lo encargué y aquí está.',
+          'Que conste en acta: el parecido es asombroso y la modestia, enteramente mía.',
+        ],
+        next: 'AHORA: ¡a inaugurarla! Arrastra el dedo para tirar de la sábana.',
+        skip: 'TOCA PARA SEGUIR',
+      },
+      /** El bis: las palomas. */
+      encore: {
+        shout: '¡BIS!',
+        prize: (max: number) => `¡PALOMAS! Tócalas antes de\nque se posen: hasta ${max} monedas`,
+        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        full: '¡EXTRA A TOPE!',
+        catch: (coins: number) => `+${coins}`,
+        /** Con el extra ya lleno, se siguen espantando por gusto. */
+        enough: '¡FUERA!',
+        /** Lo que grita mientras tanto, y cuando una se posa. */
+        outrage: ['¡Fuera, ratas con alas!', '¡Que es un monumento oficial!', '¡GUARDIAS!'],
+        landed: ['¡INDIGNANTE!', '¡En mi tupé NO!', '¡Eso va a la multa!'],
+      },
     },
     /**
      * «Tacha la frase», el juego del escritor. Las frases son provisionales: basta con editar estas listas.
