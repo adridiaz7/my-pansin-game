@@ -128,7 +128,7 @@ Decidido con el autor el 2026-12-25:
 Las mejoras entre días quedan para una segunda versión o para el modo infinito.
 
 ### Guion de la intro
-Aprobado por el autor. El jugador entra a comprar y acaba contratado por la cara.
+Aprobado por el autor. El jugador entra a comprar y acaba contratado por la cara. Antes va la escena «Anoche» (GDD §2.2).
 
 | Momento | Qué pasa | Texto |
 |---|---|---|
@@ -139,9 +139,9 @@ Aprobado por el autor. El jugador entra a comprar y acaba contratado por la cara
 | Viñeta 1 | Se la llevan | "Fue anoche. Vinieron tres enanos cabezones." |
 | Viñeta 2 | Él, en el váter | "Lo oí todo, pero me estaba cagando vivo." |
 | Viñeta 3 | La nota | "Quieren una pasta. En siete días." |
-| Vuelta | Manos en la barriga | "Joder, siete días… y yo sin poder salir del váter." |
-| Oferta | Dos respuestas: "No, la verdad" y "Para nada" | "¡Eh, tú! ¿Te gustaría trabajar aquí?" |
-| Da igual la respuesta | — | "Me la suda, a currar." |
+| Vuelta, en el baño | Se aleja el plano: las viñetas eran las páginas de un libro. Pansín lo tiene en las manos, sentado, con la puerta del baño abierta: era él quien leía la escena | "Joder, siete días… y yo sin poder salir del váter." |
+| Oferta, en el baño | Baja el libro y te mira. Dos respuestas: "No, la verdad" y "Para nada" | "¡Eh, tú! ¿Te gustaría trabajar aquí?" |
+| Da igual la respuesta | Aún en el baño; después, el pedido ya es en el mostrador | "Me la suda, a currar." |
 | Primer pedido guiado | La abuela pide pan en rebanadas; no pierde paciencia y, si se falla, se repite | "¡Toca el bocadillo, coño!" |
 | Pedido hecho | El rollo de la reputación, en grande, se va gastando | "Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos." |
 | Objetivo | El marcador del día, en grande | "Doscientas monedas al día. Y a los tres minutos, cierro." |
