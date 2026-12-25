@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import type { GameAudio } from '../audio/gameAudio';
 import { connectShopSounds, MOMENTS } from '../audio/moments';
+import { BOSS_MUSIC } from '../audio/music';
+import { speechSound } from '../audio/speech';
 import {
   BOSS,
   BOSS_UI,
@@ -19,16 +21,18 @@ import {
   STORY,
   UNLOCK_DAY,
 } from '../config';
-import { createBoss, type Boss, type BossEvents } from '../core/boss';
+import { createBoss, type BossEvents, type BossFight } from '../core/boss';
+import type { BossId } from '../core/bosses';
 import { clientsOn, debutsOn, type ClientTypeId } from '../core/clients';
 import type { Clock } from '../core/clock';
 import { createDay, type Day, type DayEvents } from '../core/day';
 import type { PointerPosition } from '../core/input';
 import { createAgenda, type DayEvent, type DayEventKind } from '../core/dayEvents';
-import { createEventBus } from '../core/events';
+import { createEventBus, type EventBus } from '../core/events';
 import { createIncidents, INCIDENT_IDS } from '../core/incidents';
 import { newestOn, unlockedOn } from '../core/unlocks';
 import { createRng } from '../core/rng';
+import type { SculptureEvents } from '../core/sculpture';
 import { endingFor, ransomPrice } from '../core/ransom';
 import type { ProductId } from '../core/recipes';
 import { createShop, type Shop, type ShopEvents } from '../core/shop';
@@ -36,6 +40,8 @@ import { es } from '../i18n/es';
 import type { Difficulty, MicrogameDefinition } from '../microgames/types';
 import { addActionButton } from '../ui/ActionButton';
 import { createBossRunner, type BossRunner } from '../ui/boss/bossRunner';
+import { createSculptureGame, type BossGame } from '../ui/boss/sculpture/sculptureGame';
+import { BossStage } from '../ui/boss/BossStage';
 import { BossView } from '../ui/boss/BossView';
 import { createBossIntro, outroFrame, type BossIntro } from '../ui/boss/cinematic';
 import { CinematicView } from '../ui/boss/CinematicView';
@@ -98,7 +104,9 @@ export interface ShopSetup {
   /** `?imprevistos=`: ninguno, o uno en cada pedido. */
   incidents?: 'none' | 'all';
   /** `?jefe=`: ninguno, o directo a él sin abrir la tienda. */
-  boss?: 'none' | 'now';
+  boss?: 'none' | 'now' | 'orders';
+  /** `?jefe=bohemio`: cuál. */
+  bossId?: BossId;
   /** `?punta=`: ninguna, o desde que se abre. */
   rush?: false | 'now';
   /** `?apagon=`: ninguno, o todo el día. */
@@ -114,7 +122,16 @@ export interface ShopSetup {
 }
 
 /** De atrás hacia delante: el mostrador tapa a los clientes; la presentación del día, a todo. */
-const DEPTH = { wall: 0, client: 10, counter: 20, dark: 25, bubble: 30, hud: 40, panel: 2000 };
+const DEPTH = {
+  wall: 0,
+  client: 10,
+  counter: 20,
+  dark: 25,
+  bubble: 30,
+  boss: 32,
+  hud: 40,
+  panel: 2000,
+};
 const INK_LINE = 2;
 /** Cómo se anuncia cada suceso. */
 const ANNOUNCE: Record<DayEventKind, string> = {
@@ -152,13 +169,18 @@ export class ShopScene extends Phaser.Scene {
   /** Lo que hace que le sonaron las tripas a Pansín. */
   private sinceQuakeMs = Infinity;
   private closePanel: (() => void) | undefined;
-  private boss: Boss | undefined;
+  private boss: BossFight | undefined;
+  /** El juego propio del jefe; sin él, encadena pedidos con `bossRunner`. */
+  bossGame: BossGame | undefined;
   private bossRunner: BossRunner | undefined;
   private bossView: BossView | undefined;
+  private bossStage: BossStage | undefined;
   private bossIntro: BossIntro | undefined;
   private cinematic: CinematicView | undefined;
   /** Lo que lleva la despedida del jefe. */
   private outroMs = 0;
+  /** La frase que está diciendo el jefe, si habla. */
+  private bossLine: 'enter' | 'won' | 'lost' | undefined;
   private resultsShown = false;
   /** La historia está en pantalla: aún no hay día. */
   private inStory = false;
@@ -177,9 +199,10 @@ export class ShopScene extends Phaser.Scene {
     // La escena se reinicia en cada día: nada del anterior puede quedar.
     this.shop = this.runner = this.day = this.flow = undefined;
     this.launcher = this.log = this.hud = this.closePanel = undefined;
-    this.boss = this.bossRunner = this.bossView = undefined;
-    this.bossIntro = this.cinematic = undefined;
+    this.boss = this.bossGame = this.bossRunner = this.bossView = undefined;
+    this.bossIntro = this.bossStage = this.cinematic = undefined;
     this.outroMs = 0;
+    this.bossLine = undefined;
     this.resultsShown = false;
     this.inStory = false;
     this.servedMs = null;
@@ -192,6 +215,7 @@ export class ShopScene extends Phaser.Scene {
     this.drawBackground();
     this.clock = this.registry.get('clock') as Clock;
     this.audio = this.registry.get('audio') as GameAudio;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.quietBoss());
     const input = this.registry.get('input') as InputManager;
     const { clientType, art } = this.setup;
     this.campaign = this.registry.get('campaign') as Campaign;
@@ -298,7 +322,8 @@ export class ShopScene extends Phaser.Scene {
     const offset = quakeOffset(ended ? Infinity : this.sinceQuakeMs);
     // La tienda solo se mueve de lado: su dibujo sobra por los lados, pero no por abajo.
     shakeView(this, { x: offset.x, y: 0 });
-    if (this.game.scene.isActive(MicrogameScene.KEY)) {
+    // Pasado el servicio, el que haya es del jefe, que puede tener la vista encogida: no se toca.
+    if (!ended && this.game.scene.isActive(MicrogameScene.KEY)) {
       shakeView(this.game.scene.getScene(MicrogameScene.KEY)!, offset);
     }
   }
@@ -347,6 +372,7 @@ export class ShopScene extends Phaser.Scene {
             leftMs: this.boss.leftMs,
             result: this.boss.result,
             intro: this.bossIntro!.frame.stage,
+            phase: this.bossGame?.fight.phase,
           }
         : null,
       customers: (this.shop?.customers ?? []).map((customer) => {
@@ -453,7 +479,7 @@ export class ShopScene extends Phaser.Scene {
   private openDay(): void {
     const { microgames, freePlay, clientType, intro, speed } = this.setup;
     const { goal, difficulty } = this.plan;
-    const straightToBoss = this.setup.boss === 'now';
+    const straightToBoss = this.setup.boss === 'now' || this.setup.boss === 'orders';
     // Cerrar antes de que llegue el primer cliente deja la tienda vacía, y al vaciarse viene el jefe.
     const durationMs = straightToBoss ? 1 : (this.setup.durationMs ?? DAY.durationMs);
     const products = this.productsToday();
@@ -630,31 +656,96 @@ export class ShopScene extends Phaser.Scene {
     const flow = this.flow!;
     if (flow?.phase === 'bossIntro' && !this.boss && !this.launcher!.busy) this.openBoss();
     if (!this.boss) return;
-    const { boss, bossIntro, bossView, cinematic } = this;
+    const { boss, bossGame, bossIntro, bossView, cinematic } = this;
     if (flow.phase === 'bossIntro') {
       bossIntro!.advance(gameMs);
       if (bossIntro!.done) flow.fight();
       cinematic!.showIntro(bossIntro!.frame, this.clock.nowMs);
+      this.bossSays(bossIntro!.frame.talking ? 'enter' : undefined);
       bossView!.setSeated(bossIntro!.frame.seated);
+      bossGame?.setVisible(bossIntro!.frame.seated);
+      // La tienda se cambia por su mundo cuando está del todo a oscuras.
+      if (bossIntro!.frame.stage !== 'dark') this.enterBossWorld();
     }
     if (flow.phase === 'boss') {
       cinematic!.hide();
-      this.bossRunner!.tick(gameMs);
+      this.bossSays(undefined);
+      this.bossRunner?.tick(gameMs);
     }
+    bossGame?.tick(gameMs, flow.phase === 'boss');
     if (flow.phase === 'wrapUp' && !this.launcher!.busy) {
       this.outroMs += gameMs;
       const frame = outroFrame(this.outroMs);
       if (frame.enter > 0) bossView!.leave();
-      cinematic!.showOutro(frame, boss.result!.completed, this.clock.nowMs);
+      const { completed } = boss.result!;
+      cinematic!.showOutro(frame, completed, this.clock.nowMs);
+      if (frame.talking) this.bossSays(completed ? 'won' : 'lost');
     }
     bossView!.update(boss.pieces, gameMs);
   }
 
+  /** Quién viene. Hasta decidir qué día sale cada uno, el alcalde (GDD §6.3). */
+  private get bossId(): BossId {
+    return this.setup.bossId ?? 'alcalde';
+  }
+
   private openBoss(): void {
+    const bus = createEventBus<BossEvents & SculptureEvents>();
+    const id = this.bossId;
+    // El alcalde es el único con juego propio; los demás encadenan pedidos.
+    const ownGame = id === 'alcalde' && this.setup.boss !== 'orders';
+    this.bossStage = new BossStage(this, DEPTH.boss, { id, niche: !ownGame });
+    if (ownGame) this.openBossGame(bus);
+    else this.openBossOrders(bus);
+    const bossView = new BossView(this, DEPTH.boss + 1, { id, statue: !ownGame });
+    this.bossView = bossView;
+    const { cast, sculpture } = es.boss;
+    const rules = ownGame ? sculpture.rules : cast[id].rules;
+    this.cinematic = new CinematicView(this, DEPTH.panel, id, rules);
+    this.bossIntro = createBossIntro();
+
+    bus.on('pieceEaten', () => bossView.quirk());
+    bus.on('bossEnded', ({ completed, coins, pieces, total }) => {
+      const { x, y } = (this.bossGame ?? bossView).paymentAt;
+      if (coins > 0) {
+        this.hud!.float(x, y, `+${coins}`, 30);
+        this.audio.play(MOMENTS.coins);
+      }
+      this.day!.finishBoss({ coins, pieces, total });
+      this.hud!.notice(completed ? cast[id].completed : es.boss.timeUp);
+    });
+
+    // Se van calculando mientras la tienda está a oscuras.
+    for (const line of ['enter', 'won', 'lost'] as const) {
+      const mood = line === 'lost' ? 'enfadado' : 'tranquilo';
+      this.audio.prepareSpeech(`${id}/${line}`, speechSound(id, cast[id][line], mood));
+    }
+    this.audio.play(MOMENTS.bossArrives);
+    // Se llega machacando: un momento sin hacer caso a los toques.
+    this.panelGuardMs = DAY_UI.pressGuardMs;
+  }
+
+  /** Esculpir la estatua del alcalde. */
+  private openBossGame(bus: EventBus<BossEvents & SculptureEvents>): void {
+    const game = createSculptureGame({
+      scene: this,
+      depth: DEPTH.boss + 1,
+      input: this.registry.get('input') as InputManager,
+      bus,
+      rng: createRng(`${daySeed(this.campaign)}/jefe`),
+      speed: this.setup.speed,
+      playSound: (name) => this.audio.play(name),
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => game.destroy());
+    this.bossGame = game;
+    this.boss = game.fight;
+  }
+
+  /** Un pedido tras otro: para los jefes que aún no tienen juego propio. */
+  private openBossOrders(bus: EventBus<BossEvents & SculptureEvents>): void {
     const { microgames, speed } = this.setup;
     const { difficulty } = this.plan;
     const seed = `${daySeed(this.campaign)}/jefe`;
-    const bus = createEventBus<BossEvents>();
     const products = this.productsToday();
     const boss = createBoss({ bus, rng: createRng(seed), products });
     const launcher = createMicrogameLauncher({
@@ -662,6 +753,7 @@ export class ShopScene extends Phaser.Scene {
       seed,
       difficulty,
       speed,
+      zone: 'boss',
       open: (launch) => openMicrogame(this.game, launch),
       stop: () => this.game.scene.stop(MicrogameScene.KEY),
       report: ({ attempt, success, playedMs, durationMs, difficulty: level }) =>
@@ -675,26 +767,28 @@ export class ShopScene extends Phaser.Scene {
           difficulty: level,
         }),
     });
-    const bossView = new BossView(this, DEPTH.client);
-    const bossRunner = createBossRunner({ boss, launcher });
-    const cinematic = new CinematicView(this, DEPTH.panel);
-    const bossIntro = createBossIntro();
-    Object.assign(this, { boss, launcher, bossView, bossRunner, cinematic, bossIntro });
+    this.boss = boss;
+    this.launcher = launcher;
+    this.bossRunner = createBossRunner({ boss, launcher });
+  }
 
-    bus.on('pieceEaten', () => bossView.bite());
-    bus.on('bossEnded', ({ completed, coins, pieces, total }) => {
-      const { x, y } = bossView.paymentAt;
-      if (coins > 0) {
-        this.hud!.float(x, y, `+${coins}`, 30);
-        this.audio.play(MOMENTS.coins);
-      }
-      this.day!.finishBoss({ coins, pieces, total });
-      this.hud!.notice(completed ? es.boss.completed : es.boss.timeUp);
-    });
+  private enterBossWorld(): void {
+    this.bossStage!.show();
+    this.hud!.hideReputation();
+    this.audio.music(BOSS_MUSIC[this.bossId]);
+  }
 
-    this.audio.play(MOMENTS.bossArrives);
-    // Se llega machacando: un momento sin hacer caso a los toques.
-    this.panelGuardMs = DAY_UI.pressGuardMs;
+  /** Se llama en cada fotograma: solo habla o se calla cuando cambia la frase. */
+  private bossSays(line: typeof this.bossLine): void {
+    if (line === this.bossLine) return;
+    this.bossLine = line;
+    if (line) this.audio.say(`${this.bossId}/${line}`);
+    else this.audio.hush();
+  }
+
+  private quietBoss(): void {
+    this.bossSays(undefined);
+    this.audio.music(null);
   }
 
   /** El final o, con `confirming`, la pregunta antes de borrarlo. */
@@ -712,6 +806,7 @@ export class ShopScene extends Phaser.Scene {
     this.resultsShown = true;
     const { day, log, flow, campaign } = this;
     const summary = day!.summary!;
+    this.quietBoss();
     const save = this.registry.get('save') as GameSave;
     save.dayEnded(campaign, summary);
     // Lo que se elija manda sobre lo guardado al cerrar: repetir lo devuelve a este día.
@@ -723,6 +818,7 @@ export class ShopScene extends Phaser.Scene {
       day: campaign.day,
       summary,
       clue: campaign.clue || summary.clue,
+      bossName: es.boss.cast[this.bossId].summary,
       ...(import.meta.env.DEV && { report: log!.text(summary) }),
       canPress: () => flow!.canPress,
       onRepeat: () => goOn(repeatDay(campaign), campaign),

@@ -1,11 +1,14 @@
 import { STORY_DAYS } from '../config';
+import { isBossId, type BossId } from '../core/bosses';
 import type { Difficulty } from '../microgames/types';
 
 /**
  * Parámetros de desarrollo para probar y equilibrar un día: `?duracion=60&objetivo=60` (un día corto),
  * `dificultad=1..3`, `velocidad=1.2`, `dia=3`, `intro=0` (ni historia ni presentación del día) e
  * `historia=0` (sin la historia del principio). `imprevistos=0` los quita e `imprevistos=todos` pone uno
- * en cada pedido. `jefe=0` lo quita y `jefe=ya` va directo a él, sin servicio.
+ * en cada pedido. `jefe=0` lo quita y `jefe=ya` va directo a él, sin servicio;
+ * `jefe=pedidos`, también, pero encadenando pedidos en vez de con su propio juego. `jefe=bohemio` (o
+ * cualquier otro de `core/bosses`) trae a ese.
  * `punta=0` quita la hora punta y `punta=ya` la pone desde el principio, sea el día que sea.
  * `apagon=0` y `apagon=ya` hacen lo mismo con la luz. `suceso=pedo`, `papel` o `enanos` trae ese nada más
  * abrir. `bote=2000` abre con ese dinero.
@@ -20,7 +23,8 @@ export interface DayParams {
   intro?: boolean;
   story?: boolean;
   incidents?: 'none' | 'all';
-  boss?: 'none' | 'now';
+  boss?: 'none' | 'now' | 'orders';
+  bossId?: BossId;
   /** `false`: sin hora punta. `now`: desde que se abre. */
   rush?: false | 'now';
   /** `false`: sin apagones. `now`: a oscuras todo el día. */
@@ -83,7 +87,11 @@ export function parseDayParams(params: URLSearchParams): { values: DayParams; er
   const boss = params.get('jefe');
   if (boss === '0') values.boss = 'none';
   else if (boss === 'ya') values.boss = 'now';
-  else if (boss !== null) errors.push(`Valor no válido: jefe=${boss}`);
+  else if (boss === 'pedidos') values.boss = 'orders';
+  else if (boss !== null && isBossId(boss)) {
+    values.boss = 'now';
+    values.bossId = boss;
+  } else if (boss !== null) errors.push(`Valor no válido: jefe=${boss}`);
   const rush = params.get('punta');
   if (rush === '0') values.rush = false;
   else if (rush === 'ya') values.rush = 'now';

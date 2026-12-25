@@ -6,7 +6,7 @@ import { openMicrogame } from '../scenes/MicrogameScene';
 
 /**
  * Página de prueba: `?microgame=<id>&difficulty=2` juega ese microjuego una y otra vez.
- * También admite `product`, `variant`, `speed`, `seed` y `rush=1`.
+ * También admite `product`, `variant`, `speed`, `seed`, `rush=1` y `zona=jefe`.
  */
 export function playFromUrl(game: Phaser.Game): void {
   const params = new URLSearchParams(location.search);
@@ -34,7 +34,7 @@ export function playFromUrl(game: Phaser.Game): void {
       ...(product && { product }),
       difficulty,
       speed: Number(params.get('speed') ?? 1),
-      rush: params.get('rush') === '1',
+      zone: params.get('zona') === 'jefe' ? 'boss' : params.get('rush') === '1' ? 'rush' : 'normal',
       // Cada ronda cambia de semilla, siempre en el mismo orden.
       seed: `${params.get('seed') ?? 'prueba'}-${round++}`,
       ...(variant !== null && { variant: Number(variant) }),

@@ -18,6 +18,7 @@ export interface ResultsData {
   summary: DaySummary;
   /** Si se tiene la pista de los enanos, sea de hoy o de otro día. */
   clue: boolean;
+  bossName: string;
   /** Resumen copiable; solo en desarrollo. */
   report?: string;
   /** false mientras no se atiende a los toques. */
@@ -68,7 +69,7 @@ export class ResultsScene extends Phaser.Scene {
     }
     if (summary.boss) {
       const { pieces, total, coins } = summary.boss;
-      inkText(this, middle, 306, es.boss.summary(pieces, total, coins), 18);
+      inkText(this, middle, 306, es.boss.summary(data.bossName, pieces, total, coins), 18);
     }
     inkText(this, middle, 350, verdict(summary), 20, 540);
 

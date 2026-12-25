@@ -9,6 +9,7 @@ import {
   ajustarVolumen,
   pararTodo,
   reproducirBalbuceo,
+  reproducirGarganta,
   reproducirVariante,
   salidaGeneral,
   VOLUMEN_INICIAL,
@@ -36,6 +37,13 @@ import {
 } from './seleccionSonidos';
 
 const NOMBRE_VOZ: Readonly<Record<VoiceId, string>> = {
+  alcalde: 'Jefe: el alcalde',
+  bohemio: 'Jefe: el bohemio',
+  escritor: 'Jefe: el escritor',
+  gigante: 'Jefe: el gigante verde',
+  pirata: 'Jefe: el pirata',
+  informatico: 'Jefe: el informático',
+  dormilon: 'Jefe: el dormilón',
   abuela: 'Abuela',
   funcionaria: 'Funcionaria',
   abueloRadio: 'Abuelo de la radio',
@@ -57,7 +65,6 @@ const NOMBRE_VOZ: Readonly<Record<VoiceId, string>> = {
   vater: 'Váter',
   enanos: 'Los tres enanos',
   pansin: 'Pansín',
-  alcalde: 'Alcalde',
 };
 
 const NOMBRE_ESTADO: Readonly<Record<Mood, string>> = {
@@ -226,10 +233,12 @@ function botonesEstado(propuesta: VoiceProposal): HTMLElement {
     });
     boton.addEventListener('click', () => {
       tiradas += 1;
-      const rng = createRng(`${propuesta.id}/${estadoVoz}/${tiradas}`);
+      const semilla = `${propuesta.id}/${estadoVoz}/${tiradas}`;
+      const rng = createRng(semilla);
       const plan = planBabble(propuesta, estadoVoz, rng, DURACION_BALBUCEO_S);
       void sonar(`${propuesta.nombre}, ${NOMBRE_ESTADO[estadoVoz].toLowerCase()}`, () => {
-        reproducirBalbuceo(propuesta, plan);
+        if (propuesta.garganta) reproducirGarganta(propuesta, plan, estadoVoz, semilla);
+        else reproducirBalbuceo(propuesta, plan);
       });
     });
     return boton;

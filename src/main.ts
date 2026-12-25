@@ -45,7 +45,6 @@ const input = new InputManager();
 
 // El reloj de la tienda nace aquí: las causas de pausa llegan antes de que exista la escena.
 const clock = createClock();
-watchVisibility((hidden) => (hidden ? clock.pause('hidden') : clock.resume('hidden')));
 
 const params = new URLSearchParams(location.search);
 
@@ -116,6 +115,8 @@ game.registry.set('campaign', { ...campaign, pot: dayParams.pot ?? campaign.pot 
 
 // Solo en desarrollo se apunta lo que suena, para los tests en navegador.
 const soundLog: PlayedSound[] = [];
+const speechLog: string[] = [];
+let playing: string | null = null;
 const speaker = createWebAudioBackend();
 const backend: AudioBackend = !import.meta.env.DEV
   ? speaker
@@ -124,6 +125,18 @@ const backend: AudioBackend = !import.meta.env.DEV
       play(sound) {
         soundLog.push(sound);
         speaker.play(sound);
+      },
+      say(key) {
+        speechLog.push(key);
+        speaker.say(key);
+      },
+      playMusic(title) {
+        playing = title;
+        speaker.playMusic(title);
+      },
+      pauseMusic() {
+        playing = null;
+        speaker.pauseMusic();
       },
     };
 // El silencio se recuerda también en las partidas de prueba: es una preferencia, no la partida.
@@ -135,6 +148,13 @@ const audio = createGameAudio({
 });
 game.registry.set('audio', audio);
 watchUserGestures(() => audio.unlock());
+// Lo que para el juego para también la música.
+function setPaused(reason: 'hidden' | 'rotate', paused: boolean): void {
+  if (paused) clock.pause(reason);
+  else clock.resume(reason);
+  audio.setPaused(clock.paused);
+}
+watchVisibility((hidden) => setPaused('hidden', hidden));
 const shopSetup: ShopSetup = {
   ...(durationMs !== undefined && { durationMs }),
   ...(goal !== undefined && { goal }),
@@ -144,6 +164,7 @@ const shopSetup: ShopSetup = {
   microgames: steps,
   ...(dayParams.incidents && { incidents: dayParams.incidents }),
   ...(dayParams.boss && { boss: dayParams.boss }),
+  ...(dayParams.bossId && { bossId: dayParams.bossId }),
   ...(dayParams.rush !== undefined && { rush: dayParams.rush }),
   ...(dayParams.blackouts !== undefined && { blackouts: dayParams.blackouts }),
   ...(dayParams.event && { event: dayParams.event }),
@@ -162,8 +183,7 @@ game.events.once(Phaser.Core.Events.READY, () => {
     rotateNotice,
     onBlockedChange: (blocked) => {
       input.setBlocked(blocked);
-      if (blocked) clock.pause('rotate');
-      else clock.resume('rotate');
+      setPaused('rotate', blocked);
     },
   });
 });
@@ -189,6 +209,8 @@ if (import.meta.env.DEV) {
       playDay: () => playDay(game),
       sounds: () =>
         soundLog.map(({ source }) => (source.kind === 'zzfx' ? source.variant.id : source.url)),
+      speech: () => [...speechLog],
+      music: () => playing,
       /** Adelanta el tiempo simulado sin esperar; respeta la pausa y el paso máximo del reloj. */
       advance(ms: number) {
         for (let left = ms; left > 0; left -= CLOCK_MAX_STEP_MS) {

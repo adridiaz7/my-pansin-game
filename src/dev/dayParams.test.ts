@@ -33,7 +33,12 @@ describe('el jefe en desarrollo', () => {
   it('se puede quitar o ir directo a él, con la tienda sin abrir', () => {
     expect(parse('jefe=0').values).toEqual({ boss: 'none' });
     expect(parse('jefe=ya').values).toEqual({ boss: 'now' });
+    expect(parse('jefe=pedidos').values).toEqual({ boss: 'orders' });
     expect(parse('jefe=quizá').errors).toHaveLength(1);
+  });
+
+  it('se puede elegir cuál viene', () => {
+    expect(parse('jefe=pirata').values).toEqual({ boss: 'now', bossId: 'pirata' });
   });
 });
 

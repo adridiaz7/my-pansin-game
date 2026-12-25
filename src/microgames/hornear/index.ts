@@ -9,6 +9,7 @@ export const hornear: MicrogameDefinition = {
   id: 'hornear',
   ...es.microgames.hornear,
   usesActionButton: false,
+  needsFullWidth: true,
   variants: VARIANTS.length,
   sounds: [],
   products: PRODUCTS,

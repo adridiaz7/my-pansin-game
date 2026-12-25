@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { BOSS, BOSS_UI, DAY_UI } from '../../src/config';
+import { BOSS_MUSIC } from '../../src/audio/music';
+import { BOSS, BOSS_UI, DAY_UI, MICROGAME_AREA } from '../../src/config';
+import { BOSS_IDS } from '../../src/core/bosses';
 import { es } from '../../src/i18n/es';
 import type { ShopScene } from '../../src/scenes/ShopScene';
+import { MUTE_ICON } from '../../src/ui/sound/muteLayout';
 import { missingImages, openGame } from './harness';
 
 /** El jefe del día en el navegador: presentación, pelea, pago y evaluación. */
@@ -14,10 +17,13 @@ type BossWindow = Window & {
   };
 };
 
-const URL = '/?jefe=ya&intro=0&relleno=todo&seed=alcalde';
+/** Con pedidos encadenados: el juego propio del alcalde se prueba en `sculpture.spec.ts`. */
+const URL = '/?jefe=pedidos&intro=0&relleno=todo&seed=alcalde';
 /** Botones del sustituto de cada microjuego. */
-const SUCCESS = { x: 320, y: 330 };
-const FAILURE = { x: 640, y: 330 };
+const { full } = MICROGAME_AREA.boss;
+const CENTER = { x: full.x + full.width / 2, y: full.y + full.height / 2 };
+const SUCCESS = { x: CENTER.x - 160, y: CENTER.y };
+const FAILURE = { x: CENTER.x + 160, y: CENTER.y };
 
 const state = (page: Page) =>
   page.evaluate(() => (window as unknown as BossWindow).__pansin.shop());
@@ -65,7 +71,7 @@ async function playStep(page: Page, button: { x: number; y: number }) {
 
 test.use({ viewport: { width: 960, height: 540 } });
 
-test('entra a lo grande, se encoge hasta su sitio y explica las reglas', async ({ page }) => {
+test('entra a lo grande, se aparta hasta su sitio y explica las reglas', async ({ page }) => {
   const errors = await openGame(page, URL);
   await expect.poll(async () => (await state(page)).boss?.intro).toBe('dark');
   await shot(page, 'entrada-1-campanilla');
@@ -85,7 +91,7 @@ test('entra a lo grande, se encoge hasta su sitio y explica las reglas', async (
     )
     .toBe('shrink');
   await advance(page, shrinkMs / 3);
-  await shot(page, 'entrada-3-encoge');
+  await shot(page, 'entrada-3-aparta');
   await advance(page, shrinkMs);
   expect((await state(page)).boss?.intro).toBe('rules');
   await shot(page, 'entrada-4-reglas');
@@ -116,7 +122,9 @@ test('se presenta, se construye, muerde al fallar y paga al completarla', async 
       { timeout: 25_000 },
     )
     .toMatchObject({ completed: true, coins: BOSS.reward });
-  await expect.poll(async () => (await state(page)).hud!.notice).toBe(es.boss.completed);
+  await expect
+    .poll(async () => (await state(page)).hud!.notice)
+    .toBe(es.boss.cast.alcalde.completed);
   await shot(page, '04-completa');
   await expect.poll(() => microgame(page)).toBe(false);
   await advance(page, BOSS_UI.outro.lookMs + BOSS_UI.outro.enterMs);
@@ -150,7 +158,7 @@ test('si se acaba el tiempo, corta el microjuego y paga lo que queda', async ({ 
 });
 
 test('el bot le gana con los microjuegos de verdad', async ({ page }) => {
-  const errors = await openGame(page, '/?jefe=ya&seed=alcalde');
+  const errors = await openGame(page, '/?jefe=pedidos&seed=alcalde');
   await page.evaluate(() => (window as unknown as BossWindow).__pansin.playDay());
   expect((await state(page)).summary!.boss).toMatchObject({ coins: BOSS.reward });
   expect(errors).toEqual([]);
@@ -175,4 +183,64 @@ test('viene todos los días, y con `jefe=0` ninguno', async ({ page }) => {
     })
     .toBe('results');
   expect((await state(page)).summary!.boss).toBeNull();
+});
+
+for (const id of BOSS_IDS.filter((boss) => boss !== 'alcalde')) {
+  test(`${id}: entra en su mundo, le da la manía y sale en la evaluación`, async ({ page }) => {
+    const errors = await openGame(page, `/?jefe=${id}&intro=0&relleno=todo&seed=${id}`);
+    await expect.poll(async () => (await state(page)).boss?.intro).toBe('dark');
+    const { darkMs, enterMs } = BOSS_UI.intro;
+    await advance(page, darkMs + enterMs + 100);
+    await shot(page, `${id}-1-entrada`);
+    await startFight(page);
+    await playStep(page, SUCCESS);
+    await playStep(page, SUCCESS);
+    await shot(page, `${id}-2-pelea`);
+    await playStep(page, FAILURE);
+    expect(await pieces(page)).toBe(1);
+    await advance(page, BOSS_UI.biteMs / 4);
+    await shot(page, `${id}-3-mania`);
+    expect(await missingImages(page), 'imágenes sin cargar').toBe(0);
+    await advance(page, BOSS.durationMs);
+    // La despedida no empieza hasta que se cierra el último microjuego.
+    await expect.poll(() => microgame(page)).toBe(false);
+    await advance(page, BOSS_UI.outro.lookMs + BOSS_UI.outro.enterMs + BOSS_UI.outro.talkMs);
+    await expect.poll(async () => (await state(page)).phase).toBe('results');
+    expect(errors).toEqual([]);
+  });
+}
+
+test('habla con su voz y suena su música, que calla con el silencio y al acabar', async ({
+  page,
+}) => {
+  type SoundWindow = { __pansin: { speech(): string[]; music(): string | null } };
+  const heard = () =>
+    page.evaluate(() => {
+      const { speech, music } = (window as unknown as SoundWindow).__pansin;
+      return { speech: speech(), music: music() };
+    });
+  const errors = await openGame(page, '/?jefe=pirata&intro=0&relleno=todo&seed=musica');
+  await expect.poll(async () => (await state(page)).boss?.intro).toBe('dark');
+  // Dos toques al altavoz: el gesto que pide el navegador, sin cambiar nada.
+  await tap(page, MUTE_ICON);
+  await tap(page, MUTE_ICON);
+  expect((await heard()).speech).toEqual([]);
+  const { darkMs, enterMs } = BOSS_UI.intro;
+  await advance(page, darkMs + enterMs + 100);
+  await expect.poll(heard).toEqual({ speech: ['pirata/enter'], music: BOSS_MUSIC.pirata });
+
+  await tap(page, MUTE_ICON);
+  expect((await heard()).music).toBeNull();
+  await tap(page, MUTE_ICON);
+  expect((await heard()).music).toBe(BOSS_MUSIC.pirata);
+
+  await startFight(page);
+  await advance(page, BOSS.durationMs);
+  await expect.poll(() => microgame(page)).toBe(false);
+  await advance(page, BOSS_UI.outro.lookMs + BOSS_UI.outro.enterMs + 100);
+  await expect.poll(async () => (await heard()).speech).toEqual(['pirata/enter', 'pirata/lost']);
+  await advance(page, BOSS_UI.outro.talkMs);
+  await expect.poll(async () => (await state(page)).phase).toBe('results');
+  expect((await heard()).music).toBeNull();
+  expect(errors).toEqual([]);
 });

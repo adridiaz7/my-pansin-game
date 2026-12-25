@@ -132,8 +132,8 @@ export class MicrogameScene extends Phaser.Scene {
       return;
     }
     const { definition, product, difficulty, speed } = this.launch;
-    const { area, durationMs, variant, rng } = this.plan;
-    followSafeZone(this);
+    const { area, view, durationMs, variant, rng } = this.plan;
+    followSafeZone(this, view);
     this.drawFlour(area);
     this.timer = this.add.graphics().setDepth(LABEL_DEPTH);
     this.darkness = new Darkness(this, DARKNESS_DEPTH);
@@ -161,7 +161,7 @@ export class MicrogameScene extends Phaser.Scene {
       .setDepth(LABEL_DEPTH);
 
     this.inputManager.setActionButtonDeclared(definition.usesActionButton);
-    this.scopedInput = createScopedInput(this.inputManager, area);
+    this.scopedInput = createScopedInput(this.inputManager, area, view);
 
     this.lastMs = this.clock.nowMs;
     this.setPhase('intro');

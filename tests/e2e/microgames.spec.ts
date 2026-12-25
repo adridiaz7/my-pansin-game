@@ -32,6 +32,8 @@ const PENDING: Partial<Record<RecipeStep, readonly ProductId[]>> = {};
 
 const DIFFICULTIES = [1, 2, 3] as const;
 const SEEDS = ['a', 'b', 'c'];
+/** Una zona por semilla: hay que caber en las tres. Con el jefe solo salen pasos, no imprevistos. */
+const zonesOf = (kind: string) => ['normal', 'rush', kind === 'step' ? 'boss' : 'normal'] as const;
 /** Un fotograma de más, por el redondeo. */
 const FRAME_MS = 17;
 
@@ -97,10 +99,12 @@ for (const id of ids) {
         page,
       }) => {
         const errors = await openGame(page);
-        const products = orders((await listMicrogames(page)).find((item) => item.id === id)!);
+        const microgame = (await listMicrogames(page)).find((item) => item.id === id)!;
+        const products = orders(microgame);
+        const zones = zonesOf(microgame.kind);
         const cases = products.flatMap((order) => SEEDS.map((seed, i) => ({ order, seed, i })));
         for (const { order, seed, i } of cases) {
-          await openMicrogame(page, { id, ...order, difficulty, seed, rush: i === 1 });
+          await openMicrogame(page, { id, ...order, difficulty, seed, zone: zones[i]! });
           if (i === 0) await shot(page, `${id}-${difficulty}-${order.label}-inicio`);
           expect(await pixelsOutside(page), 'píxeles fuera al empezar').toBe(0);
           const { durationMs } = await play(page, { bot: false, untilMs: 0 });
@@ -147,6 +151,12 @@ for (const id of ids) {
 
             await openMicrogame(page, options);
             expect(await play(page, { bot: true }), 'repetición').toEqual(first);
+            await expectClean(page);
+            if (microgame.kind !== 'step' || seed !== SEEDS[0]) continue;
+            await openMicrogame(page, { ...options, zone: 'boss' });
+            expect((await play(page, { bot: true })).result, 'con el jefe').toMatchObject({
+              success: true,
+            });
             await expectClean(page);
           }
         }

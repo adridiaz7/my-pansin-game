@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { RENDER_SCALE } from '../config';
+import { RENDER_SCALE, type MicrogameZone } from '../config';
 import type { Clock } from '../core/clock';
 import type { ProductId } from '../core/recipes';
 import { allMicrogames } from '../microgames/registry';
@@ -7,6 +7,7 @@ import type { Difficulty, MicrogameDefinition } from '../microgames/types';
 import { MicrogameScene, openMicrogame } from '../scenes/MicrogameScene';
 import { canvasView } from '../ui/coords';
 import type { InputManager } from '../ui/InputManager';
+import { viewedInput } from '../ui/scopedInput';
 
 /** Un fotograma. Entero: con decimales, el redondeo haría distintas dos partidas idénticas. */
 const STEP_MS = 16;
@@ -20,7 +21,7 @@ export interface HarnessOptions {
   difficulty: Difficulty;
   seed: string;
   variant?: number;
-  rush?: boolean;
+  zone?: MicrogameZone;
 }
 
 /**
@@ -40,7 +41,8 @@ export function createMicrogameHarness(game: Phaser.Game) {
   /** Un fotograma simulado. */
   async function step(bot: boolean): Promise<void> {
     if (bot && scene().phase === 'playing') {
-      scene().instance!.testHooks.playToWin(game.registry.get('input') as InputManager);
+      const input = viewedInput(game.registry.get('input') as InputManager, scene().plan.view);
+      scene().instance!.testHooks.playToWin(input);
     }
     passTime(STEP_MS);
     scene().tick();
@@ -68,7 +70,7 @@ export function createMicrogameHarness(game: Phaser.Game) {
     },
 
     /** Abre el microjuego y lo deja parado en su primer instante. */
-    async open({ id, rush = false, ...order }: HarnessOptions): Promise<void> {
+    async open({ id, zone = 'normal', ...order }: HarnessOptions): Promise<void> {
       const definition = definitions.get(id);
       if (!definition) throw new Error(`No existe el microjuego "${id}"`);
       // La tienda mueve el reloj: parada, solo lo mueve `step`.
@@ -82,7 +84,7 @@ export function createMicrogameHarness(game: Phaser.Game) {
           // Al acabar este fotograma el microjuego ya existe.
           game.events.once(Phaser.Core.Events.POST_RENDER, () => done());
         });
-        openMicrogame(game, { definition, speed: 1, rush, hold: true, ...order });
+        openMicrogame(game, { definition, speed: 1, zone, hold: true, ...order });
       });
       while (scene().phase === 'intro') await step(false);
     },
@@ -106,7 +108,7 @@ export function createMicrogameHarness(game: Phaser.Game) {
       for (const object of mine) object.visible = false;
       const without = await readFrame(game);
       for (const object of mine) object.visible = true;
-      return differencesOutside(game, scene().plan.area, withGame, without);
+      return differencesOutside(game, scene().plan.zone, withGame, without);
     },
 
     /** Destruye el microjuego y cuenta lo que se ha dejado vivo; todo debe ser 0. */

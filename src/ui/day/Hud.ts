@@ -41,6 +41,7 @@ export interface HudState {
  */
 export class Hud {
   private readonly roll: RollView;
+  private readonly rollLabel: Phaser.GameObjects.Text;
   private readonly chip: Phaser.GameObjects.Graphics;
   private readonly money: Phaser.GameObjects.Text;
   private readonly time: Phaser.GameObjects.Text;
@@ -77,7 +78,7 @@ export class Hud {
     const { x, y, labelY } = REPUTATION_ROLL;
     this.roll = createRollView(scene, x, y);
     this.roll.container.setDepth(depth);
-    addText(scene, x, labelY, es.day.reputation, {
+    this.rollLabel = addText(scene, x, labelY, es.day.reputation, {
       fontFamily: 'monospace',
       fontStyle: 'bold',
       fontSize: '13px',
@@ -128,6 +129,12 @@ export class Hud {
   announce(text: string): void {
     this.big.setText(text);
     this.bigMs = DAY_UI.bannerMs;
+  }
+
+  /** Con el jefe la reputación no cambia, y su sitio lo ocupa él. */
+  hideReputation(): void {
+    this.roll.container.setVisible(false);
+    this.rollLabel.setVisible(false);
   }
 
   /** El rollo destella al subir o bajar. */

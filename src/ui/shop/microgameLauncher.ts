@@ -1,4 +1,4 @@
-import { MICROGAME, RUSH } from '../../config';
+import { MICROGAME, RUSH, type MicrogameZone } from '../../config';
 import type { Attempt } from '../../core/shop';
 import { createRng } from '../../core/rng';
 import { planMicrogame, type MicrogameOrder } from '../../microgames/launch';
@@ -48,6 +48,8 @@ export interface MicrogameLauncherOptions {
   seed: string;
   difficulty: StepDifficulty;
   speed: number;
+  /** Por defecto, la de la tienda. */
+  zone?: MicrogameZone;
   /** Si es hora punta: los pasos de `RUSH.level3` salen en el nivel 3, salvo con un nivel fijo. */
   isRush?(): boolean;
   /** Abre y cierra la pantalla: se inyectan para poder probar esto sin Phaser. */
@@ -65,6 +67,7 @@ export function createMicrogameLauncher({
   seed,
   difficulty,
   speed,
+  zone = 'normal',
   isRush = () => false,
   open,
   stop,
@@ -95,7 +98,7 @@ export function createMicrogameLauncher({
         product: attempt.product,
         difficulty: level,
         speed: rush && level !== 3 ? speed * RUSH.speed : speed,
-        rush: false,
+        zone,
         seed: `${seed}/intento-${attempt.id}`,
       };
       const failed = (error: unknown) => {

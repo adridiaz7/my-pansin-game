@@ -5,7 +5,7 @@ import { BOSS_UI } from '../../config';
  * dibujarlo es cosa de `CinematicView`.
  */
 
-/** Se oscurece, sale en grande, se encoge hasta el mostrador y se explican las reglas. */
+/** Se oscurece, sale en grande, se aparta hasta su sitio y se explican las reglas. */
 export type IntroStage = 'dark' | 'big' | 'shrink' | 'rules';
 
 export interface CinematicFrame {
@@ -13,14 +13,14 @@ export interface CinematicFrame {
   shade: number;
   /** Cuánto ha entrado el dibujo grande, de 0 (fuera) a 1. */
   enter: number;
-  /** Cuánto se ha encogido hacia su sitio, de 0 a 1. */
+  /** Cuánto se ha apartado hacia su sitio, de 0 a 1. */
   shrink: number;
   talking: boolean;
 }
 
 export interface IntroFrame extends CinematicFrame {
   stage: IntroStage;
-  /** Ya está en su sitio, tras el mostrador. */
+  /** Ya está en su sitio, a la izquierda. */
   seated: boolean;
 }
 

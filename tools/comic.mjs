@@ -105,7 +105,7 @@ async function cargar(imagen, { aire = 0, huecos = true } = {}) {
 }
 
 /** Deja transparente el fondo liso. `huecos`: también el encerrado dentro del dibujo. */
-function quitarFondo(data, width, height, huecos = true) {
+function quitarFondo(data, width, height, huecos = true, tolerancia = 12) {
   const color = (i) => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]];
   // El fondo es el color medio del borde superior y de los laterales altos.
   const borde = [];
@@ -122,7 +122,8 @@ function quitarFondo(data, width, height, huecos = true) {
     const i = pila.pop();
     if (esFondo[i]) continue;
     const lab = rgb2lab(color(i));
-    if (Math.hypot(lab[0] - labFondo[0], lab[1] - labFondo[1], lab[2] - labFondo[2]) > 12) continue;
+    if (Math.hypot(lab[0] - labFondo[0], lab[1] - labFondo[1], lab[2] - labFondo[2]) > tolerancia)
+      continue;
     esFondo[i] = 1;
     const x = i % width;
     if (x > 0) pila.push(i - 1);
@@ -383,7 +384,7 @@ export async function generarObjeto(ficha) {
     .raw()
     .toBuffer({ resolveWithObject: true });
   const { width, height } = info;
-  quitarFondo(data, width, height, ficha.huecos ?? false);
+  quitarFondo(data, width, height, ficha.huecos ?? false, ficha.tolerancia);
 
   // Solo la pieza más grande: fuera motas sueltas del fondo.
   const visible = Uint8Array.from({ length: width * height }, (_, i) => data[i * 4 + 3] && 1);

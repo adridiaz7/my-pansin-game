@@ -18,7 +18,13 @@ export const MICROGAME_AREA = {
     full: { x: 16, y: 176, width: 928, height: 348 },
     withButton: { x: 16, y: 176, width: 816, height: 348 },
   },
+  /** Con el jefe: a su derecha, porque él ocupa toda la izquierda (GDD §6.3). */
+  boss: {
+    full: { x: 312, y: 136, width: 632, height: 388 },
+    withButton: { x: 312, y: 136, width: 520, height: 388 },
+  },
 };
+export type MicrogameZone = keyof typeof MICROGAME_AREA;
 export const ACTION_BUTTON = { x: 848, y: 428, width: 96, height: 96 };
 
 /** Colores de la tienda provisional y de la interfaz (paleta cálida, GUIA-ARTE §2). */
@@ -99,6 +105,10 @@ export const SAVE_UI = {
 export const AUDIO = {
   /** Volumen general. Con el de efectos por defecto queda en 0,3: el de la mesa de sonidos. */
   masterVolume: 0.375,
+  /** Lo que tarda la música en entrar o en apagarse. */
+  musicFadeMs: 700,
+  /** A cuánto baja la música mientras alguien habla. */
+  musicDuck: 0.4,
   /** Se repiten mucho: cada vez suenan con un tono ligeramente distinto, para no cansar. */
   repetitive: [
     'moneda_coger',
@@ -116,6 +126,9 @@ export const AUDIO = {
   /** Lo que ocurre a la vez se escalona para que no se pise. */
   delayMs: { customer: 250, coins: 500, streak: 700, goal: 900, story: 180 },
 };
+
+/** Cuánto balbucea un personaje según lo larga que sea su frase; el tope cabe en lo que dura el bocadillo. */
+export const SPEECH = { perLetterMs: 55, minMs: 900, maxMs: 2_600 };
 
 /** Días del modo historia. */
 export const STORY_DAYS = 7;
@@ -382,10 +395,30 @@ export const BOSS = {
   reward: 80,
 };
 
+/** El juego del alcalde: esculpir su estatua (`core/sculpture.ts`). Todo ajustable. */
+export const SCULPTURE = {
+  durationMs: 45_000,
+  hitsPerPart: 4,
+  /** Desde cuántas partes hechas cambia de opinión y sale una marca que no hay que tocar. */
+  trapsFrom: 3,
+  /** Desde cuántas partes hechas alarga la mano. */
+  handFrom: 2,
+  /** Lo que tarda en volver a intentarlo y en llegar a la estatua. */
+  handEveryMs: 3_200,
+  handReachMs: 2_300,
+  /** Lo que se queda uno parado tras golpear donde no era. */
+  stunMs: 600,
+  /** Cuánto hay que tirar de la sábana, en píxeles de juego, y cuándo se cae sola. */
+  pullPx: 220,
+  sheetMs: 6_000,
+  /** Monedas por la estatua entera; a medias, en proporción. */
+  reward: 80,
+};
+
 /** El jefe en pantalla. */
 export const BOSS_UI = {
   /**
-   * Su entrada, por tramos: se oscurece la tienda, sale en grande, habla, se encoge hasta su sitio y se
+   * Su entrada, por tramos: se oscurece la tienda, sale en grande, habla, se aparta hasta su sitio y se
    * explican las reglas. Se puede saltar tocando.
    */
   intro: { darkMs: 700, enterMs: 350, talkMs: 2_800, shrinkMs: 400, rulesMs: 3_500 },

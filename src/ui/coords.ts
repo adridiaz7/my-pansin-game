@@ -40,6 +40,30 @@ export function clientToGame(
   };
 }
 
+/** Una escena dibujada más pequeña: el punto `world` del dibujo se ve en el punto `screen` del juego. */
+export interface View {
+  scale: number;
+  world: Point;
+  screen: Point;
+}
+
+/** Sin encoger ni mover nada. */
+export const FULL_VIEW: View = { scale: 1, world: { x: 0, y: 0 }, screen: { x: 0, y: 0 } };
+
+/** De lo que toca el dedo a su sitio en el dibujo encogido. Conserva los demás datos. */
+export const toWorld = <P extends Point>(point: P, { scale, world, screen }: View): P => ({
+  ...point,
+  x: (point.x - screen.x) / scale + world.x,
+  y: (point.y - screen.y) / scale + world.y,
+});
+
+/** Al revés: del dibujo encogido a la pantalla del juego. */
+export const toScreen = <P extends Point>(point: P, { scale, world, screen }: View): P => ({
+  ...point,
+  x: (point.x - world.x) * scale + screen.x,
+  y: (point.y - world.y) * scale + screen.y,
+});
+
 export function isInside(point: Point, rect: Rect): boolean {
   return (
     point.x >= rect.x &&

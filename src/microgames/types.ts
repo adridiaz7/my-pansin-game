@@ -23,6 +23,11 @@ interface BaseDefinition {
   instruction: string;
   /** true si usa la acción de pulsar o machacar (Espacio o botón táctil). */
   usesActionButton: boolean;
+  /**
+   * No cabe en la zona del jefe, más estrecha: allí se dibuja a su tamaño de siempre y se encoge entero.
+   * Lo que se encoge también es más difícil de tocar: solo si no hay más remedio.
+   */
+  needsFullWidth?: boolean;
   /** Cuántas variantes tiene (al menos 2); `ctx.variant` va de 0 a `variants - 1`. */
   variants: number;
   /** Nombres de los sonidos que pide con `ctx.playSound`; vacío si no usa ninguno. */

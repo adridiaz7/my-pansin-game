@@ -13,6 +13,7 @@ export const cortar: MicrogameDefinition = {
   id: 'cortar',
   ...es.microgames.cortar,
   usesActionButton: false,
+  needsFullWidth: true,
   variants: VARIANTS.length,
   sounds: [],
   products: ['pan_rebanadas'],
