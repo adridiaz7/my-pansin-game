@@ -422,6 +422,25 @@ export const es = {
       noise: 'RUIDO',
       woke: '¡SE DESPIERTA!',
       final: '¡SIGUE SOÑANDO!',
+      /** El intermedio: su ronquido, una de sus frases (dormido) y lo que toca en el final. */
+      intermission: {
+        gag: '¡ZZZ… RRRR!',
+        lines: [
+          'Zzz… siete sueños… y el octavo lo unto con mantequilla… zzz…',
+          'Zzz… señor cruasán, baje del armario, que hoy es lunes… zzz…',
+          'Zzz… yo no ronco… es la almohada, que está ensayando… zzz…',
+        ],
+        next: 'AHORA: suenan los despertadores. ¡Apágalos antes de que se despierte!',
+        skip: 'TOCA PARA SEGUIR',
+      },
+      /** El bis: se cuentan ovejas de masa por monedas. */
+      encore: {
+        shout: 'zzz…\n¡otra…!',
+        prize: (max: number) => `¡PREMIO! Cuenta ovejas:\nhasta ${max} monedas más`,
+        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        full: '¡EXTRA A TOPE!',
+        hint: '¡TÓCALAS CUANDO SALTAN!',
+      },
     },
     start: 'Toca para empezar',
     timeUp: '¡SE ACABÓ!',

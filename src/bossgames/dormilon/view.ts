@@ -76,6 +76,8 @@ export class SleeperView {
   private readonly shoutText: Phaser.GameObjects.Text;
   private readonly rasters = new Map<string, ReturnType<typeof raster>>();
   private timeMs = 0;
+  /** La tienda quiere que se vea. */
+  private onStage = false;
   private dreamId = 0;
   private dealMs = 0;
   private shakeMs = 0;
@@ -163,7 +165,13 @@ export class SleeperView {
   }
 
   setVisible(visible: boolean): void {
+    this.onStage = visible;
     this.root.setVisible(visible);
+  }
+
+  /** En el bis la mesa se despeja para las ovejas. */
+  setHidden(hidden: boolean): void {
+    this.root.setVisible(this.onStage && !hidden);
   }
 
   guessed(): void {
