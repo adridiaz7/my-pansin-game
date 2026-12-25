@@ -11,7 +11,7 @@ import { BOSS_GAMES } from '../bossgames/registry';
 import type { PreviewClient } from '../dev/clientFromUrl';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { es } from '../i18n/es';
-import { BOSS_SPRITES, BOSS_WORLDS } from '../ui/boss/bosses';
+import { BOSS_SPRITES, BOSS_TABLES, BOSS_WORLDS } from '../ui/boss/bosses';
 import { CLIENT_ART } from '../ui/client/clients';
 import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
 import { ROLL_TEXTURE } from '../ui/day/reputationRoll';
@@ -43,7 +43,7 @@ const SPRITES = import.meta.glob<string>(
     '../../assets/sprites/pansin_tranquilo.png',
     '../../assets/sprites/{producto,alcalde}_*.webp',
     '../../assets/sprites/*_grande{,_mania}.webp',
-    '../../assets/backgrounds/jefe_*.webp',
+    '../../assets/backgrounds/{jefe,mesa}_*.webp',
     '../../assets/sprites/pansin_historia.webp',
     '../../assets/sprites/historia_*.webp',
     '../../assets/sprites/rollo.webp',
@@ -98,6 +98,7 @@ export class PreloadScene extends Phaser.Scene {
       ...startingWith('alcalde_'),
       ...BOSS_SPRITES.filter((key) => !key.startsWith('alcalde_')),
       ...BOSS_WORLDS,
+      ...BOSS_TABLES,
       PANSIN_TEXTURE,
       ...Object.values(PANSIN_POSES),
       LETTER_TEXTURE,
