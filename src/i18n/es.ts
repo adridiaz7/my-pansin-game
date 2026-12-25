@@ -561,6 +561,17 @@ export const es = {
       `${name}: ${pieces} de ${total} trozos (+${coins} monedas)`,
   },
   /** La historia del principio: el guion aprobado, al pie de la letra (PLAN, hito 1B). */
+  /** La escena de entrada «Anoche» (GDD §2.2). Los ruidos del cuerpo son los de la historia. */
+  anoche: {
+    card: 'Anoche',
+    shout: '¡PANSÍÍÍN!',
+    yes: '¡YA VOY!',
+    no: '…No voy.',
+    title: 'PANSÍN',
+    crickets: 'cri, cri',
+    steps: 'tip, tip, tip',
+    flush: '¡FLUSHHH!',
+  },
   story: {
     tap: 'Toca',
     skip: 'SALTAR',

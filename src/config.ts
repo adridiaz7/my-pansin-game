@@ -522,3 +522,41 @@ export const STORY = {
   /** Al explicar la reputación, lo que tarda el rollo en gastarse antes de volver a empezar. */
   rollDrainMs: 2600,
 };
+
+/** La escena de entrada «Anoche» (GDD §2.2): en qué milisegundo pasa cada cosa. */
+export const ANOCHE = {
+  at: {
+    cramp: 3000,
+    fart: 4200,
+    /** Cuándo asoma cada cabezón. */
+    dwarfs: [6200, 7500, 8800],
+    lightsOut: 10_000,
+    shout: 11_100,
+    standUp: 13_000,
+    /** Aquí se le bajan los brazos: se lo está pensando. */
+    doubt: 13_850,
+    sit: 14_500,
+    /** «…No voy.», con él ya casi sentado. */
+    no: 15_000,
+    /** Entran las sombras, frenan delante de la casa, arrancan otra vez y se han ido. */
+    carry: 16_000,
+    slow: 16_800,
+    leave: 18_200,
+    gone: 19_200,
+    shoe: 17_800,
+    flush: 19_300,
+    title: 20_100,
+    dawn: 22_000,
+    fade: 23_100,
+    end: 24_000,
+  },
+  /** Entre paso y paso de los enanos a la carrera. */
+  stepMs: 240,
+  shoeFallMs: 420,
+  titleFallMs: 340,
+  titleBounceMs: 320,
+  titleBouncePx: 26,
+  shakeMs: 320,
+  shakePx: 10,
+  dustMs: 650,
+};
