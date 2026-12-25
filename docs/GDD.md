@@ -49,6 +49,23 @@ El final lo decide el **dinero total reunido** al terminar el día 7 frente al r
 
 **Objetivo de equilibrio:** los tres finales deben poder conseguirse. Un jugador medio en su primera partida debería quedar cerca del rescate parcial.
 
+### 2.2 Escena de entrada: «Anoche»
+Unos 22 segundos, en un solo plano: la fachada de la panadería de noche. Sale solo al empezar una partida nueva, antes de la intro, y se puede saltar siempre.
+
+**La idea:** el secuestro se ve desde la calle y en **siluetas**. Se intuye lo que pasa, pero quiénes son lo cuenta después Pansín en la intro.
+
+| Segundo | Qué se ve | Qué se oye o se lee |
+|---|---|---|
+| 0–3 | La calle con luna. Dos ventanas encendidas: arriba, el dormitorio, con la silueta enorme de la amada; abajo, el baño, con Pansín sentado | Grillos. Cartel: «Anoche» |
+| 3–6 | Pansín se encoge y tiembla su ventana | Retortijón y pedo |
+| 6–10 | En el dormitorio asoman tres cabezones, uno a uno, cada cual más gordo | Tres pasitos |
+| 10–13 | Se apaga esa luz. A oscuras, estrellitas: los enanos no pueden con ella | Ella: «¡PANSÍÍÍN!» |
+| 13–16 | Pansín se levanta de golpe, duda y se vuelve a sentar | «¡YA VOY!» y, bajito, «…No voy.» |
+| 16–19 | Tres sombras cruzan la calle con ella a hombros, encantada. Se le cae un zapato delante de la puerta | Pasitos a la carrera |
+| 19–22 | Silencio. Suena la cisterna y, con el golpe, cae el título sobre la fachada | Cascada, golpe y «PANSÍN» |
+
+Amanece, se funde a negro y empieza la intro. El título servirá de fondo al menú de historia e infinito. El **zapato** queda para los finales (*idea:* que sea lo primero que devuelven en el rescate parcial).
+
 ---
 
 ## 3. Modos de juego
