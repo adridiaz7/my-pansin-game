@@ -26,8 +26,6 @@ const POP_MS = 300;
 const SHOUT_MS = 800;
 const FLY_MS = 500;
 const TEXT = es.boss.gigante;
-/** Los dos momentos en los que manda la orden de la prueba y ya se ve lo que hay que hacer. */
-const PLAYING = ['shown', 'proof'] as const;
 
 interface Bit extends Point {
   vx: number;
@@ -221,7 +219,7 @@ export class TableView {
 
   done(success: boolean): void {
     this.boltAmount = 0;
-    this.shout(success ? TEXT.done : TEXT.failed, { x: DIE.x, y: 340 });
+    this.shout(success ? TEXT.done : TEXT.failed, { x: 832, y: 322 });
     if (success) this.burst({ x: DIE.x, y: 340 }, 24, BOOKLET_COLORS);
     else this.shakeMs = 420;
   }
@@ -237,7 +235,7 @@ export class TableView {
   pigeonWarned(): void {
     if (this.twisted) return;
     this.twisted = true;
-    this.shout(TEXT.pigeons, { x: DIE.x, y: 330 });
+    this.shout(TEXT.pigeons, { x: 816, y: 476 });
   }
 
   poke(): void {
@@ -336,16 +334,16 @@ export class TableView {
     }
   }
 
-  /** La prueba que se está viendo, con su dibujo. */
+  /** La prueba en juego, con su dibujo. Antes, mientras se lee el número, solo se ve su orden. */
   private proofNow() {
     const { step, proof } = this.game;
-    return (PLAYING as readonly string[]).includes(step) ? proof : null;
+    return step === 'proof' ? proof : null;
   }
 
   private drawOrder(playing: boolean): void {
     const { game } = this;
-    const proof = this.proofNow();
     const { finale, phase, step } = game;
+    const proof = step === 'shown' ? game.proof : this.proofNow();
     const order = proof
       ? TEXT.orders[proof.kind]
       : finale
@@ -377,14 +375,15 @@ export class TableView {
     const { game, die } = this;
     const { step, finale, phase } = game;
     const proof = this.proofNow();
+    // Al acabar solo se queda si es el final: con el 20 o con el número de la pifia.
     const visible =
-      step === 'ready' ||
-      step === 'rolling' ||
-      (step === 'shown' && phase !== 'ended') ||
-      proof?.kind === 'crit' ||
-      !!finale ||
-      // En la despedida se queda el 20 o el número de la pifia.
-      (phase === 'ended' && step === 'finale');
+      phase === 'ended'
+        ? step === 'finale'
+        : step === 'ready' ||
+          step === 'rolling' ||
+          step === 'shown' ||
+          proof?.kind === 'crit' ||
+          !!finale;
     die.setVisible(visible);
     if (!visible) return;
     let { x, y } = DIE as Point;
@@ -446,13 +445,12 @@ export class TableView {
   }
 
   private timerBar(): void {
-    const { game } = this;
     const proof = this.proofNow();
     if (!proof || proof.kind === 'crit') return;
     const left = Math.max(0, proof.leftMs / proof.limitMs);
     const g = this.scene2d;
     g.fillStyle(COLORS.ink).fillRect(TIMER.x - 3, TIMER.y - 3, TIMER.width + 6, TIMER.height + 6);
-    g.fillStyle(game.step === 'proof' && left < 0.3 ? COLORS.timerLow : COLORS.timer);
+    g.fillStyle(left < 0.3 ? COLORS.timerLow : COLORS.timer);
     g.fillRect(TIMER.x, TIMER.y, TIMER.width * left, TIMER.height);
   }
 
