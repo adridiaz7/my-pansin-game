@@ -79,5 +79,8 @@ tener una sola respuesta: nada de dobles negaciones que se puedan leer de dos ma
 - `layout.ts`: dónde va cada cosa y la cuenta de pasadas al remover.
 - `encore.ts`: la cascada del bis. `fight.ts`: une la pelea, el intermedio y el bis. Sin Phaser.
 - `encoreView.ts`: el dibujo del bis; el del intermedio es el común (`../shared/ShowView.ts`).
-- `view.ts` y `art.ts`: el dibujo, todo por código.
+- `view.ts` y `art.ts`: el dibujo. Los ingredientes y el cuenco son imágenes
+  (`assets/sprites/jefe_informatico_*`, con su ficha en `tools/objetos/`). Dentro del cuenco, el huevo (partido), el
+  alga, el naruto y el cerdo usan su pieza; el caldo, los fideos y la cebolleta picada, el código. Las ventanas,
+  los botones y los efectos, por código.
 - `index.ts`: une todo con la entrada, los sonidos y el bot.

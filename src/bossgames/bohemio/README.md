@@ -62,5 +62,7 @@ final. Los tests «el ritmo» vigilan las dos puntas.
 - `../shared/`: lo común a cualquier jefe: tiempos, guarda y monedas (`show.ts`, sin Phaser) y su dibujo
   (`ShowView.ts`).
 - `layout.ts`: dónde va cada cosa, la forma del vuelo y cuánto barre un trazo.
-- `view.ts` y `art.ts`: el dibujo, todo por código.
+- `view.ts` y `art.ts`: el dibujo. El muslo, el pollo, el cubo y el hornillo son imágenes
+  (`assets/sprites/jefe_bohemio_*`, con su ficha en `tools/objetos/`); el nivel del cubo, los pelos, el aceite y
+  los efectos, por código. El pollo tiene una sola pose: se anima balanceándolo y achuchándolo.
 - `index.ts`: une todo con la entrada, los sonidos y el bot.

@@ -3,9 +3,19 @@ import type { ShopScene } from '../../src/scenes/ShopScene';
 import type { InputManager } from '../../src/ui/InputManager';
 import { missingImages, openGame } from './harness';
 
-/** La superficie de juego de cada jefe: cuál se pinta y capturas para mirarla. */
+/** El mundo y la mesa de cada jefe: cuáles se ven y capturas con la pelea en marcha, para mirarlas. */
 type GameWindow = Window & {
   __pansin: { game: { scene: { getScene(key: string): ShopScene; pause(key: string): void } } };
+};
+
+const BOSSES = {
+  alcalde: 'alcalde',
+  bohemio: 'bohemio',
+  escritor: 'escritor',
+  gigante: 'gigante',
+  pirata: 'pirata',
+  informatico: 'otaku',
+  dormilon: 'dormilon',
 };
 
 const state = (page: Page) =>
@@ -13,36 +23,27 @@ const state = (page: Page) =>
     (window as unknown as GameWindow).__pansin.game.scene.getScene('shop').snapshot(),
   );
 
-/** Cuáles se han pintado: la textura solo existe si se ha usado. */
-const painted = (page: Page) =>
+/** Los mundos y las mesas que hay en pantalla, por su textura. */
+const scenery = (page: Page) =>
   page.evaluate(() => {
+    type Item = { visible: boolean; texture?: { key: string }; list?: Item[] };
     const shop = (window as unknown as GameWindow).__pansin.game.scene.getScene('shop');
-    return ['alcalde', 'bohemio', 'pirata'].filter((id) =>
-      shop.textures.exists(`jefe_superficie_${id}`),
-    );
+    const keys = (items: Item[]): string[] =>
+      items
+        .filter(({ visible }) => visible)
+        .flatMap(({ texture, list }) => [texture?.key ?? '', ...keys(list ?? [])]);
+    return keys(shop.children.list as unknown as Item[]).filter((key) => /^(jefe|mesa)_/.test(key));
   });
 
-/** El bot juega hasta que se cumpla la condición; devuelve la pelea. */
-const playUntil = (page: Page, pieces: number, phase?: string) =>
-  page.evaluate(
-    ([count, until]) => {
-      const shop = (window as unknown as GameWindow).__pansin.game.scene.getScene('shop');
-      const input = shop.registry.get('input') as InputManager;
-      for (let i = 0; i < 20_000; i++) {
-        const { boss } = shop.snapshot();
-        if (until ? boss!.phase === until : boss!.pieces >= count) return;
-        shop.bossGame!.playToWin(input);
-        shop.tick(16);
-      }
-      throw new Error(`No se llega a ${until ?? count}`);
-    },
-    [pieces, phase] as const,
-  );
-
-const pass = (page: Page, ms: number) =>
+/** El bot juega un rato. */
+const play = (page: Page, ms: number) =>
   page.evaluate((time) => {
     const shop = (window as unknown as GameWindow).__pansin.game.scene.getScene('shop');
-    for (let t = 0; t < time; t += 16) shop.tick(16);
+    const input = shop.registry.get('input') as InputManager;
+    for (let t = 0; t < time; t += 16) {
+      shop.bossGame?.playToWin(input);
+      shop.tick(16);
+    }
   }, ms);
 
 async function start(page: Page, url: string) {
@@ -56,51 +57,25 @@ async function start(page: Page, url: string) {
   return errors;
 }
 
-/** Los momentos que se miran de cada juego, por orden. */
-const MOMENTS: Record<string, [name: string, pieces: number, phase?: string][]> = {
-  alcalde: [
-    ['mitad', 4],
-    ['sabana', 0, 'sheet'],
-  ],
-  bohemio: [
-    ['mitad', 3],
-    ['pelos', 0, 'twist'],
-    ['final', 0, 'finale'],
-    ['bis', 0, 'encore'],
-  ],
-};
-
 for (const [width, shape] of [
   [960, 'normal'],
   [1200, 'alargada'],
 ] as const) {
-  for (const [id, moments] of Object.entries(MOMENTS)) {
-    test(`${id}: su superficie, pantalla ${shape}`, async ({ page }) => {
+  for (const [id, name] of Object.entries(BOSSES)) {
+    test(`${id}: su mundo y su mesa, pantalla ${shape}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 540 });
-      const shot = (name: string) =>
-        page.screenshot({
-          path: `tests/e2e/screenshots/superficie-${id}-${shape}-${name}.png`,
-        });
       const errors = await start(page, `/?jefe=${id}&intro=0&seed=otra`);
-      expect(await painted(page)).toEqual([id]);
-      await pass(page, 600);
-      await shot('inicio');
-      for (const [name, pieces, phase] of moments) {
-        await playUntil(page, pieces, phase);
-        // Los pelos caen con su carcajada, a los tres segundos de empezar el giro si no se toca nada.
-        await pass(page, name === 'bis' ? 1800 : name === 'pelos' ? 3600 : 320);
-        await shot(name);
-      }
+      await play(page, 2400);
+      expect(await scenery(page)).toEqual([`jefe_${name}`, `mesa_${name}`]);
+      await page.screenshot({ path: `tests/e2e/screenshots/mundo-${id}-${shape}.png` });
       expect(await missingImages(page)).toBe(0);
       expect(errors).toEqual([]);
     });
   }
 }
 
-test('con pedidos, o sin superficie propia, sigue la madera', async ({ page }) => {
-  for (const url of ['/?jefe=pedidos&relleno=todo&intro=0', '/?jefe=pirata&intro=0']) {
-    const errors = await start(page, url);
-    expect(await painted(page), url).toEqual([]);
-    expect(errors).toEqual([]);
-  }
+test('con pedidos, el jefe sigue jugando sobre la madera', async ({ page }) => {
+  const errors = await start(page, '/?jefe=pedidos&relleno=todo&intro=0');
+  expect(await scenery(page)).toEqual(['jefe_alcalde']);
+  expect(errors).toEqual([]);
 });

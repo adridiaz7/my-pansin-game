@@ -17,7 +17,7 @@ import {
   popupRect,
   STIR_PASS,
 } from './layout';
-import { drawAnswers } from './art';
+import { drawAnswers, preloadRamen } from './art';
 import { CASCADE } from './encore';
 import { CascadeView } from './encoreView';
 import { createInformatico } from './fight';
@@ -296,6 +296,7 @@ function createRamenGame({
 
 export const bossGame: BossGameDefinition = {
   rules: es.boss.informatico.rules,
+  preload: preloadRamen,
   sounds: [
     'tocarBoton',
     'apartar',
