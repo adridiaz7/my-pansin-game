@@ -48,15 +48,23 @@ export interface Art {
 export const BODY_ART: Readonly<Record<Body, Art>> = {
   cruasan: {
     color: 0xe0a040,
+    // Una media luna de cinco bollos, cada vez más pequeños, con las puntas hacia abajo.
     shapes: [
-      ellipse(0, -2, 26, 24),
-      ellipse(-25, 6, 17, 17),
-      ellipse(25, 6, 17, 17),
-      poly(-34, -4, -52, 34, -26, 22),
-      poly(34, -4, 52, 34, 26, 22),
-      cut(ellipse(0, 36, 27, 19)),
+      ellipse(0, -6, 19, 27),
+      ellipse(-23, -1, 15, 23),
+      ellipse(23, -1, 15, 23),
+      ellipse(-38, 11, 12, 17),
+      ellipse(38, 11, 12, 17),
+      poly(-49, 10, -50, 36, -36, 26, -30, 18),
+      poly(49, 10, 50, 36, 36, 26, 30, 18),
+      cut(ellipse(0, 36, 25, 20)),
     ],
-    detail: [line(3, -14, -22, -19, 14), line(3, 14, -22, 19, 14)],
+    detail: [
+      line(3, -13, -27, -18, -8, -14, 13),
+      line(3, 13, -27, 18, -8, 14, 13),
+      line(3, -31, -15, -34, 2, -29, 18),
+      line(3, 31, -15, 34, 2, 29, 18),
+    ],
   },
   tetera: {
     color: 0x6f9fb0,
@@ -195,14 +203,17 @@ export function boundsOf(shapes: readonly Shape[]) {
     if (shape.kind === 'circle') add(shape.x, shape.y, shape.r);
     else if (shape.kind === 'ellipse') add(shape.x, shape.y, shape.rx, shape.ry);
     else
-      for (const { x, y } of shape.points)
-        add(x, y, shape.kind === 'line' ? shape.width / 2 : 0);
+      for (const { x, y } of shape.points) add(x, y, shape.kind === 'line' ? shape.width / 2 : 0);
   }
   return box;
 }
 
 /** Lo que se le pega a un objeto, colocado según lo que ocupa: patas y ruedas debajo, alas a los lados. */
-export function partShapes(part: Part, body: ReturnType<typeof boundsOf>): Shape[] {
+export function partShapes(
+  part: Part,
+  body: ReturnType<typeof boundsOf>,
+  crown: Crown = { x: (body.left + body.right) / 2, spread: 1 },
+): Shape[] {
   const { left, right, top, bottom } = body;
   const middle = (top + bottom) / 2;
   if (part === 'patas') {
@@ -212,10 +223,7 @@ export function partShapes(part: Part, body: ReturnType<typeof boundsOf>): Shape
     ]);
   }
   if (part === 'ruedas') {
-    return [-24, 24].flatMap((x) => [
-      circle(x, bottom + 9, 17),
-      cut(circle(x, bottom + 9, 5)),
-    ]);
+    return [-24, 24].flatMap((x) => [circle(x, bottom + 9, 17), cut(circle(x, bottom + 9, 5))]);
   }
   if (part === 'alas') {
     return [
@@ -229,20 +237,25 @@ export function partShapes(part: Part, body: ReturnType<typeof boundsOf>): Shape
       );
     });
   }
-  return [-1, 1].map((side) =>
-    poly(
-      side * 8,
-      top + 14,
-      side * 16,
-      top - 12,
-      side * 36,
-      top - 30,
-      side * 30,
-      top - 6,
-      side * 28,
-      top + 14,
-    ),
-  );
+  return [-1, 1].map((side) => {
+    const x = (dx: number) => crown.x + side * dx * crown.spread;
+    return poly(x(8), top + 14, x(16), top - 12, x(36), top - 30, x(30), top - 6, x(28), top + 14);
+  });
+}
+
+/** Dónde tiene la cabeza un objeto: ahí van los cuernos. `spread` los junta si es estrecha. */
+interface Crown {
+  x: number;
+  spread: number;
+}
+
+function crownOf(body: readonly Shape[]): Crown {
+  const { left, right, top } = boundsOf(body);
+  let [from, to] = [Infinity, -Infinity];
+  for (let x = left; x <= right; x++)
+    for (let y = top; y <= top + 14; y += 2)
+      if (covers(body, x, y)) [from, to] = [Math.min(from, x), Math.max(to, x)];
+  return { x: (from + to) / 2, spread: Math.min(1, Math.max(0.6, (to - from) / 48)) };
 }
 
 /** El añadido solo, para su carta: con el hueco de un cuerpo imaginario en medio. */
@@ -253,20 +266,68 @@ export const PART_ALONE: Readonly<Record<Part, readonly Shape[]>> = {
   cuernos: partShapes('cuernos', { left: -30, right: 30, top: 14, bottom: 40 }),
 };
 
+/**
+ * Dónde empieza el cuerpo entrando desde fuera, en vertical (`down`: desde arriba) o en horizontal. Si por
+ * ahí no pasa (la llave es muy estrecha), se va acercando al centro.
+ */
+function surface(
+  shapes: readonly Shape[],
+  axis: 'x' | 'y',
+  at: number,
+  from: number,
+  center = 0,
+): Point {
+  for (
+    let across = at;
+    ;
+    across -= Math.sign(across - center) * Math.min(4, Math.abs(across - center))
+  ) {
+    for (let along = from; Math.abs(along) <= Math.abs(from); along -= Math.sign(from)) {
+      const point = axis === 'y' ? { x: across, y: along } : { x: along, y: across };
+      if (covers(shapes, point.x, point.y)) return point;
+    }
+    if (across === center) return { x: center, y: 0 };
+  }
+}
+
+/** Lo que une cada añadido con el objeto, para que ninguno flote aunque la forma no llegue hasta él. */
+function joints(part: Part, body: readonly Shape[]): Shape[] {
+  const { left, right, top, bottom } = boundsOf(body);
+  const middle = (top + bottom) / 2;
+  const join = (width: number, x: number, y: number, to: Point) =>
+    // Se mete un poco en el cuerpo: de x a `to`, y 4 más allá.
+    line(width, x, y, to.x, to.y, to.x + Math.sign(to.x - x) * 2, to.y + Math.sign(to.y - y) * 4);
+  return [-1, 1].map((side) => {
+    if (part === 'cuernos') {
+      const crown = crownOf(body);
+      const x = crown.x + side * 20 * crown.spread;
+      return join(11, x, top + 8, surface(body, 'y', x, -100, crown.x));
+    }
+    if (part === 'alas') {
+      const root = side < 0 ? left + 8 : right - 8;
+      const to = surface(body, 'x', middle, side * 100);
+      return line(11, root, middle, to.x - side * 4, to.y);
+    }
+    const x = side * (part === 'patas' ? 16 : 24);
+    const end = part === 'patas' ? bottom + 24 : bottom + 2;
+    return join(8, x, end, surface(body, 'y', x, 100));
+  });
+}
+
 /** La silueta del sueño: el objeto y, si es una mezcla, lo que lleva pegado. */
 export function dreamShapes(things: readonly Thing[]): Shape[] {
   const body = things.find((thing): thing is Body => !isPart(thing))!;
   const base = BODY_ART[body].shapes;
   const part = things.find(isPart);
-  return part ? [...base, ...partShapes(part, boundsOf(base))] : [...base];
+  if (!part) return [...base];
+  return [...base, ...joints(part, base), ...partShapes(part, boundsOf(base), crownOf(base))];
 }
 
 function inPolygon(points: readonly Point[], x: number, y: number): boolean {
   let inside = false;
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
     const [a, b] = [points[i]!, points[j]!];
-    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x)
-      inside = !inside;
+    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
   }
   return inside;
 }
@@ -289,8 +350,7 @@ function hits(shape: Shape, x: number, y: number): boolean {
 
 /** Si el punto queda pintado: manda la última figura que pasa por él. */
 export function covers(shapes: readonly Shape[], x: number, y: number): boolean {
-  for (let i = shapes.length - 1; i >= 0; i--)
-    if (hits(shapes[i]!, x, y)) return !shapes[i]!.cut;
+  for (let i = shapes.length - 1; i >= 0; i--) if (hits(shapes[i]!, x, y)) return !shapes[i]!.cut;
   return false;
 }
 
@@ -308,8 +368,7 @@ export function raster(shapes: readonly Shape[], cell: number): (Rect & { fill: 
         for (let j = 0; j < SAMPLES; j++)
           if (covers(shapes, x + ((i + 0.5) * cell) / SAMPLES, y + ((j + 0.5) * cell) / SAMPLES))
             count++;
-      if (count > 0)
-        cells.push({ x, y, width: cell, height: cell, fill: count / SAMPLES ** 2 });
+      if (count > 0) cells.push({ x, y, width: cell, height: cell, fill: count / SAMPLES ** 2 });
     }
   return cells;
 }

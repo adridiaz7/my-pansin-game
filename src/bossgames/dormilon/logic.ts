@@ -59,8 +59,7 @@ export type Body = (typeof BODIES)[number];
 export type Part = (typeof PARTS)[number];
 export type Thing = Body | Part;
 
-export const isPart = (thing: Thing): thing is Part =>
-  (PARTS as readonly Thing[]).includes(thing);
+export const isPart = (thing: Thing): thing is Part => (PARTS as readonly Thing[]).includes(thing);
 
 /** Los que se confunden con cada uno mientras está borroso: en la fase 1 no salen juntos; en la 2, sí. */
 export const KIN: Readonly<Record<Body, readonly Body[]>> = {
@@ -221,8 +220,7 @@ export function createSleeper({
   const startAlarms = () => {
     const slots = shuffle(Array.from({ length: rules.slots }, (_, i) => i)).slice(0, rules.alarms);
     const runner = Math.floor(rng.next() * rules.alarms);
-    const jumps =
-      rules.minJumps + Math.floor(rng.next() * (rules.maxJumps - rules.minJumps + 1));
+    const jumps = rules.minJumps + Math.floor(rng.next() * (rules.maxJumps - rules.minJumps + 1));
     alarms = slots.map((slot, i) => ({ slot, ringing: true, jumps: i === runner ? jumps : 0 }));
     dream = null;
     outcome = null;

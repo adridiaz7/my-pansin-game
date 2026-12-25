@@ -39,6 +39,35 @@ describe('las siluetas', () => {
     expect(partShapes('patas', boundsOf(BODY_ART.pez.shapes)).length).toBeGreaterThan(0);
   });
 
+  it('ningún añadido flota suelto', () => {
+    /** Los trozos separados de una silueta. */
+    const pieces = (things: Parameters<typeof dreamShapes>[0]) => {
+      const left = new Set(
+        raster(dreamShapes(things), 3)
+          .filter(({ fill }) => fill > 0.3)
+          .map(({ x, y }) => `${x},${y}`),
+      );
+      let count = 0;
+      for (const first of left) {
+        count++;
+        const queue = [first];
+        left.delete(first);
+        for (const cell of queue) {
+          const [x, y] = cell.split(',').map(Number) as [number, number];
+          for (const dx of [-3, 0, 3])
+            for (const dy of [-3, 0, 3]) {
+              const next = `${x + dx},${y + dy}`;
+              if (left.delete(next)) queue.push(next);
+            }
+        }
+      }
+      return count;
+    };
+    for (const body of BODIES)
+      for (const part of PARTS)
+        expect(pieces([body, part]), `${body} con ${part}`).toBe(pieces([body]));
+  });
+
   it('un recorte hace agujero', () => {
     const shapes = BODY_ART.llave.shapes;
     const hole = shapes.find((shape) => shape.cut)!;
