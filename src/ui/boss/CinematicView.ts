@@ -121,7 +121,8 @@ export class CinematicView {
     pop(this.speech, SPEECH, speech);
     if (this.line.text !== line) this.line.setText(line);
 
-    posed(this.boss, BOSS_ART[this.id], quirk, BIG.x)
+    // Si se va sin su pedido, se va indignado.
+    posed(this.boss, BOSS_ART[this.id], quirk ? 'angry' : 'calm', BIG.x)
       .setVisible(enter > 0 && shrink < 1)
       .setY(BOSS_SEAT.y + bossSway(timeMs));
     this.quirkShift = this.boss.x - BIG.x;

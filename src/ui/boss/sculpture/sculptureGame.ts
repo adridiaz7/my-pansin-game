@@ -5,6 +5,7 @@ import { SCULPTURE } from '../../../config';
 import type { StatuePart } from '../../../core/sculpture';
 import { pick } from '../../../core/rng';
 import { es } from '../../../i18n/es';
+import { BOSS_ANGRY } from '../BossView';
 import type { Point } from '../../coords';
 import { drawNext } from './art';
 import { DOVES } from './encore';
@@ -17,6 +18,8 @@ const BOT_FRAMES = 9;
 
 /** En el bis: cada cuánto cambia de grito, y los fotogramas que deja el bot. */
 const OUTRAGE_MS = 2_600;
+/** Lo que le dura la cara de enfado cuando le dan donde no es. */
+const ANGRY_MS = 900;
 const BOT_SKIP = 60;
 const BOT_SHOO = 24;
 
@@ -51,6 +54,7 @@ function createSculptureGame({
   );
   let stage: ShowStage = 'fight';
   let outrageMs = 0;
+  let angryMs = 0;
   let landed = 0;
   let waited = 0;
   let playing = false;
@@ -74,6 +78,7 @@ function createSculptureGame({
   events.on('wrong', (mark) => {
     view.shout(es.boss.sculpture.wrong, { x: STATUE.x, y: markAt(mark).y });
     view.shake();
+    angryMs = ANGRY_MS;
     playSound('error');
   });
   events.on('slapped', () => playSound('plaf'));
@@ -155,6 +160,9 @@ function createSculptureGame({
       if (playing) fight.advance(dtMs);
       if (show.stage !== stage) enter(show.stage);
       view.update(dtMs, playing);
+      angryMs = Math.max(0, angryMs - dtMs);
+      // Con el tenedor fuera no: sale de su puño, que en la otra pose está en otro sitio.
+      scene.events.emit(BOSS_ANGRY, stage === 'encore' || (angryMs > 0 && !fight.hand));
       if (stage === 'encore') {
         outrageMs -= dtMs;
         if (doves.landed > landed) {
