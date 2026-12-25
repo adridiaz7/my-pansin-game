@@ -49,7 +49,7 @@ export interface IntroFrame extends CinematicFrame {
   fleeMs: number;
   /** Ya está en su sitio, a la izquierda. */
   seated: boolean;
-  /** Suena su música: la persiana ya ha subido lo bastante para ver su mundo. */
+  /** Suena su música: entra a la vez que él. */
   music: boolean;
   /** A qué tamaño se ve su mundo; 1 es el suyo. */
   zoom: number;
@@ -112,8 +112,7 @@ export function createBossIntro(opening: ShutterOpening, pressGuardMs: number): 
   const shrinkAt = talkAt + talkMs;
   const rulesAt = shrinkAt + shrinkMs;
   const endAt = rulesAt + rulesMs;
-  const { worldZoom, settleMs, musicLift, riseMs } = BOSS_UI.transition;
-  const musicAt = openAt + liftedAt(opening, musicLift) * opening.ms;
+  const { worldZoom, settleMs, riseMs } = BOSS_UI.transition;
   const movesAt = openAt + liftedAt(opening, 0.01) * opening.ms;
 
   /** Se acerca mientras sube la persiana y, ya abierta, se asienta. */
@@ -177,7 +176,7 @@ export function createBossIntro(opening: ShutterOpening, pressGuardMs: number): 
         talking: now === 'big' && ms >= talkAt,
         speech: now === 'big' ? shown(ms, talkAt, shrinkAt) : 0,
         seated: now === 'rules',
-        music: ms >= musicAt,
+        music: ms >= bigAt,
         zoom: zoom(),
         rise: part(ms, rulesAt, riseMs),
         plaque:

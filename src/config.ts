@@ -450,8 +450,6 @@ export const BOSS_UI = {
     /** Su mundo se acerca mientras sube la persiana y se asienta al terminar. */
     worldZoom: 1.06,
     settleMs: 350,
-    /** Cuánto ha de subir la persiana para que entre su música, de 0 a 1. */
-    musicLift: 0.35,
     /** La mesa y su juego suben desde abajo, con un rebote. */
     riseMs: 420,
     risePx: 240,

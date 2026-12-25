@@ -119,7 +119,7 @@ for (const [size, viewport] of [
       await pass(page, 16);
       expect(await microgame(page)).toBe(false);
 
-      // La música calla con la persiana cerrada y entra cuando ya se ve su mundo.
+      // La música calla mientras sube la persiana y entra cuando aparece él.
       await pass(page, CURTAIN_MS - leaveMs - 16);
       expect(await state(page)).toMatchObject({ boss: { intro: 'open', shutter: 1 } });
       expect(await music(page)).toBeNull();

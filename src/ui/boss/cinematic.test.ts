@@ -186,16 +186,10 @@ describe('su despedida', () => {
 describe('las transiciones de su entrada', () => {
   const { worldZoom, settleMs, riseMs, popMs } = BOSS_UI.transition;
 
-  it('la música no suena con la persiana cerrada: entra cuando ya se ve su mundo', () => {
-    const { intro, frame } = at(OPEN_AT);
-    expect(frame.music).toBe(false);
-    let lift = 0;
-    while (!intro.frame.music) {
-      intro.advance(10);
-      lift = intro.frame.curtain!.lift;
-    }
-    expect(lift).toBeGreaterThanOrEqual(BOSS_UI.transition.musicLift);
-    expect(lift).toBeLessThan(BOSS_UI.transition.musicLift + 0.1);
+  it('la música calla mientras sube la persiana y entra cuando aparece él', () => {
+    expect(at(OPEN_AT).frame.music).toBe(false);
+    expect(at(BIG_AT - 1).frame.music).toBe(false);
+    expect(at(BIG_AT).frame.music).toBe(true);
   });
 
   it('saltando la persiana, la música entra con la presentación', () => {
