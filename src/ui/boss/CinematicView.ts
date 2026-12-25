@@ -3,7 +3,6 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
 import type { BossId } from '../../core/bosses';
 import { es } from '../../i18n/es';
 import { drawBox, inkText } from '../day/panelParts';
-import { addText } from '../text';
 import { BOSS_ART } from './bosses';
 import { BOSS_SCALE, BOSS_SEAT, bossSway, posed } from './BossView';
 import type { CinematicFrame, IntroFrame } from './cinematic';
@@ -16,7 +15,6 @@ const SPEECH = { x: 70, y: 150, width: 480, height: 150 };
 const PLAQUE = { x: 130, y: 338, width: 360, height: 66 };
 /** Sobre la mesa de juego, para no taparlo a él. */
 const RULES = { x: 368, y: 200, width: 520, height: 230 };
-const BELL = { x: 480, y: 92 };
 
 /** Dibuja la entrada y la despedida del jefe por encima de la tienda. No decide cuándo pasa nada. */
 export class CinematicView {
@@ -26,7 +24,6 @@ export class CinematicView {
   private readonly line: Phaser.GameObjects.Text;
   private readonly plaque: Phaser.GameObjects.Container;
   private readonly rules: Phaser.GameObjects.Container;
-  private readonly bell: Phaser.GameObjects.Text;
   private readonly root: Phaser.GameObjects.Container;
 
   constructor(
@@ -81,17 +78,8 @@ export class CinematicView {
       inkText(scene, centerX, RULES.y + 190, es.boss.start, 20),
     ]);
 
-    this.bell = addText(scene, BELL.x, BELL.y, es.boss.bell, {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
-      fontSize: '40px',
-      color: '#e0c060',
-      stroke: '#1e130f',
-      strokeThickness: 9,
-    }).setOrigin(0.5);
-
     this.root = scene.add
-      .container(0, 0, [this.shade, this.boss, this.plaque, this.speech, this.rules, this.bell])
+      .container(0, 0, [this.shade, this.boss, this.plaque, this.speech, this.rules])
       .setDepth(depth)
       .setVisible(false);
   }
@@ -99,11 +87,9 @@ export class CinematicView {
   showIntro(frame: IntroFrame, timeMs: number): void {
     this.show(frame, es.boss.cast[this.id].enter, false, timeMs);
     const { stage } = frame;
-    this.bell
-      .setVisible(stage === 'dark')
-      .setRotation(Math.sin(timeMs / 45) * 0.07)
-      .setScale(1 + Math.abs(Math.sin(timeMs / 90)) * 0.08);
-    this.plaque.setVisible(stage === 'big').setX(this.fromLeft(PLAQUE, frame.enter));
+    this.plaque
+      .setVisible(stage === 'big' && frame.enter > 0)
+      .setX(this.fromLeft(PLAQUE, frame.enter));
     this.rules.setVisible(stage === 'rules');
   }
 
@@ -111,7 +97,7 @@ export class CinematicView {
   showOutro(frame: CinematicFrame, won: boolean, timeMs: number): void {
     const { won: happy, lost } = es.boss.cast[this.id];
     this.show(frame, won ? happy : lost, !won, timeMs);
-    for (const object of [this.bell, this.plaque, this.rules]) object.setVisible(false);
+    for (const object of [this.plaque, this.rules]) object.setVisible(false);
   }
 
   hide(): void {

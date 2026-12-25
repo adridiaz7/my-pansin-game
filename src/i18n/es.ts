@@ -100,6 +100,8 @@ export const es = {
   /** El jefe del día (GDD §6.3). Textos provisionales: las frases las pone el autor. */
   boss: {
     bell: '¡TILÍN, TILÍN!',
+    /** Las onomatopeyas de la persiana: cada golpe y la cerradura. */
+    shutter: { knock: '¡PUM!', clack: '¡CLAC!' },
     /** `quirk`: lo que se lee cuando sale su manía y se pierde un trozo. */
     cast: {
       alcalde: {

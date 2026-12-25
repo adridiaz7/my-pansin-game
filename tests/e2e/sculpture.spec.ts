@@ -53,8 +53,11 @@ async function start(page: Page) {
   await page.evaluate(() =>
     (window as unknown as SculptureWindow).__pansin.game.scene.pause('shop'),
   );
-  await pass(page, DAY_UI.pressGuardMs + 50);
-  await tap(page, { x: 480, y: 270 });
+  // Un toque salta la persiana y otro su presentación: quedan las reglas.
+  for (let i = 0; i < 2; i++) {
+    await pass(page, DAY_UI.pressGuardMs + 50);
+    await tap(page, { x: 480, y: 270 });
+  }
   await pass(page, DAY_UI.pressGuardMs + 50);
   await shot(page, '1-reglas');
   await tap(page, { x: 480, y: 270 });
