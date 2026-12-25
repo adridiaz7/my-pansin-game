@@ -208,7 +208,7 @@ Al acabar, la persiana vuelve a caer y sale la evaluación del día.
 | **El alcalde:** joven, vestido de señor mayor. Preside también la asociación de vecinos | Una estatua suya de chocolate, de 7 trozos | Se la come: un trozo cada 12 s y otro con cada fallo, nunca uno recién puesto **(ajustable)** |
 | **El bohemio:** cuarentón alegre y peludo, con bata de leopardo fucsia | Un cubo gigante de pollo frito. No se vende, pero por él se hace la excepción | **La carcajada:** tiembla todo, las cosas se mueven de sitio y vuelan pelos |
 | **El escritor:** psicólogo elegante y sereno | Una bellota rellena de crema de caramelo, con tres capas de chocolates distintos | **Escribe personajes** que aparecen en el microjuego y distraen o sabotean |
-| **El gigante verde,** con pinzas por manos, y su compañera bajita | Un manual de juego de rol y un dado de 20 caras | **Lanza palomas:** les arranca la cabeza y te las tira |
+| **El gigante verde,** con pinzas de juguete por manos, y su compañera bajita, subida a su espalda | Un manual de juego de rol y un dado de 20 caras | **Lanza palomas:** les arranca la cabeza y te las tira |
 | **El pirata:** cansado de la vida y siempre fumando | Un canuto enorme y mucho chocolate | **El humo:** tapa la vista y se aparta con la mano; las toses sacuden la pantalla |
 | **El informático otaku:** alegre y mofletudo | Un ramen gigante | **Ventanas emergentes** con guiños frikis, sin nombres de marcas, que se cierran con la X |
 

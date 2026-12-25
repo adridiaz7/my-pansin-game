@@ -1420,7 +1420,7 @@ Full-body character illustration for a 2D video game sprite.
 Character: a cheerful bohemian man in his forties, a bit battered by life. Deep tan brown
 skin, medium height, chubby arms and a soft middle-aged belly, out of shape but not
 obese. Slightly curly black hair, a little messy, in a subtle bowl shape. Three-day
-stubble. Very exaggerated feature: thick black body hair on his chest, belly and forearms.
+stubble. Square, thick-rimmed glasses in a soft matte black, with clear lenses. Very exaggerated feature: thick black body hair on his chest, belly and forearms.
 Oversized head, about one third of the total height. Large, clearly visible eyes.
 Eyebrows and mouth area clear and unobstructed.
 Clothing: a flamboyant fuchsia leopard-print dressing gown with large simple spots, half
@@ -1462,6 +1462,8 @@ holding his shaking belly. No loose hairs in the air. No text.
 ### 12.4 El escritor
 Guardar como `escritor.jpeg`
 
+**Comprueba las manos:** la primera versión salió con tres. Una sujeta el libro por debajo y la otra escribe; ninguna más.
+
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
 side lighting, proportions and deadpan humor. Draw a completely different character.
@@ -1470,7 +1472,8 @@ Do not copy its face, mustache, clothes, pose, sepia tint, background or croppin
 Full-body character illustration for a 2D video game sprite.
 Character: an elegant, successful writer and psychologist, a self-assured man of 30. Tall and
 slim with broad shoulders, slender face, slightly aquiline nose, medium tan skin. Dark
-hair, short on the sides and longer on top, neatly styled but natural. Clean, no glasses.
+hair, short on the sides and longer on top, neatly styled but natural. A light, short, well-groomed beard with a mustache,
+thin and not dense, the same dark color as his hair. No glasses.
 Two exaggerated features: a very long, slim figure and very long, elegant hands.
 Oversized head, about one third of the total height. Large, clearly visible eyes.
 Eyebrows and mouth area clear and unobstructed.
@@ -1478,9 +1481,10 @@ Clothing: an elegant bright orange turtleneck sweater, black dress trousers, dar
 Expression: serene and attentive, a faint closed-mouth smile, as if listening to you and
 understanding you completely.
 
-Framing: a single character, standing upright, holding an open novel with cream pages and a
-dark brown cover in one hand at chest height, and a fountain pen in the other hand,
-writing in the book. The book does not cover his face. No readable writing.
+Framing: a single character, standing upright, with EXACTLY TWO ARMS AND TWO HANDS. His left
+hand holds an open novel, cream pages and dark brown cover, from below at chest height. His
+right hand holds a fountain pen over the page. Each hand is connected to its own orange
+sleeve. No third hand, no extra fingers, no other hand near the book. The book does not cover his face. No readable writing.
 Three-quarter view turned slightly to the left, both eyes visible, whole body visible
 from head to shoes, centered, filling about 85% of the image height, small margin above
 and below, nothing cropped. No patches of background enclosed between arms and body.
@@ -1507,11 +1511,14 @@ Guardar como `escritor_mania.jpeg`
 Same character, same clothes, same style, lighting, framing, size and plain light grey
 background. Change only the pose and the face: he is writing very fast in the open book, leaning slightly over it, looking
 straight at the viewer with one raised eyebrow and a sly, mischievous closed-mouth smile,
-like someone who has just invented a problem for you. No text.
+like someone who has just invented a problem for you. Exactly two
+arms and two hands: one holds the book, the other holds the pen. No text.
 ```
 
 ### 12.5 El gigante verde y su compañera
 Guardar como `gigante.jpeg`
+
+Las pinzas son como las manos de un muñeco de construcción y la calavera es un diseño propio: se describen, sin nombrar marcas.
 
 ```
 Use the attached image only as a style reference: painterly rendering, soft volume,
@@ -1519,28 +1526,38 @@ side lighting, proportions and deadpan humor. Draw completely different characte
 Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
 
 Full-body character illustration for a 2D video game sprite.
-Character: two characters together. First, a gigantic man, extremely tall and extremely wide,
-filling most of the image, with two huge crab-like pincers instead of hands. Healthy
-skin in a soft, muted olive green, close to a natural skin tone, not sickly. Round face,
-goatee joined to the mustache in a circle, square glasses with clear lenses, short,
-slightly curly dark brown hair. Second, a very short ordinary human woman with normal
-skin, slightly chubby cheeks and brown hair in a ponytail, reaching only his waist.
+Character: two adult characters together, forming one single compact silhouette. First, a
+gigantic green-skinned man, extremely tall and broad, with a strong, muscular build: big
+shoulders, thick arms and a wide chest, with only a slight solid belly, a fair balance
+between muscular and heavy, not fat. His skin is clearly green but soft and muted, a pale
+greyish sage green, healthy. Round but firm face without chubby cheeks, dark brown goatee
+joined to the mustache in a circle, square glasses with clear lenses, short, slightly curly
+dark brown hair. Instead of hands he has two huge toy-figure hands: smooth, simple, C-shaped
+plastic clips, like those of a building-block toy figure, in exactly the same muted green as
+his skin. Not crab claws, no fingers. Second, an ordinary human woman in her thirties,
+clearly an adult, very short, with normal human skin, slightly chubby cheeks and brown hair
+in a ponytail. She is riding piggyback on him, holding on to his back.
 Oversized head, about one third of the total height. Large, clearly visible eyes.
 Eyebrows and mouth area clear and unobstructed.
-Clothing: he wears a plain dark green shirt, dark green trousers and orange boots, his
-pincers are orange-brown. She wears a simple mustard sweater, brown trousers and brown shoes.
+Clothing: he wears a plain dark forest green T-shirt, dark green trousers and orange
+boots. She wears a black short-sleeved T-shirt with one large, simple, original cartoon
+pirate skull in white on the chest, grinning, with two crossed bones, plus brown trousers
+and brown shoes.
 Expression: he is annoyed and impatient, frowning, mouth closed, he wants his order right now.
 She is calm and patient, completely used to it.
 
-Framing: exactly two characters, standing side by side and slightly overlapping, she is in
-front of him on the left. He holds both pincers raised at chest height, fully visible.
+Framing: he stands facing the viewer. She peeks over his shoulder on the left side of the
+image, raised high enough that her whole head and the skull on her T-shirt are clearly
+visible beside his neck, one arm around his shoulders. Her head does not cover his face.
+Both his clip hands are raised at chest height, fully visible, without covering her. Leave
+enough space at the top and the sides so that both fit entirely.
 Three-quarter view turned slightly to the left, both eyes visible, whole body visible
 from head to shoes, centered, filling about 85% of the image height, small margin above
 and below, nothing cropped. No patches of background enclosed between arms and body.
 
 Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
 gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
-shading: shapes are separated by light and shadow. Large heads, big noses, huge simple pincers.
+shading: shapes are separated by light and shadow. Large heads, big noses, huge simple clip hands.
 Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm colors: dark
 browns, mustard, cream, with orange as the accent.
 
@@ -1558,9 +1575,11 @@ Guardar como `gigante_mania.jpeg`
 
 ```
 Same characters, same clothes, same style, lighting, framing, size and plain light grey
-background. Change only the pose and the face: he now holds one plump grey pigeon gently in one raised pincer, away from his face.
+background. Change only the pose and the face: he now holds one plump grey pigeon gently in one raised clip hand, on the right side of the image,
+away from both faces.
 The pigeon is unharmed, with round, surprised eyes. He looks at the viewer with a
-mischievous glare, about to throw it. She covers her eyes with one hand, embarrassed. No text.
+mischievous glare, about to throw it. She is still on his back, holding on with one arm and covering
+her eyes with the other hand, embarrassed. No text.
 ```
 
 ### 12.6 El pirata
