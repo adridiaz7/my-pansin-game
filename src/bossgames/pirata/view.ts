@@ -213,7 +213,12 @@ export class SmokeView {
       return;
     }
     this.replyMs = 0;
-    const { dots, head, tail, closed } = signal;
+    const { dots, details, head, tail, closed } = signal;
+    for (const { x, y, r } of details) {
+      g.fillStyle(COLORS.ink, 0.75).fillCircle(x, y, r + 3);
+      g.fillStyle(SMOKE_WHITE).fillCircle(x, y, r);
+      g.fillStyle(COLORS.ink).fillCircle(x, y, r * 0.55);
+    }
     const rest = dots.slice(head, dots.length - tail);
     // Lo que falta: puntos.
     g.fillStyle(COLORS.ink);
@@ -231,7 +236,7 @@ export class SmokeView {
       const [start] = dots as [Point];
       g.fillStyle(COLORS.ink).fillCircle(start.x, start.y, 19 * pulse);
       g.fillStyle(COLORS.good).fillCircle(start.x, start.y, 15 * pulse);
-      this.arrow(g, start, dots[2]!, 9);
+      this.arrow(g, start, dots[2]!, 11);
       if (!closed) {
         const end = dots.at(-1)!;
         g.lineStyle(7, COLORS.ink).strokeCircle(end.x, end.y, 13);
@@ -250,9 +255,9 @@ export class SmokeView {
     });
     if (rest.length <= AHEAD) return;
     const at = rest[AHEAD]!;
-    g.lineStyle(8, COLORS.ink).strokeCircle(at.x, at.y, 16);
-    g.lineStyle(4, COLORS.coin).strokeCircle(at.x, at.y, 16);
-    this.arrow(g, at, rest[Math.min(rest.length - 1, AHEAD + 2)]!, 9);
+    g.fillStyle(COLORS.ink).fillCircle(at.x, at.y, 18);
+    g.fillStyle(COLORS.coin).fillCircle(at.x, at.y, 14);
+    this.arrow(g, at, rest[Math.min(rest.length - 1, AHEAD + 2)]!, 10);
   }
 
   /** Una punta de flecha en `at`, mirando hacia `to`. */
@@ -289,10 +294,16 @@ export class SmokeView {
     for (const blot of blots) drawBlot(g, blot, SMOKE.blotRadius, blot.id, blot.dirt);
     if (!playing || blots.length === 0) return;
     for (const { x, y } of blots) {
-      // Flechas de frotar y lo que queda antes de perder un trozo.
+      // Bajo el borrón, un «dedo» que va y viene entre dos puntas, y encima lo que queda antes de perder.
+      const low = y + SMOKE.blotRadius + 6;
       const slide = Math.sin(this.timeMs / 90) * 20;
-      over.fillStyle(COLORS.ink).fillCircle(x + slide, y + 16, 10);
-      over.fillStyle(COLORS.flour).fillCircle(x + slide, y + 16, 7);
+      over.lineStyle(8, COLORS.ink).lineBetween(x - 28, low, x + 28, low);
+      over.lineStyle(3, COLORS.flour).lineBetween(x - 28, low, x + 28, low);
+      for (const side of [-1, 1]) {
+        this.arrow(over, { x: x + side * 34, y: low }, { x: x + side * 50, y: low }, 11);
+      }
+      over.fillStyle(COLORS.ink).fillCircle(x + slide, low, 10);
+      over.fillStyle(COLORS.flour).fillCircle(x + slide, low, 7);
       over.fillStyle(COLORS.ink).fillRoundedRect(x - 30, y - 52, 60, 12, 5);
       over
         .fillStyle(freshness < 0.4 ? COLORS.timerLow : COLORS.timer)
@@ -371,7 +382,8 @@ export class SmokeView {
     this.banner
       .setVisible(playing && banner !== null && this.shoutMs === 0)
       .setText(banner ?? '')
-      .setPosition(BANNER.x, step === 'reply' ? HINT.y - 46 : BANNER.y)
+      // Ante la grosería, a un lado del dedo tieso, que se le vea.
+      .setPosition(step === 'reply' ? BANNER.x - 130 : BANNER.x, BANNER.y)
       .setScale(
         coughWarning === null ? 1 + 0.06 * Math.sin(this.timeMs / 80) : 0.7 + 0.6 * coughWarning,
       )

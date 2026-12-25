@@ -6,7 +6,7 @@ import { pick, type Rng } from '../../core/rng';
 import type { Point, Rect } from '../../ui/coords';
 
 /** Donde se dibuja: deja libres el jefe, el pedido y el barco, y la franja de arriba para los avisos. */
-export const AREA: Rect = { x: 330, y: 158, width: 456, height: 344 };
+export const AREA: Rect = { x: 330, y: 154, width: 456, height: 330 };
 /** Distancia entre punto y punto. */
 export const SPACING = 16;
 
@@ -52,15 +52,16 @@ const PATHS: Record<ShapeName, Path> = {
     [-95, 60],
     [-95, -60],
   ],
-  // Abierta: de un borde al otro y, por fuera, el asa.
+  // El asa, la boca, el culo y la pared de la izquierda, entera: sin ella parecería una flecha.
   taza: [
-    [-80, -65],
-    [-78, 45],
-    [-52, 68],
-    [42, 68],
-    [68, 45],
-    [70, -65],
-    ...arc(72, -2, 52, 36, -PI / 2, PI / 2),
+    ...arc(-62, -2, 56, 36, PI / 2, (PI * 3) / 2),
+    [-62, -65],
+    [86, -65],
+    [86, 45],
+    [60, 68],
+    [-36, 68],
+    [-62, 45],
+    [-62, -38],
   ],
   pan: [...arc(0, 45, 115, 108, PI, 2 * PI), [-115, 45]],
   pez: [
@@ -146,7 +147,22 @@ const PATHS: Record<ShapeName, Path> = {
   ],
 };
 
+/** Adornos que no se repasan, para que se entienda qué es: centro y radio. */
+const DETAILS: Partial<Record<ShapeName, [number, number, number][]>> = {
+  pez: [[-62, -18, 11]],
+  calavera: [
+    [-40, -18, 24],
+    [40, -18, 24],
+    [0, 30, 10],
+  ],
+};
+
+export interface Detail extends Point {
+  readonly r: number;
+}
+
 export interface Shape {
+  readonly details: readonly Detail[];
   readonly name: ShapeName;
   /** Seguidos, a `SPACING` como mucho. */
   readonly dots: readonly Point[];
@@ -181,7 +197,8 @@ const SCALES = [1.05, 1.13, 1.21];
 export function placeShape(name: ShapeName, rng: Rng, size = 1): Shape {
   const finale = name === FINALE_SHAPE;
   const mirror = !finale && name !== 'taza' && rng.next() < 0.5 ? -1 : 1;
-  const scale = finale ? 1 : pick(rng, SCALES) * size;
+  // La mano, algo encogida para que quede sitio a la ayuda de debajo.
+  const scale = finale ? 0.94 : pick(rng, SCALES) * size;
   const path = PATHS[name].map(([x, y]) => ({ x: x * mirror * scale, y: y * scale }));
   const xs = path.map(({ x }) => x);
   const ys = path.map(({ y }) => y);
@@ -189,8 +206,13 @@ export function placeShape(name: ShapeName, rng: Rng, size = 1): Shape {
   const fit = (want: number, values: number[], start: number, size: number) =>
     Math.min(start + size - Math.max(...values), Math.max(start - Math.min(...values), want));
   const cx = fit(finale ? 556 : pick(rng, COLUMNS), xs, AREA.x, AREA.width);
-  const cy = fit(finale ? 330 : pick(rng, ROWS), ys, AREA.y, AREA.height);
+  const cy = fit(finale ? 318 : pick(rng, ROWS), ys, AREA.y, AREA.height);
   const dots = resample(path.map(({ x, y }) => ({ x: x + cx, y: y + cy })));
   const [first, last] = [dots[0]!, dots.at(-1)!];
-  return { name, dots, closed: Math.hypot(last.x - first.x, last.y - first.y) < 1 };
+  const details = (DETAILS[name] ?? []).map(([x, y, r]) => ({
+    x: x * mirror * scale + cx,
+    y: y * scale + cy,
+    r: r * scale,
+  }));
+  return { name, dots, details, closed: Math.hypot(last.x - first.x, last.y - first.y) < 1 };
 }

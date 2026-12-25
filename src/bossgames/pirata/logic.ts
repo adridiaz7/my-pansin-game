@@ -30,7 +30,7 @@ export const SMOKE = {
   /** Cuántos puntos por delante se pueden coger de una vez: perdona cortar una esquina. */
   skip: 4,
   /** Lo que se ve la señal terminada antes de la siguiente. */
-  restMs: 750,
+  restMs: 700,
   /**
    * El viento, en la fase 2: tras `windAfterMs` con la misma señal avisa `windWarnMs` y sopla `windBlowMs`,
    * quitando un punto cada `windDotMs`.
@@ -52,7 +52,7 @@ export const SMOKE = {
   /** Lo que hay que frotar dentro de un borrón, en píxeles. */
   rubPx: 130,
   /** El tamaño de las siluetas cortas que reponen un trozo perdido. */
-  shortScale: 0.75,
+  shortScale: 0.7,
   /** El final: lo que se ve la respuesta del otro barco y lo que hay para devolverla. */
   replyMs: 1_300,
   finaleMs: 6_000,

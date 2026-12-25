@@ -27,6 +27,6 @@ export function partAt({ kind, index }: Part): Point {
 
 /** Los carteles, en mitad de donde se dibuja, y la ayuda, abajo. */
 export const BANNER: Point = { x: 558, y: 214 };
-export const HINT: Point = { x: 558, y: 510 };
+export const HINT: Point = { x: 558, y: 513 };
 /** Por donde asoma el humo que echa él. */
 export const MOUTH: Point = { x: 312, y: 262 };
