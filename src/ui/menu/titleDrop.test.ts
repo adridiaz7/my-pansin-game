@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findEffect } from '../../audio/sfx';
+import { resolveSound } from '../../audio/seleccion';
 import { TITLE_DROP } from '../../config';
 import { NAIL, PLANKS } from './menuLayout';
 import { plankPoint, titleDropFrame, titleReadyMs, titleSounds } from './titleDrop';
@@ -31,10 +31,10 @@ describe('el orden y el chiste', () => {
 
   it('SHITTY llega con la cisterna por delante y un pedo en lugar de un golpe', () => {
     expect(at.shitty).toBeGreaterThan(at.flush);
-    expect(titleSounds(at.flush - 1, at.flush, 3)).toEqual(['banoPansin']);
-    expect(titleSounds(LAND.shitty - 1, LAND.shitty, 3)).toEqual(['pedoSismico']);
-    expect(titleSounds(LAND.pansin - 1, LAND.pansin, 3)).toEqual(['portazo']);
-    expect(titleSounds(LAND.bakery - 1, LAND.bakery, 3)).toEqual(['portazo']);
+    expect(titleSounds(at.flush - 1, at.flush, 3)).toEqual(['intro.cisterna']);
+    expect(titleSounds(LAND.shitty - 1, LAND.shitty, 3)).toEqual(['intro.shitty']);
+    expect(titleSounds(LAND.pansin - 1, LAND.pansin, 3)).toEqual(['intro.tablon']);
+    expect(titleSounds(LAND.bakery - 1, LAND.bakery, 3)).toEqual(['intro.tablon']);
   });
 
   it('entra torcido y aplasta a los otros dos', () => {
@@ -89,7 +89,7 @@ describe('el peso', () => {
 });
 
 describe('los carteles', () => {
-  it('caen seguidos después del título, con un toc cada uno', () => {
+  it('caen seguidos después del título, con un solo ruido de cadenas', () => {
     const { signStepMs, signFallMs } = TITLE_DROP;
     expect(at.signs).toBeGreaterThan(LAND.shitty);
     expect(frame(at.signs - 1).signs).toEqual([null, null, null]);
@@ -99,11 +99,7 @@ describe('los carteles', () => {
       false,
     ]);
     const lands = [0, 1, 2].map((i) => at.signs + i * signStepMs + signFallMs);
-    expect(lands.flatMap((ms) => titleSounds(ms - 1, ms, 3))).toEqual([
-      'encajar',
-      'encajar',
-      'encajar',
-    ]);
+    expect(lands.flatMap((ms) => titleSounds(ms - 1, ms, 3))).toEqual(['intro.carteles']);
     expect(titleDropFrame(titleReadyMs(4), 4).signs).toEqual([0, 0, 0, 0]);
     expect(titleReadyMs(4)).toBeGreaterThan(titleReadyMs(3));
   });
@@ -111,7 +107,7 @@ describe('los carteles', () => {
   it('todo sale del catálogo y no depende de cuántos tramos se pida', () => {
     const end = titleReadyMs(4);
     const whole = titleSounds(-1, end, 4);
-    for (const name of whole) expect(findEffect(name), name).toBeDefined();
+    for (const name of whole) expect(resolveSound(name), name).toBeDefined();
     const pieces: string[] = [];
     for (let ms = -1; ms < end; ms += 53) pieces.push(...titleSounds(ms, ms + 53, 4));
     expect(pieces).toEqual(whole);

@@ -1,0 +1,164 @@
+/**
+ * Los sonidos que no salen de ZzFX: grabaciones y recetas por capas (`layers.ts`). Los de la intro, tal
+ * como los eligió el autor en `mesa-intro.html`.
+ *
+ * Una grabación se busca en `assets/audio/sfx/` por su número de Freesound, con el que empieza el nombre
+ * del archivo al descargarlo. Mientras no esté, suena su sustituto sintético.
+ */
+import type { Curve, LayeredSound, Layer, Mode } from './layers';
+import { speechSound } from './speech';
+
+export interface Clip {
+  readonly kind: 'clip';
+  /** Su número en Freesound. */
+  readonly id: string;
+  /** A cuánto llega su punto más fuerte, de 0 a 1. */
+  readonly volume: number;
+  /** Cuánto suena como mucho, contando desde que se oye algo; sin él, entera. */
+  readonly lastsS?: number;
+  /** Cuánto tarda en apagarse al final. */
+  readonly fadeS?: number;
+  /** El efecto del catálogo que suena mientras falte el archivo. */
+  readonly fallback?: string;
+}
+
+export interface Layered {
+  readonly kind: 'layered';
+  readonly sound: LayeredSound;
+}
+
+export type RecordedSound = Clip | Layered;
+
+const clip = (
+  id: string,
+  volume: number,
+  rest: Partial<Pick<Clip, 'lastsS' | 'fadeS' | 'fallback'>> = {},
+): Clip => ({ kind: 'clip', id, volume, ...rest });
+const layered = (seed: string, volume: number, layers: readonly Layer[]): Layered => ({
+  kind: 'layered',
+  sound: { seed, volume, layers },
+});
+
+const PAN: readonly Mode[] = [
+  [520, 0.35, 1],
+  [1130, 0.28, 0.7],
+  [2240, 0.2, 0.5],
+];
+const CHAIN: readonly Mode[] = [
+  [2350, 0.05, 1],
+  [3720, 0.04, 0.8],
+  [5480, 0.03, 0.5],
+];
+const BOARD: readonly Mode[] = [
+  [240, 0.05, 1],
+  [560, 0.03, 0.6],
+  [1240, 0.015, 0.3],
+];
+const SOFT: readonly Mode[] = [
+  [130, 0.03, 1],
+  [260, 0.02, 0.5],
+];
+const RATTLE: Curve = [0, 0.04, 0.07, 0.12, 0.16, 0.21, 0.3].map((at, i) => [at, 1 - i * 0.1]);
+
+const FART = 'pedoSismico';
+const FLUSH = 'banoPansin';
+
+export const RECORDED = {
+  'intro.noche': clip('467097', 0.18, { lastsS: 21, fadeS: 2.5 }),
+  'intro.tripas': clip('695997', 0.6, { lastsS: 1.6, fadeS: 0.3, fallback: 'tripas' }),
+  'intro.pedo': clip('555418', 0.65, { lastsS: 1.8, fadeS: 0.2, fallback: FART }),
+  'intro.asoman': clip('245645', 0.45, { fallback: 'pasos' }),
+  'intro.luz': clip('257958', 0.5, { lastsS: 0.5, fadeS: 0.05, fallback: 'apagon' }),
+  'intro.chichon': layered('chichon-sarten', 0.6, [
+    { kind: 'knock', durationS: 1, gain: 1, hits: [[0, 1]], modes: PAN },
+    {
+      kind: 'tone',
+      durationS: 0.15,
+      gain: 0.7,
+      frequency: [
+        [0, 150],
+        [0.15, 67],
+      ],
+      envelope: [
+        [0, 1],
+        [0.045, 0.35],
+        [0.15, 0],
+      ],
+    },
+  ]),
+  'intro.yavoy': { kind: 'layered', sound: speechSound('pansin', '¡YA VOY!', 'alterado').sound },
+  'intro.novoy': { kind: 'layered', sound: speechSound('pansin', 'No voy.', 'tranquilo').sound },
+  'intro.suspiro': clip('799579', 0.5, { lastsS: 1.6, fadeS: 0.3, fallback: 'suspiro' }),
+  'intro.huida': clip('316924', 0.5, { lastsS: 3.2, fadeS: 0.6, fallback: 'pasos' }),
+  'intro.zapato': clip('411198', 0.55, { lastsS: 0.9, fadeS: 0.15, fallback: 'plop' }),
+  'intro.tablon': clip('391961', 0.7, { lastsS: 1.3, fadeS: 0.4, fallback: 'portazo' }),
+  'intro.cisterna': clip('274448', 0.5, { lastsS: 4, fadeS: 1.5, fallback: FLUSH }),
+  'intro.shitty': clip('518699', 0.7, { lastsS: 1.8, fadeS: 0.2, fallback: FART }),
+  'intro.balanceo': clip('590147', 0.4, { lastsS: 1.8, fadeS: 0.4 }),
+  'intro.carteles': clip('593458', 0.45, { lastsS: 1.5, fadeS: 0.5, fallback: 'encajar' }),
+  'intro.obras': layered('cadenas-tiron', 0.5, [
+    { kind: 'knock', durationS: 0.6, gain: 0.7, hits: RATTLE, modes: CHAIN },
+    { kind: 'knock', at: 0.2, durationS: 0.4, gain: 1, hits: [[0, 1]], modes: BOARD },
+  ]),
+  'intro.amanece': clip('649270', 0.5, { lastsS: 2.4, fadeS: 0.8 }),
+  'intro.pasos': clip('119914', 0.55, { lastsS: 1.7, fadeS: 0.2, fallback: 'pasos' }),
+  'intro.campanilla': clip('494565', 0.5, { lastsS: 2.5, fadeS: 0.8, fallback: 'campanilla' }),
+  'intro.plof': clip('771698', 0.6, { lastsS: 2.2, fadeS: 0.2, fallback: FLUSH }),
+  'intro.carta': clip('426816', 0.5, { lastsS: 1.2, fadeS: 0.2 }),
+  'intro.portazo': clip('217787', 0.75, { lastsS: 1.8, fadeS: 0.5, fallback: 'portazo' }),
+  'intro.pagina': clip('257702', 0.5, { lastsS: 1.2, fadeS: 0.2 }),
+  'intro.libro': layered('libro-polvo', 0.55, [
+    { kind: 'knock', durationS: 0.35, gain: 1, hits: [[0, 1]], modes: SOFT },
+    {
+      kind: 'noise',
+      at: 0.05,
+      durationS: 0.6,
+      gain: 0.35,
+      cutoff: [
+        [0, 1500],
+        [0.6, 500],
+      ],
+      q: 0.7,
+      envelope: [
+        [0, 0],
+        [0.21, 1],
+        [0.36, 0.5],
+        [0.6, 0],
+      ],
+    },
+  ]),
+} as const satisfies Readonly<Record<string, RecordedSound>>;
+
+export type RecordedName = keyof typeof RECORDED;
+export const RECORDED_NAMES = Object.keys(RECORDED) as RecordedName[];
+
+export const findRecorded = (name: string): RecordedSound | undefined =>
+  Object.hasOwn(RECORDED, name) ? RECORDED[name as RecordedName] : undefined;
+
+/** `.../467097__autor__titulo.wav` → `467097`. */
+export const clipIdOf = (path: string): string | undefined => /(?:^|\/)(\d+)[^/]*$/.exec(path)?.[1];
+
+/** Por debajo de esta parte de su punto más fuerte se considera silencio. */
+const SILENCE = 0.04;
+/** Se empieza un pelo antes, para no comerse el ataque del golpe. */
+const LEAD_S = 0.01;
+
+/** Desde dónde suena una grabación y cuánto se amplifica, para que todas queden parejas. */
+export function clipWindow(
+  samples: Float32Array,
+  sampleRate: number,
+  volume: number,
+  lastsS = Infinity,
+): { startS: number; gain: number } {
+  const peakOf = (from: number, to: number) => {
+    let peak = 0;
+    for (let i = from; i < to; i++) peak = Math.max(peak, Math.abs(samples[i]!));
+    return peak;
+  };
+  const whole = peakOf(0, samples.length);
+  if (whole === 0) return { startS: 0, gain: 0 };
+  const first = samples.findIndex((value) => Math.abs(value) > whole * SILENCE);
+  const start = Math.max(0, first - Math.round(LEAD_S * sampleRate));
+  const end = Math.min(samples.length, start + lastsS * sampleRate);
+  return { startS: start / sampleRate, gain: volume / peakOf(start, end) };
+}

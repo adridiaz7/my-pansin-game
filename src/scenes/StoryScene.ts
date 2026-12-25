@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import type { GameAudio } from '../audio/gameAudio';
-import { MOMENTS, storySound } from '../audio/moments';
+import { MOMENTS, STORY_STEP_SOUNDS, storySound } from '../audio/moments';
+import { RECORDED_NAMES } from '../audio/recorded';
 import {
   ANOCHE,
   AUDIO,
@@ -100,6 +101,7 @@ export class StoryScene extends Phaser.Scene {
   create(data: StoryData): void {
     followSafeZone(this);
     this.story = data;
+    this.audio.load(RECORDED_NAMES);
     this.player = createStoryPlayer(data.steps ?? STORY_STEPS);
     this.anoche = undefined;
     this.clock = this.registry.get('clock') as Clock;
@@ -144,6 +146,12 @@ export class StoryScene extends Phaser.Scene {
     if (scene.ms >= ANOCHE.at.end) this.player.finishCutscene();
   }
 
+  /** Saltada: que no sigan los grillos. */
+  private leaveCutscene(): void {
+    this.audio.cut();
+    this.player.finishCutscene();
+  }
+
   /** Avance de 0 a 1 desde que empezó el paso, frenando al final. */
   private eased(durationMs: number): number {
     const left = 1 - Math.min(1, (this.clock.nowMs - this.stepSinceMs) / durationMs);
@@ -183,7 +191,7 @@ export class StoryScene extends Phaser.Scene {
     if (isInside(position, SKIP_BUTTON)) {
       this.audio.play(MOMENTS.button);
       // En la escena de entrada, saltar lleva a la intro; en la intro, al juego.
-      if (this.player.step?.kind === 'cutscene') this.player.finishCutscene();
+      if (this.player.step?.kind === 'cutscene') this.leaveCutscene();
       else this.player.skip();
     } else {
       const option = OPTION_BUTTONS.findIndex((button) => isInside(position, button));
@@ -212,6 +220,8 @@ export class StoryScene extends Phaser.Scene {
     if (step.id !== this.stepId) {
       this.stepSinceMs = this.clock.nowMs;
       this.heard = 0;
+      const sound = STORY_STEP_SOUNDS[step.id];
+      if (sound) this.audio.play(sound);
     }
     this.stepId = step.id;
     this.playNewSounds(step);

@@ -155,7 +155,7 @@ test('las onomatopeyas de la historia suenan al aparecer', async ({ page }) => {
       return step();
     })
     .toBe('negro');
-  await expect.poll(() => sounds(page)).toContain('pasos-1');
+  await expect.poll(() => sounds(page)).toContain('intro.pasos');
 });
 
 test.describe('en un móvil apaisado', () => {

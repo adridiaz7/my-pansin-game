@@ -82,6 +82,38 @@ export function reproducirVariante(variante: SfxVariant, rate = 1, retrasoS = 0)
   fuente.start(ctx.currentTime + retrasoS);
 }
 
+/** Cómo suena un trozo de un buffer. */
+export interface BufferCut {
+  readonly gain: number;
+  readonly startS: number;
+  readonly lastsS: number;
+  readonly fadeS: number;
+}
+
+/** Suena un trozo de un sonido ya calculado o cargado, apagándolo al final. */
+export function reproducirBuffer(
+  buffer: AudioBuffer,
+  { gain, startS, lastsS, fadeS }: BufferCut,
+  rate = 1,
+  retrasoS = 0,
+): void {
+  const ctx = contextoAudio();
+  const inicio = ctx.currentTime + retrasoS;
+  const dura = Math.min(lastsS, buffer.duration - startS);
+  const fuente = ctx.createBufferSource();
+  fuente.buffer = buffer;
+  fuente.playbackRate.value = rate;
+  const volumen = ctx.createGain();
+  volumen.gain.setValueAtTime(gain, inicio);
+  if (fadeS > 0) {
+    volumen.gain.setValueAtTime(gain, inicio + Math.max(0, dura - fadeS));
+    volumen.gain.linearRampToValueAtTime(0, inicio + dura);
+  }
+  fuente.connect(volumen).connect(salidaGeneral());
+  registrar(fuente);
+  fuente.start(inicio, startS, dura);
+}
+
 /**
  * Suena un balbuceo a partir de su plan (`planBabble`). Devuelve la duración del plan en segundos.
  * La voz pasa por un filtro de paso banda (el timbre); el eco y el metal se añaden encima.

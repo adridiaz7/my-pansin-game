@@ -6,6 +6,7 @@ import { AUDIO } from '../config';
 import type { Rng } from '../core/rng';
 import type { Storage } from '../platform/storage';
 import type { LayeredSound } from './layers';
+import { findRecorded, type RecordedSound } from './recorded';
 import { resolveSound, type SoundSource } from './seleccion';
 import { pitchVariation } from './sfx';
 
@@ -20,6 +21,8 @@ export interface AudioBackend {
   /** Los navegadores lo tienen suspendido hasta que el usuario hace algo. */
   resume(): void;
   play(sound: PlayedSound): void;
+  /** Va preparando un sonido grabado o por capas. */
+  load(name: string, sound: RecordedSound): void;
   /** Corta los efectos y las voces. */
   stopAll(): void;
   /** Va calculando una frase para que esté lista al pedirla. */
@@ -34,6 +37,10 @@ export interface AudioBackend {
 export interface GameAudio {
   /** Nunca lanza: un nombre sin efecto solo avisa. */
   play(name: string, delayMs?: number): void;
+  /** Prepara los sonidos grabados de una escena; los demás no lo necesitan. */
+  load(names: readonly string[]): void;
+  /** Corta lo que esté sonando, menos la música: al saltarse una escena. */
+  cut(): void;
   /** Prepara lo que dirá alguien. `undefined` (una voz sin conectar) no hace nada. */
   prepareSpeech(key: string, sound: LayeredSound | undefined): void;
   /** Dice algo ya preparado, callando a quien hablara. */
@@ -91,6 +98,15 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
         warn?.(`El sonido "${name}" no se ha podido reproducir: ${String(error)}`);
       }
     },
+    load(names) {
+      for (const name of names) {
+        const sound = findRecorded(name);
+        if (sound) backend.load(name, sound);
+      }
+    },
+    cut() {
+      backend.stopAll();
+    },
     prepareSpeech(key, sound) {
       if (!sound) return;
       prepared.add(key);
@@ -141,6 +157,7 @@ export function createSilentBackend() {
     played: [] as PlayedSound[],
     resumes: 0,
     stops: 0,
+    loaded: [] as string[],
     prepared: [] as string[],
     said: [] as string[],
     hushes: 0,
@@ -148,6 +165,7 @@ export function createSilentBackend() {
     playing: null as string | null,
     resume: () => void backend.resumes++,
     play: (sound: PlayedSound) => void backend.played.push(sound),
+    load: (name: string) => void backend.loaded.push(name),
     stopAll: () => void backend.stops++,
     prepareSpeech: (key: string) => void backend.prepared.push(key),
     say: (key: string) => void backend.said.push(key),

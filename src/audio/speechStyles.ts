@@ -3,7 +3,7 @@
  * `voices.ts` y añade la velocidad en sílabas, el tono de la garganta y, a quien no la tenía, una
  * boca de partida. Son valores de partida: los retoca el autor con la mesa de voces.
  */
-import { VOICE_CHOICES } from './seleccion';
+import { VOICE_CHOICES } from './voiceChoices';
 import type { Language } from './syllables';
 import type { Mouth } from './throatBabble';
 import { VOICES, type VoiceId, type VoiceProposal } from './voices';

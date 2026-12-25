@@ -233,7 +233,7 @@ if (import.meta.env.DEV) {
           ? (game.scene.getScene(MenuScene.KEY) as MenuScene).snapshot()
           : null,
       sounds: () =>
-        soundLog.map(({ source }) => (source.kind === 'zzfx' ? source.variant.id : source.url)),
+        soundLog.map(({ source }) => (source.kind === 'zzfx' ? source.variant.id : source.name)),
       speech: () => [...speechLog],
       music: () => playing,
       /** Adelanta el tiempo simulado sin esperar; respeta la pausa y el paso máximo del reloj. */

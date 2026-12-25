@@ -140,6 +140,9 @@ export function titleDropFrame(ms: number, signs: number): TitleDropFrame {
   };
 }
 
+/** La sintonía entra con el golpe de SHITTY. */
+export const TITLE_MUSIC_MS = landOf('shitty');
+
 /** Cuando ya está todo en su sitio. */
 export const titleReadyMs = (signs: number): number =>
   at.signs + (signs - 1) * signStepMs + signFallMs + signBounceMs;
@@ -147,14 +150,14 @@ export const titleReadyMs = (signs: number): number =>
 /** Lo que suena después de `fromMs` y hasta `toMs`, incluido. */
 export function titleSounds(fromMs: number, toMs: number, signs: number): string[] {
   const cues = [
-    { at: landOf('pansin'), sound: 'portazo' },
-    { at: landOf('bakery'), sound: 'portazo' },
-    { at: at.flush, sound: 'banoPansin' },
-    { at: landOf('shitty'), sound: 'pedoSismico' },
-    ...Array.from({ length: signs }, (_, i) => ({
-      at: at.signs + i * signStepMs + signFallMs,
-      sound: 'encajar',
-    })),
+    { at: landOf('pansin'), sound: 'intro.tablon' },
+    { at: landOf('bakery'), sound: 'intro.tablon' },
+    { at: at.flush, sound: 'intro.cisterna' },
+    { at: landOf('shitty'), sound: 'intro.shitty' },
+    // Se queda colgando del clavo.
+    { at: landOf('shitty') + shakeMs, sound: 'intro.balanceo' },
+    // Las cadenas, una sola vez para todos los carteles.
+    ...(signs > 0 ? [{ at: at.signs + signFallMs, sound: 'intro.carteles' }] : []),
   ];
   return cues.filter((cue) => cue.at > fromMs && cue.at <= toMs).map(({ sound }) => sound);
 }

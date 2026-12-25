@@ -15,7 +15,7 @@ function setup(storage = createMemoryStorage()) {
 }
 
 const ids = (backend: ReturnType<typeof createSilentBackend>) =>
-  backend.played.map(({ source }) => (source.kind === 'zzfx' ? source.variant.id : source.url));
+  backend.played.map(({ source }) => (source.kind === 'zzfx' ? source.variant.id : source.name));
 
 describe('audio del juego', () => {
   it('no suena nada antes del primer gesto, y el gesto reanuda el audio', () => {
@@ -37,6 +37,28 @@ describe('audio del juego', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toContain('inventado');
     expect(backend.played).toEqual([]);
+  });
+
+  it('prepara solo los grabados, y suenan por su nombre con su sustituto a mano', () => {
+    const { audio, backend } = setup();
+    audio.load(['intro.pedo', 'acierto', 'inventado']);
+    expect(backend.loaded).toEqual(['intro.pedo']);
+    audio.unlock();
+    audio.play('intro.pedo');
+    expect(backend.played[0]!.source).toMatchObject({
+      kind: 'recorded',
+      name: 'intro.pedo',
+      fallback: { id: expect.stringMatching(/^pedoSismico-/) as string },
+    });
+  });
+
+  it('cortar calla los efectos sin quitar la música', () => {
+    const { audio, backend } = setup();
+    audio.unlock();
+    audio.music('Cattails');
+    audio.cut();
+    expect(backend.stops).toBe(1);
+    expect(backend.playing).toBe('Cattails');
   });
 
   it('en silencio no suena nada y se corta lo que había', () => {
