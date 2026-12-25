@@ -133,6 +133,14 @@ Diseño cerrado con el autor en GDD §6.3: el alcalde y su estatua de chocolate.
 
 Desde el 2026-12-24 viene los 7 días, y repite el alcalde hasta que el autor diseñe los demás.
 
+### Cierre de los jefes
+Los siete están montados con sus dibujos, en `agente/presentation/vista-jefe`. Se prueban con `?jefe=ya` (el alcalde) y `?jefe=bohemio`, `escritor`, `gigante`, `pirata`, `informatico` o `dormilon`. Falta:
+1. **Balbuceo y música de cada uno:** los elige el autor.
+2. **Su propio juego:** el del alcalde está hecho; los otros seis, uno a uno, desde el 2026-12-26.
+3. **Fondos:** el sueño del dormilón, el cuarto del informático y la asociación de vecinos (PROMPTS §12).
+4. **Detalles visuales**, más adelante: restos claros del fondo en el contorno de algunos jefes (se arregla afinando el recorte en `tools/comic.mjs`) y el gigante, que se pierde contra la taberna.
+5. **La persiana** de entrada, qué día sale cada uno y sus frases definitivas.
+
 ### Pulido general
 Pedido por el autor; falta decidir cuándo entra cada cosa.
 - **Interfaz integrada con la estética del juego:** botones, tipografía, marcador de monedas y tiempo, el rótulo de la reputación y todo lo que hoy parezca ajeno.

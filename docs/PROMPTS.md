@@ -1575,9 +1575,12 @@ Guardar como `gigante_mania.jpeg`
 
 ```
 Same characters, same clothes, same style, lighting, framing, size and plain light grey
-background. Change only the pose and the face: he now holds one plump grey pigeon gently in one raised clip hand, on the right side of the image,
-away from both faces.
-The pigeon is unharmed, with round, surprised eyes. He looks at the viewer with a
+background. Change only the pose and the face: he now grips one plump grey pigeon firmly in one raised
+clip hand, on the right side of the image, away from both faces. The C-shaped clip is closed
+around the pigeon's body like a ring: its two curved tips wrap around the front of the belly
+and almost touch. The pigeon is clearly inside the clip, held tight, with its head sticking
+out above and its tail and feet below. It is not resting on top of the hand, not floating
+and not beside it. The pigeon is unharmed, with round, surprised eyes. He looks at the viewer with a
 mischievous glare, about to throw it. She is still on his back, holding on with one arm and covering
 her eyes with the other hand, embarrassed. No text.
 ```
@@ -1650,7 +1653,8 @@ Full-body character illustration for a 2D video game sprite.
 Character: a cheerful computer programmer and anime fan, an adult man of 30 who looks slightly
 younger. Medium height, chubby body, clearly noticeable under his clothes but not obese.
 Fair skin, brown eyes, short brown hair in soft, subtle spikes. No beard, only a few tiny
-stubble dots on the chin. Two exaggerated features: round rosy cheeks and a big round belly.
+stubble dots on the chin. Dark rectangular glasses with clear lenses.
+Two exaggerated features: round rosy cheeks and a big round belly.
 Oversized head, about one third of the total height. Large, clearly visible eyes.
 Eyebrows and mouth area clear and unobstructed.
 Clothing: a plain purple hoodie with one large, simple, original anime-style print in the
@@ -1690,6 +1694,66 @@ geek stickers: a twenty-sided die, a pixel-art sword and a small smiling robot. 
 designs, no logos, no existing characters, no letters. No text.
 ```
 
+### 12.14 El dormilón
+Guardar como `dormilon.jpeg`
+
+El lunar va en su mejilla izquierda, que es la derecha de la imagen.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume,
+side lighting, proportions and deadpan humor. Draw a completely different character.
+Do not copy its face, mustache, clothes, pose, sepia tint, background or cropping.
+
+Full-body character illustration for a 2D video game sprite.
+Character: a man who is always asleep, even standing up, an adult man of 31 who looks a
+couple of years younger. Medium height, normal build. Medium tan skin. Round, slightly oval
+head with softly rounded cheeks. Short black hair and a short, neatly trimmed black beard
+with a mustache. One small, round, clearly visible dark mole on his left cheek, the cheek on
+the right side of the image, above the beard. Two exaggerated features: a big round sleepy
+head and a huge fluffy pillow. Oversized head, about one third of the total height.
+Both eyes are fully closed, two soft curved lines with visible eyelashes. Eyebrows and mouth
+area clear and unobstructed.
+Clothing: loose, comfortable matching pyjamas in soft blue tones, long-sleeved buttoned
+shirt and long trousers, with a few big, simple, pale moons as a print. Simple dark blue
+slippers. No hat, no nightcap: his short, slightly messy black hair is fully visible.
+Expression: fast asleep and extremely comfortable, relaxed eyebrows, a blissful closed-mouth
+smile.
+
+Framing: a single character, standing upright while asleep, head slightly tilted to one side,
+with EXACTLY TWO ARMS AND TWO HANDS. He hugs the big cream pillow against his belly with both
+arms, both hands visible on the front of the pillow. The pillow does not cover his face or
+his beard. No third hand, no extra fingers.
+Three-quarter view turned slightly to the left, both closed eyes visible, whole body visible
+from head to slippers, centered, filling about 85% of the image height, small margin above
+and below, nothing cropped. No patches of background enclosed between arms and body.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Large head, big nose, chunky hands.
+Bold simple shapes, clear silhouette, no tiny details. Rich, deep, warm colors: dark
+browns, mustard, cream, with soft blue as the accent.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8). The character floats on the
+plain background, absolutely no shadow under the feet. No gradient, no texture, no
+floor, no other props, no bed, no letters, no text, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Vertical image, 2:3 aspect ratio.
+```
+
+#### 12.14b Con su manía
+Guardar como `dormilon_mania.jpeg` · la nube con lo que sueña la pone el juego
+
+```
+Same character, same clothes, same mole, same style, lighting, framing, size and plain light
+grey background. Change only the pose and the face: he is still fast asleep with both eyes
+closed, but now he is talking in his sleep. One arm holds the pillow against his body and the
+other hand is raised, lazily pointing up with one finger, as if ordering something inside his
+dream. His mouth is slightly open, murmuring, with raised eyebrows and a dreamy smile. Exactly
+two arms and two hands. No thought bubble, no letters. No text.
+```
+
 ### 12.8 Alcalde: la asociación de vecinos
 Guardar como `jefe_alcalde.jpeg`
 
@@ -1706,10 +1770,11 @@ its size. Cream and burgundy walls, a small low stage with burgundy curtains at 
 right, faded paper bunting along the top, a row of folding chairs against the wall, a cork
 board with blank papers, and one empty marble pedestal waiting for a statue.
 
-Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
-The right two thirds are calm and uncluttered, with their details only near the top and
-the far right edge, because the game is played on top of them. Nothing important in the
-top 10% or the bottom 10% of the image.
+Framing: straight frontal view at eye level, no perspective distortion. One single
+continuous scene that fills the whole image from edge to edge, with no borders and no bars.
+The most recognizable elements are in the upper third, spread across the whole width, large
+and complete. The left side belongs to the same place, only simpler, with nothing in the
+foreground. The lower right area is calm and empty, because a table will cover it.
 
 Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
 slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
@@ -1742,10 +1807,11 @@ the far right. Far away, along the middle, a few tiny villagers, adults and chil
 colorful everyday clothes, stand chatting and smiling: small, distant, simple shapes, drawn
 with warmth and dignity, never as a joke.
 
-Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
-The right two thirds are calm and uncluttered, with their details only near the top and
-the far right edge, because the game is played on top of them. Nothing important in the
-top 10% or the bottom 10% of the image.
+Framing: straight frontal view at eye level, no perspective distortion. One single
+continuous scene that fills the whole image from edge to edge, with no borders and no bars.
+The most recognizable elements are in the upper third, spread across the whole width, large
+and complete. The left side belongs to the same place, only simpler, with nothing in the
+foreground. The lower right area is calm and empty, because a table will cover it.
 
 Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
 slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
@@ -1774,10 +1840,11 @@ page, gently curved. Folded paper hills and paper trees in the distance, a giant
 and a giant fountain pen standing like a tower at the far right, soft ink stains in the
 cream sky.
 
-Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
-The right two thirds are calm and uncluttered, with their details only near the top and
-the far right edge, because the game is played on top of them. Nothing important in the
-top 10% or the bottom 10% of the image.
+Framing: straight frontal view at eye level, no perspective distortion. One single
+continuous scene that fills the whole image from edge to edge, with no borders and no bars.
+The most recognizable elements are in the upper third, spread across the whole width, large
+and complete. The left side belongs to the same place, only simpler, with nothing in the
+foreground. The lower right area is calm and empty, because a table will cover it.
 
 Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
 slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
@@ -1806,10 +1873,11 @@ beams, a round green stained-glass window without figures, a large blank parchme
 the wall, a shelf with thick closed books and one giant twenty-sided die with blank faces
 at the far right.
 
-Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
-The right two thirds are calm and uncluttered, with their details only near the top and
-the far right edge, because the game is played on top of them. Nothing important in the
-top 10% or the bottom 10% of the image.
+Framing: straight frontal view at eye level, no perspective distortion. One single
+continuous scene that fills the whole image from edge to edge, with no borders and no bars.
+The most recognizable elements are in the upper third, spread across the whole width, large
+and complete. The left side belongs to the same place, only simpler, with nothing in the
+foreground. The lower right area is calm and empty, because a table will cover it.
 
 Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
 slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
@@ -1839,10 +1907,11 @@ Scene: the deck of an old wooden sailing ship at night, lost in calm thick fog. 
 rail across the back, a thick mast and hanging ropes at the far right, two rum barrels, a
 hanging lantern, and a pale blurry moon behind the fog.
 
-Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
-The right two thirds are calm and uncluttered, with their details only near the top and
-the far right edge, because the game is played on top of them. Nothing important in the
-top 10% or the bottom 10% of the image.
+Framing: straight frontal view at eye level, no perspective distortion. One single
+continuous scene that fills the whole image from edge to edge, with no borders and no bars.
+The most recognizable elements are in the upper third, spread across the whole width, large
+and complete. The left side belongs to the same place, only simpler, with nothing in the
+foreground. The lower right area is calm and empty, because a table will cover it.
 
 Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
 slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
@@ -1871,10 +1940,11 @@ glowing blank monitors and an old arcade machine with a blank screen at the far 
 shelf with simple invented toy robots, empty noodle cups, and a window with a dark city
 outside.
 
-Framing: straight frontal view at eye level, no perspective distortion. The left third is plain and empty: a very large character will stand there.
-The right two thirds are calm and uncluttered, with their details only near the top and
-the far right edge, because the game is played on top of them. Nothing important in the
-top 10% or the bottom 10% of the image.
+Framing: straight frontal view at eye level, no perspective distortion. One single
+continuous scene that fills the whole image from edge to edge, with no borders and no bars.
+The most recognizable elements are in the upper third, spread across the whole width, large
+and complete. The left side belongs to the same place, only simpler, with nothing in the
+foreground. The lower right area is calm and empty, because a table will cover it.
 
 Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
 slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
@@ -1883,6 +1953,40 @@ details. Colors: deep purple, dark blue and dark brown, with cyan and pink glows
 colorful characters will be placed in front of it.
 
 Lighting: dark room lit by the soft glow of the screens, gentle purple shadows.
+
+No people, no animals, no characters, no text, no letters, no signs, no frame.
+Neutral white balance: no sepia tint, no film grain, no paper texture.
+Wide image, 16:9 aspect ratio.
+```
+
+### 12.15 Dormilón: su sueño entre nubes
+Guardar como `jefe_dormilon.jpeg`
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume and
+side lighting. Draw only the scenery described below. Do not copy its character, clothes,
+sepia tint, background or cropping.
+
+Background scenery for a 2D video game.
+Scene: a dreamy night sky inside a sleeping man's dream. Big soft clouds shaped like puffy
+bread dough, one gigantic golden croissant shining as the crescent moon, a few round glazed
+buns glowing as stars, and a huge cosy wooden bed with thick blue blankets floating on a
+cloud at the far right. The ground is a wide, calm floor of clouds.
+
+Framing: straight frontal view at eye level, no perspective distortion. One single
+continuous scene that fills the whole image from edge to edge, with no borders and no bars.
+The most recognizable elements are in the upper third, spread across the whole width, large
+and complete. The left side belongs to the same place, only simpler, with nothing in the
+foreground. The lower right area is calm and empty, because a table will cover it.
+
+Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky,
+slightly crooked shapes. Smooth gradual shading. No black outlines, no line art, no flat
+cel shading: shapes are separated by light and shadow. Few big simple shapes, no tiny
+details. Colors: deep blue, soft
+lavender and cream, with golden mustard as the accent. Slightly muted colors and low contrast, because
+colorful characters will be placed in front of it.
+
+Lighting: soft golden light from the croissant moon, gentle blue shadows.
 
 No people, no animals, no characters, no text, no letters, no signs, no frame.
 Neutral white balance: no sepia tint, no film grain, no paper texture.

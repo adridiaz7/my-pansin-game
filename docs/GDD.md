@@ -152,7 +152,7 @@ Son **skins**: todos se comportan igual y solo cambian su **aspecto**, su **voz*
 ### 5.5 Clientes estrella
 - **Concepto fusionado:** los clientes estrella son **personajes con nombre** que vuelven a lo largo de la semana y que, al aparecer, **activan un efecto especial** (lo que antes se llamaba "visita especial"). Cada aparición puede hacer avanzar la historia.
 - **Los diseña el autor**, inspirados en la apariencia de sus amigos y conocidos: adaptará el prompt general de personaje (GUIA-ARTE) a cada uno y decidirá sus reglas especiales. Se hará al final del proyecto.
-- **Hacen de jefe de cada día** (§6.3). Hay seis definidos; falta el séptimo.
+- **Hacen de jefe de cada día** (§6.3). Hay siete, uno por día.
 - **Son los únicos clientes con reglas propias**, para que destaquen sobre los normales (§5.4).
 - Ideas de efectos por si le sirven al autor (ninguna decidida):
   - **Vigilancia:** cada fallo cuenta doble, pero hay un bonus si no fallas nada.
@@ -211,6 +211,7 @@ Al acabar, la persiana vuelve a caer y sale la evaluación del día.
 | **El gigante verde,** con pinzas de juguete por manos, y su compañera bajita, subida a su espalda | Un manual de juego de rol y un dado de 20 caras | **Lanza palomas:** les arranca la cabeza y te las tira |
 | **El pirata:** cansado de la vida y siempre fumando | Un canuto enorme y mucho chocolate | **El humo:** tapa la vista y se aparta con la mano; las toses sacuden la pantalla |
 | **El informático otaku:** alegre y mofletudo | Un ramen gigante | **Ventanas emergentes** con guiños frikis, sin nombres de marcas, que se cierran con la X |
+| **El dormilón:** siempre dormido, en pijama y abrazado a su almohada | Algo que está soñando | **Sueña el pedido:** no lo dice claro y hay que adivinar una parte |
 
 | Jefe | Su mundo | Cómo abre la persiana | Microjuegos propios (*ideas*) |
 |---|---|---|---|
@@ -220,8 +221,9 @@ Al acabar, la persiana vuelve a caer y sale la evaluación del día.
 | **Gigante** | Una taberna de fantasía | Dos pinzas la rasgan | Ordenar y grapar el manual · Parar el dado en el 20 |
 | **Pirata** | Un barco entre la niebla | El humo entra por debajo y lo tapa todo | Enrollar el canuto parejo · Fundir el chocolate sin quemarlo |
 | **Informático** | Su cuarto a oscuras | «Cargando… 99 %» y se deshace a cuadraditos | Escurrir los fideos · Colocar los ingredientes |
+| **Dormilón** | Su sueño entre nubes de masa, con un cruasán por luna | *Idea:* bosteza, se contagia a todos y la persiana cae blanda, como una manta | **Adivina el sueño** (elegido): una silueta borrosa se aclara poco a poco y, cuanto antes se acierta, más paga; luego el sueño mezcla dos cosas y al final hay que apagar despertadores |
 
-**Por decidir:** el séptimo jefe, qué día sale cada uno y las frases de los nuevos. **Mientras no estén hechos, repite el alcalde.**
+**Por decidir:** qué día sale cada uno y las frases de los nuevos. **Mientras no estén hechos, repite el alcalde.**
 
 **Frases del alcalde:**
 
@@ -470,7 +472,7 @@ Pansín **no está siempre en pantalla**. Sus intervenciones dan vida a la tiend
 | Reputación | ¿Cuánta se arrastra de un día al siguiente? |
 | Finales | Contenido concreto de cada final. ¿Rescate parcial cómico? |
 | Clientes | Orden de desbloqueo a lo largo de la semana y paciencia de los que aún no la tienen. |
-| Clientes estrella | El séptimo jefe, el orden de los seis que ya hay y sus frases (§6.3). |
+| Clientes estrella | El orden de los siete jefes y las frases de los nuevos (§6.3). |
 | Microjuegos | ¿Funcionan los 4 microjuegos y productos de la fase 1 o hay que cambiar alguno? Se decide tras jugar el hito 1. |
 | Pansín | Resto de dolencias. |
 | Aprendiz | ¿Se ve al jugador? ¿Tiene nombre o aspecto? |
