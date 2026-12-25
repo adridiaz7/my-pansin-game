@@ -257,7 +257,28 @@ export const es = {
     },
     /** El juego de src/bossgames/bohemio. */
     bohemio: {
-      rules: '',
+      rules:
+        'Caza con el cubo los muslos que saltan de la sartén. Si la carcajada lo llena de pelos, bárrelos con el dedo.',
+      hints: {
+        learn: 'LLEVA EL CUBO A LA SOMBRA',
+        twist: '¡QUE NO CAIGAN!',
+        hairy: '¡BARRE LOS PELOS DEL CUBO!',
+        finale: '¡TOCA AL POLLO PARA PLANTARLE EL CUBO!',
+      },
+      warn: '¡JA…!',
+      laugh: '¡JA! ¡JA! ¡JA!',
+      piece: '¡+1 TROZO!',
+      bounced: '¡BOING!',
+      spoiled: '¡PUAJ! UNO MENOS',
+      clean: '¡LIMPIO!',
+      exit: 'SALIDA',
+      /** Lo que dice el pollo entero. */
+      chicken: {
+        start: '¡YO AL CUBO NO!',
+        slips: ['¡NI HABLAR!', '¡SOY UN ARTISTA!'],
+        pinned: '…vale.',
+        fled: '¡AHÍ OS QUEDÁIS!',
+      },
     },
     /** El juego de src/bossgames/gigante. */
     gigante: {
