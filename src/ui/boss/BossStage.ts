@@ -9,26 +9,14 @@ import {
 } from '../../config';
 import type { BossId } from '../../core/bosses';
 import { SHOP_COUNTER_TEXTURE } from '../story/storySteps';
-import { BOSS_ART } from './bosses';
-import { bossSurface } from './surfaces';
+import { BOSS_ART, TABLE_BOX } from './bosses';
 
 /** Lo que asoma a cada lado en las pantallas más anchas. */
 const LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
-const RIGHT = LEFT + MAX_GAME_WIDTH;
 const INK = 3;
 
-/** La asociación de vecinos: paredes crema y zócalo granate. */
-const HALL = {
-  wall: 0xd9bd8c,
-  stripe: 0xcfb07c,
-  wainscot: 0x6e2a30,
-  panel: 0x7f343a,
-  rail: 0xddb66c,
-  floor: 0x5a3a26,
-  flags: [0xb04a34, 0xe0c060, 0xf7dcc0],
-};
-const WAINSCOT_Y = 330;
-const FLOOR_Y = 478;
+/** Los dorados y granates de la asociación de vecinos, para lo que se le cuelga encima. */
+const HALL = { frame: 0xddb66c, niche: 0x6e2a30, portrait: 0x7f343a };
 
 /** Hacia dónde se acerca: al medio de la sala, algo por debajo. */
 const ZOOM_AT = { x: GAME_WIDTH / 2, y: GAME_HEIGHT * 0.7 };
@@ -59,9 +47,7 @@ const PORTRAITS = [
 ];
 
 /**
- * El mundo del jefe (GDD §6.3): tapa la tienda entera. El del alcalde, la asociación de vecinos, está
- * dibujado por código hasta que haya imagen (PROMPTS §12.8); los que aún no la tienen son un color liso.
- * Sobre qué se juega lo decide `table`.
+ * El mundo del jefe (GDD §6.3): tapa la tienda entera. Delante, la mesa donde se juega, cada uno la suya.
  */
 export class BossStage {
   private readonly world: Phaser.GameObjects.Container;
@@ -104,63 +90,27 @@ export class BossStage {
 }
 
 function backdrop(scene: Phaser.Scene, id: BossId, niche: boolean) {
-  const { world } = BOSS_ART[id];
-  if (world === 'hall') return hallBackdrop(scene, niche);
-  if ('texture' in world) {
-    return [
-      scene.add
-        .image(LEFT, 0, world.texture)
-        .setOrigin(0)
-        .setScale(1 / RENDER_SCALE),
-    ];
-  }
-  return [
-    scene.add.graphics().fillStyle(world.color).fillRect(LEFT, 0, MAX_GAME_WIDTH, GAME_HEIGHT),
-  ];
-}
-
-function hallBackdrop(scene: Phaser.Scene, niche: boolean) {
-  const hall = scene.add.graphics();
-  drawHall(hall);
-  if (niche) drawNiche(hall);
-  const portraits = [...PORTRAITS, ...(niche ? NICHE_PORTRAITS : [{ x: 714, y: 66 }])];
-  return [hall, ...portraits.flatMap((at) => portrait(scene, at))];
-}
-
-function drawHall(g: Phaser.GameObjects.Graphics): void {
-  g.fillStyle(HALL.wall).fillRect(LEFT, 0, MAX_GAME_WIDTH, WAINSCOT_Y);
-  g.fillStyle(HALL.stripe);
-  for (let x = LEFT; x < RIGHT; x += 48) g.fillRect(x, 0, 24, WAINSCOT_Y);
-
-  g.fillStyle(HALL.wainscot).fillRect(LEFT, WAINSCOT_Y, MAX_GAME_WIDTH, FLOOR_Y - WAINSCOT_Y);
-  g.lineStyle(INK, COLORS.ink, 0.6);
-  for (let x = LEFT + 8; x < RIGHT; x += 80) {
-    g.fillStyle(HALL.panel).fillRect(x, WAINSCOT_Y + 26, 64, FLOOR_Y - WAINSCOT_Y - 42);
-    g.strokeRect(x, WAINSCOT_Y + 26, 64, FLOOR_Y - WAINSCOT_Y - 42);
-  }
-  g.fillStyle(COLORS.ink).fillRect(LEFT, WAINSCOT_Y - INK, MAX_GAME_WIDTH, 10 + INK * 2);
-  g.fillStyle(HALL.rail).fillRect(LEFT, WAINSCOT_Y, MAX_GAME_WIDTH, 10);
-  g.fillStyle(COLORS.ink).fillRect(LEFT, FLOOR_Y - INK, MAX_GAME_WIDTH, INK);
-  g.fillStyle(HALL.floor).fillRect(LEFT, FLOOR_Y, MAX_GAME_WIDTH, GAME_HEIGHT - FLOOR_Y);
-
-  // Banderines de la última verbena, que nadie ha quitado.
-  const flag = 30;
-  g.lineStyle(INK, COLORS.ink);
-  for (let i = 0; LEFT + i * flag < RIGHT; i++) {
-    const x = LEFT + i * flag;
-    const y = 6 + Math.abs(Math.sin((i / 8) * Math.PI)) * 9;
-    g.fillStyle(HALL.flags[i % HALL.flags.length]!);
-    g.fillTriangle(x + 3, y, x + flag - 3, y, x + flag / 2, y + 22);
-    g.strokeTriangle(x + 3, y, x + flag - 3, y, x + flag / 2, y + 22);
-  }
+  const { world, portraits } = BOSS_ART[id];
+  const image = scene.add
+    .image(LEFT, 0, world)
+    .setOrigin(0)
+    .setScale(1 / RENDER_SCALE);
+  if (!portraits) return [image];
+  const hung = [...PORTRAITS, ...(niche ? NICHE_PORTRAITS : [{ x: 714, y: 66 }])].flatMap((at) =>
+    portrait(scene, at),
+  );
+  if (!niche) return [image, ...hung];
+  const alcove = scene.add.graphics();
+  drawNiche(alcove);
+  return [image, alcove, ...hung];
 }
 
 function drawNiche(g: Phaser.GameObjects.Graphics): void {
   const { x, width, bottom } = NICHE;
   g.fillStyle(COLORS.ink).fillRect(x - 8, 0, width + 16, bottom);
-  g.fillStyle(HALL.rail).fillRect(x - 5, 0, width + 10, bottom);
+  g.fillStyle(HALL.frame).fillRect(x - 5, 0, width + 10, bottom);
   g.fillStyle(COLORS.ink).fillRect(x, 0, width, bottom);
-  g.fillStyle(HALL.wainscot).fillRect(x + INK, 0, width - INK * 2, bottom);
+  g.fillStyle(HALL.niche).fillRect(x + INK, 0, width - INK * 2, bottom);
 }
 
 function portrait(scene: Phaser.Scene, { x, y }: { x: number; y: number }) {
@@ -176,18 +126,24 @@ function portrait(scene: Phaser.Scene, { x, y }: { x: number; y: number }) {
         height + margin * 2,
       );
   box(9, COLORS.ink);
-  box(6, HALL.rail);
+  box(6, HALL.frame);
   box(2, COLORS.ink);
-  box(0, HALL.panel);
+  box(0, HALL.portrait);
   const image = scene.add.image(x, y + height / 2, texture).setOrigin(0.5, 1);
   image.setScale(height / image.height);
   return [frame, image];
 }
 
-/** La madera la usan los que no tienen superficie propia y el juego de pedidos, pensado para verse sobre ella. */
+/** Con el juego de pedidos, la madera del mostrador: está pensado para verse sobre ella. */
 function table(scene: Phaser.Scene, id: BossId, orders: boolean) {
-  const own = orders ? undefined : bossSurface(scene, id);
-  if (own) return [own];
+  if (!orders) {
+    return [
+      scene.add
+        .image(TABLE_BOX.x, TABLE_BOX.y, BOSS_ART[id].table)
+        .setOrigin(0)
+        .setScale(1 / RENDER_SCALE),
+    ];
+  }
   const { x, y, width, height } = TABLE;
   const edge = scene.add
     .graphics()

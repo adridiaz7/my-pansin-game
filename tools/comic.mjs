@@ -2,7 +2,8 @@
 // Uso: node tools/comic.mjs <personaje|todos> [carpeta-salida=assets/sprites] [--hoja=<ruta.png>]
 //      node tools/comic.mjs --fondo=<fondo> [carpeta-salida=assets/backgrounds]
 //      node tools/comic.mjs --objeto=<objeto> [carpeta-salida=assets/objects]
-// Cada uno tiene su ficha: tools/personajes/<personaje>.mjs, tools/fondos/ y tools/objetos/.
+//      node tools/comic.mjs --mesa=<mesa> [carpeta-salida=assets/backgrounds]
+// Cada uno tiene su ficha: tools/personajes/<personaje>.mjs, tools/fondos/, tools/objetos/ y tools/mesas/.
 import sharp from 'sharp';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,6 +15,8 @@ import {
   oscurecerCejas,
   separarCejas,
 } from './comic-caras.mjs';
+import { LIENZO, ZONA } from './mesa/lienzo.mjs';
+import { sinColumnas, trozos } from './mesa/trozos.mjs';
 
 export const ESTADOS = ['tranquilo', 'alterado', 'enfadado'];
 
@@ -450,6 +453,154 @@ export async function generarObjeto(ficha) {
   return { imagen, ampliado: util / caja.width };
 }
 
+/** Copia un trozo limpio del dibujo sobre lo que sobra, con el borde difuminado. */
+function limpiar(data, ancho, { zona: [x, y, w, h], de: [ox, oy], borde = 10 }) {
+  const original = Buffer.from(data);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const mezcla = acotar(Math.min(i, j, w - 1 - i, h - 1 - j) / borde);
+      const a = ((y + j) * ancho + x + i) * 4;
+      const b = ((oy + j) * ancho + ox + i) * 4;
+      for (let c = 0; c < 4; c++) {
+        data[a + c] = original[a + c] * (1 - mezcla) + original[b + c] * mezcla;
+      }
+    }
+  }
+}
+
+/** Una pieza suelta del original ya recortado, para recolocarla; `ovalo` la saca redonda. */
+function pieza(data, ancho, [x, y, w, h], ovalo) {
+  const out = Buffer.alloc(w * h * 4);
+  for (let j = 0; j < h; j++) {
+    data.copy(out, j * w * 4, ((y + j) * ancho + x) * 4, ((y + j) * ancho + x + w) * 4);
+    for (let i = 0; ovalo && i < w; i++) {
+      if (Math.hypot((i + 0.5) / w - 0.5, (j + 0.5) / h - 0.5) > 0.5) out[(j * w + i) * 4 + 3] = 0;
+    }
+  }
+  return { input: out, raw: { width: w, height: h, channels: 4 } };
+}
+
+/**
+ * La mesa de un jefe: recortada del gris y troceada (tools/mesa/trozos.mjs) para que su parte lisa caiga justo
+ * sobre la zona de juego, en un lienzo igual para todas, al doble de su tamaño en el juego. La ficha da
+ * `liso`, `escala`, `corte` y `repetir` (ver `trozos`) en píxeles del original. Opcional: `limpiar` borra
+ * adornos, `piezas` los recoloca, `franjas` quita columnas enteras y `ajustes` cambia el estilo.
+ */
+export async function generarMesa(ficha) {
+  const { data, info } = await sharp(ficha.imagen)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  quitarFondo(data, width, height, true, ficha.tolerancia);
+  const recortada = Buffer.from(data);
+  for (const zona of ficha.limpiar ?? []) limpiar(data, width, zona);
+
+  // Sin las franjas que sobran.
+  const { tramos, x: correr } = sinColumnas(width, ficha.franjas);
+  const ancho = correr(width);
+  const junta = Buffer.alloc(ancho * height * 4);
+  for (let j = 0; j < height; j++) {
+    let o = j * ancho * 4;
+    for (const [x0, x1] of tramos) {
+      data.copy(junta, o, (j * width + x0) * 4, (j * width + x1) * 4);
+      o += (x1 - x0) * 4;
+    }
+  }
+  const caja = [ancho, height, 0, 0];
+  for (let i = 0; i < ancho * height; i++) {
+    if (!junta[i * 4 + 3]) continue;
+    const [x, y] = [i % ancho, Math.floor(i / ancho)];
+    caja[0] = Math.min(caja[0], x);
+    caja[1] = Math.min(caja[1], y);
+    caja[2] = Math.max(caja[2], x + 1);
+    caja[3] = Math.max(caja[3], y + 1);
+  }
+
+  const [ix0, iy0, ix1, iy1] = ficha.liso;
+  const { partes } = trozos({
+    caja,
+    liso: [correr(ix0), iy0, correr(ix1), iy1],
+    escala: ficha.escala,
+    corte: ficha.corte,
+    repetir: ficha.repetir,
+    area: ZONA,
+  });
+
+  // De píxeles de juego a píxeles de trabajo.
+  const zoom = 2 * ESCALA_TRABAJO;
+  const [w, h] = [Math.round(LIENZO.width * zoom), Math.round(LIENZO.height * zoom)];
+  const enX = (v) => Math.round((v - LIENZO.x) * zoom);
+  const enY = (v) => Math.round((v - LIENZO.y) * zoom);
+  const capa = async (origen, tamano, left, top) => {
+    let escalado = sharp(origen.input, { raw: origen.raw });
+    if (origen.extract) escalado = escalado.extract(origen.extract);
+    const input = await escalado
+      .resize(...tamano, { fit: 'fill' })
+      .raw()
+      .toBuffer();
+    return { input, raw: { width: tamano[0], height: tamano[1], channels: 4 }, left, top };
+  };
+  const capas = await Promise.all([
+    ...partes.map(({ src, dst }) =>
+      capa(
+        { input: junta, raw: { width: ancho, height, channels: 4 }, extract: src },
+        [enX(dst.x1) - enX(dst.x0), enY(dst.y1) - enY(dst.y0)],
+        enX(dst.x0),
+        enY(dst.y0),
+      ),
+    ),
+    ...(ficha.piezas ?? []).map(({ de, en: [cx, cy], escala, ovalo }) => {
+      const tamano = [Math.round(de[2] * escala * zoom), Math.round(de[3] * escala * zoom)];
+      return capa(
+        pieza(recortada, width, de, ovalo),
+        tamano,
+        enX(cx) - Math.round(tamano[0] / 2),
+        enY(cy) - Math.round(tamano[1] / 2),
+      );
+    }),
+  ]);
+  const lienzo = await sharp({
+    create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    .composite(capas)
+    .raw()
+    .toBuffer();
+
+  const forma = await suavizar(
+    Buffer.from(Uint8Array.from({ length: w * h }, (_, i) => (lienzo[i * 4 + 3] > 127 ? 255 : 0))),
+    w,
+    h,
+    Math.max(1, ficha.escala * zoom),
+  );
+  const n = w * h;
+  const [rgb, alfa, tono] = [Buffer.alloc(n * 3), Buffer.alloc(n), Buffer.alloc(n)];
+  const media = [0, 0, 0];
+  let dentro = 0;
+  for (let i = 0; i < n; i++) {
+    // Come un píxel del original por el borde, donde el color se mezcla con el gris.
+    if (forma[i] <= (ficha.umbral ?? 200)) continue;
+    alfa[i] = 255;
+    dentro++;
+    for (let c = 0; c < 3; c++) media[c] += lienzo[i * 4 + c];
+  }
+  for (let i = 0; i < n; i++) {
+    for (let c = 0; c < 3; c++) rgb[i * 3 + c] = alfa[i] ? lienzo[i * 4 + c] : media[c] / dentro;
+    tono[i] = luz(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]);
+  }
+  const out = await entintar({ rgb, alfa, tono, w, h }, ficha.tonos ?? 16, {
+    ...ESTILO.personaje,
+    papel: 0.22,
+    contraste: 1,
+    brillo: 122,
+    ...ficha.ajustes,
+  });
+  return sharp(out, { raw: { width: w, height: h, channels: 4 } })
+    .resize(LIENZO.width * 2, LIENZO.height * 2, { fit: 'fill' })
+    .webp({ quality: 82 })
+    .toBuffer();
+}
+
 // ---------------- Principal ----------------
 /**
  * Genera los estados que tenga la ficha (el tranquilo siempre) y sus `poses`: las que no salen de retocar
@@ -508,6 +659,17 @@ if (fondo) {
   const imagen = await generarFondo(ficha);
   writeFileSync(join(destino, `${fondo}.webp`), imagen);
   console.log('·', `${fondo}.webp`, `${Math.round(imagen.length / 1024)} kB`);
+  process.exit(0);
+}
+
+const mesa = opcion('mesa');
+if (mesa) {
+  const { default: ficha } = await import(new URL(`./mesas/${mesa}.mjs`, import.meta.url));
+  const [destino = 'assets/backgrounds'] = sueltos;
+  mkdirSync(destino, { recursive: true });
+  const imagen = await generarMesa(ficha);
+  writeFileSync(join(destino, `mesa_${mesa}.webp`), imagen);
+  console.log('·', `mesa_${mesa}.webp`, `${Math.round(imagen.length / 1024)} kB`);
   process.exit(0);
 }
 
