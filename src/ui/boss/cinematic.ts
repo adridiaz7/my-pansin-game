@@ -100,9 +100,11 @@ function tremor(sinceMs: number): number {
   return Math.sin(sinceMs / 17 + 1) * shakePx * (1 - sinceMs / shakeMs);
 }
 
-/** Lo que se queda en pantalla su frase de entrada. */
-export const readingMs = (line: string): number =>
-  Math.max(BOSS_UI.intro.talkMs, line.length * BOSS_UI.intro.readMsPerLetter);
+/** Lo que se queda en pantalla su frase de entrada: lo que se tarda en leerla o en decirla. */
+export function readingMs(line: string, voiceMs = 0): number {
+  const { talkMs, readMsPerLetter, afterVoiceMs } = BOSS_UI.intro;
+  return Math.max(talkMs, line.length * readMsPerLetter, voiceMs + afterVoiceMs);
+}
 
 /** `talkMs`: lo que dura su frase (`readingMs`). */
 export function createBossIntro(
