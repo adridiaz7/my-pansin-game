@@ -404,13 +404,14 @@ describe('el ritmo', () => {
   it('quien no falla llega al final con tiempo de sobra, pero no tanto como para relajarse', () => {
     const spare = play(0).map((ms) => ms ?? 0);
     const mean = spare.reduce((a, b) => a + b) / spare.length;
-    expect(Math.min(...spare)).toBeGreaterThan(8_000);
-    expect(mean).toBeGreaterThan(10_000);
-    expect(mean).toBeLessThan(16_000);
+    expect(Math.min(...spare)).toBeGreaterThan(12_000);
+    expect(mean).toBeGreaterThan(15_000);
+    expect(mean).toBeLessThan(21_000);
   });
 
-  it('un fallo se perdona, y tres casi seguro dejan sin final', () => {
-    expect(lost(1)).toBe(0);
-    expect(lost(3)).toBeGreaterThan(0.75);
+  it('dos fallos se perdonan, y tres ponen en peligro el final', () => {
+    expect(lost(2)).toBe(0);
+    expect(lost(3)).toBeGreaterThan(0.5);
+    expect(lost(4)).toBeGreaterThan(0.85);
   });
 });

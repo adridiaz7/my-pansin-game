@@ -14,9 +14,13 @@ export const WRITER = {
   learnPieces: 3,
   reward: 80,
   /** `letterMs`: cada letra. `dotMs`: lo que tarda el punto tras la última, el margen para tachar. */
-  learn: { letterMs: 85, dotMs: 1_800 },
-  twist: { letterMs: 70, dotMs: 1_700 },
-  /** Lo que se ve cómo ha quedado una frase antes de empezar la siguiente. */
+  learn: { letterMs: 80, dotMs: 1_800 },
+  twist: { letterMs: 60, dotMs: 1_700 },
+  /**
+   * Lo que se ve cómo ha quedado antes de la siguiente frase: poco si no ha pasado nada malo, para no
+   * frenar; más si algo ha caído o ha robado, que hay que verlo.
+   */
+  goodRestMs: 450,
   restMs: 900,
   /** Tras tachar la que no era: sin poder tocar, y la frase (ya perdida) se acaba de escribir antes. */
   stunMs: 600,
@@ -217,7 +221,7 @@ export function createWriter({
   const settle = (how: Outcome) => {
     outcome = how;
     step = 'rest';
-    remainingMs = rules.restMs;
+    remainingMs = how === 'hit' || how === 'stolen' ? rules.restMs : rules.goodRestMs;
   };
 
   const gain = () => {
