@@ -7,10 +7,12 @@ import { drawBox, INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
 import {
   CLOUD_COLOR,
+  addClock,
+  addJar,
   cardTexture,
-  drawClock,
   drawCloud,
-  drawJar,
+  poseClock,
+  type Clock,
   DREAM_COLOR,
   dreamBounds,
   dreamTexture,
@@ -42,6 +44,8 @@ const DIM = 0x8a7f78;
 /** Un color por sueño del tarro, de abajo arriba. */
 const PUFFS = [0xe89ab0, 0xf0b868, 0xe8dc70, 0x9ccc7a, 0x7cc4c8, 0x8aa0e8, 0xb890e0];
 const MAX_CARDS = 5;
+/** Lo de dentro del tarro dibujado, sin el cuello ni el corcho: ahí se apilan los sueños. */
+const INSIDE = { top: JAR.y + 45, bottom: JAR.y + JAR.height - 4 };
 /** Lo que se grita ocupa el sitio de la pista, para no tapar el sueño. */
 const SAID_AT = { x: DREAM_AT.x, y: HINT_Y };
 
@@ -71,6 +75,7 @@ export class SleeperView {
   private readonly dreams: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
   private readonly finale: Phaser.GameObjects.Graphics;
+  private readonly clocks: Clock[];
   private readonly noiseText: Phaser.GameObjects.Text;
   private readonly hint: Phaser.GameObjects.Text;
   private readonly shoutText: Phaser.GameObjects.Text;
@@ -140,11 +145,11 @@ export class SleeperView {
       ...this.cards.map(({ box }) => box),
     ]);
 
-    const jar = graphics();
-    drawJar(jar, JAR);
+    const jar = addJar(scene, JAR);
     this.dreams = graphics();
     this.count = sticker(30).setPosition(JAR.x + JAR.width / 2, JAR.y + JAR.height + 20);
     this.finale = graphics();
+    this.clocks = SLOTS.map(() => addClock(scene));
     this.noiseText = sticker(18).setPosition(METER.x - 46, METER.y + METER.height / 2);
     this.hint = sticker(19).setPosition(DREAM_AT.x, HINT_Y);
     this.shoutText = sticker(40, '#e0c060');
@@ -156,6 +161,7 @@ export class SleeperView {
         this.dreams,
         this.count,
         this.finale,
+        ...this.clocks.map(({ root }) => root),
         this.noiseText,
         this.hint,
         this.shoutText,
@@ -363,14 +369,14 @@ export class SleeperView {
     if (values.length > this.shown) this.popMs = POP_MS;
     this.shown = values.length;
     const g = this.dreams.clear();
-    const layer = (JAR.height - 12) / total;
+    const layer = (INSIDE.bottom - INSIDE.top) / total;
     for (let i = 0; i < total; i++) {
-      const y = JAR.y + JAR.height - 6 - layer * (i + 0.5);
+      const y = INSIDE.bottom - layer * (i + 0.5);
       const x = JAR.x + JAR.width / 2;
       const value = values[i];
       if (value === undefined) {
         // El hueco, para saber cuánto falta.
-        g.lineStyle(2, 0x6a5c86).strokeRoundedRect(x - 36, y - layer / 2 + 3, 72, layer - 6, 7);
+        g.lineStyle(2, 0x6a5c86).strokeRoundedRect(x - 36, y - layer / 2 + 3, 72, layer - 6, 5);
         continue;
       }
       const top = i === values.length - 1 ? Math.sin((this.popMs / POP_MS) * Math.PI) : 0;
@@ -380,11 +386,9 @@ export class SleeperView {
       g.fillStyle(COLORS.ink);
       for (const dx of [-28, -9, 10, 29]) g.fillCircle(x + dx, y, half + 2);
       g.fillStyle(color);
-      for (const dx of [-28, -9, 10, 29]) g.fillCircle(x + dx, y, half - 1);
+      for (const dx of [-28, -9, 10, 29]) g.fillCircle(x + dx, y, half);
       g.fillStyle(0xffffff, value > 0.9 ? 0.9 : 0.3).fillCircle(x - 30, y - 3, 3);
     }
-    // El brillo del cristal.
-    g.fillStyle(0xffffff, 0.22).fillRoundedRect(JAR.x + 7, JAR.y + 10, 8, JAR.height - 40, 4);
     this.count.setText(`${values.length}/${total}`);
   }
 
@@ -395,6 +399,7 @@ export class SleeperView {
     const visible = alarms !== null && fade > 0;
     this.noiseText.setVisible(visible).setText(es.boss.dormilon.noise).setAlpha(fade);
     g.setAlpha(fade);
+    for (const { root } of this.clocks) root.setVisible(false);
     if (!visible) return;
     this.drawEye(g, noise);
 
@@ -414,7 +419,13 @@ export class SleeperView {
           y: this.hop.from.y + (at.y - this.hop.from.y) * t - Math.sin(t * Math.PI) * 50,
         };
       }
-      drawClock(g, at, { ringing: alarm.ringing, runner: alarm.jumps > 0, timeMs: this.timeMs });
+      const clock = this.clocks[i]!;
+      clock.root.setVisible(true).setAlpha(fade);
+      poseClock(clock, at, {
+        ringing: alarm.ringing,
+        runner: alarm.jumps > 0,
+        timeMs: this.timeMs,
+      });
     }
   }
 

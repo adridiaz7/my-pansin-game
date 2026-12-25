@@ -1,5 +1,12 @@
-/** El dibujo de las cosas del sueño: siluetas a textura, despertadores, nube y tarro. */
+/**
+ * El dibujo de las cosas del sueño: las siluetas y la nube, por código; el despertador, el tarro, la oveja
+ * y la valla son imágenes (`tools/objetos/jefe_dormilon_*`).
+ */
 import type * as Phaser from 'phaser';
+import fenceUrl from '../../../assets/sprites/jefe_dormilon_valla.webp';
+import clockUrl from '../../../assets/sprites/jefe_dormilon_despertador.webp';
+import sheepUrl from '../../../assets/sprites/jefe_dormilon_oveja.webp';
+import jarUrl from '../../../assets/sprites/jefe_dormilon_tarro.webp';
 import { COLORS, RENDER_SCALE } from '../../config';
 import type { Point, Rect } from '../../ui/coords';
 import { isPart, type Thing } from './logic';
@@ -17,6 +24,21 @@ import {
 export const DREAM_COLOR = 0x5b4a8a;
 export const CLOUD_COLOR = 0xf4eefc;
 const INK_WIDTH = 3;
+const CLOCK = 'dormilon-despertador';
+const JAR_ART = 'dormilon-tarro';
+export const SHEEP_ART = 'dormilon-oveja';
+export const FENCE_ART = 'dormilon-valla';
+/** La esfera dentro de la imagen del despertador (las campanas quedan por encima) y su radio. */
+const DIAL = { x: 0.47, y: 0.6, r: 23 };
+/** El color del despertador callado: apagado, para que canten los que suenan. */
+const ASLEEP = { tint: 0x8d8580, face: 0xc9bfae };
+
+export function preloadNight(scene: Phaser.Scene): void {
+  scene.load.image(CLOCK, clockUrl);
+  scene.load.image(JAR_ART, jarUrl);
+  scene.load.image(SHEEP_ART, sheepUrl);
+  scene.load.image(FENCE_ART, fenceUrl);
+}
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
@@ -111,57 +133,75 @@ export function drawCloud(g: Phaser.GameObjects.Graphics, rect: Rect, color: num
   }
 }
 
-/** Un despertador centrado en `at`. `runner`: el saltarín, que enseña los pies. */
-export function drawClock(
-  g: Phaser.GameObjects.Graphics,
+export interface Clock {
+  readonly root: Phaser.GameObjects.Container;
+  readonly legs: Phaser.GameObjects.Graphics;
+  readonly image: Phaser.GameObjects.Image;
+  readonly over: Phaser.GameObjects.Graphics;
+}
+
+/** Un despertador: la imagen y, por detrás y por delante, lo que se mueve. */
+export function addClock(scene: Phaser.Scene): Clock {
+  const legs = scene.add.graphics();
+  const image = scene.add
+    .image(0, 0, CLOCK)
+    .setOrigin(DIAL.x, DIAL.y)
+    .setScale(1 / RENDER_SCALE);
+  const over = scene.add.graphics();
+  return { root: scene.add.container(0, 0, [legs, image, over]), legs, image, over };
+}
+
+/** Lo pone en `at` (el centro de la esfera). `runner`: el saltarín, que enseña los pies. */
+export function poseClock(
+  { root, legs, image, over }: Clock,
   at: Point,
   { ringing, runner, timeMs }: { ringing: boolean; runner: boolean; timeMs: number },
-) {
-  const x = at.x + (ringing ? Math.sin(timeMs / (runner ? 22 : 34) + at.y) * 3 : 0);
-  const y = at.y - (runner && ringing ? Math.abs(Math.sin(timeMs / 90)) * 7 : 0);
-  const body = ringing ? COLORS.button : 0x8a7f78;
-  // Las patas: el saltarín, zapatillas y todo.
-  g.lineStyle(9, COLORS.ink);
-  for (const side of [-1, 1]) {
-    g.lineBetween(x + side * 18, y + 22, x + side * (runner ? 30 : 26), y + 40);
-    if (runner) g.fillStyle(COLORS.ink).fillEllipse(x + side * 36, y + 41, 24, 12);
-    if (runner) g.fillStyle(COLORS.timer).fillEllipse(x + side * 36, y + 41, 17, 6);
-  }
-  for (const side of [-1, 1]) {
-    g.fillStyle(COLORS.ink).fillCircle(x + side * 24, y - 30, 17);
-    g.fillStyle(COLORS.timer).fillCircle(x + side * 24, y - 30, 13);
-  }
-  g.fillStyle(COLORS.ink).fillCircle(x, y, 37);
-  g.fillStyle(body).fillCircle(x, y, 33);
-  g.fillStyle(COLORS.flour).fillCircle(x, y, 24);
-  g.lineStyle(4, COLORS.ink);
-  if (ringing) {
-    g.lineBetween(x, y, x, y - 17);
-    g.lineBetween(x, y, x + 12, y + 5);
-    // El badajo y las ondas del ruido.
-    g.fillStyle(COLORS.ink).fillCircle(x + Math.sin(timeMs / 30) * 8, y - 40, 5);
-    const wave = (timeMs / 260) % 1;
-    g.lineStyle(3, COLORS.ink, 1 - wave);
+): void {
+  root.setPosition(
+    at.x + (ringing ? Math.sin(timeMs / (runner ? 22 : 34) + at.y) * 3 : 0),
+    at.y - (runner && ringing ? Math.abs(Math.sin(timeMs / 90)) * 7 : 0),
+  );
+  if (ringing) image.clearTint();
+  else image.setTint(ASLEEP.tint);
+  legs.clear();
+  over.clear();
+  // Las patas del saltarín, zapatillas y todo.
+  if (runner) {
+    legs.lineStyle(9, COLORS.ink);
     for (const side of [-1, 1]) {
-      const from = x + side * (44 + wave * 9);
-      g.lineBetween(from, y - 18, from + side * 6, y - 27);
-      g.lineBetween(from, y, from + side * 9, y);
+      legs.lineBetween(side * 18, 22, side * 32, 42);
+      over.fillStyle(COLORS.ink).fillEllipse(side * 36, 42, 24, 12);
+      over.fillStyle(COLORS.timer).fillEllipse(side * 36, 42, 17, 6);
+    }
+  }
+  if (ringing) {
+    // Las ondas del ruido.
+    const wave = (timeMs / 260) % 1;
+    over.lineStyle(3, COLORS.ink, 1 - wave);
+    for (const side of [-1, 1]) {
+      const from = side * (42 + wave * 9);
+      over.lineBetween(from, -18, from + side * 6, -27);
+      over.lineBetween(from, 0, from + side * 9, 0);
     }
   } else {
-    // Callado: dos ojos cerrados.
-    g.lineBetween(x - 14, y - 2, x - 5, y + 3);
-    g.lineBetween(x + 14, y - 2, x + 5, y + 3);
-    g.lineBetween(x - 6, y + 12, x + 6, y + 12);
+    // Callado: dos ojos cerrados sobre la esfera.
+    over.fillStyle(ASLEEP.face).fillCircle(0, 0, DIAL.r - 2);
+    // Párpados curvados hacia abajo y boca de ronquido: dormido, no enfadado.
+    over.lineStyle(3, COLORS.ink);
+    for (const side of [-1, 1]) {
+      over.beginPath();
+      over.arc(side * 9, -5, 6, Math.PI * 0.15, Math.PI * 0.85);
+      over.strokePath();
+    }
+    over.strokeCircle(0, 10, 4);
   }
 }
 
-/** El tarro, sin lo de dentro. */
-export function drawJar(back: Phaser.GameObjects.Graphics, rect: Rect) {
-  const { x, y, width, height } = rect;
-  back.fillStyle(COLORS.ink).fillRoundedRect(x - 4, y - 4, width + 8, height + 8, 20);
-  back.fillStyle(0x3a2e52).fillRoundedRect(x, y, width, height, 16);
-  back.fillStyle(COLORS.ink).fillRoundedRect(x + 8, y - 20, width - 16, 20, 6);
-  back.fillStyle(COLORS.counterEdge).fillRoundedRect(x + 12, y - 16, width - 24, 12, 4);
-}
+/** El tarro vacío, apoyado en la base de su caja: los sueños se pintan encima. */
+export const addJar = (scene: Phaser.Scene, { x, y, width, height }: Rect) =>
+  scene.add
+    .image(x + width / 2, y + height + 8, JAR_ART)
+    .setOrigin(0.5, 1)
+    .setScale(1 / RENDER_SCALE);
 
 export const dreamBounds = (things: readonly Thing[]) => boundsOf(dreamShapes(things));
