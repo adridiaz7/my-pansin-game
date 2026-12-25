@@ -340,7 +340,7 @@ export const es = {
           'ÉL: Siete reliquias reunidas. Que hablen los dados.\nELLA: Tres horas llevas hablando tú.',
           'ÉL: Como director de juego, declaro: a vida o muerte.\nELLA: Declaro que tengo hambre.',
         ],
-        next: 'AHORA: el dado va a caer en 1. Cada vez que vaya a pararse, ¡empújalo hasta el 20!',
+        next: 'AHORA: ¡empuja el dado\nhasta el 20! Tócalo\ncada vez que vaya\na pararse.',
         skip: 'TOCA PARA SEGUIR',
       },
       /** El bis: el reparto del tesoro, llueven dados y se cazan los 20. */
