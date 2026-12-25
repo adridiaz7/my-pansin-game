@@ -158,3 +158,27 @@ test('bohemio: ganando con el reloj apurado no hay bis y cobra lo de siempre', a
   expect(end.result!.leftMs).toBeLessThan(SHOW.encore.minLeftMs);
   expect(errors).toEqual([]);
 });
+
+test('gigante: intermedio que se salta, y bis de dados que paga más de 80', async ({ page }) => {
+  const errors = await startFight(page, 'gigante');
+  const before = await botUntil(page, ['intermission']);
+  expect(before.pieces).toBe(7);
+  await advance(page, 300);
+  // Dentro de la guarda no vale.
+  await touch(page);
+  expect((await state(page)).boss).toMatchObject({ phase: 'intermission', leftMs: before.leftMs });
+  await advance(page, SHOW.intermission.guardMs);
+  await touch(page);
+  expect((await state(page)).boss!.phase).toBe('finale');
+
+  const bis = await botUntil(page, ['encore']);
+  expect(bis.leftMs).toBeGreaterThanOrEqual(SHOW.encore.minLeftMs);
+  expect(bis.result).toBeNull();
+  await botUntil(page, ['ended']);
+  await wait(page, 'results', LONG_MS);
+  const { boss, summary } = await state(page);
+  expect(boss!.result).toMatchObject({ completed: true, pieces: 7, leftMs: 0 });
+  expect(summary!.boss!.coins).toBeGreaterThan(80);
+  expect(summary!.boss!.coins).toBeLessThanOrEqual(80 + SHOW.encore.maxCoins);
+  expect(errors).toEqual([]);
+});

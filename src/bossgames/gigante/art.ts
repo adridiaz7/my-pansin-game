@@ -15,19 +15,19 @@ const polygon = (sides: number, radius: number, turn = 0) =>
 export const BONE = { fill: 0xe8d8b0, light: 0xfbf0d2, dark: 0xb89c70, darker: 0x8f764f };
 
 /** Un dado de veinte visto de frente: seis lados y la cara del número en el centro. */
-export function drawDie(g: G, radius: number, fill = BONE.fill): void {
+export function drawDie(g: G, radius: number, fill = BONE.fill, tones = BONE): void {
   g.clear();
   const rim = polygon(6, radius);
   const face = polygon(3, radius * 0.64);
   g.fillStyle(fill).fillPoints(rim, true);
   const shade = (color: number, ...points: Phaser.Math.Vector2[]) =>
     g.fillStyle(color).fillPoints(points, true);
-  shade(BONE.light, rim[0]!, rim[5]!, face[0]!);
-  shade(BONE.light, rim[5]!, face[2]!, face[0]!);
-  shade(BONE.dark, rim[1]!, rim[2]!, face[1]!);
-  shade(BONE.dark, rim[2]!, rim[3]!, face[1]!);
-  shade(BONE.darker, rim[3]!, rim[4]!, face[2]!);
-  shade(BONE.darker, rim[3]!, face[2]!, face[1]!);
+  shade(tones.light, rim[0]!, rim[5]!, face[0]!);
+  shade(tones.light, rim[5]!, face[2]!, face[0]!);
+  shade(tones.dark, rim[1]!, rim[2]!, face[1]!);
+  shade(tones.dark, rim[2]!, rim[3]!, face[1]!);
+  shade(tones.darker, rim[3]!, rim[4]!, face[2]!);
+  shade(tones.darker, rim[3]!, face[2]!, face[1]!);
   g.lineStyle(radius > 40 ? 3 : 1.5, COLORS.ink, 0.8).strokePoints(face, true, true);
   // De cada punta de la cara salen las aristas hacia el borde.
   const edges: [number, number[]][] = [
@@ -40,6 +40,10 @@ export function drawDie(g: G, radius: number, fill = BONE.fill): void {
       g.lineBetween(face[corner]!.x, face[corner]!.y, rim[end]!.x, rim[end]!.y);
   g.lineStyle(radius > 40 ? INK + 2 : 3, COLORS.ink).strokePoints(rim, true, true);
 }
+
+/** Los dados de la lluvia: el 20, de oro; los demás, de piedra apagada. */
+export const GOLD = { fill: 0xffd75a, light: 0xfff0b0, dark: 0xe09a30, darker: 0xa86a18 };
+export const STONE = { fill: 0x6e747c, light: 0x8a9098, dark: 0x565b63, darker: 0x43474e };
 
 export const BOOKLET_COLORS = [0xb04a34, 0x8fae5a, 0x7c9cb0, 0xe09a30, 0x8a5a8a, 0x4f8a80];
 

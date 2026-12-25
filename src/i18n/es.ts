@@ -332,6 +332,29 @@ export const es = {
         crit: 'Trozo de regalo',
         finale: 'Toca el dado cuando vaya a pararse',
       },
+      /** El intermedio: él, solemne como director de juego; ella, harta. Luego, lo que toca en el final. */
+      intermission: {
+        gag: '¡SILENCIO!',
+        lines: [
+          'ÉL: La última tirada decidirá el destino del reino.\nELLA: Que tires YA, pesado.',
+          'ÉL: Siete reliquias reunidas. Que hablen los dados.\nELLA: Tres horas llevas hablando tú.',
+          'ÉL: Como director de juego, declaro: a vida o muerte.\nELLA: Declaro que tengo hambre.',
+        ],
+        next: 'AHORA: el dado va a caer en 1. Cada vez que vaya a pararse, ¡empújalo hasta el 20!',
+        skip: 'TOCA PARA SEGUIR',
+      },
+      /** El bis: el reparto del tesoro, llueven dados y se cazan los 20. */
+      encore: {
+        shout: '¡BOTÍN!',
+        prize: (max: number) => `¡A repartir el tesoro! Toca los 20:\nhasta ${max} monedas más`,
+        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        full: '¡EXTRA A TOPE!',
+        catch: (coins: number) => `+${coins}`,
+        /** Con el extra ya lleno, se sigue cazando por gusto. */
+        enough: '¡20!',
+        /** Se ha tocado un dado con otro número. */
+        bah: '¡bah!',
+      },
     },
     /** El juego de src/bossgames/informatico. */
     informatico: {
