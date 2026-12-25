@@ -100,8 +100,17 @@ function tremor(sinceMs: number): number {
   return Math.sin(sinceMs / 17 + 1) * shakePx * (1 - sinceMs / shakeMs);
 }
 
-export function createBossIntro(opening: ShutterOpening, pressGuardMs: number): BossIntro {
-  const { freezeMs, fleeMs, dropMs, silenceMs, knockMs, enterMs, talkMs, shrinkMs, rulesMs } =
+/** Lo que se queda en pantalla su frase de entrada. */
+export const readingMs = (line: string): number =>
+  Math.max(BOSS_UI.intro.talkMs, line.length * BOSS_UI.intro.readMsPerLetter);
+
+/** `talkMs`: lo que dura su frase (`readingMs`). */
+export function createBossIntro(
+  opening: ShutterOpening,
+  pressGuardMs: number,
+  talkMs: number = BOSS_UI.intro.talkMs,
+): BossIntro {
+  const { freezeMs, fleeMs, dropMs, silenceMs, knockMs, enterMs, shrinkMs, rulesMs } =
     BOSS_UI.intro;
   const dropAt = freezeMs + fleeMs;
   const landedAt = dropAt + dropMs;

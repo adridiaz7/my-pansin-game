@@ -109,7 +109,7 @@ export const es = {
         summary: 'Presidente',
         rules: 'Cada acierto pone un trozo de su estatua. Él se la va comiendo, y si fallas, más.',
         enter:
-          'Presidente de la asociación de vecinos. Vengo a por mi estatua. Tamaño natural. Bueno, más grande.',
+          "A vore, xiquet: hui tenim l'aniversari de l'associació de veïns i volia una estàtua de xocolate de mi mateix. Soc molt bon president. Molt bonic. Molt guapo.",
         won: 'Soy yo. Qué guapo. Póngala en la plaza, si llega.',
         lost: 'Me ha sabido a poco. Como su servicio.',
         quirk: '¡ÑAM!',
@@ -120,7 +120,8 @@ export const es = {
         summary: 'Bohemio',
         rules:
           'Cada acierto llena su cubo de pollo. Sus carcajadas tiran trozos, y si fallas, más.',
-        enter: 'Ya sé que esto es una panadería. ¿Y mi cubo de pollo frito?',
+        enter:
+          'Sí, sí, ya sé que esto es una panadería, pero… ¡Hoy es lunes de pechugones! ¡Quiero mis pechugones!',
         won: '¡JAJAJA! ¡Qué cubo! Me lo llevo puesto.',
         lost: '¡JAJAJA! ¡Si no hay ni un muslo!',
         quirk: '¡JAJAJA!',
@@ -131,7 +132,8 @@ export const es = {
         summary: 'Escritor',
         rules:
           'Cada acierto rellena su bellota. Lo que él escribe te quita trozos, y si fallas, más.',
-        enter: 'Una bellota rellena. ¿Y eso cómo te hace sentir?',
+        enter:
+          'Quiero una bellota muy esotérica. Se clarifica la verdad. La quiero rellena de caramelo. Y ya sabes, Zozar siente, paga al volever.',
         won: 'Final feliz. Qué poco creíble.',
         lost: 'Lo sabía. Lo escribí en el capítulo uno.',
         quirk: '¡PLOT TWIST!',
@@ -142,7 +144,8 @@ export const es = {
         summary: 'Gigante',
         rules:
           'Cada acierto añade algo a su partida. Sus palomas te quitan trozos, y si fallas, más.',
-        enter: 'Un manual. Y un dado de veinte caras. Ya. Ella tiene paciencia; yo no.',
+        enter:
+          'No sé lo que me apetece, pero quiero que sea progresivo y casi inexistente. ¿Qué dices tú, cari? Bah, tiraré dado de veinte, a ver qué toca.',
         won: 'Tirada perfecta. Te dejo vivir.',
         lost: 'Pifia. Que alguien me sujete la paloma.',
         quirk: '¡PALOMA VA!',
@@ -152,7 +155,8 @@ export const es = {
         name: 'EL PIRATA',
         summary: 'Pirata',
         rules: 'Cada acierto avanza su pedido. Su tos lo deshace, y si fallas, más.',
-        enter: 'Un canuto. Grande. Y chocolate. O no. Qué más da.',
+        enter:
+          'Tengo un hambre que alucinas pepinillos. Ponme todo lo que tengas mientras me lío el canuto. Voy a pegar una digievolución que flotas.',
         won: 'Está bien. Supongo.',
         lost: 'Como todo en esta vida.',
         quirk: '¡COF, COF!',
@@ -163,7 +167,8 @@ export const es = {
         summary: 'Informático',
         rules:
           'Cada acierto añade algo a su ramen. Sus ventanas te quitan trozos, y si fallas, más.',
-        enter: '¡Un ramen gigante! Con doble de todo. Es para uno.',
+        enter:
+          'Me he hecho daño en la espalda y no puedo jugar a pádel, así que me voy a llevar un ramen doble to pa mí.',
         won: '¡Logro desbloqueado: cena!',
         lost: '¿Has probado a apagarlo y volverlo a encender?',
         quirk: '¡ERROR!',
@@ -174,7 +179,8 @@ export const es = {
         summary: 'Dormilón',
         rules:
           'Cada acierto acerca su sueño. Si se revuelve, se esfuma un trozo, y si fallas, más.',
-        enter: 'Zzz… quiero uno de esos… con patas… zzz…',
+        enter:
+          'Me he quedado sin ideas para poner aquí. Me da pereza pensar. Ya te imaginas el resto, dormilón, tal… Ale.',
         won: 'Zzz… justo ese… zzz…',
         lost: 'Zzz… eso era una pesadilla… zzz…',
         quirk: '¡ZZZ!',

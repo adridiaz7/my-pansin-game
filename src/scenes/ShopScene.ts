@@ -46,6 +46,7 @@ import { BossStage } from '../ui/boss/BossStage';
 import { BossView } from '../ui/boss/BossView';
 import {
   createBossIntro,
+  readingMs,
   outroCloseAt,
   outroFrame,
   outroSounds,
@@ -891,7 +892,11 @@ export class ShopScene extends Phaser.Scene {
     const rules = ownGame?.rules ?? cast[id].rules;
     this.cinematic = new CinematicView(this, DEPTH.panel, id, rules);
     this.shutter = new ShutterView(this, DEPTH.shutter, OPENINGS[id]);
-    this.bossIntro = createBossIntro(OPENINGS[id], DAY_UI.pressGuardMs);
+    this.bossIntro = createBossIntro(
+      OPENINGS[id],
+      DAY_UI.pressGuardMs,
+      readingMs(es.boss.cast[id].enter),
+    );
 
     bus.on('pieceEaten', () => bossView.quirk());
     bus.on('bossEnded', ({ completed, coins, pieces, total }) => {
