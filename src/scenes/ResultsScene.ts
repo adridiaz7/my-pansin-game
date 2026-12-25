@@ -29,7 +29,7 @@ export interface ResultsData {
 
 const PANEL = { x: 160, y: 40, width: 640, height: 460 };
 
-/** La evaluación de Pansín al cerrar el día. */
+/** La evaluación de Pansin al cerrar el día. */
 export class ResultsScene extends Phaser.Scene {
   constructor() {
     super('results');

@@ -587,7 +587,7 @@ function descripcionEleccion(
 
 /** Texto para pegar en el chat: un renglón por sonido, con la elección, su enlace y la nota. */
 export function textoSeleccionReal(seleccion: SeleccionReal): string {
-  const lineas: string[] = ['Mi selección de sonidos reales de Pansín', ''];
+  const lineas: string[] = ['Mi selección de sonidos reales de Pansin', ''];
   for (const sonido of SONIDOS_REALES) {
     const nombre = findEffect(sonido.idSfx)?.nombre ?? sonido.idSfx;
     const eleccion = seleccion.seleccion.efectos[sonido.idSfx];

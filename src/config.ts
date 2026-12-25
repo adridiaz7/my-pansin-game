@@ -280,7 +280,7 @@ export interface DayPlan {
   blackouts?: boolean;
   /** Cuántos pedos sísmicos. */
   quakes?: number;
-  /** Cuántas veces se queda Pansín sin papel. */
+  /** Cuántas veces se queda Pansin sin papel. */
   papers?: number;
   /** Si vienen los tres enanos cabezones. */
   dwarfs?: boolean;
@@ -307,7 +307,7 @@ export const RUSH = {
 /** Entre qué fracciones de la jornada caen las sorpresas; si hay hora punta, siempre antes de ella. */
 export const SURPRISES = { min: 0.2, max: 0.95 };
 
-/** Pansín se queda sin papel: hay que lanzarle rollos entre pedidos, o gasta el de la reputación. */
+/** Pansin se queda sin papel: hay que lanzarle rollos entre pedidos, o gasta el de la reputación. */
 export const PAPER = {
   rolls: 3,
   /** Un pedido dura unos 10 s: da tiempo a acabar el que se tenga a medias. */
@@ -521,7 +521,7 @@ export const STORY = {
   calm: { silenceMs: 2000, guardMs: 700, bellMs: 1600, fadeMs: 500 },
   /** Tras las viñetas, lo que tarda el plano en alejarse hasta el libro. */
   zoomOutMs: 900,
-  /** Lo que tarda Pansín en bajar la carta. */
+  /** Lo que tarda Pansin en bajar la carta. */
   slideMs: 700,
   /** Al entrar en la tienda, cuánto se acerca la vista y en cuánto tiempo. */
   approach: { zoom: 0.08, ms: 6000 },

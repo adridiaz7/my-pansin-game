@@ -124,7 +124,7 @@ export function contarElegidos(
 
 /** Texto para pegar en el chat: un renglón por grupo, con la elección y la nota si la hay. */
 export function textoSeleccion(seleccion: Seleccion, grupos: readonly GrupoElegible[]): string {
-  const lineas: string[] = ['Mi selección de sonidos de Pansín', ''];
+  const lineas: string[] = ['Mi selección de sonidos de Pansin', ''];
   for (const tipo of ['efectos', 'voces'] as const) {
     lineas.push(tipo === 'efectos' ? 'EFECTOS' : 'VOCES');
     for (const grupo of grupos.filter((g) => g.tipo === tipo)) {

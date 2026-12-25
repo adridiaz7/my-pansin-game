@@ -53,7 +53,7 @@ const SOCK_LEAD = { ms: 420, share: 0.6 };
 export const VARIANTS = [
   /** Solo profiteroles. */
   { sock: false },
-  /** Un calcetín de Pansín se adelanta a uno de ellos y cae en su mismo sitio: hay que esperar al lado. */
+  /** Un calcetín de Pansin se adelanta a uno de ellos y cae en su mismo sitio: hay que esperar al lado. */
   { sock: true },
 ] as const;
 

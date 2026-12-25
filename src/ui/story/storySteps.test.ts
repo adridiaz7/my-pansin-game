@@ -72,7 +72,7 @@ describe('el guion de la historia', () => {
     ]);
   });
 
-  it('Pansín cambia de pose en los momentos dramáticos y con los retortijones', () => {
+  it('Pansin cambia de pose en los momentos dramáticos y con los retortijones', () => {
     const pose = (id: string) => {
       const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
       const layers = 'layers' in step ? step.layers : [];
@@ -172,7 +172,7 @@ describe('el guion de la historia', () => {
     ]);
   });
 
-  it('tras el mostrador, Pansín habla en la tienda de verdad y el mostrador le tapa las piernas', () => {
+  it('tras el mostrador, Pansin habla en la tienda de verdad y el mostrador le tapa las piernas', () => {
     for (const id of ['mostrador', 'huida']) {
       const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
       const textures = ('layers' in step ? step.layers : []).flatMap((layer) =>
@@ -197,13 +197,13 @@ describe('el guion de la historia', () => {
     }
   });
 
-  it('Pansín explica la reputación con el rollo a la vista', () => {
+  it('Pansin explica la reputación con el rollo a la vista', () => {
     const step = STORY_STEPS.find(({ id }) => id === 'reputacion')!;
     const kinds = ('layers' in step ? step.layers : []).map(({ kind }) => kind);
     expect(kinds).toContain('reputationRoll');
   });
 
-  it('lo que dice Pansín del objetivo y del cierre es verdad', () => {
+  it('lo que dice Pansin del objetivo y del cierre es verdad', () => {
     // Si esto falla, se ha cambiado el día en `config.ts`: hay que cambiar también la frase.
     expect([DAY.goal, DAY.durationMs]).toEqual([200, 3 * 60_000]);
   });

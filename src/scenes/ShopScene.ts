@@ -110,7 +110,7 @@ export interface ShopSetup {
   /** `?dificultad=`: en lugar de la del día. */
   difficulty?: Difficulty;
   speed: number;
-  /** false: se abre la tienda sin que Pansín presente el día. */
+  /** false: se abre la tienda sin que Pansin presente el día. */
   intro: boolean;
   /** Microjuegos que puede lanzar la tienda: pasos de las recetas e imprevistos. */
   microgames: readonly MicrogameDefinition[];
@@ -183,7 +183,7 @@ export class ShopScene extends Phaser.Scene {
   /** Lo que hace que se fue la luz, o que volvió. */
   private sinceLightsMs = Infinity;
   private paperView: PaperView | undefined;
-  /** Lo que hace que le sonaron las tripas a Pansín. */
+  /** Lo que hace que le sonaron las tripas a Pansin. */
   private sinceQuakeMs = Infinity;
   private closePanel: (() => void) | undefined;
   private boss: BossFight | undefined;
@@ -605,7 +605,7 @@ export class ShopScene extends Phaser.Scene {
       return;
     }
     this.registry.set('storyPending', false);
-    // Solo quien ha visto la huida de Pansín se ahorra volver a verlo en la presentación.
+    // Solo quien ha visto la huida de Pansin se ahorra volver a verlo en la presentación.
     this.registry.set('fromStory', !skipped);
     this.registry.set('panelGuard', true);
     this.scene.stop(StoryScene.KEY);
@@ -806,7 +806,7 @@ export class ShopScene extends Phaser.Scene {
       const target = number === 1 ? es.day.goal(goal) : `${es.day.goal(goal)}\n${ransom}`;
       this.closePanel = showPansinPanel(this, DEPTH.panel, {
         title: es.day.title(number),
-        // Pansín acaba de salir corriendo: ni aparece ni hace falta que diga dónde está.
+        // Pansin acaba de salir corriendo: ni aparece ni hace falta que diga dónde está.
         lines: fromStory ? [target] : [target, es.day.openings[number - 1]!],
         action: 'open',
         portrait: !fromStory,

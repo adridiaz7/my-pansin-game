@@ -18,7 +18,7 @@ describe('el tiempo que queda', () => {
   });
 });
 
-describe('la frase de Pansín', () => {
+describe('la frase de Pansin', () => {
   it.each([
     [{ reason: 'goal', stars: 3 }, es.day.verdicts.three],
     [{ reason: 'goal', stars: 2 }, es.day.verdicts.two],

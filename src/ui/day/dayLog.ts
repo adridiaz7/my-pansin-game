@@ -96,7 +96,7 @@ export function createDayLog(header: DayLogHeader): DayLog {
       const { day, seed, durationMs, goal, difficulty, speed } = header;
       const { min, max } = SHOP.arrivalIntervalMs;
       return [
-        `Pansín, día ${day} · semilla ${seed}`,
+        `Pansin, día ${day} · semilla ${seed}`,
         `Valores: duración ${durationMs / 1000}s, objetivo ${goal}, dificultad ${difficulty}, ` +
           `velocidad ${speed}, llegadas cada ${min / 1000}-${max / 1000}s`,
         `Sucesos: ${(header.events ?? []).map(({ kind, fromMs }) => `${EVENT[kind]} ${seconds(fromMs)}s`).join(', ') || 'ninguno'}`,

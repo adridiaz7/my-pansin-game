@@ -1,5 +1,5 @@
 /**
- * El libro que Pansín lee en el baño y las viñetas como páginas suyas, dibujados por código. Para
+ * El libro que Pansin lee en el baño y las viñetas como páginas suyas, dibujados por código. Para
  * cambiarlos por imágenes basta con cambiar lo que pintan estas dos funciones.
  */
 import * as Phaser from 'phaser';

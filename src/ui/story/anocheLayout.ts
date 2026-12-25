@@ -9,7 +9,7 @@ import type { Rect } from '../coords';
 export const FACADE_TEXTURE: string | null = null;
 /** El dormitorio. */
 export const BEDROOM: Rect = { x: 330, y: 188, width: 300, height: 150 };
-/** El baño, abajo a la derecha: por esa ventana ve pasar Pansín a los enanos en la viñeta 2. */
+/** El baño, abajo a la derecha: por esa ventana ve pasar Pansin a los enanos en la viñeta 2. */
 export const BATHROOM: Rect = { x: 655, y: 335, width: 185, height: 150 };
 export const DOOR: Rect = { x: 415, y: 368, width: 130, height: 137 };
 /** Donde la casa toca la acera. */

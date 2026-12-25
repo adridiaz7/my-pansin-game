@@ -54,7 +54,7 @@ export interface StoryData {
   /** Otros pasos en lugar de la historia entera; para ver una escena suelta. */
   steps?: readonly StoryStep[];
   onGuidedOrder(step: GuidedStep): void;
-  /** true mientras el bocadillo espera a que lo toquen: solo entonces grita Pansín. */
+  /** true mientras el bocadillo espera a que lo toquen: solo entonces grita Pansin. */
   isWaitingForTap(): boolean;
   onFinished(skipped: boolean): void;
 }
@@ -62,12 +62,12 @@ export interface StoryData {
 /** Para encontrar el libro cuando la viñeta encoge hasta él. */
 const BOOK_NAME = 'book';
 
-/** Donde Pansín grita durante el pedido guiado: sobre el mostrador, como un cliente más. */
+/** Donde Pansin grita durante el pedido guiado: sobre el mostrador, como un cliente más. */
 const SHOUTING_PANSIN_X = 790;
 
 /**
  * La historia del principio, paso a paso, por encima de la tienda. Durante el pedido guiado se hace
- * transparente y solo deja el grito de Pansín y el botón de saltar.
+ * transparente y solo deja el grito de Pansin y el botón de saltar.
  */
 export class StoryScene extends Phaser.Scene {
   static readonly KEY = 'story';
@@ -319,7 +319,7 @@ export class StoryScene extends Phaser.Scene {
   }
 
   /**
-   * El plano se aleja: la última viñeta encoge hasta perderse en el libro que Pansín tiene en las manos.
+   * El plano se aleja: la última viñeta encoge hasta perderse en el libro que Pansin tiene en las manos.
    * El texto no sale hasta que llega.
    */
   private drawZoomOut(texture: string, later: Phaser.GameObjects.GameObject[]): void {

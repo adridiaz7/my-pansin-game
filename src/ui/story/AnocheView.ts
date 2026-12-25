@@ -26,7 +26,7 @@ const CURTAIN = 0xc9783c;
 const RIM = 0x9db2e8;
 const WARM_RIM = 0xf29a3c;
 
-/** Alto de Pansín en la ventana, en píxeles de juego, y dónde queda su coronilla. */
+/** Alto de Pansin en la ventana, en píxeles de juego, y dónde queda su coronilla. */
 const PANSIN = { height: 184, toiletHeight: 156, seatedTop: 380, standingTop: 330 };
 /** Ancho de ella asomada: casi toda la ventana. */
 const AMADA_WIDTH = 270;

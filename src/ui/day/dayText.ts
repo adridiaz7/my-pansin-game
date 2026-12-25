@@ -7,7 +7,7 @@ export function remainingText(elapsedMs: number, durationMs: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** Lo que dice Pansín al evaluar. */
+/** Lo que dice Pansin al evaluar. */
 export function verdict({ reason, stars }: Pick<DaySummary, 'reason' | 'stars'>): string {
   const { verdicts } = es.day;
   if (reason === 'reputation') return verdicts.reputation;

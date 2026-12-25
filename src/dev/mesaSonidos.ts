@@ -64,7 +64,7 @@ const NOMBRE_VOZ: Readonly<Record<VoiceId, string>> = {
   rana: 'Rana',
   vater: 'Váter',
   enanos: 'Los tres enanos',
-  pansin: 'Pansín',
+  pansin: 'Pansin',
 };
 
 const NOMBRE_ESTADO: Readonly<Record<Mood, string>> = {

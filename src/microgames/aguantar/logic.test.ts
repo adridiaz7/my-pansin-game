@@ -53,7 +53,7 @@ describe('¡Aguanta!', () => {
     expect(VARIANTS).toHaveLength(2);
   });
 
-  it('empieza a medias, sin resultado, y Pansín la va abriendo', () => {
+  it('empieza a medias, sin resultado, y Pansin la va abriendo', () => {
     const game = door();
     expect(game.aperture).toBe(0.5);
     expect(game.result).toBeUndefined();

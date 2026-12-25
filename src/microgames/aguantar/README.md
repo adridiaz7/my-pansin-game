@@ -1,8 +1,8 @@
 # Aguantar la puerta (`aguantar`)
 
-Imprevisto (GDD §6.7): la puerta del baño se abre desde dentro porque Pansín empuja fuera de sí, y sale una
+Imprevisto (GDD §6.7): la puerta del baño se abre desde dentro porque Pansin empuja fuera de sí, y sale una
 peste verde. El aprendiz la cierra a empujones. Por la rendija se ven sus dedos y un ojo desorbitado. Al
-cerrarla se echa el pestillo y la puerta rebota; si se abre del todo, Pansín aparece en el
+cerrarla se echa el pestillo y la puerta rebota; si se abre del todo, Pansin aparece en el
 trono, con el periódico y cara de pocos amigos.
 
 **Para jugarlo:** `npm run dev` y abre `?microgame=aguantar&difficulty=1&variant=1`.
@@ -33,12 +33,12 @@ cada pulsación vale entera; más deprisa, el total no crece. Dos avisos a menos
 | 0 | Empuje constante. |
 | 1 | Embestidas: empuja al 60 % y, una vez en cada tramo de 1,4 s, da un arreón de 0,3 s. Se anuncia 0,4 s antes: la puerta tiembla, se hincha y sale una admiración. |
 
-El momento de cada embestida sale de `ctx.rng`. Al acabar cada tramo, Pansín ha empujado lo mismo que en la
+El momento de cada embestida sale de `ctx.rng`. Al acabar cada tramo, Pansin ha empujado lo mismo que en la
 variante 0, así que las dos cuestan igual en conjunto.
 
 ## Dificultades
 
-| Dificultad | Duración | Empuje de Pansín (por segundo) | Cierra cada pulsación | Ritmo que basta | Se cierra en |
+| Dificultad | Duración | Empuje de Pansin (por segundo) | Cierra cada pulsación | Ritmo que basta | Se cierra en |
 |---|---|---|---|---|---|
 | 1 | 5 s | 0,15 | 0,068 | 4,5 por segundo | unos 3,5 s |
 | 2 | 5 s | 0,2 | 0,0675 | 5,5 por segundo | unos 3,2 s |
@@ -54,8 +54,8 @@ números están juntos al principio de `logic.ts`.
 
 ## Assets
 
-Ninguno: todo se dibuja por código. Imágenes pendientes (del autor): Pansín asomado a la rendija, con sus
-dedos; Pansín en el váter; las manos del aprendiz; la puerta con el corazón y su pestillo; la nube de peste.
+Ninguno: todo se dibuja por código. Imágenes pendientes (del autor): Pansin asomado a la rendija, con sus
+dedos; Pansin en el váter; las manos del aprendiz; la puerta con el corazón y su pestillo; la nube de peste.
 
 ## Archivos
 

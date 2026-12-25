@@ -2,7 +2,7 @@ import type { Rng } from '../../core/rng';
 import type { Difficulty, MicrogameResult } from '../types';
 
 /**
- * Reglas de "¡Pilótalo!": Pansín sale propulsado hacia el dedo y hay que meterlo por la puerta del baño,
+ * Reglas de "¡Pilótalo!": Pansin sale propulsado hacia el dedo y hay que meterlo por la puerta del baño,
  * que tiene patas y huye de él. Todo en píxeles, contados desde la esquina de la zona. Sin Phaser.
  */
 
@@ -43,7 +43,7 @@ export const LEGS = 30;
 const STAMINA_MS = 1100;
 /**
  * Los saltos. Se agacha (`crouchMs`), vuela (`airMs`) y cae en la otra punta. `dodge` es el regate: la
- * primera vez que Pansín se le echa encima (a menos de `distance` y acercándose a más de `closing` px/s).
+ * primera vez que Pansin se le echa encima (a menos de `distance` y acercándose a más de `closing` px/s).
  * Sin él, como es más lenta, bastaba con dejar el dedo quieto más allá de ella para atravesarla.
  */
 const JUMP = { crouchMs: 400, airMs: 600, height: 110 };

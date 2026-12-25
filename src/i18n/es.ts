@@ -44,7 +44,7 @@ export const es = {
     copy: 'Copiar resumen',
     copied: 'Copiado',
     closeBox: 'Cerrar',
-    /** Lo que dice Pansín al abrir cada día. Provisionales, salvo la primera. */
+    /** Lo que dice Pansin al abrir cada día. Provisionales, salvo la primera. */
     openings: [
       'Yo estaré en el baño. No preguntes.',
       'Anoche cené lentejas. Si algo tiembla, soy yo.',
@@ -79,7 +79,7 @@ export const es = {
   },
   /** La partida guardada: el panel del principio y sus avisos. Frases provisionales. */
   save: {
-    title: 'Pansín',
+    title: 'Pansin',
     saved: 'Tienes una partida a medias.',
     finished: 'La semana ya ha terminado.',
     continue: (day: number) => `Continuar (día ${day})`,
@@ -565,10 +565,10 @@ export const es = {
   /** La escena de entrada «Anoche» (GDD §2.2). Los ruidos del cuerpo son los de la historia. */
   anoche: {
     card: 'Anoche',
-    shout: '¡PANSÍÍÍN!',
+    shout: '¡PANSIIIN!',
     yes: '¡YA VOY!',
     no: '…No voy.',
-    title: 'PANSÍN',
+    title: 'PANSIN',
     crickets: 'cri, cri',
     steps: 'tip, tip, tip',
     flush: '¡FLUSHHH!',
@@ -635,7 +635,7 @@ export const es = {
     proteger: { name: 'Paraguas heroico', instruction: '¡PROTEGE!' },
     esconder: { name: 'Inspector de sanidad', instruction: '¡ESCÓNDELAS!' },
     esquivar: { name: 'Payaso vengativo', instruction: '¡ESQUIVA!' },
-    pilotar: { name: 'Pansín cohete', instruction: '¡PILÓTALO!' },
+    pilotar: { name: 'Pansin cohete', instruction: '¡PILÓTALO!' },
     trile: { name: 'Trile de váteres', instruction: '¿DÓNDE ESTÁ?' },
     saltar: { name: 'Baguette a la fuga', instruction: '¡SALTA!' },
   },
