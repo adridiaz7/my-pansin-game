@@ -6,6 +6,7 @@
  * del RNG con semilla, así que la misma receta suena siempre igual.
  */
 import { createRng, type Rng } from '../core/rng';
+import { renderLetters, type LettersLayer } from './letterLayer';
 import { renderThroat, type ThroatLayer } from './throat';
 
 /** Puntos [segundo, valor] unidos por rectas. Los segundos cuentan desde que empieza la capa. */
@@ -65,7 +66,8 @@ export interface KnockLayer extends LayerBase {
   readonly modes: readonly Mode[];
 }
 
-export type Layer = ToneLayer | NoiseLayer | FlapLayer | BubblesLayer | KnockLayer | ThroatLayer;
+export type Layer =
+  ToneLayer | NoiseLayer | FlapLayer | BubblesLayer | KnockLayer | ThroatLayer | LettersLayer;
 
 export interface LayeredSound {
   readonly seed: string;
@@ -178,6 +180,9 @@ function renderLayer(layer: Layer, sr: number, seed: string): Float32Array {
       for (const [time, force] of layer.hits) {
         strike(out, Math.floor(time * sr), force, layer.modes, sr);
       }
+      break;
+    case 'letters':
+      renderLetters(layer, out, sr, rng);
       break;
     case 'throat':
       renderThroat(layer, out, sr, rng);
