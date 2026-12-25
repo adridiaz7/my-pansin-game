@@ -51,5 +51,5 @@ que no se repasan). Las frases, en `es.boss.pirata`.
 
 - `logic.ts`: las reglas, sin Phaser. `shapes.ts`: las siluetas.
 - `encore.ts` y `fight.ts`: los aros del bis y la pelea entera, con el intermedio.
-- `layout.ts`, `view.ts` y `art.ts`: el dibujo, todo por código.
+- `layout.ts`, `view.ts` y `art.ts`: el dibujo. El barco es una imagen (`tools/objetos/jefe_pirata_barco`); el resto, por código.
 - `index.ts`: une todo con la entrada, los sonidos y el bot.

@@ -1,11 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { BOSS_ART, BOSS_TABLES, BOSS_WORLDS } from './bosses';
+import { BOSS_ART, BOSS_SPRITES, BOSS_TABLES, BOSS_WORLDS, drawingFor } from './bosses';
 
 const FILES = Object.keys(import.meta.glob('../../../assets/backgrounds/{jefe,mesa}_*.webp')).map(
   (path) => path.split('/').pop()!.replace('.webp', ''),
 );
 
+const SPRITES = Object.keys(import.meta.glob('../../../assets/sprites/*.webp')).map((path) =>
+  path.split('/').pop()!.replace('.webp', ''),
+);
+
 describe('el reparto de jefes', () => {
+  it('todas sus poses están dibujadas', () => {
+    expect(SPRITES).toEqual(expect.arrayContaining(BOSS_SPRITES));
+  });
+
+  it('el alcalde tiene pose de discurso y de indignado; quien no la tiene usa la de su manía', () => {
+    const { alcalde, bohemio } = BOSS_ART;
+    expect(drawingFor(alcalde, 'speech').texture).toBe('alcalde_grande_discurso');
+    expect(drawingFor(alcalde, 'angry').texture).toBe('alcalde_grande_indignado');
+    expect(drawingFor(bohemio, 'speech')).toEqual(drawingFor(bohemio, 'quirk'));
+    expect(drawingFor(bohemio, 'angry').texture).toBe(bohemio.quirk);
+  });
+
   it('cada uno tiene su mundo y su mesa dibujados', () => {
     const bosses = Object.keys(BOSS_ART).length;
     expect(BOSS_WORLDS).toHaveLength(bosses);

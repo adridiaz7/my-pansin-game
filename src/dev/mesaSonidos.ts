@@ -24,6 +24,7 @@ import {
   type VoiceProposal,
 } from '../audio/voices';
 import { createRng } from '../core/rng';
+import { NOMBRE_VOZ } from './nombresVoces';
 import {
   NINGUNA,
   anotar,
@@ -35,37 +36,6 @@ import {
   type GrupoElegible,
   type Seleccion,
 } from './seleccionSonidos';
-
-const NOMBRE_VOZ: Readonly<Record<VoiceId, string>> = {
-  alcalde: 'Jefe: el alcalde',
-  bohemio: 'Jefe: el bohemio',
-  escritor: 'Jefe: el escritor',
-  gigante: 'Jefe: el gigante verde',
-  pirata: 'Jefe: el pirata',
-  informatico: 'Jefe: el informático',
-  dormilon: 'Jefe: el dormilón',
-  abuela: 'Abuela',
-  funcionaria: 'Funcionaria',
-  abueloRadio: 'Abuelo de la radio',
-  opera: 'Cantante de ópera',
-  caballero: 'Caballero',
-  momia: 'Momia',
-  mago: 'Mago conejo',
-  buzo: 'Buzo',
-  medioSenor: 'Medio señor',
-  alien: 'Marciana',
-  dibujo: 'Dibujo infantil',
-  centauro: 'Centauro',
-  monja: 'Monja culturista',
-  luchador: 'Luchador mexicano jubilado',
-  bailarina: 'Bailarina',
-  gallina: 'Gallina',
-  hamster: 'Hámster',
-  rana: 'Rana',
-  vater: 'Váter',
-  enanos: 'Los tres enanos',
-  pansin: 'Pansin',
-};
 
 const NOMBRE_ESTADO: Readonly<Record<Mood, string>> = {
   tranquilo: 'Tranquilo',

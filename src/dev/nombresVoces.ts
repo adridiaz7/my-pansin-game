@@ -1,0 +1,33 @@
+/** Cómo se llama cada voz en las mesas de desarrollo. */
+import type { VoiceId } from '../audio/voices';
+
+export const NOMBRE_VOZ: Readonly<Record<VoiceId, string>> = {
+  alcalde: 'Jefe: el alcalde',
+  bohemio: 'Jefe: el bohemio',
+  escritor: 'Jefe: el escritor',
+  gigante: 'Jefe: el gigante verde',
+  pirata: 'Jefe: el pirata',
+  informatico: 'Jefe: el informático',
+  dormilon: 'Jefe: el dormilón',
+  abuela: 'Abuela',
+  funcionaria: 'Funcionaria',
+  abueloRadio: 'Abuelo de la radio',
+  opera: 'Cantante de ópera',
+  caballero: 'Caballero',
+  momia: 'Momia',
+  mago: 'Mago conejo',
+  buzo: 'Buzo',
+  medioSenor: 'Medio señor',
+  alien: 'Marciana',
+  dibujo: 'Dibujo infantil',
+  centauro: 'Centauro',
+  monja: 'Monja culturista',
+  luchador: 'Luchador mexicano jubilado',
+  bailarina: 'Bailarina',
+  gallina: 'Gallina',
+  hamster: 'Hámster',
+  rana: 'Rana',
+  vater: 'Váter',
+  enanos: 'Los tres enanos',
+  pansin: 'Pansin',
+};

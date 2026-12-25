@@ -4,6 +4,13 @@ import type { BossId } from '../../core/bosses';
  * El reparto: qué dibujos usa cada jefe. Uno nuevo es otra ficha aquí y sus textos en `es.boss.cast`; las
  * vistas no saben a quién tienen delante.
  */
+export interface BossDrawing {
+  texture: string;
+  shift: number;
+}
+
+export type BossPose = 'calm' | 'quirk' | 'speech' | 'angry';
+
 export interface BossArt {
   /** De cuerpo entero: esperando y con su manía (`tools/objetos/*_grande*.mjs`). */
   calm: string;
@@ -13,6 +20,12 @@ export interface BossArt {
    * con el brazo estirado la imagen es más ancha y su centro ya no es el del cuerpo.
    */
   quirkShift: number;
+  /**
+   * Poses propias, con su desplazamiento (como `quirkShift`): soltando un discurso e indignado. La que
+   * falte usa el dibujo de la manía.
+   */
+  speech?: BossDrawing;
+  angry?: BossDrawing;
   /** Su mundo (`tools/fondos/jefe_*.mjs`) y sobre qué se juega en él (`tools/mesas/`). */
   world: string;
   table: string;
@@ -25,6 +38,8 @@ export const BOSS_ART: Record<BossId, BossArt> = {
     calm: 'alcalde_grande',
     quirk: 'alcalde_grande_comiendo',
     quirkShift: 0,
+    speech: { texture: 'alcalde_grande_discurso', shift: 9 },
+    angry: { texture: 'alcalde_grande_indignado', shift: 2 },
     world: 'jefe_alcalde',
     table: 'mesa_alcalde',
     portraits: true,
@@ -73,9 +88,19 @@ export const BOSS_ART: Record<BossId, BossArt> = {
   },
 };
 
+/** El dibujo de una pose y lo que hay que moverlo para que el cuerpo no salte. */
+export function drawingFor(art: BossArt, pose: BossPose): BossDrawing {
+  if (pose === 'calm') return { texture: art.calm, shift: 0 };
+  return (pose !== 'quirk' && art[pose]) || { texture: art.quirk, shift: art.quirkShift };
+}
+
 /** Todas las texturas del reparto, para cargarlas al empezar. */
 export const BOSS_SPRITES = [
-  ...new Set(Object.values(BOSS_ART).flatMap(({ calm, quirk }) => [calm, quirk])),
+  ...new Set(
+    Object.values(BOSS_ART).flatMap((art) =>
+      (['calm', 'quirk', 'speech', 'angry'] as const).map((pose) => drawingFor(art, pose).texture),
+    ),
+  ),
 ];
 export const BOSS_WORLDS = Object.values(BOSS_ART).map(({ world }) => world);
 export const BOSS_TABLES = Object.values(BOSS_ART).map(({ table }) => table);

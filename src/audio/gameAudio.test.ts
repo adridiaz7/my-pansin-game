@@ -80,7 +80,7 @@ describe('audio del juego', () => {
   it('solo dice lo que se ha preparado, y nada en silencio', () => {
     const { audio, backend } = setup();
     audio.unlock();
-    audio.prepareSpeech('hola', speechSound('pirata', 'Qué más da.', 'tranquilo'));
+    audio.prepareSpeech('hola', speechSound('pirata', 'Qué más da.', 'tranquilo').sound);
     audio.prepareSpeech('sin voz', undefined);
     audio.say('hola');
     audio.say('sin voz');

@@ -1,6 +1,10 @@
-/** Los dibujos de «Señales de humo», todos por código: el humo, los borrones, el barco y el pedido. */
+/**
+ * Los dibujos de «Señales de humo»: el barco es una imagen (`tools/objetos/jefe_pirata_barco`); el humo,
+ * los borrones y el pedido van por código.
+ */
 import * as Phaser from 'phaser';
-import { COLORS } from '../../config';
+import shipUrl from '../../../assets/sprites/jefe_pirata_barco.webp';
+import { COLORS, RENDER_SCALE } from '../../config';
 import { createRng } from '../../core/rng';
 import type { Point } from '../../ui/coords';
 import { CHOCOLATE, JOINT } from './layout';
@@ -11,6 +15,13 @@ export const SMOKE_SHADE = 0xc3c0bb;
 const SOOT = 0x2c2422;
 const PAPER = 0xf4ead8;
 const CHOCO = { fill: 0x6b3a22, shine: 0x8a5232 };
+const SHIP_ART = 'pirata-barco';
+/** La imagen va al tamaño de su salto más grande; en reposo, algo más pequeña. */
+export const SHIP_POP = 1.12;
+
+export function preloadShip(scene: Phaser.Scene): void {
+  scene.load.image(SHIP_ART, shipUrl);
+}
 
 /**
  * Humo con cuerpo propio: primero todas las tintas y luego todos los rellenos, para que las bolas juntas
@@ -71,22 +82,18 @@ export function drawBlot(
 }
 
 /** El barco lejano, pequeñito entre la niebla. */
-export function drawShip(g: Phaser.GameObjects.Graphics): void {
-  g.fillStyle(SMOKE_SHADE, 0.55).fillEllipse(0, 18, 132, 22);
-  const hull = [
-    [-48, 2],
-    [48, 2],
-    [30, 22],
-    [-30, 22],
-  ].map(([x, y]) => new Phaser.Math.Vector2(x, y));
-  g.fillStyle(0x6b3a22).fillPoints(hull, true);
-  g.lineStyle(4, COLORS.ink).strokePoints(hull, true, true);
-  g.lineBetween(0, 2, 0, -36);
-  g.fillStyle(PAPER).fillTriangle(3, -34, 3, -4, 32, -4).fillTriangle(-3, -26, -3, -4, -28, -4);
-  g.lineStyle(3, COLORS.ink).strokeTriangle(3, -34, 3, -4, 32, -4);
-  g.strokeTriangle(-3, -26, -3, -4, -28, -4);
-  g.fillStyle(COLORS.ink).fillRect(-1, -42, 18, 11);
-  g.fillStyle(SMOKE_WHITE, 0.5).fillEllipse(-34, 24, 60, 12).fillEllipse(36, 26, 54, 10);
+export function addShip(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const mist = scene.add.graphics().fillStyle(SMOKE_SHADE, 0.55).fillEllipse(0, 20, 132, 22);
+  const hull = scene.add
+    .image(0, 28, SHIP_ART)
+    .setOrigin(0.5, 1)
+    .setScale(1 / RENDER_SCALE / SHIP_POP);
+  const foam = scene.add
+    .graphics()
+    .fillStyle(SMOKE_WHITE, 0.6)
+    .fillEllipse(-28, 25, 52, 11)
+    .fillEllipse(30, 27, 48, 10);
+  return scene.add.container(0, 0, [mist, hull, foam]);
 }
 
 /** Un tramo del canuto, centrado en su sitio. `index` 0 es el filtro y 3 la punta, con su brasa. */

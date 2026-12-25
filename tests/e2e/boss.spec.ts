@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BOSS_MUSIC } from '../../src/audio/music';
 import { BOSS, BOSS_UI, DAY_UI, MICROGAME_AREA } from '../../src/config';
+import { readingMs } from '../../src/ui/boss/cinematic';
 import { BOSS_IDS, type BossId } from '../../src/core/bosses';
 import { es } from '../../src/i18n/es';
 import type { ShopScene } from '../../src/scenes/ShopScene';
@@ -84,7 +85,7 @@ test('entra a lo grande, se aparta hasta su sitio y explica las reglas', async (
   const errors = await openGame(page, URL);
   await expect.poll(async () => (await state(page)).boss?.intro).toBeDefined();
   // Se pasa de golpe por cada tramo: con fotogramas reales, el momento de la captura bailaría.
-  const { enterMs, talkMs, shrinkMs, rulesMs } = BOSS_UI.intro;
+  const { enterMs, shrinkMs, rulesMs } = BOSS_UI.intro;
   await advance(page, curtainMs() + enterMs);
   expect((await state(page)).boss?.intro).toBe('big');
   await shot(page, 'entrada-2-grande');
@@ -95,7 +96,7 @@ test('entra a lo grande, se aparta hasta su sitio y explica las reglas', async (
         await advance(page, 40);
         return (await state(page)).boss?.intro;
       },
-      { intervals: [0], timeout: talkMs },
+      { intervals: [0], timeout: readingMs(es.boss.cast.alcalde.enter) },
     )
     .toBe('shrink');
   await advance(page, shrinkMs / 3);

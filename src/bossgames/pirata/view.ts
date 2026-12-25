@@ -11,7 +11,8 @@ import {
   drawJoint,
   drawPuffs,
   drawRing,
-  drawShip,
+  addShip,
+  SHIP_POP,
   SMOKE_WHITE,
 } from './art';
 import { RINGS, type Ring } from './encore';
@@ -36,7 +37,7 @@ export class SmokeView {
   private readonly blotArt: Phaser.GameObjects.Graphics;
   private readonly over: Phaser.GameObjects.Graphics;
   private readonly flight: Phaser.GameObjects.Graphics;
-  private readonly ship: Phaser.GameObjects.Graphics;
+  private readonly ship: Phaser.GameObjects.Container;
   private readonly parts: Phaser.GameObjects.Graphics[];
   private readonly ghosts: Phaser.GameObjects.Graphics[];
   private readonly count: Phaser.GameObjects.Text;
@@ -67,8 +68,7 @@ export class SmokeView {
     this.blotArt = graphics();
     this.over = graphics();
     this.flight = graphics();
-    this.ship = graphics().setPosition(SHIP.x, SHIP.y);
-    drawShip(this.ship);
+    this.ship = addShip(scene).setPosition(SHIP.x, SHIP.y);
 
     // La bandeja del pedido, con fondo propio: se lee sobre cualquier mesa.
     const tray = graphics();
@@ -364,7 +364,7 @@ export class SmokeView {
     }
     this.ship
       .setY(SHIP.y + Math.sin(this.timeMs / 500) * 3)
-      .setScale(this.popMs.some(Boolean) ? 1.12 : 1);
+      .setScale(this.popMs.some(Boolean) ? SHIP_POP : 1);
     this.count.setText(`${arrived}/${total}`);
   }
 

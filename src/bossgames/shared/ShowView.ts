@@ -190,7 +190,7 @@ export class ShowView {
     this.root.setAlpha(stage === 'announce' ? Math.min(1, stageMs / 400) : 1);
     // Se ríe: sube y baja a golpes, y con él la pantalla.
     const laugh = Math.abs(Math.sin(this.timeMs / 75));
-    posed(this.boss, BOSS_ART[this.id], true, BIG_X + (1 - enter) * 340).setY(
+    posed(this.boss, BOSS_ART[this.id], 'speech', BIG_X + (1 - enter) * 340).setY(
       BOSS_SEAT.y + bossSway(this.timeMs) + laugh * 9,
     );
     this.shakeMs -= dtMs;

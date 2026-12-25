@@ -3,7 +3,7 @@ import { BOSS, BOSS_UI, COLORS } from '../../config';
 import type { BossId } from '../../core/bosses';
 import { es } from '../../i18n/es';
 import { addText } from '../text';
-import { BOSS_ART, type BossArt } from './bosses';
+import { BOSS_ART, drawingFor, type BossArt, type BossPose } from './bosses';
 import { drawStatue } from './statue';
 
 /** Los archivos van al doble de su tamaño en el juego. */
@@ -15,13 +15,16 @@ const STATUE = { x: 400, y: 124 };
 /** El alcalde se echa encima de la estatua para morderla; los demás se sacuden en su sitio. */
 const LUNGE = { x: 92, y: -6, rotation: 0.1 };
 const POP_MS = 260;
+/** Por aquí un juego de jefe dice si él está indignado: `scene.events.emit(BOSS_ANGRY, true)`. */
+export const BOSS_ANGRY = 'boss-angry';
 
 /** Respira. En la entrada y en la pelea igual, para que no dé un salto al pasar de una a otra. */
 export const bossSway = (timeMs: number) => Math.sin(timeMs / 420) * 3;
 
 /** Lo pone con un dibujo o con el otro sin que el cuerpo se mueva. */
-export function posed(image: Phaser.GameObjects.Image, art: BossArt, quirk: boolean, x: number) {
-  return image.setTexture(quirk ? art.quirk : art.calm).setX(x + (quirk ? art.quirkShift : 0));
+export function posed(image: Phaser.GameObjects.Image, art: BossArt, pose: BossPose, x: number) {
+  const { texture, shift } = drawingFor(art, pose);
+  return image.setTexture(texture).setX(x + shift);
 }
 
 /**
@@ -37,6 +40,7 @@ export class BossView {
   private biteMs = 0;
   private popMs = 0;
   private timeMs = 0;
+  private angry = false;
 
   /** `statue`: lo que se construye, en pequeño; no hace falta si el juego ya lo enseña. */
   constructor(
@@ -63,6 +67,9 @@ export class BossView {
       .setRotation(0.12)
       .setDepth(depth + 2)
       .setVisible(false);
+    const anger = (angry: boolean) => (this.angry = angry);
+    scene.events.on(BOSS_ANGRY, anger);
+    scene.events.once('shutdown', () => scene.events.off(BOSS_ANGRY, anger));
   }
 
   /** Antes de sentarse está en la cinemática: aquí aún no se le ve, ni a la estatua. */
@@ -99,7 +106,9 @@ export class BossView {
     const lunge =
       eating && lunges ? Math.min(1, progress * 6) * Math.min(1, (1 - progress) * 2) : 0;
     const chew = eating ? Math.abs(Math.sin(this.timeMs / 55)) * 3 : 0;
-    posed(this.boss, this.art, eating, BOSS_SEAT.x + LUNGE.x * lunge)
+    // Comer manda sobre enfadarse.
+    const pose = eating ? 'quirk' : this.angry ? 'angry' : 'calm';
+    posed(this.boss, this.art, pose, BOSS_SEAT.x + LUNGE.x * lunge)
       .setY(BOSS_SEAT.y + LUNGE.y * lunge + chew + bossSway(this.timeMs))
       .setRotation(LUNGE.rotation * lunge);
     this.shout.setVisible(eating && progress < 0.75).setScale(1 + 0.3 * (1 - progress));

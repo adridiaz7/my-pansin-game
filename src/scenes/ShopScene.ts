@@ -25,7 +25,7 @@ import {
   UNLOCK_DAY,
 } from '../config';
 import { createBoss, type BossEvents, type BossFight } from '../core/boss';
-import type { BossId } from '../core/bosses';
+import { type BossId, bossForDay } from '../core/bosses';
 import { clientsOn, debutsOn, type ClientTypeId } from '../core/clients';
 import type { Clock } from '../core/clock';
 import { createDay, type Day, type DayEvents } from '../core/day';
@@ -46,6 +46,7 @@ import { BossStage } from '../ui/boss/BossStage';
 import { BossView } from '../ui/boss/BossView';
 import {
   createBossIntro,
+  readingMs,
   outroCloseAt,
   outroFrame,
   outroSounds,
@@ -664,8 +665,9 @@ export class ShopScene extends Phaser.Scene {
       debuts: clientType ? [] : debutsOn(number),
     });
     // Antes que las vistas: cuando ellas reciban un aviso, el dinero y la reputación ya estarán al día.
-    // Todos los días acaban con un jefe; de momento, siempre el alcalde (GDD §6.3).
+    // Todos los días acaban con un jefe (GDD §6.3).
     const boss = !freePlay && this.setup.boss !== 'none';
+    if (boss) this.prepareBossVoice();
     const { plan } = this;
     const { rush = plan.rush, blackouts = plan.blackouts, event } = this.setup;
     // Con `?suceso=` solo sale ese: así se prueba sin que otro lo pise.
@@ -871,9 +873,9 @@ export class ShopScene extends Phaser.Scene {
     bossView!.update(boss.pieces, gameMs);
   }
 
-  /** Quién viene. Hasta decidir qué día sale cada uno, el alcalde (GDD §6.3). */
+  /** Quién viene hoy, según el sorteo de la partida (GDD §6.3) o el que pida la dirección de prueba. */
   private get bossId(): BossId {
-    return this.setup.bossId ?? 'alcalde';
+    return this.setup.bossId ?? bossForDay(this.campaign.seed, this.campaign.day);
   }
 
   private openBoss(): void {
@@ -893,7 +895,12 @@ export class ShopScene extends Phaser.Scene {
     const rules = ownGame?.rules ?? cast[id].rules;
     this.cinematic = new CinematicView(this, DEPTH.panel, id, rules);
     this.shutter = new ShutterView(this, DEPTH.shutter, OPENINGS[id]);
-    this.bossIntro = createBossIntro(OPENINGS[id], DAY_UI.pressGuardMs);
+    const enterVoice = speechSound(id, cast[id].enter, 'tranquilo');
+    this.bossIntro = createBossIntro(
+      OPENINGS[id],
+      DAY_UI.pressGuardMs,
+      readingMs(cast[id].enter, enterVoice.totalS * 1000),
+    );
 
     bus.on('pieceEaten', () => bossView.quirk());
     bus.on('bossEnded', ({ completed, coins, pieces, total }) => {
@@ -905,11 +912,15 @@ export class ShopScene extends Phaser.Scene {
       this.day!.finishBoss({ coins, pieces, total });
       this.hud!.notice(completed ? cast[id].completed : es.boss.timeUp);
     });
+  }
 
-    // Se van calculando mientras cae la persiana.
+  /** Las frases largas tardan segundos en calcularse: se empieza al abrir el día, en otro hilo. */
+  private prepareBossVoice(): void {
+    const id = this.bossId;
     for (const line of ['enter', 'won', 'lost'] as const) {
       const mood = line === 'lost' ? 'enfadado' : 'tranquilo';
-      this.audio.prepareSpeech(`${id}/${line}`, speechSound(id, cast[id][line], mood));
+      const { sound } = speechSound(id, es.boss.cast[id][line], mood);
+      this.audio.prepareSpeech(`${id}/${line}`, sound);
     }
   }
 

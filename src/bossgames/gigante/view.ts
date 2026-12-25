@@ -6,16 +6,7 @@ import { es } from '../../i18n/es';
 import type { Point } from '../../ui/coords';
 import { drawBox, INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
-import {
-  BOOKLET_COLORS,
-  drawBooklet,
-  drawBug,
-  drawDie,
-  drawHand,
-  drawPigeon,
-  GOLD,
-  STONE,
-} from './art';
+import { addDie, BOOKLET_COLORS, drawBooklet, drawBug, drawHand, drawPigeon } from './art';
 import { HOARD, type FallingDie } from './encore';
 import {
   bookletAt,
@@ -56,7 +47,7 @@ export class TableView {
   private readonly rays: Phaser.GameObjects.Graphics;
   private readonly scene2d: Phaser.GameObjects.Graphics;
   private readonly die: Phaser.GameObjects.Container;
-  private readonly dieArt: Phaser.GameObjects.Graphics;
+  private readonly dieArt: Phaser.GameObjects.Image;
   private readonly dieNumber: Phaser.GameObjects.Text;
   private readonly bug: Phaser.GameObjects.Graphics;
   private readonly runeNumbers: Phaser.GameObjects.Text[];
@@ -117,8 +108,7 @@ export class TableView {
     this.prizeGhost = graphics().setPosition(SHELF.die.x, SHELF.die.y);
     this.prizeGhost.fillStyle(COLORS.ink, 0.35).fillCircle(0, 0, 27);
     this.prizeGhost.lineStyle(2, COLORS.flour, 0.55).strokeCircle(0, 0, 27);
-    const prizeArt = graphics();
-    drawDie(prizeArt, 30, COLORS.coin);
+    const prizeArt = addDie(scene, 'gold', 30);
     this.prize = scene.add.container(SHELF.die.x, SHELF.die.y, [
       prizeArt,
       text(16, '#f7dcc0').setText('20'),
@@ -126,8 +116,7 @@ export class TableView {
     this.count = text(28, '#f7dcc0').setPosition(816, SHELF.first.y);
     this.rays = graphics();
     this.scene2d = graphics();
-    this.dieArt = graphics();
-    drawDie(this.dieArt, DIE.radius);
+    this.dieArt = addDie(scene, 'big', DIE.radius);
     this.dieNumber = text(46, '#f7dcc0');
     this.die = scene.add.container(DIE.x, DIE.y, [this.dieArt, this.dieNumber]);
     this.bug = graphics();
@@ -249,9 +238,7 @@ export class TableView {
       glow.lineStyle(5, COLORS.flour).strokeCircle(0, 0, radius + 3);
       parts.push(glow);
     }
-    const body = this.scene.add.graphics();
-    const tones = lucky ? GOLD : STONE;
-    drawDie(body, radius, tones.fill, tones);
+    const body = addDie(this.scene, lucky ? 'gold' : 'stone', radius);
     const number = this.text(lucky ? 28 : 20, lucky ? '#fff6dc' : '#d6c6ab').setText(String(face));
     return this.scene.add.container(0, 0, [...parts, body, number]);
   }

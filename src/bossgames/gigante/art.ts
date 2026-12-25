@@ -1,6 +1,12 @@
-/** Los dibujos de «Partida de rol», todos por código: el dado, los cuadernillos, el bicho y la paloma. */
+/**
+ * Los dibujos de «Partida de rol»: los dados son imágenes (`tools/objetos/jefe_gigante_dado*`); los
+ * cuadernillos, el bicho y la paloma van por código.
+ */
 import * as Phaser from 'phaser';
-import { COLORS } from '../../config';
+import bigUrl from '../../../assets/sprites/jefe_gigante_dado.webp';
+import goldUrl from '../../../assets/sprites/jefe_gigante_dado_oro.webp';
+import stoneUrl from '../../../assets/sprites/jefe_gigante_dado_piedra.webp';
+import { COLORS, RENDER_SCALE } from '../../config';
 
 const INK = 4;
 type G = Phaser.GameObjects.Graphics;
@@ -12,38 +18,27 @@ const polygon = (sides: number, radius: number, turn = 0) =>
     return vector(Math.cos(angle) * radius, Math.sin(angle) * radius);
   });
 
-export const BONE = { fill: 0xe8d8b0, light: 0xfbf0d2, dark: 0xb89c70, darker: 0x8f764f };
+const HORN = 0xe8d8b0;
 
-/** Un dado de veinte visto de frente: seis lados y la cara del número en el centro. */
-export function drawDie(g: G, radius: number, fill = BONE.fill, tones = BONE): void {
-  g.clear();
-  const rim = polygon(6, radius);
-  const face = polygon(3, radius * 0.64);
-  g.fillStyle(fill).fillPoints(rim, true);
-  const shade = (color: number, ...points: Phaser.Math.Vector2[]) =>
-    g.fillStyle(color).fillPoints(points, true);
-  shade(tones.light, rim[0]!, rim[5]!, face[0]!);
-  shade(tones.light, rim[5]!, face[2]!, face[0]!);
-  shade(tones.dark, rim[1]!, rim[2]!, face[1]!);
-  shade(tones.dark, rim[2]!, rim[3]!, face[1]!);
-  shade(tones.darker, rim[3]!, rim[4]!, face[2]!);
-  shade(tones.darker, rim[3]!, face[2]!, face[1]!);
-  g.lineStyle(radius > 40 ? 3 : 1.5, COLORS.ink, 0.8).strokePoints(face, true, true);
-  // De cada punta de la cara salen las aristas hacia el borde.
-  const edges: [number, number[]][] = [
-    [0, [5, 0, 1]],
-    [1, [1, 2, 3]],
-    [2, [3, 4, 5]],
-  ];
-  for (const [corner, ends] of edges)
-    for (const end of ends)
-      g.lineBetween(face[corner]!.x, face[corner]!.y, rim[end]!.x, rim[end]!.y);
-  g.lineStyle(radius > 40 ? INK + 2 : 3, COLORS.ink).strokePoints(rim, true, true);
+/**
+ * `big`: el dado de la mesa; `gold` y `stone`: los pequeños. `radius`: el que mide cada imagen al doble
+ * de su tamaño (del centro a la punta de arriba).
+ */
+const DICE = {
+  big: { key: 'gigante-dado', url: bigUrl, radius: 92 },
+  gold: { key: 'gigante-dado-oro', url: goldUrl, radius: 36 },
+  stone: { key: 'gigante-dado-piedra', url: stoneUrl, radius: 36 },
+} as const;
+
+export function preloadDice(scene: Phaser.Scene): void {
+  for (const { key, url } of Object.values(DICE)) scene.load.image(key, url);
 }
 
-/** Los dados de la lluvia: el 20, de oro; los demás, de piedra apagada. */
-export const GOLD = { fill: 0xffd75a, light: 0xfff0b0, dark: 0xe09a30, darker: 0xa86a18 };
-export const STONE = { fill: 0x6e747c, light: 0x8a9098, dark: 0x565b63, darker: 0x43474e };
+/** Un dado de veinte centrado en el origen; el número lo pone quien lo usa. */
+export function addDie(scene: Phaser.Scene, kind: keyof typeof DICE, radius: number) {
+  const die = DICE[kind];
+  return scene.add.image(0, 0, die.key).setScale(radius / die.radius / RENDER_SCALE);
+}
 
 export const BOOKLET_COLORS = [0xb04a34, 0x8fae5a, 0x7c9cb0, 0xe09a30, 0x8a5a8a, 0x4f8a80];
 
@@ -78,7 +73,7 @@ export function drawBug(g: G, step: number): void {
   for (const side of [-1, 1]) {
     ball(side * 24, 32 + Math.sin(step + side) * 4, 20, 16, 0x5a3a6a);
     const horn = [vector(side * 14, -30), vector(side * 36, -52), vector(side * 34, -20)];
-    g.fillStyle(BONE.fill).fillPoints(horn, true);
+    g.fillStyle(HORN).fillPoints(horn, true);
     g.lineStyle(3, COLORS.ink).strokePoints(horn, true, true);
   }
   ball(0, 0, 74, 68, 0x8a5a9a);

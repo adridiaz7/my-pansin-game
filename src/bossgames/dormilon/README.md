@@ -58,7 +58,7 @@ estas proporciones.
 - `sheep.ts`: el dibujo de las ovejas, la valla y la cuenta.
 - `shapes.ts`: las siluetas como datos (12 objetos y 4 añadidos). Con ellas se pintan las cartas y la nube.
 - `layout.ts`: dónde va cada cosa y qué toca el dedo.
-- `view.ts` y `art.ts`: el dibujo, todo por código.
+- `view.ts` y `art.ts`: el dibujo. El despertador, el tarro, la oveja y la valla son imágenes (`tools/objetos/jefe_dormilon_*`); el resto, por código.
 - `index.ts`: une todo con la entrada, los sonidos y el bot.
 
 Para añadir un objeto: su nombre en `BODIES` y `KIN` (`logic.ts`), su silueta en `BODY_ART` (`shapes.ts`)

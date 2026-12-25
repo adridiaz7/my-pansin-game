@@ -127,9 +127,6 @@ export const AUDIO = {
   delayMs: { customer: 250, coins: 500, streak: 700, goal: 900, story: 180 },
 };
 
-/** Cuánto balbucea un personaje según lo larga que sea su frase; el tope cabe en lo que dura el bocadillo. */
-export const SPEECH = { perLetterMs: 55, minMs: 900, maxMs: 2_600 };
-
 /** Días del modo historia. */
 export const STORY_DAYS = 7;
 
@@ -429,7 +426,11 @@ export const BOSS_UI = {
     silenceMs: 350,
     knockMs: 350,
     enterMs: 300,
+    /** Lo mínimo que se queda su frase; si es larga, lo que se tarda en leerla. */
     talkMs: 2_300,
+    readMsPerLetter: 50,
+    /** Lo que aguanta el bocadillo cuando acaba de hablar. */
+    afterVoiceMs: 300,
     shrinkMs: 400,
     rulesMs: 3_500,
   },
