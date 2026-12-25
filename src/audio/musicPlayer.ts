@@ -3,6 +3,7 @@
  * de cuatro minutos ocuparía unos 80 MB de memoria, demasiado para un móvil.
  */
 import { AUDIO, DEFAULT_SETTINGS } from '../config';
+import { MUSIC_GAIN } from './music';
 
 /** Cada cuánto se mueve el volumen mientras sube o baja. */
 const FADE_STEP_MS = 40;
@@ -46,7 +47,7 @@ export function createMusicPlayer(): MusicPlayer {
       done?.();
     }, FADE_STEP_MS);
   }
-  const level = () => (ducked ? FULL * AUDIO.musicDuck : FULL);
+  const level = () => FULL * (MUSIC_GAIN[current ?? ''] ?? 1) * (ducked ? AUDIO.musicDuck : 1);
 
   function stop(): void {
     clearInterval(timer);

@@ -3,6 +3,7 @@ import { AUDIO } from '../config';
 import { createRng } from '../core/rng';
 import { createMemoryStorage } from '../platform/storage';
 import { createGameAudio, createSilentBackend, MUTE_KEY } from './gameAudio';
+import { BOSS_MUSIC, MUSIC_GAIN } from './music';
 import { PITCH_VARIATION } from './sfx';
 import { speechSound } from './speech';
 
@@ -66,6 +67,14 @@ describe('audio del juego', () => {
     expect(backend.playing).toBe('Cattails');
     audio.music(null);
     expect(backend.playing).toBeNull();
+  });
+
+  it('los volúmenes de la música son de temas que existen', () => {
+    // Un título mal escrito no fallaría: solo sonaría demasiado fuerte.
+    for (const title of Object.keys(MUSIC_GAIN)) {
+      expect(Object.values(BOSS_MUSIC)).toContain(title);
+      expect(MUSIC_GAIN[title]).toBeLessThanOrEqual(1);
+    }
   });
 
   it('solo dice lo que se ha preparado, y nada en silencio', () => {
