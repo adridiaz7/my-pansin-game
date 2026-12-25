@@ -20,7 +20,7 @@ export type Layer =
   /** El marcador del día, en grande. Con `streak`, objetivo cumplido y racha en marcha. */
   | { kind: 'board'; x: number; y: number; earned: number; leftMs: number; streak: number | null }
   /** El libro que tiene en las manos; `x`, `y`: el centro de su borde de abajo. */
-  | { kind: 'book'; x: number; y: number; fromY?: number }
+  | { kind: 'book'; x: number; y: number; fromY?: number; turnPage?: boolean }
   /** Una viñeta de cómic: una página del libro. */
   | { kind: 'panel'; texture: string; rect: Rect };
 
@@ -38,6 +38,12 @@ interface Pacing {
   guardMs?: number;
 }
 
+/** Un bocadillo fuera del sitio de siempre; `tail`: hacia dónde señala quien habla. */
+export interface Bubble {
+  rect: Rect;
+  tail?: { x: number; y: number };
+}
+
 export type StoryStep =
   | (Pacing & {
       kind: 'show';
@@ -48,6 +54,12 @@ export type StoryStep =
       prompt?: string;
       /** La viñeta que encoge hasta el libro al empezar: el plano se aleja. */
       zoomOut?: string;
+      bubble?: Bubble;
+      /** Avanza solo pasado este tiempo. */
+      autoMs?: number;
+      /** Sale del negro, o acaba en él. */
+      fadeInMs?: number;
+      fadeOutMs?: number;
     })
   /** Una escena que corre sola, por tiempo: un toque no la pasa. */
   | { kind: 'cutscene'; id: string }
@@ -59,7 +71,7 @@ export type StoryStep =
       text: string;
       options: [string, string];
       /** Dónde va la pregunta, si no es en el sitio de siempre. */
-      bubble?: { rect: Rect };
+      bubble?: Bubble;
     }
   | { kind: 'guidedOrder'; id: string; client: ClientTypeId; product: ProductId; hint: string };
 
@@ -125,6 +137,23 @@ const inShop = (pose: 'calm' | 'drama' | 'belly' = 'calm', x = 480): Layer[] => 
 
 /** Centro del marcador en grande: donde antes estaba el rollo. */
 const BOARD = { x: 215, y: 150 };
+
+/** La puerta del fondo en la tienda vacía, y el bocadillo que sale de ella. */
+const BACK_DOOR: Bubble = {
+  rect: { x: 350, y: 140, width: 380, height: 140 },
+  tail: { x: 784, y: 236 },
+};
+
+/** La tienda vacía, quieta: a él no se le ve. */
+const emptyShop = (): Layer[] => [{ kind: 'backdrop', texture: EMPTY_SHOP_TEXTURE, y: 0 }];
+
+const behindTheDoor = (number: 1 | 2 | 3, text: string): StoryStep => ({
+  kind: 'show',
+  id: `tras-la-puerta-${number}`,
+  layers: emptyShop(),
+  text,
+  bubble: BACK_DOOR,
+});
 
 const slam: Sound = { text: sounds.slam, x: 480, y: 270 };
 
@@ -203,6 +232,15 @@ export const STORY_STEPS: readonly StoryStep[] = [
     guardMs: STORY.zoomOutMs + STORY.tapGuardMs,
   },
   {
+    kind: 'show',
+    id: 'fin-libro',
+    layers: [
+      ...withBook({ y: BOOK_Y.reading }).slice(0, 2),
+      { kind: 'book', x: 476, y: BOOK_Y.reading, turnPage: true },
+    ],
+    text: story.bookEnd,
+  },
+  {
     kind: 'choice',
     id: 'oferta',
     layers: withBook({ y: BOOK_Y.lowered, fromY: BOOK_Y.reading }),
@@ -246,4 +284,23 @@ export const STORY_STEPS: readonly StoryStep[] = [
     text: story.run,
   },
   { kind: 'show', id: 'portazo-final', layers: [], sounds: [slam] },
+  {
+    kind: 'show',
+    id: 'calma',
+    layers: emptyShop(),
+    autoMs: STORY.calm.silenceMs,
+    guardMs: STORY.calm.guardMs,
+    fadeInMs: STORY.calm.fadeMs,
+  },
+  behindTheDoor(1, story.stillThere),
+  behindTheDoor(2, story.coffee),
+  behindTheDoor(3, story.bringBack),
+  {
+    kind: 'show',
+    id: 'campanilla',
+    layers: emptyShop(),
+    sounds: [{ text: sounds.bell, x: 250, y: 170 }],
+    autoMs: STORY.calm.bellMs,
+    fadeOutMs: STORY.calm.fadeMs,
+  },
 ];

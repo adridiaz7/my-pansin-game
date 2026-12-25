@@ -271,6 +271,8 @@ export class ShopScene extends Phaser.Scene {
       .rectangle(GAME_WIDTH / 2, DARK_TOP / 2, MAX_GAME_WIDTH, DARK_TOP, COLORS.outline)
       .setDepth(DEPTH.dark);
 
+    // Tras la calma de la historia se llega desde el negro. Antes de que la presentación lo consuma.
+    if (this.registry.get('fromStory') === true) this.fadeFromBlack();
     if (isWeekOver(this.campaign)) this.showWeekOver();
     else if (this.registry.get('storyPending')) this.openStory();
     else this.openDay();
@@ -529,6 +531,11 @@ export class ShopScene extends Phaser.Scene {
 
   private get setup(): ShopSetup {
     return this.registry.get('shop') as ShopSetup;
+  }
+
+  private fadeFromBlack(): void {
+    const { red, green, blue } = Phaser.Display.Color.ValueToColor(COLORS.outline);
+    this.cameras.main.fadeIn(STORY.calm.fadeMs, red, green, blue);
   }
 
   /** La historia va en su escena; la tienda solo pone el pedido guiado cuando se lo piden. */

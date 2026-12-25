@@ -5,6 +5,7 @@ import { isInside } from '../coords';
 import { OPTION_BUTTONS, SKIP_BUTTON, TEXT_BOX } from './storyLayout';
 import {
   BATHROOM_TEXTURE,
+  EMPTY_SHOP_TEXTURE,
   LETTER_TEXTURE,
   PANSIN_POSES,
   SHOP_COUNTER_TEXTURE,
@@ -12,6 +13,7 @@ import {
   STORY_STEPS,
   STORY_WALL_TEXTURE,
   type Layer,
+  type StoryStep,
 } from './storySteps';
 
 const ids = STORY_STEPS.map(({ id }) => id);
@@ -31,6 +33,7 @@ describe('el guion de la historia', () => {
       'vineta-2',
       'vineta-3',
       'vuelta',
+      'fin-libro',
       'oferta',
       'a-currar',
       'pedido',
@@ -39,6 +42,11 @@ describe('el guion de la historia', () => {
       'racha',
       'huida',
       'portazo-final',
+      'calma',
+      'tras-la-puerta-1',
+      'tras-la-puerta-2',
+      'tras-la-puerta-3',
+      'campanilla',
     ]);
   });
 
@@ -51,12 +59,16 @@ describe('el guion de la historia', () => {
       'Lo oí todo, pero me estaba cagando vivo.',
       'Quieren una pasta. En siete días.',
       'Joder, siete días… y yo sin poder salir del váter.',
+      'Y ya está. Vaya mierda de final.',
       '¡Eh, tú! ¿Te gustaría trabajar aquí?',
       'Me la suda, a currar.',
       'Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos.',
       'Doscientas monedas al día. Y a los tres minutos, cierro.',
       '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
       'Pues ya sabes. ¡ME CAGO!',
+      '¿Sigues ahí?',
+      'Ella me hacía el café por las mañanas. Negro como su bigote.',
+      'Tráemela de vuelta. …Y papel. Sobre todo papel.',
     ]);
   });
 
@@ -119,6 +131,28 @@ describe('el guion de la historia', () => {
     expect(offer.bubble!.rect.x).toBeGreaterThan(620);
     expect(offer.bubble!.rect.x + offer.bubble!.rect.width).toBeLessThanOrEqual(960);
     expect(offer.bubble!.rect.y).toBeGreaterThanOrEqual(SKIP_BUTTON.y + SKIP_BUTTON.height);
+  });
+
+  it('tras el portazo hay calma: en silencio, sin verle y con un solo ruido al final', () => {
+    const calm = STORY_STEPS.slice(ids.indexOf('calma')) as Extract<StoryStep, { kind: 'show' }>[];
+    for (const step of calm) {
+      expect(step.layers, step.id).toEqual([
+        { kind: 'backdrop', texture: EMPTY_SHOP_TEXTURE, y: 0 },
+      ]);
+    }
+    const [silence, ...rest] = calm;
+    expect(silence).toMatchObject({ autoMs: STORY.calm.silenceMs, fadeInMs: STORY.calm.fadeMs });
+    expect([silence!.text, silence!.sounds]).toEqual([undefined, undefined]);
+    // Un toque de más tras el portazo no puede saltársela.
+    expect(silence!.guardMs).toBeGreaterThan(STORY.tapGuardMs);
+    const bell = rest.pop()!;
+    expect(bell.sounds!.map(({ text }) => text)).toEqual([es.story.sounds.bell]);
+    expect(bell.fadeOutMs).toBeLessThan(bell.autoMs!);
+    for (const step of rest) {
+      const { rect } = step.bubble!;
+      expect(isInside({ x: rect.x + rect.width, y: rect.y }, SKIP_BUTTON)).toBe(false);
+      expect(step.sounds).toBeUndefined();
+    }
   });
 
   it('ofrece las dos respuestas', () => {

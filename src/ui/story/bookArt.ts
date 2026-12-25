@@ -84,17 +84,21 @@ export function createBook(scene: Phaser.Scene, x: number, y: number): Graphics 
   return g;
 }
 
-/** La hoja que se pasa: asoma por encima y cae de un lado al otro. `turn`: de 0 a 1. */
+/**
+ * La hoja que se pasa, de un lado al otro. Va detrás del libro, así que solo asoma lo que sobresale por
+ * arriba. `turn`: de 0 a 1.
+ */
 export function drawTurningPage(g: Graphics, turn: number): void {
   g.clear();
   if (turn <= 0 || turn >= 1) return;
-  const reach = Math.cos(turn * Math.PI) * (BOOK.width / 2 - 12);
-  const rise = Math.sin(turn * Math.PI) * 46;
+  const reach = Math.cos(turn * Math.PI) * (BOOK.width / 2 + 6);
+  const rise = Math.sin(turn * Math.PI) * 40;
   const top = -BOOK.height;
   shape(g, PAPER, [
-    [0, top + 18],
-    [reach, top - 8 - rise],
-    [reach, top + 6],
+    [0, top + 40],
+    [0, top - 4 - rise * 0.7],
+    [reach, top - 24 - rise],
+    [reach, top + 30],
   ]);
 }
 

@@ -515,6 +515,10 @@ export const STORY = {
   soundStaggerMs: 500,
   /** Con la abuela servida, cuánto se la ve marcharse antes de seguir. */
   servedPauseMs: 900,
+  /** En «fin del libro», cuándo pasa la página y cuánto tarda. */
+  pageTurn: { delayMs: 250, ms: 600 },
+  /** La calma tras el portazo: el silencio, la guarda de toques, la campanilla y los fundidos. */
+  calm: { silenceMs: 2000, guardMs: 700, bellMs: 1600, fadeMs: 500 },
   /** Tras las viñetas, lo que tarda el plano en alejarse hasta el libro. */
   zoomOutMs: 900,
   /** Lo que tarda Pansín en bajar la carta. */

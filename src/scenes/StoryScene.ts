@@ -25,7 +25,7 @@ import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
 import { createRollView, type RollView } from '../ui/day/reputationRoll';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
-import { BOOK, createBook, createPage } from '../ui/story/bookArt';
+import { BOOK, createBook, createPage, drawTurningPage } from '../ui/story/bookArt';
 import { drawHand } from '../ui/story/hand';
 import {
   HAND_TIP,
@@ -38,7 +38,13 @@ import {
   TEXT_BOX,
 } from '../ui/story/storyLayout';
 import { createStoryPlayer, type StoryPlayer } from '../ui/story/storyPlayer';
-import { PANEL_RECT, STORY_STEPS, type Layer, type StoryStep } from '../ui/story/storySteps';
+import {
+  PANEL_RECT,
+  STORY_STEPS,
+  type Bubble,
+  type Layer,
+  type StoryStep,
+} from '../ui/story/storySteps';
 import { addText } from '../ui/text';
 
 export type GuidedStep = Extract<StoryStep, { kind: 'guidedOrder' }>;
@@ -265,14 +271,51 @@ export class StoryScene extends Phaser.Scene {
       this.drawSound(sound.text, sound.x, sound.y);
     }
     // Las frases largas, más pequeñas: en tres líneas rozarían el triangulito de seguir.
-    if (step.text) this.drawBubble(TEXT_BOX, step.text, step.text.length > 90 ? 20 : 26);
+    if (step.text && step.bubble) this.drawSpeech(step.bubble, step.text);
+    else if (step.text) this.drawBubble(TEXT_BOX, step.text, step.text.length > 90 ? 20 : 26);
     if (step.prompt) {
       this.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, step.prompt, 20, COLORS.text);
       return;
     }
     // Con ruidos por salir, el toque los enseña: aún no se puede seguir.
-    if (this.player.visibleSounds === (step.sounds?.length ?? 0)) this.drawCue(!!step.text);
+    const waiting = this.player.visibleSounds === (step.sounds?.length ?? 0);
+    // Los pasos que avanzan solos no piden toque.
+    if (waiting && step.autoMs === undefined) this.drawCue(!!step.text && !step.bubble);
+    if (step.fadeInMs !== undefined || step.fadeOutMs !== undefined) this.drawFade(step);
     if (step.zoomOut) this.drawZoomOut(step.zoomOut, this.objects.slice(first));
+  }
+
+  /** Un bocadillo con rabito, hacia quien habla sin que se le vea. */
+  private drawSpeech({ rect, tail }: Bubble, content: string): void {
+    if (tail) {
+      const right = rect.x + rect.width;
+      const middle = rect.y + rect.height / 2;
+      // Primero la tinta y, tras la caja, el relleno que tapa el borde.
+      const back = this.graphics()
+        .fillStyle(COLORS.ink)
+        .fillTriangle(right - 8, middle - 20, tail.x, tail.y, right - 8, middle + 26);
+      drawBox(back, rect, COLORS.bubble, 24);
+      this.graphics()
+        .fillStyle(COLORS.bubble)
+        .fillTriangle(right - 8, middle - 12, tail.x - 12, tail.y - 2, right - 8, middle + 18);
+    } else drawBox(this.graphics(), rect, COLORS.bubble, 24);
+    const { x, y, width, height } = rect;
+    const size = content.length < 30 ? 30 : 23;
+    this.objects.push(inkText(this, x + width / 2, y + height / 2, content, size, width - 40));
+  }
+
+  /** Del negro a la escena, o de la escena al negro justo antes de avanzar. */
+  private drawFade({ fadeInMs, fadeOutMs, autoMs }: Extract<StoryStep, { kind: 'show' }>): void {
+    const black = this.graphics()
+      .fillStyle(COLORS.outline)
+      .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
+    this.animate(() => {
+      const ms = this.clock.nowMs - this.stepSinceMs;
+      const entering = fadeInMs === undefined ? 0 : 1 - ms / fadeInMs;
+      const leaving =
+        fadeOutMs === undefined || autoMs === undefined ? 0 : 1 - (autoMs - ms) / fadeOutMs;
+      black.setAlpha(Phaser.Math.Clamp(Math.max(entering, leaving), 0, 1));
+    });
   }
 
   /**
@@ -345,12 +388,7 @@ export class StoryScene extends Phaser.Scene {
       return;
     }
     if (layer.kind === 'book') {
-      const { x, y, fromY } = layer;
-      const book = createBook(this, x, y).setName(BOOK_NAME);
-      this.objects.push(book);
-      if (fromY !== undefined) {
-        this.animate(() => book.setY(fromY + (y - fromY) * this.eased(STORY.slideMs)));
-      }
+      this.drawBook(layer);
       return;
     }
     if (layer.kind === 'sprite') {
@@ -363,6 +401,22 @@ export class StoryScene extends Phaser.Scene {
       if (fromY !== undefined) {
         this.animate(() => image.setY(fromY + (y - fromY) * this.eased(STORY.slideMs)));
       }
+    }
+  }
+
+  private drawBook({ x, y, fromY, turnPage }: Extract<Layer, { kind: 'book' }>): void {
+    // La hoja, antes que el libro: queda detrás.
+    if (turnPage) {
+      const page = this.graphics().setPosition(x, y);
+      const { delayMs, ms } = STORY.pageTurn;
+      this.animate(() => {
+        drawTurningPage(page, (this.clock.nowMs - this.stepSinceMs - delayMs) / ms);
+      });
+    }
+    const book = createBook(this, x, y).setName(BOOK_NAME);
+    this.objects.push(book);
+    if (fromY !== undefined) {
+      this.animate(() => book.setY(fromY + (y - fromY) * this.eased(STORY.slideMs)));
     }
   }
 

@@ -57,6 +57,8 @@ export function createStoryPlayer(steps: readonly StoryStep[]): StoryPlayer {
     },
     advance(dtMs) {
       if (Number.isFinite(dtMs) && dtMs > 0) elapsedMs += dtMs;
+      const step = current();
+      if (step?.kind === 'show' && step.autoMs !== undefined && elapsedMs >= step.autoMs) next();
     },
     tap(option) {
       const step = current();

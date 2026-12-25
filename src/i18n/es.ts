@@ -581,6 +581,7 @@ export const es = {
     heard: 'Lo oí todo, pero me estaba cagando vivo.',
     ransom: 'Quieren una pasta. En siete días.',
     sevenDays: 'Joder, siete días… y yo sin poder salir del váter.',
+    bookEnd: 'Y ya está. Vaya mierda de final.',
     offer: '¡Eh, tú! ¿Te gustaría trabajar aquí?',
     no: 'No, la verdad',
     notAtAll: 'Para nada',
@@ -592,6 +593,10 @@ export const es = {
     streak:
       '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
     run: 'Pues ya sabes. ¡ME CAGO!',
+    /** Tras el último portazo, bajito y desde detrás de la puerta. */
+    stillThere: '¿Sigues ahí?',
+    coffee: 'Ella me hacía el café por las mañanas. Negro como su bigote.',
+    bringBack: 'Tráemela de vuelta. …Y papel. Sobre todo papel.',
     /** Los sonidos, escritos mientras no haya audio. */
     sounds: {
       steps: 'TAP, TAP, TAP',
