@@ -50,3 +50,25 @@ export function markUnder(at: Point, marks: readonly Mark[]): Mark | undefined {
   const [nearest] = [...marks].sort((a, b) => distance(at, markAt(a)) - distance(at, markAt(b)));
   return nearest && distance(at, markAt(nearest)) <= REACH.mark ? nearest : undefined;
 }
+
+/**
+ * En el bis la estatua se ve entera algo más pequeña (igual de ancho que de alto, sin deformarse), con los
+ * pies donde estaban: así su cabeza queda por debajo del cartel del extra.
+ */
+export const BIS_STATUE = { scale: 0.76, base: 514 };
+
+export const atBis = ({ x, y }: Point): Point => ({
+  x: STATUE.x + (x - STATUE.x) * BIS_STATUE.scale,
+  y: BIS_STATUE.base + (y - BIS_STATUE.base) * BIS_STATUE.scale,
+});
+
+/** Donde quieren posarse las palomas: tupé, hombros, codos y las esquinas del pedestal. */
+export const PERCHES: readonly Point[] = [
+  { x: 628, y: 180 },
+  { x: 588, y: 284 },
+  { x: 668, y: 284 },
+  { x: 558, y: 358 },
+  { x: 698, y: 358 },
+  { x: 540, y: 478 },
+  { x: 716, y: 478 },
+].map(atBis);
