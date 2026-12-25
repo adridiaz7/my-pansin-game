@@ -436,7 +436,7 @@ export const es = {
       /** El bis: se cuentan ovejas de masa por monedas. */
       encore: {
         shout: 'zzz…\n¡otra…!',
-        prize: (max: number) => `¡PREMIO! Cuenta ovejas:\nhasta ${max} monedas más`,
+        prize: (max: number) => `\n¡PREMIO! Cuenta ovejas:\nhasta ${max} monedas más`,
         counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
         full: '¡EXTRA A TOPE!',
         hint: '¡TÓCALAS CUANDO SALTAN!',

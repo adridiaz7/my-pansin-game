@@ -15,7 +15,7 @@ const NUMBER_MS = 800;
 /** Lo que tarda en desvanecerse al salir y al llegar. */
 const EDGE = 50;
 const GROUND = SHEEP.groundY + 30;
-const HINT = { x: 628, y: 524 };
+const HINT = { x: 628, y: 516 };
 
 export class SheepView {
   private readonly root: Phaser.GameObjects.Container;
