@@ -78,5 +78,5 @@ que repone el trozo. El test «el ritmo» vigila estas proporciones.
 - `layout.ts`: dónde va cada cosa y por dónde vuelan el bicho y la paloma.
 - `encore.ts`: la lluvia de dados del bis. `fight.ts`: une la partida, el intermedio y el bis. Sin Phaser.
 - `../shared/`: lo común a cualquier jefe: tiempos, guarda y monedas (`show.ts`) y su dibujo (`ShowView.ts`).
-- `view.ts` y `art.ts`: el dibujo, todo por código.
+- `view.ts` y `art.ts`: el dibujo. Los dados son imágenes (`tools/objetos/jefe_gigante_dado*`); el resto, por código.
 - `index.ts`: une todo con la entrada, los sonidos y el bot.

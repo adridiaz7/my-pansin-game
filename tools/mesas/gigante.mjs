@@ -1,24 +1,23 @@
-/** El mapa de la partida del gigante, sin dibujos en medio: la vela y la piedra, a las esquinas. */
+/** El mapa de la partida del gigante, con su cuadrícula: la vela y las piedras, a las esquinas. */
 export default {
   imagen: 'ref/fondos/mesa_gigante.jpeg',
-  // Parte de la madera de los lados, para que el pergamino llegue casi al borde.
+  // Dos columnas enteras de la cuadrícula menos: así las casillas siguen casi cuadradas en la zona de juego.
   franjas: [
-    [100, 165],
-    [1078, 1143],
+    [573, 625],
+    [729, 781],
   ],
-  // Cada adorno se tapa con pergamino liso de al lado.
+  // Cada adorno se tapa con el mapa de cuatro casillas más allá.
   limpiar: [
-    { zona: [210, 140, 140, 185], de: [420, 140] },
-    { zona: [330, 180, 145, 75], de: [500, 180] },
-    { zona: [760, 140, 285, 250], de: [460, 140], borde: 24 },
-    { zona: [208, 475, 270, 215], de: [530, 440], borde: 24 },
-    { zona: [925, 595, 115, 100], de: [760, 580] },
+    { zona: [1008, 160, 80, 30], de: [798, 160], borde: 6 },
+    { zona: [1008, 184, 80, 66], de: [1008, 394], borde: 6 },
+    { zona: [170, 598, 70, 54], de: [170, 388] },
   ],
-  liso: [212, 146, 1036, 704],
-  escala: 0.22,
-  corte: [130, 110, 130, 110],
+  // Lo liso es la cuadrícula, y los cortes acaban donde empieza: así se estira toda por igual.
+  liso: [207, 208, 1040, 626],
+  escala: 0.3,
+  corte: [108, 91, 108, 91],
   piezas: [
-    { de: [222, 150, 98, 108], en: [304, 118], escala: 0.34, ovalo: true },
-    { de: [940, 603, 84, 78], en: [951, 535], escala: 0.32, ovalo: true },
+    { de: [1018, 168, 66, 76], en: [304, 118], escala: 0.34, ovalo: true },
+    { de: [174, 602, 62, 46], en: [951, 535], escala: 0.4, ovalo: true },
   ],
 };
