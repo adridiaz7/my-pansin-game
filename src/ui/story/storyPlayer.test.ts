@@ -34,6 +34,20 @@ function playerAt(id: string) {
 }
 
 describe('el reproductor de la historia', () => {
+  it('una escena no se pasa tocando: acaba cuando se lo dicen', () => {
+    const player = createStoryPlayer([
+      { kind: 'cutscene', id: 'escena' },
+      { kind: 'show', id: 'fin', layers: [] },
+    ]);
+    player.advance(STORY.tapGuardMs);
+    player.tap();
+    expect(player.step?.id).toBe('escena');
+    player.finishCutscene();
+    expect(player.step?.id).toBe('fin');
+    player.finishCutscene();
+    expect(player.step?.id).toBe('fin');
+  });
+
   it('las onomatopeyas salen de una en una', () => {
     const player = createStoryPlayer(STEPS);
     expect(player.visibleSounds).toBe(1);

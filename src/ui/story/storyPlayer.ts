@@ -15,6 +15,8 @@ export interface StoryPlayer {
   tap(option?: 0 | 1): void;
   /** La abuela ya está servida. */
   finishGuidedOrder(): void;
+  /** La escena ha terminado, o la han saltado: sigue la historia. */
+  finishCutscene(): void;
   skip(): void;
 }
 
@@ -58,7 +60,8 @@ export function createStoryPlayer(steps: readonly StoryStep[]): StoryPlayer {
     },
     tap(option) {
       const step = current();
-      if (!step || step.kind === 'guidedOrder' || elapsedMs < STORY.tapGuardMs) return;
+      const waits = !step || step.kind === 'guidedOrder' || step.kind === 'cutscene';
+      if (waits || elapsedMs < STORY.tapGuardMs) return;
       // El primer toque enseña lo que falta por salir; el siguiente, avanza.
       if (visibleSounds() < soundCount()) {
         allShown = true;
@@ -70,6 +73,9 @@ export function createStoryPlayer(steps: readonly StoryStep[]): StoryPlayer {
     },
     finishGuidedOrder() {
       if (current()?.kind === 'guidedOrder') next();
+    },
+    finishCutscene() {
+      if (current()?.kind === 'cutscene') next();
     },
     skip() {
       skipped = current() !== null;

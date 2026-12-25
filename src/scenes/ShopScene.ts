@@ -534,7 +534,9 @@ export class ShopScene extends Phaser.Scene {
   /** La historia va en su escena; la tienda solo pone el pedido guiado cuando se lo piden. */
   private openStory(): void {
     this.inStory = true;
+    const steps = this.registry.get('storySteps') as StoryData['steps'];
     const data: StoryData = {
+      ...(steps && { steps }),
       onGuidedOrder: (step) => this.openGuidedOrder(step),
       isWaitingForTap: () => this.bubble.visible && this.runner?.activeCustomerId === null,
       onFinished: (skipped) => this.closeStory(skipped),
@@ -589,6 +591,12 @@ export class ShopScene extends Phaser.Scene {
 
   private closeStory(skipped: boolean): void {
     this.runner?.abort();
+    // La escena suelta (`?anoche=1`) vuelve a empezar.
+    if (this.registry.get('storySteps')) {
+      this.scene.stop(StoryScene.KEY);
+      this.scene.restart();
+      return;
+    }
     this.registry.set('storyPending', false);
     // Solo quien ha visto la huida de Pansín se ahorra volver a verlo en la presentación.
     this.registry.set('fromStory', !skipped);

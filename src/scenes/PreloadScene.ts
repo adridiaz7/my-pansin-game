@@ -17,6 +17,7 @@ import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
 import { ROLL_TEXTURE } from '../ui/day/reputationRoll';
 import { followSafeZone } from '../ui/safeZone';
 import type { GameSave } from '../ui/save/gameSave';
+import { ANOCHE_SILHOUETTES } from '../ui/story/anocheLayout';
 import {
   BATHROOM_TEXTURE,
   CRUMPLED_LETTER_TEXTURE,
@@ -46,6 +47,7 @@ const SPRITES = import.meta.glob<string>(
     '../../assets/backgrounds/{jefe,mesa}_*.webp',
     '../../assets/sprites/pansin_historia.webp',
     '../../assets/sprites/historia_*.webp',
+    '../../assets/sprites/anoche_*.webp',
     '../../assets/sprites/rollo.webp',
   ],
   { eager: true, query: '?url', import: 'default' },
@@ -104,6 +106,7 @@ export class PreloadScene extends Phaser.Scene {
       LETTER_TEXTURE,
       CRUMPLED_LETTER_TEXTURE,
       ROLL_TEXTURE,
+      ANOCHE_SILHOUETTES.amada,
     ])
       this.load.image(key, URLS.get(key)!);
     for (const game of Object.values(BOSS_GAMES)) game.preload?.(this);

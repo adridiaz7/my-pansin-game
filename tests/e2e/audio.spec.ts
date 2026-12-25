@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { MUTE_ICON } from '../../src/ui/sound/muteLayout';
 import { openGame, openMicrogame, play } from './harness';
+import { SKIP_BUTTON } from '../../src/ui/story/storyLayout';
 
 /**
  * Qué se le pide sonar y cuándo, con el ratón y el dedo de verdad. No se puede oír: se mira la lista
@@ -138,6 +139,19 @@ test('las onomatopeyas de la historia suenan al aparecer', async ({ page }) => {
   await expect
     .poll(async () => {
       if ((await step()) === 'toca') await tap(page, 480, 270);
+      return step();
+    })
+    .toBe('anoche');
+  // La escena de entrada va antes: su SALTAR lleva a los ruidos en negro.
+  await expect
+    .poll(async () => {
+      if ((await step()) === 'anoche') {
+        await tap(
+          page,
+          SKIP_BUTTON.x + SKIP_BUTTON.width / 2,
+          SKIP_BUTTON.y + SKIP_BUTTON.height / 2,
+        );
+      }
       return step();
     })
     .toBe('negro');

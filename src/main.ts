@@ -32,6 +32,7 @@ import { createGameSave } from './ui/save/gameSave';
 import { isTestRun } from './ui/save/testRun';
 import { createLights } from './ui/shop/blackout';
 import { shouldPlayStory } from './ui/story/storyPlayer';
+import { STORY_STEPS } from './ui/story/storySteps';
 
 const container = document.getElementById('game');
 const rotateNotice = document.getElementById('rotate-notice');
@@ -101,10 +102,16 @@ game.registry.set('clock', clock);
 game.registry.set('lights', createLights());
 game.registry.set('previewClient', previewClient);
 const { day: firstDay, durationMs, goal, difficulty, speed = 1, intro = true } = dayParams;
+// Con `?anoche=1`, la historia se queda en el toque y la escena de entrada.
+if (dayParams.anoche) {
+  const alone = STORY_STEPS.filter(({ id }) => id === 'toca' || id === 'anoche');
+  game.registry.set('storySteps', alone);
+}
 const freePlay = import.meta.env.DEV && params.has('microgame');
 game.registry.set(
   'storyPending',
-  shouldPlayStory({ wanted: dayParams.story ?? true, intro, day: firstDay ?? 1, freePlay }),
+  dayParams.anoche === true ||
+    shouldPlayStory({ wanted: dayParams.story ?? true, intro, day: firstDay ?? 1, freePlay }),
 );
 // Con los parámetros de prueba no se toca la partida guardada (ui/save/testRun.ts).
 const testRun = isTestRun(params, import.meta.env.DEV);

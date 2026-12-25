@@ -19,6 +19,7 @@ describe('el guion de la historia', () => {
   it('sigue el orden del plan, del negro al último portazo', () => {
     expect(ids).toEqual([
       'toca',
+      'anoche',
       'negro',
       'tienda',
       'bano-carta',
@@ -41,9 +42,7 @@ describe('el guion de la historia', () => {
   });
 
   it('dice los textos del guion al pie de la letra', () => {
-    const texts = STORY_STEPS.flatMap((step) =>
-      step.kind !== 'guidedOrder' && step.text ? [step.text] : [],
-    );
+    const texts = STORY_STEPS.flatMap((step) => ('text' in step && step.text ? [step.text] : []));
     expect(texts).toEqual([
       '…Ocupado.',
       '¡Han secuestrado a mi amada!',
@@ -63,7 +62,7 @@ describe('el guion de la historia', () => {
   it('Pansín cambia de pose en los momentos dramáticos y con los retortijones', () => {
     const pose = (id: string) => {
       const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
-      const layers = step.kind === 'guidedOrder' ? [] : step.layers;
+      const layers = 'layers' in step ? step.layers : [];
       return layers.flatMap((layer) =>
         layer.kind === 'sprite' && Object.values(PANSIN_POSES).includes(layer.texture)
           ? [layer.texture]
@@ -80,7 +79,7 @@ describe('el guion de la historia', () => {
   it('la carta baja de donde estaba al mirarte', () => {
     const letter = (id: string) => {
       const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
-      const layers = step.kind === 'guidedOrder' ? [] : step.layers;
+      const layers = 'layers' in step ? step.layers : [];
       return layers.find((layer) => layer.kind === 'sprite' && layer.texture === LETTER_TEXTURE)!;
     };
     const reading = letter('bano-carta') as Extract<Layer, { kind: 'sprite' }>;
@@ -109,7 +108,7 @@ describe('el guion de la historia', () => {
   it('tras el mostrador, Pansín habla en la tienda de verdad y el mostrador le tapa las piernas', () => {
     for (const id of ['mostrador', 'vuelta', 'oferta', 'a-currar', 'huida']) {
       const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
-      const textures = (step.kind === 'guidedOrder' ? [] : step.layers).flatMap((layer) =>
+      const textures = ('layers' in step ? step.layers : []).flatMap((layer) =>
         'texture' in layer ? [layer.texture] : [],
       );
       expect(textures.slice(0, 3)).toEqual([
@@ -122,7 +121,7 @@ describe('el guion de la historia', () => {
 
   it('el secuestro se cuenta con tres viñetas dibujadas, sin tapar el texto ni el botón de saltar', () => {
     const panels = STORY_STEPS.flatMap((step) =>
-      step.kind === 'guidedOrder' ? [] : step.layers.filter((layer) => layer.kind === 'panel'),
+      ('layers' in step ? step.layers : []).filter((layer) => layer.kind === 'panel'),
     );
     expect(panels.map(({ texture }) => texture)).toEqual(STORY_PANEL_TEXTURES);
     for (const { rect } of panels) {
@@ -133,7 +132,7 @@ describe('el guion de la historia', () => {
 
   it('Pansín explica la reputación con el rollo a la vista', () => {
     const step = STORY_STEPS.find(({ id }) => id === 'reputacion')!;
-    const kinds = step.kind === 'guidedOrder' ? [] : step.layers.map(({ kind }) => kind);
+    const kinds = ('layers' in step ? step.layers : []).map(({ kind }) => kind);
     expect(kinds).toContain('reputationRoll');
   });
 
@@ -145,7 +144,7 @@ describe('el guion de la historia', () => {
   it('explica el objetivo y la racha con el marcador a la vista, y la racha después', () => {
     const board = (id: string) => {
       const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
-      const layers = step.kind === 'guidedOrder' ? [] : step.layers;
+      const layers = 'layers' in step ? step.layers : [];
       return layers.find((layer) => layer.kind === 'board');
     };
     expect(board('objetivo')).toMatchObject({ earned: 0, streak: null });

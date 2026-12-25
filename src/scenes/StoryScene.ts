@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import type { GameAudio } from '../audio/gameAudio';
 import { MOMENTS, storySound } from '../audio/moments';
 import {
+  ANOCHE,
   AUDIO,
   COLORS,
   COUNTER_TOP,
@@ -15,6 +16,8 @@ import {
 import type { Clock } from '../core/clock';
 import type { PointerPosition } from '../core/input';
 import { es } from '../i18n/es';
+import { anocheFrame, anocheSounds } from '../ui/story/anoche';
+import { AnocheView } from '../ui/story/AnocheView';
 import { isInside, type Rect } from '../ui/coords';
 import { drawBox, inkText } from '../ui/day/panelParts';
 import { remainingText } from '../ui/day/dayText';
@@ -41,6 +44,8 @@ export type GuidedStep = Extract<StoryStep, { kind: 'guidedOrder' }>;
 
 /** Lo que la historia le pide a la tienda, que es quien la abre. */
 export interface StoryData {
+  /** Otros pasos en lugar de la historia entera; para ver una escena suelta. */
+  steps?: readonly StoryStep[];
   onGuidedOrder(step: GuidedStep): void;
   /** true mientras el bocadillo espera a que lo toquen: solo entonces grita Pansín. */
   isWaitingForTap(): boolean;
@@ -78,6 +83,8 @@ export class StoryScene extends Phaser.Scene {
   /** Cuántas onomatopeyas del paso han sonado ya. */
   private heard = 0;
   private finished = false;
+  /** «Anoche», mientras está en pantalla, y lo que lleva. */
+  private anoche: { view: AnocheView; ms: number } | undefined;
 
   constructor() {
     super(StoryScene.KEY);
@@ -86,7 +93,8 @@ export class StoryScene extends Phaser.Scene {
   create(data: StoryData): void {
     followSafeZone(this);
     this.story = data;
-    this.player = createStoryPlayer(STORY_STEPS);
+    this.player = createStoryPlayer(data.steps ?? STORY_STEPS);
+    this.anoche = undefined;
     this.clock = this.registry.get('clock') as Clock;
     this.lastMs = this.clock.nowMs;
     this.drawn = '';
@@ -105,8 +113,10 @@ export class StoryScene extends Phaser.Scene {
   }
 
   update(): void {
-    this.player.advance(this.clock.nowMs - this.lastMs);
+    const dtMs = this.clock.nowMs - this.lastMs;
+    this.player.advance(dtMs);
     this.lastMs = this.clock.nowMs;
+    this.tickCutscene(dtMs);
     this.refresh();
     const now = this.clock.nowMs;
     this.cue?.setY(NEXT_CUE.y + Math.sin(now / 180) * 3);
@@ -114,6 +124,17 @@ export class StoryScene extends Phaser.Scene {
     this.hand?.setY(HAND_TIP.y + Math.abs(Math.sin(now / 260)) * 16);
     this.drainRoll();
     for (const move of this.moves) move();
+  }
+
+  /** Va con el reloj del juego, así que la pausa la para. */
+  private tickCutscene(dtMs: number): void {
+    const scene = this.anoche;
+    if (!scene || this.finished) return;
+    const from = scene.ms;
+    scene.ms += dtMs;
+    for (const sound of anocheSounds(from, scene.ms)) this.audio.play(sound);
+    scene.view.show(anocheFrame(scene.ms));
+    if (scene.ms >= ANOCHE.at.end) this.player.finishCutscene();
   }
 
   /** Avance de 0 a 1 desde que empezó el paso, frenando al final. */
@@ -139,14 +160,24 @@ export class StoryScene extends Phaser.Scene {
   /** Lo que se ve ahora, para los tests en navegador. */
   snapshot() {
     const { step } = this.player;
-    return step && { id: step.id, kind: step.kind, sounds: this.player.visibleSounds };
+    const ms = this.anoche?.ms;
+    return (
+      step && {
+        id: step.id,
+        kind: step.kind,
+        sounds: this.player.visibleSounds,
+        ...(ms !== undefined && { ms }),
+      }
+    );
   }
 
   private tap(position: PointerPosition): void {
     if (this.finished) return;
     if (isInside(position, SKIP_BUTTON)) {
       this.audio.play(MOMENTS.button);
-      this.player.skip();
+      // En la escena de entrada, saltar lleva a la intro; en la intro, al juego.
+      if (this.player.step?.kind === 'cutscene') this.player.finishCutscene();
+      else this.player.skip();
     } else {
       const option = OPTION_BUTTONS.findIndex((button) => isInside(position, button));
       if (option !== -1 && this.player.step?.kind === 'choice') this.audio.play(MOMENTS.button);
@@ -183,7 +214,13 @@ export class StoryScene extends Phaser.Scene {
     this.objects = [];
     this.hint = [];
     this.cue = this.roll = this.hand = undefined;
-    if (step.kind === 'guidedOrder') {
+    this.anoche?.view.destroy();
+    this.anoche = undefined;
+    if (step.kind === 'cutscene') {
+      this.anoche = { view: new AnocheView(this), ms: 0 };
+      this.anoche.view.show(anocheFrame(0));
+      this.drawSkip();
+    } else if (step.kind === 'guidedOrder') {
       this.drawHint(step.hint);
       this.drawSkip();
       this.story.onGuidedOrder(step);
@@ -208,7 +245,7 @@ export class StoryScene extends Phaser.Scene {
     });
   }
 
-  private drawStep(step: Exclude<StoryStep, GuidedStep>): void {
+  private drawStep(step: Extract<StoryStep, { kind: 'show' | 'choice' }>): void {
     this.graphics()
       .fillStyle(COLORS.outline)
       .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
@@ -360,7 +397,10 @@ export class StoryScene extends Phaser.Scene {
   }
 
   private drawSkip(): void {
+    const first = this.objects.length;
     this.drawBubble(SKIP_BUTTON, es.story.skip, 17, COLORS.button);
+    // Por encima de la escena de entrada.
+    for (const object of this.objects.slice(first)) (object as Phaser.GameObjects.Text).setDepth(1);
   }
 
   private graphics(): Phaser.GameObjects.Graphics {

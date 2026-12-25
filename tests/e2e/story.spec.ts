@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DAY, DAY_UI, SHOP, STORY } from '../../src/config';
+import { ANOCHE, DAY, DAY_UI, SHOP, STORY } from '../../src/config';
 import { es } from '../../src/i18n/es';
 import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
@@ -102,10 +102,16 @@ async function playUntil(page: Page, target: string, prefix?: string) {
     const current = (await stepId(page))!;
     if (current === target) return;
     await advance(page, SETTLE_MS);
-    if (prefix !== undefined)
-      await shot(page, `${prefix}${String(i + 1).padStart(2, '0')}-${current}`);
     const step = STORY_STEPS.find(({ id }) => id === current)!;
-    await tap(page, step.kind === 'choice' ? center(OPTION_BUTTONS[1]) : ANYWHERE);
+    if (step.kind === 'cutscene') {
+      // Corre sola: se deja llegar al final. Tiene su propio test (anoche.spec.ts).
+      await advance(page, ANOCHE.at.end);
+    } else {
+      if (prefix !== undefined)
+        await shot(page, `${prefix}${String(i + 1).padStart(2, '0')}-${current}`);
+      const where = step.kind === 'choice' ? center(OPTION_BUTTONS[1]) : ANYWHERE;
+      await tap(page, where);
+    }
     await expect.poll(() => stepId(page)).not.toBe(current);
   }
 }

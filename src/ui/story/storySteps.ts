@@ -31,6 +31,8 @@ export interface Sound {
 
 export type StoryStep =
   | { kind: 'show'; id: string; layers: Layer[]; text?: string; sounds?: Sound[]; prompt?: string }
+  /** Una escena que corre sola, por tiempo: un toque no la pasa. */
+  | { kind: 'cutscene'; id: string }
   | { kind: 'choice'; id: string; layers: Layer[]; text: string; options: [string, string] }
   | { kind: 'guidedOrder'; id: string; client: ClientTypeId; product: ProductId; hint: string };
 
@@ -104,6 +106,8 @@ const panel = (index: 0 | 1 | 2, text: string): StoryStep => ({
 
 export const STORY_STEPS: readonly StoryStep[] = [
   { kind: 'show', id: 'toca', layers: [], prompt: story.tap },
+  // Tras el toque, que es cuando ya puede sonar: el secuestro visto desde la calle (GDD §2.2).
+  { kind: 'cutscene', id: 'anoche' },
   {
     kind: 'show',
     id: 'negro',
