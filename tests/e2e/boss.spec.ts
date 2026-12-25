@@ -55,11 +55,13 @@ function curtainMs(id: BossId = 'alcalde') {
   return freezeMs + fleeMs + dropMs + silenceMs + knockMs * 3 + OPENINGS[id].ms;
 }
 
-/** Tres toques: salta la persiana, la presentación y las reglas. */
+/** Se salta lo que quede de persiana, presentación y reglas: un toque por cada cosa y ni uno más. */
 async function startFight(page: Page) {
   await expect.poll(async () => (await state(page)).boss?.intro).toBeDefined();
   for (let i = 0; i < 3; i++) {
     await advance(page, DAY_UI.pressGuardMs);
+    // Un toque de más caería ya en la pelea, sobre el botón de acertar.
+    if ((await state(page)).phase !== 'bossIntro') break;
     await tap(page, { x: 480, y: 270 });
   }
   await expect.poll(async () => (await state(page)).phase).toBe('boss');
