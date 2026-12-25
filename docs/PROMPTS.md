@@ -1993,6 +1993,100 @@ Neutral white balance: no sepia tint, no film grain, no paper texture.
 Wide image, 16:9 aspect ratio.
 ```
 
+### 12.16 Las mesas de los jefes
+Sobre qué se juega con cada jefe. Se guardan en `ref/fondos/`.
+
+Un chat nuevo por mesa, **con el fondo de ese jefe adjunto** (no `pansin.png`), para que copie su luz y sus colores: primero
+hay que tener el fondo. En el mismo mensaje se pegan el **bloque común** y, debajo, el de la mesa.
+
+**Antes de dar una por buena:** se ve de frente, está entera sobre el gris, los adornos se quedan en el borde y el centro
+está vacío y casi liso. Si el centro distrae, los objetos del juego no se leen.
+
+**Bloque común**
+
+```
+Use the attached image only as a reference for painting style, colors and light. Do not
+draw its scenery. Draw only the single object described at the end.
+
+Play surface for a 2D video game: small game objects will be placed on top of it.
+
+Framing: one single flat, wide object seen straight from the front, almost a rectangle with
+slightly uneven edges, centered, filling about 92% of the image width and height, whole and
+not cropped. No perspective distortion, no tilt.
+Very important: all the decoration stays in a thin band along the edges, no wider than 6%
+of the image. The whole center is empty, calm and almost one single medium-dark tone, with
+only a very faint texture.
+
+Style: painterly storybook illustration with soft, rounded, sculpted volumes and chunky
+shapes. Smooth gradual shading. No black outlines, no line art, no flat cel shading. Few
+big simple shapes, no tiny details. Slightly muted colors and low contrast.
+Lighting: soft light from the left.
+
+Background: completely flat, uniform light grey (#D8D8D8), with no shadow, no gradient and
+no floor. No people, no animals, no hands, no text, no letters, no numbers, no frame.
+Neutral white balance: no sepia tint, no film grain.
+Horizontal image, 3:2 aspect ratio.
+```
+
+**Alcalde: mesa de plenos** · `mesa_alcalde.jpeg`
+
+```
+Object: the top of a solemn town council table, covered by a burgundy velvet cloth with a
+golden trim along the edges and short golden fringes hanging at the bottom. The velvet in
+the center is plain deep burgundy.
+```
+
+**Bohemio: tela india** · `mesa_bohemio.jpeg`
+
+```
+Object: an Indian block-printed cotton cloth hanging from a thin rope by a few wooden
+clothes pegs along its top edge, with a dark teal border of simple marigold orange and
+cream flowers and short cream fringes at the bottom. The center is plain blue-green teal.
+No fuchsia and no orange in the center.
+```
+
+**Escritor: página de su novela** · `mesa_escritor.jpeg`
+
+```
+Object: one huge blank page of an old book, with softly curled corners, slightly worn edges
+and a few deep blue ink stains only near the corners. The center is plain, clean, slightly
+darkened cream paper, with no lines and no writing.
+```
+
+**Gigante: mapa de rol** · `mesa_gigante.jpeg`
+
+```
+Object: a big old parchment map unrolled over a dark tavern table, with worn, slightly
+burnt edges, held by one small candle stub and one round stone at two corners. A few faint
+painted mountains and trees only along the edges. The center is plain, empty brown-green
+parchment, with no grid and no writing.
+```
+
+**Pirata: cubierta del barco** · `mesa_pirata.jpeg`
+
+```
+Object: a wide section of old wooden ship deck, made of a few broad horizontal planks in
+dark blue-grey brown, framed by a thick rope along the edges with one knot at each corner.
+The planks in the center are plain and smooth, with very soft joints.
+```
+
+**Informático: pantalla del ordenador** · `mesa_otaku.jpeg`
+
+```
+Object: one huge old chunky computer monitor seen exactly from the front, with a thin
+rounded dark purple plastic casing, two small round buttons and one tiny cyan light at the
+bottom edge. The switched-on screen fills almost everything and shows only plain, empty,
+soft dark blue, slightly lighter at the edges, with no windows, no icons and no reflections.
+```
+
+**Dormilón: sábana entre nubes** · `mesa_dormilon.jpeg`
+
+```
+Object: a big soft bed sheet spread flat over a fluffy cloud, with a golden mustard piping
+along the edges, a few soft folds only near the corners and small puffs of cream cloud
+peeking out around the border. The center is plain, smooth, medium lavender blue.
+```
+
 ---
 
 ## 13. Microjuegos, segunda tanda
