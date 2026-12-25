@@ -430,7 +430,7 @@ describe('día: el jefe', () => {
     return t;
   };
 
-  it('llega cuando cierra la tienda y se vacía la cola, y el día le espera', () => {
+  it('llega a la hora de cierre y el día le espera', () => {
     const { day, names } = untilBoss();
     expect(day.phase).toBe('boss');
     expect(names().filter((name) => name === 'bossArrived')).toHaveLength(1);
@@ -468,6 +468,101 @@ describe('día: el jefe', () => {
     advanceUntil(day, () => day.phase === 'ended');
     expect(names()).not.toContain('bossArrived');
     expect(day.summary).toMatchObject({ reason: 'reputation', boss: null });
+  });
+});
+
+describe('día: el jefe corta el servicio', () => {
+  const durationMs = 40_000;
+  /** Dos o más en la tienda y el atendido con un paso en juego, a punto de cerrar. */
+  const busy = (options: SetupOptions = {}) => {
+    const t = setup({ durationMs, boss: true, ...options });
+    fill(t.day, t.shop, 2);
+    const attempt = t.shop.startStep()!;
+    return { ...t, attempt };
+  };
+  const close = (day: Day) => day.advance(durationMs - day.elapsedMs);
+
+  it('en el acto: la cola se va y el paso en juego se cancela', () => {
+    const { day, shop, attempt, events } = busy();
+    day.advance(durationMs - day.elapsedMs - 1);
+    const waiting = shop.customers.map(({ id }) => id);
+    close(day);
+    expect(day.phase).toBe('boss');
+    expect(shop.customers).toEqual([]);
+    expect(shop.attempt).toBeNull();
+    const [arrival] = events('bossArrived');
+    expect(arrival!.fled.map(({ id }) => id)).toEqual(waiting);
+    expect(arrival!.cancelledAttemptId).toBe(attempt.id);
+  });
+
+  it('los que huyen no cuentan como perdidos ni quitan reputación ni rompen la racha', () => {
+    const { day, shop, events } = setup({ durationMs, boss: true, goal: 1 });
+    serveOne(day, shop);
+    serveOne(day, shop);
+    fill(day, shop, 1);
+    const { reputation, streak } = day;
+    close(day);
+    day.finishBoss({ coins: 0, pieces: 0, total: 7 });
+    expect(day.summary).toMatchObject({ lostByPatience: 0, lostByRetries: 0 });
+    expect(day.reputation).toBe(reputation);
+    expect(events('customerLost')).toEqual([]);
+    expect(events('streakChanged').at(-1)!.to).toBe(streak);
+  });
+
+  it('lo que está a medias no se cobra, aunque el resultado llegue después', () => {
+    const { day, attempt } = busy();
+    close(day);
+    expect(day.resolveStep(attempt.id, true)).toBe(false);
+    expect(day.earned).toBe(0);
+    day.finishBoss({ coins: 10, pieces: 1, total: 7 });
+    expect(day.summary).toMatchObject({ earned: 10, served: 0 });
+  });
+
+  it('con la tienda vacía no huye nadie ni hay nada que cancelar', () => {
+    const { day, events } = setup({ durationMs: 1, boss: true });
+    day.advance(16);
+    expect(events('bossArrived')).toEqual([{ fled: [], cancelledAttemptId: null }]);
+  });
+
+  it.each(['blackout', 'quake', 'rush'] as const)('el suceso %s termina y lo avisa', (kind) => {
+    const { day, events } = busy({ agenda: [{ kind, fromMs: 1_000, toMs: Infinity }] });
+    close(day);
+    expect(events('eventEnded')).toEqual([{ kind }]);
+    expect(day.isActive(kind)).toBe(false);
+  });
+
+  it('si Pansín esperaba sus rollos, se queda sin castigo', () => {
+    const { day, events } = busy({ agenda: [{ kind: 'paper', fromMs: 30_000, toMs: 50_000 }] });
+    close(day);
+    expect(events('eventEnded')).toEqual([{ kind: 'paper' }]);
+    expect(events('paperEnded')).toEqual([]);
+    expect(day.paperLeft).toBe(0);
+    expect(day.reputation).toBe(REPUTATION.start);
+  });
+
+  it('si los enanos estaban dentro, se van sin pista y sin robar', () => {
+    const { day, shop, events } = setup({
+      durationMs,
+      boss: true,
+      pot: 500,
+      agenda: [{ kind: 'dwarfs', fromMs: 2_000, toMs: 2_001 }],
+    });
+    fill(day, shop, 2);
+    expect(shop.customers.map(({ type }) => type)).toContain('enanos');
+    day.advance(durationMs - day.elapsedMs);
+    day.finishBoss({ coins: 0, pieces: 0, total: 7 });
+    expect(events('dwarfsLeft')).toEqual([]);
+    expect(day.summary).toMatchObject({ stolen: 0, clue: false, potEnd: 500 });
+  });
+
+  it('un salto grande equivale a muchos fotogramas', () => {
+    const big = setup({ durationMs, boss: true });
+    const small = setup({ durationMs, boss: true });
+    big.day.advance(10 * durationMs);
+    for (let ms = 0; ms < 10 * durationMs; ms += STEP_MS) small.day.advance(STEP_MS);
+    expect(big.day.phase).toBe('boss');
+    expect(big.day.elapsedMs).toBe(durationMs);
+    expect(big.names()).toEqual(small.names());
   });
 });
 

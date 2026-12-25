@@ -8,10 +8,13 @@ import { sale, type Sale } from './economy';
 import type { DayEvent, DayEventKind } from './dayEvents';
 import type { EventBus } from './events';
 import { createReputation, type ReputationChange } from './reputation';
-import type { Shop, ShopEvents } from './shop';
+import type { Customer, Shop, ShopEvents } from './shop';
 import { createStreak } from './streak';
 
-/** `closing`: puertas cerradas, se termina la cola. `boss`: tienda vacía, a la espera del jefe. */
+/**
+ * `closing`: puertas cerradas, se termina la cola (solo sin jefe). `boss`: servicio cortado, a la
+ * espera del jefe.
+ */
 export type DayPhase = 'open' | 'closing' | 'boss' | 'ended';
 
 /** Cómo ha ido con el jefe: lo que paga y cuánto quedó de su objeto. */
@@ -69,8 +72,13 @@ export interface DayEvents {
   /** Se van los enanos: con la pista en el suelo o con monedas del bote. */
   dwarfsLeft: { clue: boolean; stolen: number };
   doorsClosed: undefined;
-  /** La tienda se ha vaciado y el día espera a `finishBoss`. */
-  bossArrived: undefined;
+  /** Hora de cierre con jefe: el servicio se corta y el día espera a `finishBoss`. */
+  bossArrived: {
+    /** Los que estaban en la tienda y salen corriendo. No cuentan como perdidos. */
+    fled: readonly Customer[];
+    /** El paso que estaba en juego: hay que cerrar su microjuego. */
+    cancelledAttemptId: number | null;
+  };
   /** Llega después de todos los avisos de la tienda de esa misma operación. */
   dayEnded: {
     summary: DaySummary;
@@ -119,7 +127,7 @@ export interface DayOptions {
   reputation: number;
   durationMs?: number;
   goal?: number;
-  /** Si al vaciarse la tienda viene un jefe. */
+  /** Si a la hora de cierre viene un jefe. */
   boss?: boolean;
   /** La agenda del día. */
   events?: readonly DayEvent[];
@@ -236,14 +244,18 @@ export function createDay({
     };
   };
 
-  /** Se ha ido el último: o viene el jefe, o se acaba el día. */
-  const shopEmptied = () => {
-    if (!boss) {
-      end();
-      return;
-    }
+  /**
+   * Hora de cierre con jefe: el servicio se corta en el acto (GDD §4). Los sucesos en marcha terminan
+   * avisando, sin castigos: a Pansín ya no le da tiempo a quejarse del papel ni a los enanos a robar.
+   */
+  const cutService = () => {
     phase = 'boss';
-    bus.emit('bossArrived', undefined);
+    paper.left = 0;
+    const { customers, cancelledAttemptId } = shop.evacuate();
+    const ended = [...active];
+    active.clear();
+    for (const { kind } of ended) bus.emit('eventEnded', { kind });
+    bus.emit('bossArrived', { fled: customers, cancelledAttemptId });
   };
 
   const announceReputation = (changes: readonly ReputationChange[]) => {
@@ -314,7 +326,7 @@ export function createDay({
   /** Tras cada operación: comprueba si el día ha acabado y, si es así, para la tienda y avisa. */
   const settle = (attemptBefore: number | null) => {
     if (depth > 0 || announced) return;
-    if (phase === 'closing' && shop.customers.length === 0) shopEmptied();
+    if (phase === 'closing' && shop.customers.length === 0) end();
     if (!summary) return;
     announced = true;
     // Si la tienda ya canceló por su cuenta el paso que había, también hay que avisarlo.
@@ -364,11 +376,14 @@ export function createDay({
           leftMs -= stepMs;
           shop.advance(stepMs);
           if (phase === 'open' && elapsedMs >= durationMs) {
-            phase = 'closing';
-            shop.closeDoors();
-            bus.emit('doorsClosed', undefined);
+            if (boss) cutService();
+            else {
+              phase = 'closing';
+              shop.closeDoors();
+              bus.emit('doorsClosed', undefined);
+            }
           }
-          if (phase === 'closing' && shop.customers.length === 0) shopEmptied();
+          if (phase === 'closing' && shop.customers.length === 0) end();
         }
       });
       settle(attemptBefore);

@@ -82,6 +82,11 @@ export interface Shop {
    * resultados. Devuelve el tique que estaba en juego, o `null`.
    */
   stop(): number | null;
+  /**
+   * Como `stop`, pero además vacía la tienda sin avisar de nada: nadie cuenta como perdido ni como
+   * servido. Devuelve quién había y el paso que se corta (llega el jefe, GDD §4).
+   */
+  evacuate(): { customers: readonly Customer[]; cancelledAttemptId: number | null };
 }
 
 export interface ShopOptions {
@@ -269,6 +274,13 @@ export function createShop({
     admit();
   };
 
+  const stop = () => {
+    const cancelledAttemptId = attempt?.id ?? null;
+    attempt = null;
+    stopped = true;
+    return cancelledAttemptId;
+  };
+
   return {
     get customers() {
       return queue.map(snapshot);
@@ -333,11 +345,11 @@ export function createShop({
     closeDoors() {
       closed = true;
     },
-    stop() {
-      const cancelledAttemptId = attempt?.id ?? null;
-      attempt = null;
-      stopped = true;
-      return cancelledAttemptId;
+    stop,
+    evacuate() {
+      const customers = queue.map(snapshot);
+      queue.length = 0;
+      return { customers, cancelledAttemptId: stop() };
     },
   };
 }
