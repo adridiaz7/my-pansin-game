@@ -13,3 +13,14 @@ export const BOSS_MUSIC: Readonly<Record<BossId, string>> = {
   informatico: 'Mega Hyper Ultrastorm',
   dormilon: 'Enchanted Valley',
 };
+
+/**
+ * Cuánto se baja cada tema para que todos suenen parecido: unos vienen grabados mucho más fuertes que
+ * otros. Los que no están se quedan igual.
+ */
+export const MUSIC_GAIN: Readonly<Record<string, number>> = {
+  Vadodora: 0.5,
+  'Minstrel Guild': 0.5,
+  Cattails: 0.65,
+  'Mega Hyper Ultrastorm': 0.5,
+};
