@@ -312,7 +312,57 @@ export const es = {
     },
     /** El juego de src/bossgames/informatico. */
     informatico: {
-      rules: '',
+      rules:
+        'Arrastra al cuenco lo que pide la nota y haz su gesto. Cierra sus ventanas con la X: si se llena de avisos, ¡ERROR!',
+      names: {
+        broth: 'CALDO',
+        noodles: 'FIDEOS',
+        egg: 'HUEVO',
+        nori: 'ALGA',
+        naruto: 'NARUTO',
+        scallion: 'CEBOLLETA',
+        pork: 'CERDO',
+      },
+      now: 'AHORA',
+      later: 'LUEGO',
+      drag: 'AL CUENCO',
+      gestures: { hold: '¡MANTÉN PULSADO!', stir: '¡REMUEVE!', tap: '¡DALE GOLPES!' },
+      wrong: '¡ESO NO!',
+      full: '¡MEMORIA LLENA!',
+      dodged: '¡UY!',
+      /** Las ventanas emergentes: `title` en la barra (16 letras) y `body` dentro (unas 40). */
+      popups: [
+        { title: 'ACTUALIZANDO', body: 'Quedan 3 minutos. Desde el martes.' },
+        { title: 'DESCARGA', body: 'Va por el 99 %. Desde ayer.' },
+        { title: 'COOKIES', body: '¿Aceptas cookies? Son de chocolate.' },
+        { title: 'ABUELA', body: 'Tu abuela está en línea.' },
+        { title: '¡PREMIO!', body: 'Eres el visitante 1 000 000 de la panadería.' },
+        { title: 'ANTIVIRUS', body: 'Virus detectado: huele a pan.' },
+        { title: 'BATERÍA', body: 'Queda 1 %. Del cargador no sabemos.' },
+        { title: 'LOGRO', body: 'Llevas 40 horas sin ducharte.' },
+        { title: 'GREMIO', body: 'Tu gremio te espera para la mazmorra.' },
+        { title: 'CONTRASEÑA', body: 'No puede ser "contraseña" otra vez.' },
+        { title: 'IMPRESORA', body: 'No hay impresora. Error de impresora.' },
+        { title: 'OFERTA', body: 'Solteros de masa madre cerca de ti.' },
+        { title: 'REINICIAR', body: '¿Ahora o dentro de un ratito molesto?' },
+        { title: 'ANIME', body: 'El capítulo 1043 es todo relleno.' },
+      ],
+      /** El final: la primera siempre sale; las otras dos, de `questions`. */
+      lastQuestion: { text: '¿Seguro que quieres ganar?', yes: true },
+      questions: [
+        { text: '¿Quieres NO perder?', yes: true },
+        { text: '¿Cancelar la cena?', yes: false },
+        { text: '¿Borrar el ramen para siempre?', yes: false },
+        { text: '¿Guardar la partida?', yes: true },
+        { text: '¿Salir SIN cobrar?', yes: false },
+        { text: '¿Dejar de ganar?', yes: false },
+      ],
+      yes: 'SÍ',
+      no: 'NO',
+      dialogTitle: 'AVISO FINAL',
+      hung: 'SISTEMA COLGADO',
+      hungHint: ':(  Respuesta incorrecta.',
+      final: '¡COMPILADO!',
     },
     /** El juego de src/bossgames/dormilon. */
     dormilon: {
