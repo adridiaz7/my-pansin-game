@@ -32,7 +32,7 @@ Tienes una semana para reunir el dinero del rescate de su amada, secuestrada por
 ## 2. Historia
 
 - **Pansín** es el dueño de la panadería. Sufre **diarrea explosiva aguda**, entre otras dolencias que se irán sumando (ver §9.2), y pasa mucho tiempo en el baño. Por eso contrata a un **aprendiz**: el jugador.
-- Una **banda criminal** ha secuestrado a la **amada de Pansín**. Exigen un rescate en **7 días**.
+- Una **banda criminal** ha secuestrado a la **amada de Pansín**. Exigen un rescate de **2600 monedas** en **7 días**.
 - La única forma de reunir el dinero es que la panadería funcione. Si la **reputación** baja, se gana menos dinero.
 - Cada día Pansín marca un objetivo, comenta el servicio (cuando no está en el baño) y evalúa al aprendiz al cierre.
 
@@ -45,6 +45,8 @@ El final lo decide el **dinero total reunido** al terminar el día 7 frente al r
 | **Rescate parcial** | 60–99 % | Desenlace agridulce o cómico (*Idea:* la banda devuelve a la amada "por partes": primero el sombrero…). |
 | **Rescate fallido** | < 60 % | No la recuperan. Final triste, contado con humor. |
 
+**El rescate es fijo: 2600 monedas.** Todo lo demás (objetivos, paga del jefe, duración del día) se ajusta a esa cifra. La regla: **cumplir justo el objetivo los siete días da el rescate parcial;** para el completo hay que ganar más.
+
 **Objetivo de equilibrio:** los tres finales deben poder conseguirse. Un jugador medio en su primera partida debería quedar cerca del rescate parcial.
 
 ---
@@ -53,7 +55,7 @@ El final lo decide el **dinero total reunido** al terminar el día 7 frente al r
 
 | Modo | Descripción | Fase |
 |---|---|---|
-| **Historia** | 7 días con objetivo, progresión, mejoras y final. | 1 (empezando por el día 1) |
+| **Historia** | 7 días con objetivo, progresión y final. | 1 (empezando por el día 1) |
 | **Infinito** | Una jornada sin fin que se acelera hasta que la reputación llega a 0. Se juega por récord. | 2 |
 | **Reto diario** | Misma semilla para todos cada día, para compararse con los amigos. | Más adelante |
 
@@ -63,7 +65,7 @@ El final lo decide el **dinero total reunido** al terminar el día 7 frente al r
 
 ```
 Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  Hora de cierre
-→  Pedido especial (microjuego jefe)  →  Evaluación de Pansín  →  Elegir mejora  →  Siguiente día
+→  Pedido especial (microjuego jefe)  →  Evaluación de Pansín  →  Siguiente día
 ```
 
 1. **Inicio.** Pansín presenta el **objetivo del día** en una o dos frases.
@@ -82,7 +84,7 @@ Pansín da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  H
    - Objetivo cumplido al terminar: día superado. Sin cumplirlo, o con la reputación a 0: día fallido.
    - Entonces llega el **jefe** con su pedido especial (§6.3), y lo que paga **cuenta para el objetivo**: puede salvar el día. No viene si la reputación ha llegado a 0.
 4. **Evaluación.** Pansín puntúa el día (de 1 a 3 estrellas, o una nota absurda; las tres piden 2,25 veces el objetivo, **ajustable**) y anota el dinero aportado al rescate.
-5. **Mejora.** Se ofrecen **3 mejoras al azar** y se compra una con el dinero ganado (ver §8.1).
+5. **Mejora** *(aplazada, §8.1)*. Se ofrecen **3 mejoras al azar** y se compra una con el dinero ganado.
 
 **Duración de un día:** 3 minutos de servicio, más el pedido especial **(ajustable)**. El marcador enseña el tiempo que queda y avisa en los últimos 30 segundos. Hay que probarlo para que no se haga pesado; es preferible quedarse corto.
 
@@ -334,7 +336,7 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 - **Multiplicador por reputación:** con reputación alta se cobra más, y con baja, menos (por ejemplo, de ×0,5 a ×1,5, **ajustable**).
 - **Propinas** por rapidez, por hacerlo perfecto o por el efecto de un cliente estrella.
 - **Racha:** cumplido el objetivo del día, cada pedido perfecto seguido paga más: +2, +4, +6… hasta +10 monedas por pedido **(ajustable)**. Fallar un paso o perder al cliente del mostrador la devuelve a cero, sin quitar lo ganado. No la rompen fallar un imprevisto ni perder a alguien que aún espera en la cola, aunque eso sí baja la reputación. Es distinta de los pedidos perfectos seguidos que suben la reputación (§7.1), que cuentan todo el día y no se muestran.
-- **Un único bote:** el dinero de las mejoras sale del mismo bote que el del rescate. Gestionarlo es tarea del jugador: invertir en mejoras le ayuda a ganar más en los días siguientes, pero cada moneda gastada deja de contar para el rescate.
+- **Un único bote** *(cuando haya mejoras, §8.1; mientras, todo lo ganado va al rescate)*: el dinero de las mejoras sale del mismo bote que el del rescate. Gestionarlo es tarea del jugador: invertir en mejoras le ayuda a ganar más en los días siguientes, pero cada moneda gastada deja de contar para el rescate.
 - Al final del día 7 se suma lo que quede en el bote y eso decide el final (§2.1).
 
 ### 7.3 Castigos justos
@@ -348,6 +350,8 @@ Un castigo debe sentirse **merecido**. La pérdida de reputación se modula seg�
 ## 8. Progresión
 
 ### 8.1 Mejoras (estilo roguelite)
+**Aplazadas:** quedan para una segunda versión o para el modo infinito. Si entran en la historia, habrá que volver a equilibrar el rescate, porque se pagan del mismo bote.
+
 - Al final de cada día se ofrecen **3 mejoras al azar** y se paga una con dinero.
 - Son mejoras **útiles**, no cosméticas. **Ideas:**
   - Horno rápido.
@@ -428,7 +432,7 @@ Pansín irá sumando dolencias. Cada una puede ser un evento o un modificador:
 |---|---|
 | **Da los objetivos** | Al inicio de cada día. |
 | **Comenta en directo** | Durante el servicio, de vez en cuando: aparece en persona o grita desde el baño (ver §10.1). |
-| **Evalúa el día** | Al cierre: nota, dinero del rescate y oferta de mejoras. |
+| **Evalúa el día** | Al cierre: nota y dinero del rescate (y oferta de mejoras, cuando las haya). |
 | **Protagoniza eventos** | Sus dolencias, sus visitas y sus pedidos propios. |
 
 ### 10.1 Pansín como termómetro del día
@@ -480,7 +484,7 @@ Pansín **no está siempre en pantalla**. Sus intervenciones dan vida a la tiend
 
 | Tema | Pregunta |
 |---|---|
-| Duración | Duración exacta del día (5–8 min) y cifra del rescate: se ajustan probando. |
+| Duración | Duración exacta del día: se ajusta probando, con el rescate fijo en 2600 monedas (§2.1). |
 | Reputación | ¿Cuánta se arrastra de un día al siguiente? |
 | Finales | Contenido concreto de cada final. ¿Rescate parcial cómico? |
 | Clientes | Orden de desbloqueo a lo largo de la semana y paciencia de los que aún no la tienen. |

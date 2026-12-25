@@ -92,11 +92,18 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 | T1B.18 | **Preparar la tercera tanda:** día mínimo de cada imprevisto y producto, la brocheta de rosquillas, los textos y los nombres nuevos en las reglas | Sesión principal y core-dev | `agente/core/tercera-tanda` | T1B.15 | Tests en verde; la tienda puede lanzar los nuevos según el día | ✅ |
 | T1B.19 | **Tercera tanda de microjuegos:** Clasificar, Ensartar, Alimentar, Abanicar, Proteger, Esconder, Esquivar, Pilotar, Trile y Saltar. En `main`; falta que el autor pruebe los últimos retoques | microgame-dev, en paralelo | `agente/microgame/<nombre>` | T1B.18 | Pasan el contrato y el bot; README; el autor los prueba | 👀 |
 | T1B.20 | **Más clientes:** 11 elegidos (GDD §5.4), en tres grados de absurdo, con equilibrio entre personas, animales y objetos | Autor (elige) y sesión principal (propone) | — | — | Lista cerrada y GDD §5.4 al día | ✅ |
-| T1B.21 | **Base de los juegos de jefe:** un contrato común sacado del juego del alcalde, un registro y una prueba que pasa cualquiera | Sesión principal | `agente/presentation/base-juegos-jefe` | T1B.10 | Tests en verde; el alcalde funciona igual que antes | 🔄 |
-| T1B.22 | **Tacha la frase,** el juego del escritor: el piloto, casi todo texto | microgame-dev | `agente/bossgame/escritor` | T1B.21 | Pasa la prueba de juegos de jefe; README; qa-tester; el autor lo prueba | 👀 |
-| T1B.23 | **Cuatro juegos más** (GDD §6.3), uno por agente: bohemio, gigante, informático y dormilón | microgame-dev, en paralelo | `agente/bossgame/<jefe>` | T1B.22, apto en qa-tester | Como el del escritor | 🔄 |
+| T1B.21 | **Base de los juegos de jefe:** un contrato común sacado del juego del alcalde, un registro y una prueba que pasa cualquiera | Sesión principal | `agente/presentation/base-juegos-jefe` | T1B.10 | Tests en verde; el alcalde funciona igual que antes | ✅ |
+| T1B.22 | **Tacha la frase,** el juego del escritor: el piloto, casi todo texto | microgame-dev | `agente/bossgame/escritor` | T1B.21 | Pasa la prueba de juegos de jefe; README; qa-tester; el autor lo prueba | ✅ |
+| T1B.23 | **Cuatro juegos más** (GDD §6.3), uno por agente: bohemio, gigante, informático y dormilón | microgame-dev, en paralelo | `agente/bossgame/<jefe>` | T1B.22, apto en qa-tester | Como el del escritor | ✅ |
 | T1B.25 | **Señales de humo,** el juego del pirata: el último, por si el autor cambia de opinión | microgame-dev | `agente/bossgame/pirata` | T1B.23 y confirmación del autor | Como el del escritor | ⬜ |
-| T1B.24 | **La persiana** de entrada, empezando por la del alcalde (GDD §6.3) | presentation-dev | `agente/presentation/persiana` | T1B.21 | Se ve, se salta y enlaza con la pelea; capturas; el autor la prueba | ⬜ |
+| T1B.24 | **La persiana** de entrada, empezando por la del alcalde (GDD §6.3) | presentation-dev | `agente/presentation/persiana` | T1B.21 | Se ve, se salta y enlaza con la pelea; capturas; el autor la prueba | 👀 |
+| T1B.26 | **Intermedio y bis, de prueba** en el bohemio: antes del final se para el reloj y el jefe suelta su gag en grande; si se acaba con tiempo, pide «¡Otra!» y lo que sobra se juega por monedas extra | microgame-dev | `agente/bossgame/intermedio-bis` | T1B.23 | qa-tester; el autor lo prueba y decide si se queda | 🔄 |
+| T1B.27 | **Intermedio y bis en los demás jefes,** y los retoques que pida el autor en sus juegos (el escritor, seguro) | microgame-dev, en paralelo | `agente/bossgame/<jefe>-<cambio>` | T1B.26, aprobada | Como el del escritor | ⬜ |
+| T1B.28 | **Rescate y dificultad:** el rescate se fija en 2600 monedas y lo demás se ajusta a él (cumplir justo los siete días da el rescate parcial): paga del jefe, duración del día, objetivos, estrellas y dificultad por días. Cierra lo pendiente de T1B.17 | game-designer y autor | `agente/core/rescate` | T1B.24, T1B.25 y T1B.27 | Simulación de la semana y semana entera jugada por el autor | ⬜ |
+| T1B.29 | **Música de los días** | sound-designer y autor | `agente/sound/musica-dias` | T1B.28 | El autor la elige de oído | ⬜ |
+| T1B.30 | **Sonidos definitivos:** elegir los de toda la partida, incluidos los de la persiana y la carcajada del bohemio, y confirmar las voces | Autor y sound-designer | `agente/sound/definitivos` | T1B.28 | Ninguno provisional; licencias en `CREDITOS.md` | ⬜ |
+| T1B.31 | **Los tres finales** (GDD §2.1): diseñarlos y hacerlos | Autor (diseño) y presentation-dev | `agente/presentation/finales` | T1B.28 | Se ven los tres; el autor los aprueba | ⬜ |
+| T1B.32 | **Diálogos de los amigos del autor** y textos definitivos, lo último de todo | Autor | `agente/presentation/dialogos` | Todas las demás | Ningún texto provisional | ⬜ |
 | T1B.7 | **Verificación** en `main`, junto con la T1.14 | qa-tester | — | Todas, más T1.12 y T1.13 | Informe ✅ apto | ⬜ |
 | T1B.8 | **Segunda partida de prueba:** ¿sigue siendo repetitivo? Detalle del hito 2 | Autor y sesión principal | — | T1B.7 | Hito 2 detallado | ⬜ |
 
@@ -105,6 +112,16 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 T1B.1 ∥ T1B.4 ∥ T1B.6  →  T1B.2 ∥ T1B.3 ∥ T1B.9 ∥ T1B.11 ∥ T1.12 ∥ T1.13  →  T1B.5 ∥ T1B.10  →  T1B.7  →  T1B.8
 ```
 La intro se apoya mucho en el sonido (pasos, campanilla y portazo): sus efectos se añaden a la T1.13.
+
+### Orden hasta terminar
+Decidido con el autor el 2026-12-25:
+1. **Jefes:** retoques, intermedio y bis, pirata y persiana (T1B.24 a T1B.27).
+2. **Rescate, paga del jefe y dificultad por días** (T1B.28).
+3. **Música de los días y sonidos definitivos** (T1B.29 y T1B.30).
+4. **Menú, cinemática de entrada y finales** (T1B.16, «Pulido general» y T1B.31).
+5. **Carteles, bocadillos y textos,** con los diálogos de los amigos al final (T1B.32).
+
+Las mejoras entre días quedan para una segunda versión o para el modo infinito.
 
 ### Guion de la intro
 Aprobado por el autor. El jugador entra a comprar y acaba contratado por la cara.
@@ -161,13 +178,13 @@ Pedido por el autor; falta decidir cuándo entra cada cosa.
 
 | Hito | Contenido |
 |---|---|
-| 2 | Semana completa: 7 días con la estructura del primero, cada uno más difícil y con más monedas que ganar; objetivo secundario del día 2 al 7 (GDD §4); mejoras roguelite, bote del rescate, 3 finales y recetario (colección de productos desbloqueados) |
+| 2 | Semana completa: 7 días con la estructura del primero, cada uno más difícil y con más monedas que ganar; objetivo secundario del día 2 al 7 (GDD §4); bote del rescate, 3 finales (T1B.31) y recetario (colección de productos desbloqueados) |
 | 3 | Eventos (sabotajes, positivos, hora punta) y resto de clientes |
 | 4 | Música por capas, voces sintéticas y "jugo" completo |
 | 5 | 10 o más microjuegos en paralelo |
 | 6 | Pulido para móvil y PWA, y bocadillo del pedido que cambia de forma con el humor del cliente (redondo, tembloroso, de pinchos) |
 | 7 | Clientes estrella (amigos del autor) como **jefe de cada día**: sustituyen a las skins provisionales del hito 1B, con su voz, sus frases y, si el autor quiere, reglas propias |
-| 8 | Modo infinito y reto diario |
+| 8 | Modo infinito y reto diario. Quizá con las mejoras entre días, aplazadas a una segunda versión |
 
 ---
 
@@ -203,3 +220,5 @@ Pedido por el autor; falta decidir cuándo entra cada cosa.
 | 2026-12-25 | Los siete jefes en `main`, con su mundo, su voz y su música, y el alcalde con su propio juego. Los juegos de los otros seis, uno largo por jefe, pasan al GDD; el del escritor será el piloto. |
 | 2026-12-25 | «Tacha la frase», el juego del escritor, apto en qa-tester (1465 pruebas unitarias y 287 de navegador) y a falta de que lo pruebe el autor. En marcha, en paralelo: bohemio, gigante, informático y dormilón. |
 | 2026-12-25 | Bohemio, gigante, informático y dormilón, aptos en qa-tester, cada uno en su rama y a falta de que los pruebe el autor. Queda el pirata, que espera su confirmación. Por mirar al probarlos: con tres fallos no se llega al final en ninguno de los cuatro. |
+| 2026-12-25 | Los cinco juegos de jefe, en `main` (1577 pruebas unitarias y 307 de navegador). La persiana y el corte del servicio, hechos y con las pruebas en verde, a falta de que los pruebe el autor. Por decidir antes de fusionarla: el corte quita entre un 13 y un 23 % de lo que se gana en un día. |
+| 2026-12-25 | Orden de lo que queda decidido con el autor. El rescate se fija en 2600 monedas y las mejoras se aplazan. Los jefes prueban un intermedio y un bis, empezando por el bohemio; la duración del día no se toca hasta verlo. |
