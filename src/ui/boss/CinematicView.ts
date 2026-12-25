@@ -11,7 +11,9 @@ import type { CinematicFrame, IntroFrame } from './cinematic';
 const BIG = { x: 725, fromX: 1180 };
 const SHADE = 0.72;
 
-const SPEECH = { x: 70, y: 150, width: 480, height: 150 };
+const SPEECH = { x: 70, y: 122, width: 480, height: 190 };
+/** Las frases largas, con letra algo menor para que quepan. */
+const LINE = { size: 26, longSize: 22, longFrom: 90 };
 const PLAQUE = { x: 130, y: 338, width: 360, height: 66 };
 /** Sobre la mesa de juego, para no taparlo a él. */
 const RULES = { x: 368, y: 200, width: 520, height: 230 };
@@ -44,7 +46,7 @@ export class CinematicView {
       .setScale(BOSS_SCALE);
 
     const bubble = scene.add.graphics();
-    const tail = { x: SPEECH.x + SPEECH.width, y: SPEECH.y + 58 };
+    const tail = { x: SPEECH.x + SPEECH.width, y: SPEECH.y + 86 };
     // El rabito, hacia su boca: primero la tinta y, tras la caja, el relleno que tapa el borde.
     bubble
       .fillStyle(COLORS.ink)
@@ -54,7 +56,7 @@ export class CinematicView {
       .fillStyle(COLORS.bubble)
       .fillTriangle(tail.x - 6, tail.y - 11, tail.x + 28, tail.y + 5, tail.x - 6, tail.y + 17);
     const [speechX, speechY] = [SPEECH.x + SPEECH.width / 2, SPEECH.y + SPEECH.height / 2];
-    this.line = inkText(scene, speechX, speechY, '', 26, SPEECH.width - 50);
+    this.line = inkText(scene, speechX, speechY, '', LINE.size, SPEECH.width - 50);
     this.speech = scene.add.container(0, 0, [bubble, this.line]);
 
     const sign = scene.add.graphics();
@@ -119,7 +121,9 @@ export class CinematicView {
     this.root.setVisible(true);
     this.shade.setAlpha(shade);
     pop(this.speech, SPEECH, speech);
-    if (this.line.text !== line) this.line.setText(line);
+    if (this.line.text !== line) {
+      this.line.setFontSize(line.length > LINE.longFrom ? LINE.longSize : LINE.size).setText(line);
+    }
 
     posed(this.boss, BOSS_ART[this.id], quirk, BIG.x)
       .setVisible(enter > 0 && shrink < 1)

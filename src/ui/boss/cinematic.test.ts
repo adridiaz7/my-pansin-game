@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findEffect } from '../../audio/sfx';
 import { BOSS_UI, DAY_UI } from '../../config';
 import { BOSS_IDS } from '../../core/bosses';
-import { createBossIntro, outroFrame, outroSounds, type BossIntro } from './cinematic';
+import { createBossIntro, outroFrame, outroSounds, readingMs, type BossIntro } from './cinematic';
 import { OPENINGS } from './openings';
 
 const { freezeMs, fleeMs, dropMs, silenceMs, knockMs, enterMs, talkMs, shrinkMs, rulesMs } =
@@ -215,6 +215,17 @@ describe('las transiciones de su entrada', () => {
     expect(intro.frame.rise).toBe(1);
     // La mesa llega antes de que un toque pueda empezar la pelea.
     expect(riseMs).toBeLessThan(guard);
+  });
+
+  it('una frase larga se queda el tiempo de leerla; una corta, lo de siempre', () => {
+    const long = 'a'.repeat(160);
+    expect(readingMs('Zzz…')).toBe(talkMs);
+    expect(readingMs(long)).toBe(160 * BOSS_UI.intro.readMsPerLetter);
+    const intro = createBossIntro(opening, guard, readingMs(long));
+    intro.advance(BIG_AT + enterMs + readingMs(long) - 1);
+    expect(intro.frame.stage).toBe('big');
+    intro.advance(1);
+    expect(intro.frame.stage).toBe('shrink');
   });
 
   it('el bocadillo y las reglas salen y se quitan poco a poco', () => {

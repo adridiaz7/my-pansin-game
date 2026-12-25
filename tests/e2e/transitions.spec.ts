@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BOSS_MUSIC } from '../../src/audio/music';
 import { BOSS, BOSS_UI, DAY_UI } from '../../src/config';
+import { es } from '../../src/i18n/es';
+import { readingMs } from '../../src/ui/boss/cinematic';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { OPENINGS } from '../../src/ui/boss/openings';
 import { resultButtons } from '../../src/ui/day/panelLayout';
@@ -26,8 +28,8 @@ type TransitionWindow = Window & {
 
 const DURATION_MS = 40_000;
 const URL = `/?duracion=${DURATION_MS / 1000}&intro=0&relleno=todo&imprevistos=0&seed=persiana`;
-const { freezeMs, fleeMs, dropMs, silenceMs, knockMs, enterMs, talkMs, shrinkMs, rulesMs } =
-  BOSS_UI.intro;
+const { freezeMs, fleeMs, dropMs, silenceMs, knockMs, enterMs, shrinkMs, rulesMs } = BOSS_UI.intro;
+const talkMs = readingMs(es.boss.cast.alcalde.enter);
 const { lookMs, enterMs: leaveEnterMs, talkMs: sayMs, closeMs } = BOSS_UI.outro;
 const { leaveMs, riseMs, revealMs, raiseMs, settleMs } = BOSS_UI.transition;
 const OPEN_MS = OPENINGS.alcalde.ms;

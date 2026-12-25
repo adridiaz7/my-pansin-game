@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BOSS_UI, DAY_UI, SHOP } from '../../src/config';
+import { es } from '../../src/i18n/es';
+import { readingMs } from '../../src/ui/boss/cinematic';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { OPENINGS } from '../../src/ui/boss/openings';
 import { BUBBLE } from '../../src/ui/shop/queueLayout';
@@ -21,7 +23,8 @@ type CurtainWindow = Window & {
 
 const DURATION_MS = 40_000;
 const URL = `/?duracion=${DURATION_MS / 1000}&intro=0&relleno=todo&imprevistos=0&seed=persiana`;
-const { freezeMs, fleeMs, dropMs, silenceMs, knockMs, enterMs, talkMs } = BOSS_UI.intro;
+const { freezeMs, fleeMs, dropMs, silenceMs, knockMs, enterMs } = BOSS_UI.intro;
+const talkMs = readingMs(es.boss.cast.alcalde.enter);
 const OPEN_MS = OPENINGS.alcalde.ms;
 
 const state = (page: Page) =>

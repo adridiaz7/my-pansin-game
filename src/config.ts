@@ -429,7 +429,9 @@ export const BOSS_UI = {
     silenceMs: 350,
     knockMs: 350,
     enterMs: 300,
+    /** Lo mínimo que se queda su frase; si es larga, lo que se tarda en leerla. */
     talkMs: 2_300,
+    readMsPerLetter: 50,
     shrinkMs: 400,
     rulesMs: 3_500,
   },
