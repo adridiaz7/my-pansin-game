@@ -269,13 +269,24 @@ Al acabar, la persiana vuelve a caer y sale la evaluación del día.
 | **Informático** | **Ramen contra ventanas:** echar los ingredientes en orden mientras se cierran avisos | Las ventanas se multiplican y la X huye del dedo | «¿Seguro que quieres ganar?», con los botones cambiados |
 | **Dormilón** | **Adivina el sueño:** una silueta borrosa se aclara y se elige entre varios objetos; cuanto antes se acierta, más paga | El sueño mezcla dos cosas, como un cruasán con patas; si se falla, se revuelve | Apagar despertadores para que no abra los ojos |
 
-**Qué día sale cada uno:** el presidente, siempre el día 1; los otros seis se barajan en cada partida, sin repetir. La dificultad depende del día, no del jefe. **Por decidir:** las frases de los nuevos y una presentación más épica.
+**Qué día sale cada uno:** el presidente, siempre el día 1; los otros seis se barajan en cada partida, sin repetir. La dificultad depende del día, no del jefe. **Por decidir:** las frases de ganar y perder, y una presentación más épica.
 
-**Frases del presidente** (*idea:* que hable en valenciano)**:**
+**Frases de entrada**, escritas por el autor. El presidente habla en valenciano:
+
+| Jefe | Frase |
+|---|---|
+| Presidente | "A vore, xiquet: hui tenim l'aniversari de l'associació de veïns i volia una estàtua de xocolate de mi mateix. Soc molt bon president. Molt bonic. Molt guapo." |
+| Bohemio | "Sí, sí, ya sé que esto es una panadería, pero… ¡Hoy es lunes de pechugones! ¡Quiero mis pechugones!" |
+| Escritor | "Quiero una bellota muy esotérica. Se clarifica la verdad. La quiero rellena de caramelo. Y ya sabes, Zozar siente, paga al volever." |
+| Gigante | "No sé lo que me apetece, pero quiero que sea progresivo y casi inexistente. ¿Qué dices tú, cari? Bah, tiraré dado de veinte, a ver qué toca." |
+| Pirata | "Tengo un hambre que alucinas pepinillos. Ponme todo lo que tengas mientras me lío el canuto. Voy a pegar una digievolución que flotas." |
+| Informático | "Me he hecho daño en la espalda y no puedo jugar a pádel, así que me voy a llevar un ramen doble to pa mí." |
+| Dormilón | "Me he quedado sin ideas para poner aquí. Me da pereza pensar. Ya te imaginas el resto, dormilón, tal… Ale." |
+
+**Al ganar y al perder**, de momento solo las del presidente:
 
 | Cuándo | Frase |
 |---|---|
-| Al entrar | "Joven, vengo a por mi estatua. Tamaño natural. Bueno, más grande." |
 | Al ganar | "Soy yo. Qué guapo. Póngala en la plaza, si llega." |
 | Al perder | "Me ha sabido a poco. Como su servicio." |
 
@@ -520,7 +531,7 @@ Pansin **no está siempre en pantalla**. Sus intervenciones dan vida a la tienda
 | Reputación | ¿Cuánta se arrastra de un día al siguiente? |
 | Finales | Contenido concreto de cada final. ¿Rescate parcial cómico? |
 | Clientes | Orden de desbloqueo a lo largo de la semana y paciencia de los que aún no la tienen. |
-| Clientes estrella | Las frases de los nuevos (§6.3). |
+| Clientes estrella | Las frases de ganar y perder (§6.3). |
 | Microjuegos | ¿Funcionan los 4 microjuegos y productos de la fase 1 o hay que cambiar alguno? Se decide tras jugar el hito 1. |
 | Pansin | Resto de dolencias. |
 | Aprendiz | ¿Se ve al jugador? ¿Tiene nombre o aspecto? |
