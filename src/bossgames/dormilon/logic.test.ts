@@ -32,6 +32,7 @@ function setup({
     'silenced',
     'jumped',
     'woke',
+    'finaleStarted',
   ] as const)
     bus.on(name, (data) => log.push([name, data]));
   const game = createSleeper({
@@ -275,6 +276,15 @@ describe('fase 3: los despertadores', () => {
     game.advance(2_000);
     expect(game.leftMs).toBe(leftMs);
     expect(game.noise).toBeGreaterThan(0.2);
+  });
+
+  it('avisa una sola vez, cuando ya suenan', () => {
+    const { names } = setup();
+    expect(names()).not.toContain('finaleStarted');
+    const all = toFinale();
+    all.game.advance(1_000);
+    expect(all.names().filter((name) => name === 'finaleStarted')).toHaveLength(1);
+    expect(all.names().at(-1)).toBe('finaleStarted');
   });
 
   it('uno solo se escapa, una o dos veces, a un sitio libre', () => {
