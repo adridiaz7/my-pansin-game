@@ -2,23 +2,18 @@
  * Decir una frase de tres maneras, para que el autor elija en `mesa-voces.html`:
  *  A. la garganta simulada articula sus sílabas; B. un sonido por letra; C. un pitido por letra.
  * Puro: da los datos del sonido (no lo calcula) y cuándo suena cada trozo del texto.
- * Todavía no lo usa el juego.
+ * El juego usa la A, con los retoques del autor (`speech.ts`).
  */
 import { createRng, type Rng } from '../core/rng';
 import type { Layer, LayeredSound } from './layers';
 import type { Note, NoteTimbre } from './letterLayer';
-import type { SpeechStyle } from './speechStyles';
+import type { SpeechStyle, VoiceSettings } from './speechStyles';
 import { planPhrase, type Consonant, type Pause, type TextSyllable, type Vowel } from './syllables';
 import type { Mood } from './voices';
 
 export type Manner = 'A' | 'B' | 'C';
 export const MANNERS: readonly Manner[] = ['A', 'B', 'C'];
 
-/** Retoques del autor: multiplican lo del personaje. */
-export interface VoiceSettings {
-  readonly velocidad: number;
-  readonly tono: number;
-}
 const NO_CHANGE: VoiceSettings = { velocidad: 1, tono: 1 };
 
 /** Desde qué segundo suena el trozo [from, to) del texto. */
@@ -405,7 +400,7 @@ export function speakText(
   if (manner === 'B') base = Math.min(900, Math.max(320, style.tono * 2));
   if (manner === 'C') base = voice.tono;
   const hz = base * MOOD[mood].pitch * settings.tono;
-  const plan = planPhrase(text);
+  const plan = planPhrase(text, style.language);
 
   let layers: Layer[] = [];
   let marks: readonly Mark[] = [];

@@ -8,18 +8,15 @@ import {
   activarAudio,
   ajustarVolumen,
   pararTodo,
-  reproducirBalbuceo,
   salidaGeneral,
   VOLUMEN_INICIAL,
 } from '../audio/reproduccion';
 import { speechSound } from '../audio/speech';
 import { SPEECH_STYLES } from '../audio/speechStyles';
 import { MANNERS, speakText, type Manner, type Mark } from '../audio/textVoice';
-import { MOODS, planBabble, VOICES, type Mood, type VoiceId } from '../audio/voices';
+import { MOODS, VOICES, type Mood, type VoiceId } from '../audio/voices';
 import { contextoAudio, SAMPLE_RATE } from '../audio/zzfxRender';
-import { SPEECH } from '../config';
 import { BOSS_IDS } from '../core/bosses';
-import { createRng } from '../core/rng';
 import { es } from '../i18n/es';
 import { NOMBRE_VOZ } from './nombresVoces';
 import {
@@ -236,20 +233,8 @@ function ficha(id: VoiceId): HTMLElement {
     let nota: string;
     if (opcion === 'ahora') {
       const enJuego = speechSound(id, frasePedida, mood);
-      if (!enJuego) {
-        // Su voz elegida no usa la garganta: en el juego calla. Suena la de la mesa de sonidos.
-        const rng = createRng(`${style.voice.id}/${frasePedida}`);
-        const largo = Math.min(
-          SPEECH.maxMs,
-          Math.max(SPEECH.minMs, frasePedida.length * SPEECH.perLetterMs),
-        );
-        const plan = planBabble(style.voice, mood, rng, largo / 1000);
-        const segundos = reproducirBalbuceo(style.voice, plan);
-        resaltar(frase, frasePedida, marcasRepartidas(frasePedida, segundos), segundos);
-        medida.textContent = 'En el juego ahora no suena: este es su pitido de la mesa de sonidos.';
-        return;
-      }
-      sound = enJuego;
+      sound = enJuego.sound;
+      marcas = enJuego.marks;
       clave = JSON.stringify([id, 'ahora', mood, frasePedida]);
       nota = 'Como suena hoy en el juego (los deslizadores no la cambian)';
     } else {

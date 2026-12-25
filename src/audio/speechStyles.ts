@@ -4,6 +4,7 @@
  * boca de partida. Son valores de partida: los retoca el autor con la mesa de voces.
  */
 import { VOICE_CHOICES } from './seleccion';
+import type { Language } from './syllables';
 import type { Mouth } from './throatBabble';
 import { VOICES, type VoiceId, type VoiceProposal } from './voices';
 
@@ -15,6 +16,14 @@ export interface SpeechStyle {
   /** Tono de la garganta, en Hz. Las voces muy agudas bajan: ahí arriba no se distinguen vocales. */
   readonly tono: number;
   readonly mouth: Mouth;
+  /** Con qué reglas lee; si falta, en español. */
+  readonly language?: Language;
+}
+
+/** Retoques del autor: multiplican lo del personaje. */
+export interface VoiceSettings {
+  readonly velocidad: number;
+  readonly tono: number;
 }
 
 /** Sin elección del autor (el luchador y los clientes nuevos) se parte de la primera propuesta. */
@@ -24,7 +33,7 @@ const style = (id: VoiceId, rate: number, tono: number, mouth?: Mouth): SpeechSt
 };
 
 export const SPEECH_STYLES: Readonly<Record<VoiceId, SpeechStyle>> = {
-  alcalde: style('alcalde', 7, 105),
+  alcalde: { ...style('alcalde', 7, 105), language: 'va' },
   abuela: style('abuela', 7.2, 290, { tension: 0.5, nariz: 0.25, abertura: 0.85 }),
   dormilon: style('dormilon', 7.2, 100),
   bohemio: style('bohemio', 8, 215),
@@ -52,4 +61,15 @@ export const SPEECH_STYLES: Readonly<Record<VoiceId, SpeechStyle>> = {
   rana: style('rana', 7, 190, { tension: 0.5, abertura: 0.6, nariz: 0.4 }),
   vater: style('vater', 6.4, 135, { tension: 0.45, abertura: 0.7 }),
   enanos: style('enanos', 8, 310, { tension: 0.7 }),
+};
+
+/** Lo que eligió el autor en la mesa de voces (2026-12-25). Los clientes, con sus valores de partida. */
+export const VOICE_SETTINGS: Readonly<Partial<Record<VoiceId, VoiceSettings>>> = {
+  alcalde: { velocidad: 1.4, tono: 1 },
+  dormilon: { velocidad: 1.1, tono: 0.8 },
+  bohemio: { velocidad: 1.15, tono: 1.05 },
+  escritor: { velocidad: 1.15, tono: 0.9 },
+  gigante: { velocidad: 0.9, tono: 0.85 },
+  pirata: { velocidad: 1.1, tono: 0.8 },
+  pansin: { velocidad: 1, tono: 1.6 },
 };

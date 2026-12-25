@@ -19,6 +19,26 @@ describe('división en sílabas', () => {
     expect(written(text)).toEqual(expected);
   });
 
+  it('lee el valenciano: apóstrofos, diéresis, tildes abiertas, x, ny y tx', () => {
+    const text = "xiquet l'aniversari veïns estàtua associació any cotxe";
+    const plan = planPhrase(text, 'va');
+    expect(plan.map(({ from, to }) => text.slice(from, to)).join(' ')).toBe(
+      "xi quet l'a ni ver sa ri ve ïns es tà tua as so cia ció any co txe",
+    );
+    expect(plan[0]!.onset).toBe('ch');
+    expect(plan.at(-1)!.onset).toBe('ch');
+    expect(plan.at(-3)!.coda).toBe('ñ');
+    expect(plan.filter((s) => s.stressed).map(({ from, to }) => text.slice(from, to))).toEqual([
+      'quet',
+      'sa',
+      'ïns',
+      'tà',
+      'ció',
+      'any',
+      'co',
+    ]);
+  });
+
   it('saca las vocales reales, con diptongos y tildes', () => {
     expect(planPhrase('Vecinos, mamá').map((s) => s.vowels.join(''))).toEqual([
       'e',

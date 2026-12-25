@@ -3,6 +3,9 @@
  * empieza y acaba, cuál es la tónica, dónde se respira y cómo va la entonación. Puro: ni sonido
  * ni azar. No es un análisis de lingüista, solo lo que hace falta para que se note al oírlo.
  */
+/** Cómo se lee lo escrito: `va` es el valenciano del presidente. */
+export type Language = 'es' | 'va';
+
 export type Vowel = 'a' | 'e' | 'i' | 'o' | 'u';
 
 /** La consonante como suena, no como se escribe: `ce` es `s`, `que` es `k`, `v` es `b`. */
@@ -78,8 +81,13 @@ const PLAIN: Readonly<Record<string, Vowel>> = {
   ó: 'o',
   ú: 'u',
   ü: 'u',
+  à: 'a',
+  è: 'e',
+  ï: 'i',
+  ò: 'o',
 };
-const ACCENTED = 'áéíóú';
+/** La ï cuenta como tilde: «veïns» son dos sílabas, con la fuerza en la segunda. */
+const ACCENTED = 'áéíóúàèòï';
 const SIMPLE: Readonly<Record<string, Consonant>> = {
   b: 'b',
   v: 'b',
@@ -98,16 +106,21 @@ const SIMPLE: Readonly<Record<string, Consonant>> = {
   w: 'w',
   x: 's',
   z: 's',
+  ç: 's',
 };
 const DIGITS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
 /** Palabras de una sílaba que se dicen sin fuerza. */
 const UNSTRESSED = new Set(
   'el la los las de del al a en y o que me te se lo le mi tu su con por un'.split(' '),
 );
-const WORD = /[a-záéíóúüñ]+|\d/gi;
+const UNSTRESSED_VA = new Set(
+  'el la els les de del a en i o que em et es li mi un per amb'.split(' '),
+);
+/** El apóstrofo va dentro de la palabra: «l'aniversari» se dice de un tirón. */
+const WORD = /[a-záéíóúüñàèòïç]+(?:['’][a-záéíóúüñàèòïç]+)*|\d/gi;
 
 /** Las vocales y consonantes de una palabra escrita en minúsculas. */
-function units(word: string, offset: number): Unit[] {
+function units(word: string, offset: number, language: Language): Unit[] {
   const out: Unit[] = [];
   let i = 0;
   while (i < word.length) {
@@ -131,6 +144,13 @@ function units(word: string, offset: number): Unit[] {
     const soft = next !== '' && 'eiéí'.includes(next);
     if (PLAIN[letter]) {
       push({ vowel: PLAIN[letter], accent: ACCENTED.includes(letter) });
+    } else if (letter === "'" || letter === '’') push({ consonant: null });
+    else if (language === 'va' && letter === 'n' && next === 'y') push({ consonant: 'ñ' }, 2);
+    else if (language === 'va' && letter === 't' && next === 'x') push({ consonant: 'ch' }, 2);
+    else if (language === 'va' && letter === 'x') push({ consonant: 'ch' });
+    else if (language === 'va' && letter === 'h') push({ consonant: null });
+    else if (language === 'va' && (letter === 'j' || (letter === 'g' && soft))) {
+      push({ consonant: 'y' });
     } else if (letter === 'y') {
       // Delante de vocal es consonante («yo»); si no, suena «i» («hoy», «y»).
       if (PLAIN[next]) push({ consonant: 'y' });
@@ -206,8 +226,8 @@ function syllable(
 }
 
 /** Las sílabas de una palabra, con su tónica. */
-function wordSyllables(word: string, offset: number): Draft[] {
-  const list = units(word, offset);
+function wordSyllables(word: string, offset: number, language: Language = 'es'): Draft[] {
+  const list = units(word, offset, language);
   const cores = nuclei(list);
   if (cores.length === 0) {
     // Solo consonantes: «Zzz», «Pfff», «Grrr». Manda la que se puede sostener.
@@ -237,9 +257,11 @@ function wordSyllables(word: string, offset: number): Draft[] {
   const accented = cores.findIndex(([start, end]) =>
     list.slice(start, end).some((unit) => unit.accent),
   );
-  const fromEnd = /[aeiouns]$/.test(word) ? 2 : 1;
+  const penultimate = language === 'va' ? /[aeiou]s?$|[ei]n$/ : /[aeiouns]$/;
+  const fromEnd = penultimate.test(word) ? 2 : 1;
   const stress = accented >= 0 ? accented : Math.max(0, out.length - fromEnd);
-  if (out.length > 1 || !UNSTRESSED.has(word)) out[stress]!.stressed = true;
+  const unstressed = language === 'va' ? UNSTRESSED_VA : UNSTRESSED;
+  if (out.length > 1 || !unstressed.has(word)) out[stress]!.stressed = true;
   return out;
 }
 
@@ -272,7 +294,7 @@ function intonate(sentence: readonly Draft[], marks: string): void {
   }
 }
 
-export function planPhrase(text: string): TextSyllable[] {
+export function planPhrase(text: string, language: Language = 'es'): TextSyllable[] {
   const matches = [...text.matchAll(WORD)];
   const out: Draft[] = [];
   let sentence: Draft[] = [];
@@ -288,7 +310,7 @@ export function planPhrase(text: string): TextSyllable[] {
         to: at + 1,
       }));
     } else {
-      parts = wordSyllables(written.toLowerCase(), at);
+      parts = wordSyllables(written.toLowerCase(), at, language);
     }
     const capitals = written.length > 1 && written === written.toUpperCase() && /\D/.test(written);
     // «Zzz» o «PFFF» escritos así ya se alargan; las mayúsculas son gritar la palabra.

@@ -892,10 +892,11 @@ export class ShopScene extends Phaser.Scene {
     const rules = ownGame?.rules ?? cast[id].rules;
     this.cinematic = new CinematicView(this, DEPTH.panel, id, rules);
     this.shutter = new ShutterView(this, DEPTH.shutter, OPENINGS[id]);
+    const enterVoice = speechSound(id, cast[id].enter, 'tranquilo');
     this.bossIntro = createBossIntro(
       OPENINGS[id],
       DAY_UI.pressGuardMs,
-      readingMs(es.boss.cast[id].enter),
+      readingMs(cast[id].enter, enterVoice.totalS * 1000),
     );
 
     bus.on('pieceEaten', () => bossView.quirk());
@@ -912,7 +913,7 @@ export class ShopScene extends Phaser.Scene {
     // Se van calculando mientras cae la persiana.
     for (const line of ['enter', 'won', 'lost'] as const) {
       const mood = line === 'lost' ? 'enfadado' : 'tranquilo';
-      this.audio.prepareSpeech(`${id}/${line}`, speechSound(id, cast[id][line], mood));
+      this.audio.prepareSpeech(`${id}/${line}`, speechSound(id, cast[id][line], mood).sound);
     }
   }
 

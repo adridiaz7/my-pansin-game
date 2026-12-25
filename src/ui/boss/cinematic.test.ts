@@ -221,6 +221,8 @@ describe('las transiciones de su entrada', () => {
     const long = 'a'.repeat(160);
     expect(readingMs('Zzz…')).toBe(talkMs);
     expect(readingMs(long)).toBe(160 * BOSS_UI.intro.readMsPerLetter);
+    // Si la voz tarda más que la lectura, espera a que acabe de hablar.
+    expect(readingMs(long, 9_000)).toBe(9_000 + BOSS_UI.intro.afterVoiceMs);
     const intro = createBossIntro(opening, guard, readingMs(long));
     intro.advance(BIG_AT + enterMs + readingMs(long) - 1);
     expect(intro.frame.stage).toBe('big');
