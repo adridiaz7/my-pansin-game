@@ -303,6 +303,50 @@ export const es = {
         fled: '¡AHÍ OS QUEDÁIS!',
       },
     },
+    /** El juego de src/bossgames/pirata. */
+    pirata: {
+      rules:
+        'Repasa con el dedo la silueta de puntos para hacer señales de humo. Si tose, frota los borrones.',
+      hints: {
+        learn: 'REPASA LOS PUNTOS CON EL DEDO',
+        twist: '¡RÁPIDO, QUE HACE VIENTO!',
+        blots: '¡FROTA LOS BORRONES!',
+        reply: 'CONTESTA EL OTRO BARCO…',
+        finale: '¡DEVUÉLVESELA! REPASA LA MANO',
+      },
+      coughWarn: '¡COF…!',
+      cough: '¡COF! ¡COF!',
+      wind: '¡VIENTO!',
+      sent: '¡ENVIADO!',
+      piece: '¡+1!',
+      clean: '¡LIMPIO!',
+      spoiled: '¡UNO MENOS!',
+      offended: '¡¿PERDONA?!',
+      answered: '¡TOMA!',
+      drowned: 'Se la ha llevado el viento…',
+      order: 'PEDIDO',
+      /** El intermedio: su tos, una de sus frases y lo que toca en el final. */
+      intermission: {
+        gag: '¡COF, COF, COF!',
+        lines: [
+          'Siete señales. Con tanto humo no veo ni el mar. Qué más da.',
+          'El otro capitán me debe un chocolate. Y un saludo. Qué pereza.',
+          'He cruzado siete mares para esto. Para humo.',
+        ],
+        next: 'AHORA: el otro barco contesta una grosería. ¡Devuélvesela más grande!',
+        skip: 'TOCA PARA SEGUIR',
+      },
+      /** El bis: se revientan aros de humo por monedas. */
+      encore: {
+        shout: '¡OTRA!',
+        prize: (max: number) => `¡PROPINA! Revienta los aros:\nhasta ${max} monedas más`,
+        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        full: '¡EXTRA A TOPE!',
+        catch: (coins: number) => `+${coins}`,
+        /** Con el extra ya lleno, se sigue reventando por gusto. */
+        enough: 'Bah.',
+      },
+    },
     /** El juego de src/bossgames/gigante. */
     gigante: {
       rules: 'Lanza el dado y supera lo que salga. Las palomas, tíraselas de vuelta.',
