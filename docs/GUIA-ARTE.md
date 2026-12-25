@@ -53,7 +53,7 @@ limitan a estos colores: el script reduce cada uno a unos pocos tonos propios, q
 ### 3.1 La panadería cambia con los días
 - **Día 1:** panadería clásica y creíble (mostrador de madera, vitrinas, harina, horno).
 - **Cada día, más absurda:** se añaden elementos raros (un horno con ojos, cuadros que se mueven, una planta carnívora en la vitrina…), y algunos pueden ligarse a las mejoras compradas.
-- **Cómo se produce, barato y coherente:** **un fondo base** más **capas de decorado absurdo** (sprites sueltos) que se van activando por día. No se dibujan 7 fondos distintos.
+- **Cómo se produce, barato y coherente:** **un fondo base** más **capas de decorado absurdo** (sprites sueltos) que se van activando por día. No se dibujan 7 fondos distintos **de la tienda**; los jefes sí tienen el suyo (§3.4).
 
 ### 3.2 Luz de la jornada
 - La luz pasa de **mañana** (cálida y clara) a **tarde** (naranja de atardecer) hasta la hora de cierre. Hace de **reloj sin interfaz**.
@@ -65,6 +65,13 @@ limitan a estos colores: el script reduce cada uno a unos pocos tonos propios, q
 - Las dos se producen **más anchas (1200 px)** para cubrir los móviles alargados: los 120 px de cada lado son decorado sin nada jugable.
 - **Distribución:** cola arriba y microjuego sobre el mostrador (GDD §11; medidas en ESPECIFICACIONES §3.2).
 - Los personajes se usan **de cintura para arriba**: el mostrador tapa el resto, y así la cara es un 45 % más grande en el mismo hueco. Cuando un cliente se marcha, se resuelve por código sin enseñar las piernas *(cómo, por decidir)*.
+
+### 3.4 Los mundos de los jefes
+- **Un fondo por jefe** (GDD §6.3), de una sola imagen que ocupa toda la pantalla: 1200×540.
+- **Tercio izquierdo vacío**, para el jefe en grande. **Los otros dos, tranquilos:** encima van el pedido y el microjuego, de unos 600 px de ancho **(ajustable)**.
+- **Cada mundo tiene su color dominante**, para que se distinga de la tienda y de los demás al primer vistazo. Aquí sí se sale de los marrones cálidos.
+- **Sin gente**, salvo la aldea del bohemio: figuras pequeñas y lejanas.
+- **La persiana y las manías** se hacen con código.
 
 ---
 
