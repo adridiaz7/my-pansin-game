@@ -23,6 +23,7 @@ const entrecejo = trazo('M355,255 Q360,264 356,274', 3.5) + trazo('M372,254 Q367
 /** El pez es pequeño dentro de la escafandra: los gestos van más exagerados que en los demás. */
 export default {
   imagen: 'ref/personajes/buzo.jpeg',
+  poses: { contento: 'ref/personajes/buzo_contento.jpeg' },
   tonos: 14,
   cejas: {
     trazos: [

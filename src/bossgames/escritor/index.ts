@@ -4,6 +4,7 @@ import type { EventBus } from '../../core/events';
 import { es } from '../../i18n/es';
 import type { Point } from '../../ui/coords';
 import type { BossGame, BossGameContext, BossGameDefinition } from '../types';
+import { preloadArt } from './art';
 import { createStroke, ENDING, THIEF_REACH, thiefAt } from './layout';
 import { createWriter, type WriterEvents } from './logic';
 import { WriterView } from './view';
@@ -179,6 +180,7 @@ function createWriterGame({
 
 export const bossGame: BossGameDefinition = {
   rules: es.boss.escritor.rules,
+  preload: preloadArt,
   sounds: ['apartar', 'error', 'plop', 'chof', 'aire', 'plaf', 'portazo', 'encajar'],
   create: createWriterGame,
 };

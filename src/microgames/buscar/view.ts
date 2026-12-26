@@ -1,10 +1,8 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
-import { hasArt, lostArt, thoughtArt, tipArt, wornArt } from './art';
+import { itemArt, lostArt, thoughtArt, tipArt, wornArt } from './art';
 import { drawFace, type Mood } from './faces';
-import { drawItem } from './items';
-import { ITEM, TIP, type LostKind, type Search, type Sought } from './logic';
-import { drawLost, drawTip } from './lost';
+import { ITEM, type LostKind, type Search, type Sought } from './logic';
 
 /** Dibujo de "¡Busca!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
 
@@ -40,9 +38,9 @@ const ARROW_REACH = 18;
 
 export class SearchView {
   private readonly objects: Piece[] = [];
-  private readonly items: G[] = [];
+  private readonly items: Phaser.GameObjects.Container[] = [];
   private readonly tips: (Phaser.GameObjects.Container | undefined)[] = [];
-  private readonly lost: (G | Phaser.GameObjects.Image)[] = [];
+  private readonly lost: Phaser.GameObjects.Image[] = [];
   /** El personaje: su dibujo y, encima, lo que se ponga. Se menean juntos. */
   private readonly face: Phaser.GameObjects.Container;
   private readonly headArt: G;
@@ -65,9 +63,9 @@ export class SearchView {
 
     const hidden = new Set(lost.map((pair) => pair.item));
     const addItem = (id: number) => {
-      const g = this.add();
-      drawItem(g, items[id]!.kind);
-      this.items[id] = g.setRotation((items[id]!.angle * Math.PI) / 180);
+      // En un contenedor: encogerlo o agrandarlo no toca la escala de la imagen.
+      const item = this.keep(scene.add.container(0, 0, [itemArt(scene, items[id]!.kind)]));
+      this.items[id] = item.setRotation((items[id]!.angle * Math.PI) / 180);
     };
     // Los que no esconden nada van debajo, para que nunca tapen lo que se busca.
     for (const item of items) if (item.buried) addItem(item.id);
@@ -77,7 +75,7 @@ export class SearchView {
       .fillRoundedRect(area.x + pile.x + 5, area.y + 5, pile.width - 10, pile.height - 10, 12);
     for (const item of items) if (!item.buried && !hidden.has(item.id)) addItem(item.id);
     lost.forEach((pair, i) => {
-      const piece = this.createLost(search.sought, pair.kind, pair.side);
+      const piece = this.keep(lostArt(scene, search.sought, pair.kind, pair.side));
       this.lost[i] = piece
         .setPosition(area.x + pair.x, area.y + pair.y)
         .setVisible(!search.covered);
@@ -149,27 +147,12 @@ export class SearchView {
     return piece;
   }
 
-  private createLost(sought: Sought, kind: LostKind, side: number): G | Phaser.GameObjects.Image {
-    if (hasArt(sought)) return this.keep(lostArt(this.scene, sought, kind, side));
-    const g = this.add();
-    drawLost(g, sought, kind, side);
-    return g;
-  }
-
   /** La punta de un bulto, con sus flechas. Comparte posición con el trasto que la tapa. */
   private createTip(sought: Sought, kind: LostKind, side: number): Phaser.GameObjects.Container {
     const arrows = this.scene.add.graphics();
-    let tip: G | Phaser.GameObjects.Image;
-    let reach = ARROW_REACH;
-    if (hasArt(sought)) {
-      tip = tipArt(this.scene, sought, kind, side);
-      // Las flechas, por fuera de la imagen: que no tapen lo que distingue a la buena.
-      reach = Math.max(reach, tip.displayHeight / 2 - 2);
-    } else {
-      tip = this.scene.add.graphics();
-      drawTip(tip, sought, kind, side, ITEM.width / 2 + TIP - 10);
-    }
-    this.hintArrows(arrows, side, reach);
+    const tip = tipArt(this.scene, sought, kind, side);
+    // Las flechas, por fuera de la imagen: que no tapen lo que distingue a la buena.
+    this.hintArrows(arrows, side, Math.max(ARROW_REACH, tip.displayHeight / 2 - 2));
     return this.keep(this.scene.add.container(0, 0, [tip, arrows]));
   }
 
@@ -204,17 +187,13 @@ export class SearchView {
       g.fillCircle(middle + dx, y, r).strokeCircle(middle + dx, y, r);
     }
     const at = { x: this.area.x + x + middle, y: this.area.y + 62 };
-    if (hasArt(sought)) {
-      this.keep(thoughtArt(this.scene, sought)).setPosition(at.x, at.y);
-      return;
-    }
-    drawLost(this.add().setPosition(at.x, at.y).setScale(1.5), sought, 'real', 1);
+    this.keep(thoughtArt(this.scene, sought)).setPosition(at.x, at.y);
   }
 
   private drawFace(sought: Sought, mood: Mood): void {
     this.mood = mood;
     drawFace(this.headArt.clear(), sought, mood);
-    const worn = hasArt(sought) ? wornArt(this.scene, sought, mood) : undefined;
+    const worn = wornArt(this.scene, sought, mood);
     if (worn) this.face.add(worn);
     if (mood !== 'happy') return;
     this.scene.tweens.add({

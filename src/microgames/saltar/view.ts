@@ -1,18 +1,34 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { DOWN_MS, MAX_FALLS, type Run } from './logic';
+import runUrl from './assets/saltar_decidida.webp';
+import scaredUrl from './assets/saltar_asustada.webp';
+import dizzyUrl from './assets/saltar_ko.webp';
+import happyUrl from './assets/saltar_feliz.webp';
+import shoeUrl from './assets/saltar_zapatilla.webp';
+import wheelUrl from './assets/saltar_rueda.webp';
+import saddleUrl from './assets/saltar_sillin.webp';
 
-/** Dibujo de "¡Salta!". Lee la carrera y la pinta: aquí no se decide nada. */
+/**
+ * Dibujo de "¡Salta!": la baguette, sus zapatillas y el monociclo son imágenes; brazos, piernas, charcos y
+ * efectos, por código. Lee la carrera y la pinta: aquí no se decide nada.
+ */
 
-const CRUST = 0xc4924f;
+const ART = {
+  run: 'saltar-decidida',
+  scared: 'saltar-asustada',
+  dizzy: 'saltar-ko',
+  happy: 'saltar-feliz',
+  shoe: 'saltar-zapatilla',
+  wheel: 'saltar-rueda',
+  saddle: 'saltar-sillin',
+};
+
 const CRUMB = 0xf7dcc0;
 const CRUST_SHADE = 0x9a6a36;
-const SHOE = 0xb04a34;
 const FLOOR = 0x7a5436;
 const FLOOR_EDGE = 0xddb66c;
 const SEAM = 0x4f3220;
-const METAL = 0xa09a92;
-const TYRE = 0x2a2226;
 /** Los charcos: marrón con brillo claro, para que canten sobre el suelo. */
 const POO = 0x4a2a0e;
 const POO_LIGHT = 0x8a5a1e;
@@ -42,6 +58,16 @@ const PUFF_MS = 320;
 const SPILL = 8;
 
 type Mood = 'run' | 'jump' | 'dizzy' | 'plant' | 'surprised' | 'ride' | 'win' | 'lose';
+const FACES: Record<Mood, string> = {
+  run: ART.run,
+  jump: ART.scared,
+  dizzy: ART.dizzy,
+  plant: ART.scared,
+  surprised: ART.scared,
+  ride: ART.scared,
+  win: ART.happy,
+  lose: ART.dizzy,
+};
 
 interface Pose {
   mood: Mood;
@@ -52,19 +78,37 @@ interface Pose {
   timeMs: number;
 }
 
+export function preloadRun(scene: Phaser.Scene): void {
+  scene.load.image(ART.run, runUrl);
+  scene.load.image(ART.scared, scaredUrl);
+  scene.load.image(ART.dizzy, dizzyUrl);
+  scene.load.image(ART.happy, happyUrl);
+  scene.load.image(ART.shoe, shoeUrl);
+  scene.load.image(ART.wheel, wheelUrl);
+  scene.load.image(ART.saddle, saddleUrl);
+}
+
 export class RunView {
   private readonly scale: number;
   private readonly floorY: number;
   private readonly feetX: number;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly puddles: Phaser.GameObjects.Graphics;
-  private readonly wheel: Phaser.GameObjects.Graphics;
+  private readonly wheel: Phaser.GameObjects.Container;
+  private readonly tyre: Phaser.GameObjects.Image;
   /** La baguette entera, con el origen en el suelo: se aplasta, gira y se da de morros desde ahí. */
   private readonly hero: Phaser.GameObjects.Container;
-  private readonly legs: Phaser.GameObjects.Graphics;
+  /** Las piernas y las zapatillas, con el origen en la cadera. */
+  private readonly legs: Phaser.GameObjects.Container;
+  private readonly shins: Phaser.GameObjects.Graphics;
+  private readonly shoes: Phaser.GameObjects.Image[];
+  /** El brazo de detrás del pan. */
+  private readonly farArm: Phaser.GameObjects.Graphics;
+  private readonly bread: Phaser.GameObjects.Image;
+  /** Lo de delante: las manchas y el otro brazo. */
   private readonly body: Phaser.GameObjects.Graphics;
   private readonly effects: Phaser.GameObjects.Graphics;
-  private readonly lives: Phaser.GameObjects.Graphics;
+  private readonly lives: Phaser.GameObjects.Image[];
   /** Lo que se crea al terminar. */
   private readonly extras: Phaser.GameObjects.Graphics[] = [];
 
@@ -77,12 +121,27 @@ export class RunView {
     this.feetX = area.x + FEET_X;
     this.ground = scene.add.graphics();
     this.puddles = scene.add.graphics();
-    this.wheel = scene.add.graphics().setScale(this.scale);
-    this.legs = scene.add.graphics();
+    const { radius, saddle } = WHEEL;
+    this.tyre = scene.add.image(0, -radius, ART.wheel).setDisplaySize(radius * 2, radius * 2);
+    const seat = scene.add.image(0, -saddle - 8, ART.saddle).setOrigin(0.5, 0);
+    seat.setDisplaySize(38, saddle + 14 - radius);
+    this.wheel = scene.add.container(0, 0, [this.tyre, seat]).setScale(this.scale).setVisible(false);
+    this.shins = scene.add.graphics();
+    this.shoes = [0, 1].map(() => scene.add.image(0, 0, ART.shoe).setScale(0.5));
+    this.legs = scene.add.container(0, 0, [this.shins, ...this.shoes]);
+    this.farArm = scene.add.graphics();
+    this.bread = scene.add.image(0, 0, ART.run).setOrigin(0.5, 1);
     this.body = scene.add.graphics();
-    this.hero = scene.add.container(this.feetX, this.floorY, [this.legs, this.body]);
+    this.hero = scene.add.container(this.feetX, this.floorY, [
+      this.legs,
+      this.farArm,
+      this.bread,
+      this.body,
+    ]);
     this.effects = scene.add.graphics();
-    this.lives = scene.add.graphics();
+    this.lives = Array.from({ length: MAX_FALLS }, (_, i) =>
+      scene.add.image(area.x + 32 + i * 32, area.y + 38, ART.run).setDisplaySize(23, 50),
+    );
   }
 
   draw(run: Run): void {
@@ -151,10 +210,9 @@ export class RunView {
       this.puddles,
       this.wheel,
       this.legs,
-      this.body,
       this.hero,
       this.effects,
-      this.lives,
+      ...this.lives,
       ...this.extras,
     ];
     for (const object of objects) {
@@ -241,21 +299,10 @@ export class RunView {
 
   /** Dos baguettitas arriba a la izquierda: las caídas que quedan. */
   private drawLives(falls: number): void {
-    const g = this.lives.clear();
-    for (let i = 0; i < MAX_FALLS; i++) {
-      const x = this.area.x + 24 + i * 30;
-      const y = this.area.y + 14;
+    this.lives.forEach((life, i) => {
       const lost = i >= MAX_FALLS - falls;
-      g.fillStyle(lost ? POO : CRUST).fillRoundedRect(x, y, 18, 46, 9);
-      g.lineStyle(3, COLORS.ink).strokeRoundedRect(x, y, 18, 46, 9);
-      if (lost) {
-        g.lineStyle(5, SHOE).lineBetween(x - 4, y + 8, x + 22, y + 38);
-        g.lineBetween(x + 22, y + 8, x - 4, y + 38);
-      } else {
-        g.lineStyle(3, CRUMB);
-        for (const dy of [12, 22, 32]) g.lineBetween(x + 4, y + dy + 4, x + 14, y + dy - 2);
-      }
-    }
+      life.setTexture(lost ? ART.dizzy : ART.run).setAlpha(lost ? 0.6 : 1);
+    });
   }
 
   private paintHero(pose: Pose, falls: number): void {
@@ -265,7 +312,8 @@ export class RunView {
 
   /** Las piernas cuelgan de la cadera (el origen de su dibujo): así pueden patalear solas. */
   private paintLegs({ mood, seat, stride, timeMs }: Pose): void {
-    const g = this.legs.clear().setPosition(0, -seat);
+    this.legs.setPosition(0, -seat);
+    const g = this.shins.clear();
     for (const side of [-1, 1]) {
       const phase = stride + (side > 0 ? Math.PI : 0);
       let foot = {
@@ -294,50 +342,28 @@ export class RunView {
       g.lineStyle(4, CRUST_SHADE);
       g.lineBetween(side * 10, -4, knee.x, knee.y);
       g.lineBetween(knee.x, knee.y, foot.x, foot.y - 6);
-      g.fillStyle(COLORS.ink).fillEllipse(foot.x + 6, foot.y - 6, 30, 17);
-      g.fillStyle(SHOE).fillEllipse(foot.x + 6, foot.y - 7, 24, 11);
-      g.fillStyle(CRUMB, 0.7).fillEllipse(foot.x + 11, foot.y - 10, 8, 3);
+      this.shoes[side < 0 ? 0 : 1]!.setPosition(foot.x + 6, foot.y - 9);
     }
   }
 
   private paintBody({ mood, seat, stride, timeMs }: Pose, falls: number): void {
     const { width, height } = HERO;
+    this.paintArm(this.farArm.clear().setPosition(0, -seat), -1, mood, stride, timeMs);
+    this.bread.setTexture(FACES[mood]).setPosition(0, -seat).setDisplaySize(width, height);
     const g = this.body.clear().setPosition(0, -seat);
-    const x = -width / 2;
-    const top = -height;
-
-    // El brazo de atrás va detrás del pan.
-    this.paintArm(g, -1, mood, stride, timeMs);
-    g.fillStyle(CRUST).fillRoundedRect(x, top, width, height, width / 2);
-    g.fillStyle(CRUST_SHADE).fillRoundedRect(
-      x + width * 0.66,
-      top + 22,
-      width * 0.24,
-      height - 40,
-      7,
-    );
-    g.fillStyle(CRUMB, 0.45).fillRoundedRect(x + 8, top + 18, 9, height * 0.55, 4);
-    g.lineStyle(INK_WIDTH, COLORS.ink).strokeRoundedRect(x, top, width, height, width / 2);
-    // Los cortes del pan, debajo de la cara.
-    for (let i = 0; i < 2; i++) {
-      const y = top + 82 + i * 22;
-      g.lineStyle(11, COLORS.ink).lineBetween(-15, y + 9, 15, y - 7);
-      g.lineStyle(6, CRUMB).lineBetween(-14, y + 8, 14, y - 6);
-    }
-    if (falls > 0) this.paintStains(g, top);
-    this.paintFace(g, top + 34, mood);
+    // La mareada ya trae sus manchas.
+    if (falls > 0 && FACES[mood] !== ART.dizzy) this.paintStains(g, -height);
     this.paintArm(g, 1, mood, stride, timeMs);
   }
 
   /** Rebozada de la caída: manchas que ya no se quitan. */
   private paintStains(g: Phaser.GameObjects.Graphics, top: number): void {
     const blobs = [
-      [-16, 6, 11],
-      [2, 3, 13],
-      [17, 10, 8],
-      [13, 70, 10],
-      [-19, 92, 9],
-      [6, 108, 7],
+      [-13, 10, 7],
+      [3, 6, 8],
+      [15, 72, 8],
+      [-17, 88, 8],
+      [6, 106, 6],
     ] as const;
     for (const [bx, by, r] of blobs) {
       g.fillStyle(POO).fillCircle(bx, top + by, r);
@@ -372,78 +398,16 @@ export class RunView {
     g.lineStyle(3, COLORS.ink).strokeCircle(hand.x, hand.y, 9);
   }
 
-  private paintFace(g: Phaser.GameObjects.Graphics, y: number, mood: Mood): void {
-    for (const side of [-1, 1]) {
-      const x = side * 13 + 5;
-      if (mood === 'dizzy' || mood === 'lose') {
-        g.fillStyle(CRUMB).fillCircle(x, y, 11);
-        g.lineStyle(3, COLORS.ink).strokeCircle(x, y, 11);
-        g.lineBetween(x - 6, y - 6, x + 6, y + 6).lineBetween(x - 6, y + 6, x + 6, y - 6);
-      } else if (mood === 'plant') {
-        g.lineStyle(4, COLORS.ink);
-        g.lineBetween(x + side * 8, y - 7, x - side * 6, y);
-        g.lineBetween(x - side * 6, y, x + side * 8, y + 7);
-      } else if (mood === 'win') {
-        g.lineStyle(4, COLORS.ink).beginPath();
-        g.arc(x, y + 3, 8, Math.PI, 0).strokePath();
-      } else {
-        const wide = mood === 'surprised' || mood === 'jump';
-        g.fillStyle(0xffffff).fillCircle(x, y, wide ? 13 : 11);
-        g.lineStyle(3, COLORS.ink).strokeCircle(x, y, wide ? 13 : 11);
-        g.fillStyle(COLORS.ink).fillCircle(x + 4, y + (mood === 'jump' ? 4 : 1), wide ? 3.5 : 5);
-        // Cejas: decidida al correr, asustada en el monociclo.
-        const slant = mood === 'run' ? 1 : -1;
-        g.lineStyle(4, COLORS.ink);
-        g.lineBetween(x + side * 10, y - 16 - 4 * slant, x - side * 8, y - 16 + 4 * slant);
-      }
-    }
-    const mouth = y + 24;
-    if (mood === 'jump' || mood === 'surprised') {
-      g.fillStyle(COLORS.ink).fillEllipse(6, mouth, 15, 19);
-      g.fillStyle(SHOE).fillEllipse(6, mouth + 5, 9, 6);
-    } else if (mood === 'run') {
-      // Sonrisa de fugitiva, con un diente.
-      g.fillStyle(COLORS.ink)
-        .slice(5, mouth - 4, 14, 0, Math.PI)
-        .fillPath();
-      g.fillStyle(0xffffff).fillRect(1, mouth - 4, 7, 6);
-    } else if (mood === 'win' || mood === 'dizzy' || mood === 'lose') {
-      g.lineStyle(4, COLORS.ink).lineBetween(-8, mouth - 2, 18, mouth - 2);
-      g.fillStyle(SHOE).fillRoundedRect(2, mouth - 2, 13, 18, 6);
-      g.lineStyle(3, COLORS.ink).strokeRoundedRect(2, mouth - 2, 13, 18, 6);
-    } else {
-      g.lineStyle(4, COLORS.ink).beginPath();
-      g.arc(5, mouth + 8, 11, Math.PI * 1.15, Math.PI * 1.85).strokePath();
-    }
-  }
-
   /** El monociclo entra rodando por la derecha y se le mete debajo. */
   private drawWheel(run: Run, distance: number, height: number): void {
     const left = run.mountMs - run.elapsedMs;
-    const g = this.wheel.clear();
+    this.wheel.setVisible(left <= ROLL_IN_MS);
     if (left > ROLL_IN_MS) return;
     const far = this.area.right - 50 * this.scale - this.feetX;
     const x = this.feetX + far * Math.max(0, left / ROLL_IN_MS);
     // Saltando, va detrás de ella: no se despegan.
-    g.setPosition(x, this.floorY - (run.riding ? height : 0));
-    this.paintWheel(g, distance / WHEEL.radius + Math.max(0, left) / 60);
-  }
-
-  private paintWheel(g: Phaser.GameObjects.Graphics, turn: number): void {
-    const { radius, saddle } = WHEEL;
-    g.lineStyle(9, TYRE).strokeCircle(0, -radius, radius - 4);
-    g.lineStyle(3, COLORS.ink).strokeCircle(0, -radius, radius);
-    g.lineStyle(3, METAL).strokeCircle(0, -radius, radius - 9);
-    for (let i = 0; i < 4; i++) {
-      const angle = turn + (i * Math.PI) / 4;
-      const [dx, dy] = [Math.cos(angle) * (radius - 9), Math.sin(angle) * (radius - 9)];
-      g.lineStyle(2, METAL).lineBetween(-dx, -radius - dy, dx, -radius + dy);
-    }
-    g.lineStyle(9, COLORS.ink).lineBetween(0, -radius, 0, -saddle);
-    g.lineStyle(4, METAL).lineBetween(0, -radius, 0, -saddle);
-    g.fillStyle(METAL).fillCircle(0, -radius, 6);
-    g.fillStyle(SHOE).fillRoundedRect(-24, -saddle - 6, 48, 13, 6);
-    g.lineStyle(3, COLORS.ink).strokeRoundedRect(-24, -saddle - 6, 48, 13, 6);
+    this.wheel.setPosition(x, this.floorY - (run.riding ? height : 0));
+    this.tyre.setRotation(distance / WHEEL.radius + Math.max(0, left) / 60);
   }
 
   private drawEffects(run: Run, sinceFall: number): void {

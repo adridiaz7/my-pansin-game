@@ -6,7 +6,16 @@ import { es } from '../../i18n/es';
 import type { Point, Rect } from '../../ui/coords';
 import { drawBox, INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
-import { ACORN_TOP, drawPiece, drawQuill, drawThief, drawThing, LAYER_Y, type Piece } from './art';
+import {
+  ACORN_TOP,
+  addPiece,
+  addQuill,
+  addThief,
+  addThing,
+  LAYER_Y,
+  type Piece,
+  type Thing,
+} from './art';
 import { ACORN, ENDING, LINE_Y, PAGE, thiefAt, wordBoxes } from './layout';
 import { WRITER, type Line, type Writer } from './logic';
 
@@ -40,14 +49,14 @@ export class WriterView {
   private readonly words: Phaser.GameObjects.Text[];
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly trail: Phaser.GameObjects.Graphics;
-  private readonly quill: Phaser.GameObjects.Graphics;
+  private readonly quill: Phaser.GameObjects.Image;
   private readonly hint: Phaser.GameObjects.Text;
   private readonly pieces: Piece[];
   private readonly count: Phaser.GameObjects.Text;
   private readonly rays: Phaser.GameObjects.Graphics;
   private readonly shadow: Phaser.GameObjects.Graphics;
   private readonly thing: Phaser.GameObjects.Container;
-  private readonly thingArt: Phaser.GameObjects.Graphics;
+  private readonly thingArt: Thing;
   private readonly thingName: Phaser.GameObjects.Text;
   private readonly thief: Phaser.GameObjects.Container;
   private readonly thiefName: Phaser.GameObjects.Text;
@@ -102,11 +111,10 @@ export class WriterView {
     this.charWidth = this.words[0]!.setText('a'.repeat(10)).width / 10;
     this.words[0]!.setText('');
     this.marks = graphics();
-    this.quill = graphics();
-    drawQuill(this.quill);
+    this.quill = addQuill(scene);
     this.hint = sticker(17).setPosition(PAGE.x + PAGE.width / 2, PAGE.y + PAGE.height + 16);
     this.rays = graphics();
-    this.pieces = LAYER_Y.map((_, i) => drawPiece(scene, i));
+    this.pieces = LAYER_Y.map((_, i) => addPiece(scene, i));
     this.popMs = LAYER_Y.map(() => 0);
     this.shown = game.pieces;
     this.shadow = graphics();
@@ -132,11 +140,10 @@ export class WriterView {
       ])
       .setDepth(depth);
 
-    this.thingArt = graphics();
+    this.thingArt = addThing(scene);
     this.thingName = sticker(24);
-    this.thing = scene.add.container(0, 0, [this.thingArt, this.thingName]);
-    const critter = graphics();
-    drawThief(critter);
+    this.thing = scene.add.container(0, 0, [this.thingArt.root, this.thingName]);
+    const critter = addThief(scene);
     this.thiefName = sticker(17).setPosition(0, 50);
     this.loot = graphics();
     this.loot.fillStyle(COLORS.ink).fillRoundedRect(-48, -30, 34, 30, 6);
@@ -213,7 +220,7 @@ export class WriterView {
   }
 
   fell(word: string): void {
-    drawThing(this.thingArt, word);
+    this.thingArt.show(word);
     this.thingName.setText(word.toUpperCase()).setY(word === 'piano' ? -30 : 2);
     this.fallMs = 0;
   }

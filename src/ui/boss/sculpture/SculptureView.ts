@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { COLORS } from '../../../config';
+import { COLORS, RENDER_SCALE } from '../../../config';
 import { createRng } from '../../../core/rng';
 import { STATUE_PARTS, type Sculpture, type StatuePart } from '../../../core/sculpture';
 import { es } from '../../../i18n/es';
@@ -11,14 +11,17 @@ import { BANDS, BIS_STATUE, FIST, handAt, markAt, STATUE, STATUE_IMAGE } from '.
 
 const TEXTURE = 'alcalde_estatua';
 const CHOCOLATE = { dark: 0x4a2819, mid: 0x6b3a22, light: 0x9e6038, shine: 0xc98d5c };
-const STEEL = { fill: 0xb9bcc0, shine: 0xeef0f0, dark: 0x7d8288, hot: 0xe0705a };
-const CLOTH = { fill: 0xf4ead8, fold: 0xd6c6ab };
 const ORDER = { x: 322, y: 12, width: 306, height: 96 };
 /** Su boca, hacia donde apunta el bocadillo. */
 const MOUTH = { x: 206, y: 158 };
 const MARK_RADIUS = 21;
-/** El tenedor: los tramos del mango se van sacando unos de otros. */
-const FORK = { retreatMs: 260, tines: 4, gap: 13, length: 46, neck: 30 };
+/**
+ * El tenedor, en píxeles del archivo: `head` es donde nacen las púas, que es lo que persigue el dedo. El
+ * mango sale de su puño, así que se recorta por detrás. `hot`: el tinte del manotazo.
+ */
+const FORK = { retreatMs: 260, texture: 'alcalde_tenedor', head: 790, scale: 0.5, hot: 0xff9a86 };
+/** La tela que tapa la estatua. */
+const SHEET = { top: 158, width: 262, height: 364 };
 const POP_MS = 280;
 const SHOUT_MS = 800;
 const REVEAL_MS = 350;
@@ -27,7 +30,12 @@ const SHOO_MS = 500;
 /** Las imágenes de la paloma, al doble de su tamaño. `feet`: dónde pisa la posada, en tanto de su alto. */
 const DOVE = {
   perched: { texture: 'alcalde_paloma_posada', feet: 0.63 },
-  flying: { texture: 'alcalde_paloma_vuelo', feet: 0.55 },
+  /** Los tres dibujos del aleteo; `body`: dónde queda el cuerpo en cada archivo, para que no dé saltos. */
+  flying: [
+    { texture: 'alcalde_paloma_vuelo_1', body: 82 },
+    { texture: 'alcalde_paloma_vuelo_2', body: 71 },
+    { texture: 'alcalde_paloma_vuelo_3', body: 29 },
+  ],
   feathers: 0xa8a6ac,
 };
 
@@ -41,8 +49,8 @@ interface Chip extends Point {
 }
 
 interface PartView {
-  lump: Phaser.GameObjects.Graphics;
-  carved: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics;
+  lump: Phaser.GameObjects.Container;
+  carved: Phaser.GameObjects.Image;
   popMs: number;
 }
 
@@ -52,9 +60,9 @@ export class SculptureView {
   private readonly cracks: Phaser.GameObjects.Graphics;
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly dust: Phaser.GameObjects.Graphics;
-  private readonly sheet: Phaser.GameObjects.Graphics;
+  private readonly sheet: Phaser.GameObjects.Image;
   private readonly rays: Phaser.GameObjects.Graphics;
-  private readonly fork: Phaser.GameObjects.Graphics;
+  private readonly fork: Phaser.GameObjects.Image;
   private readonly bubble: Phaser.GameObjects.Graphics;
   private readonly orderText: Phaser.GameObjects.Text;
   private readonly notText: Phaser.GameObjects.Text;
@@ -95,16 +103,18 @@ export class SculptureView {
     this.rays = scene.add.graphics();
     for (const [i, part] of STATUE_PARTS.entries()) {
       const { y, bottom, half } = BANDS[part];
-      const lump = scene.add.graphics().setPosition(STATUE.x, (y + bottom) / 2);
-      drawLump(lump, half + 26, (bottom - y) / 2 + 5, i);
+      const lump = addLump(scene, half + 26, (bottom - y) / 2 + 5, i);
+      lump.setPosition(STATUE.x, (y + bottom) / 2);
       const carved =
-        part === 'pedestal' ? drawPedestal(scene) : cropStatue(scene, y - STATUE.top, bottom - y);
+        part === 'pedestal' ? addPedestal(scene) : cropStatue(scene, y - STATUE.top, bottom - y);
       this.parts[part] = { lump, carved, popMs: 0 };
     }
     this.cracks = scene.add.graphics();
     this.marks = scene.add.graphics();
-    this.sheet = scene.add.graphics().setPosition(STATUE.x, 0);
-    drawSheet(this.sheet);
+    this.sheet = scene.add
+      .image(STATUE.x, SHEET.top, 'alcalde_tela')
+      .setOrigin(0.5, 0)
+      .setDisplaySize(SHEET.width, SHEET.height);
     const views = STATUE_PARTS.map((part) => this.parts[part]);
     // Aparte, para poder verla entera algo más pequeña en el bis.
     this.statue = scene.add.container(
@@ -125,7 +135,11 @@ export class SculptureView {
       ])
       .setDepth(depth);
 
-    this.fork = scene.add.graphics();
+    this.fork = scene.add
+      .image(0, 0, FORK.texture)
+      .setOrigin(0)
+      .setScale(FORK.scale)
+      .setVisible(false);
     this.dust = scene.add.graphics();
     this.bubble = scene.add.graphics();
     const { x, y, width } = ORDER;
@@ -252,21 +266,22 @@ export class SculptureView {
   private dove(x: number, y: number, dir: number, ageMs: number, perched: boolean): void {
     let art = this.birds[this.used];
     if (!art) {
-      art = this.scene.add.image(0, 0, DOVE.flying.texture);
+      art = this.scene.add.image(0, 0, DOVE.perched.texture);
       this.birds.push(art);
       this.flock.add(art);
     }
     this.used++;
-    const { texture, feet } = perched ? DOVE.perched : DOVE.flying;
-    // Solo hay un dibujo en el aire: el aleteo lo ponen el balanceo y el achuchón.
-    const flap = perched ? 0 : Math.sin(ageMs / 60);
+    if (perched) art.setTexture(DOVE.perched.texture).setOrigin(0.5, DOVE.perched.feet);
+    else {
+      // Arriba, a medias, abajo, a medias.
+      const frame = [0, 1, 2, 1][Math.floor(ageMs / 70) % 4]!;
+      const { texture, body } = DOVE.flying[frame]!;
+      art.setTexture(texture).setOrigin(0.5, body / art.height);
+    }
     art
-      .setTexture(texture)
-      .setOrigin(0.5, feet)
       .setPosition(x, y)
       .setFlipX(dir > 0)
-      .setRotation(flap * 0.12)
-      .setScale(0.5, 0.5 * (1 + flap * 0.08))
+      .setScale(1 / RENDER_SCALE)
       .setVisible(true);
   }
 
@@ -388,7 +403,7 @@ export class SculptureView {
     const fall = this.revealMs / REVEAL_MS;
     this.sheet
       .setVisible(phase === 'sheet' || (over && fall < 1))
-      .setY(pulled * 70 + fall * 420)
+      .setY(SHEET.top + pulled * 70 + fall * 420)
       .setAlpha(1 - fall * 0.6)
       .setRotation(phase === 'sheet' ? Math.sin(this.timeMs / 160) * 0.012 : 0);
   }
@@ -396,9 +411,9 @@ export class SculptureView {
   /** Sale de su puño: con un brazo de más tendría tres manos. */
   private drawFork(dtMs: number): void {
     const { hand } = this.game;
-    const g = this.fork.clear();
     if (this.retreat) this.retreat.ms -= dtMs;
     if (this.retreat && this.retreat.ms <= 0) this.retreat = undefined;
+    this.fork.setVisible(!!hand || !!this.retreat);
     if (!hand && !this.retreat) return;
 
     let at: Point;
@@ -414,36 +429,17 @@ export class SculptureView {
       };
     }
     const angle = Math.atan2(at.y - FIST.y, at.x - FIST.x);
-    /** Del eje del tenedor a la pantalla: `along` desde su centro y `side` hacia un lado. */
-    const point = (along: number, side = 0): Point => ({
-      x: at.x + Math.cos(angle) * along - Math.sin(angle) * side,
-      y: at.y + Math.sin(angle) * along + Math.cos(angle) * side,
-    });
-    const color = hand ? STEEL.fill : STEEL.hot;
-    const line = (width: number, tone: number, from: Point, to: Point) =>
-      g.lineStyle(width, tone).lineBetween(from.x, from.y, to.x, to.y);
-
     const reach = Math.hypot(at.x - FIST.x, at.y - FIST.y);
-    const wide = ((FORK.tines - 1) * FORK.gap) / 2;
-    const sides = Array.from({ length: FORK.tines }, (_, i) => i * FORK.gap - wide);
-    const bars = [
-      // Tres tramos, cada vez más finos.
-      ...[0, 1, 2].map((i) => ({
-        width: 20 - i * 4,
-        from: point(-reach + ((reach - FORK.neck) * i) / 3),
-        to: point(-reach + ((reach - FORK.neck) * (i + 1)) / 3 + 4),
-      })),
-      { width: 12, from: point(-FORK.neck), to: point(0) },
-      { width: 13, from: point(0, -wide - 4), to: point(0, wide + 4) },
-      ...sides.map((side) => ({ width: 7, from: point(0, side), to: point(FORK.length, side) })),
-    ];
-    for (const { width, from, to } of bars) line(width + 7, COLORS.ink, from, to);
-    for (const { width, from, to } of bars) line(width, color, from, to);
-    for (const i of [1, 2]) {
-      const joint = -reach + ((reach - FORK.neck) * i) / 3;
-      line(5, STEEL.dark, point(joint, -11), point(joint, 11));
-    }
-    line(3, STEEL.shine, point(-reach + 6, -3), point(-FORK.neck, -3));
+    // Lo que queda por detrás del puño no se ve.
+    const hidden = Math.max(0, FORK.head - reach / FORK.scale);
+    const { width, height } = this.fork.frame;
+    this.fork
+      .setOrigin(FORK.head / width, 0.5)
+      .setPosition(at.x, at.y)
+      .setRotation(angle)
+      .setCrop(hidden, 0, width - hidden, height);
+    if (hand) this.fork.clearTint();
+    else this.fork.setTint(FORK.hot);
   }
 
   private drawOrder(playing: boolean): void {
@@ -509,63 +505,26 @@ function cropStatue(scene: Phaser.Scene, from: number, height: number) {
     .setCrop(0, from / scale, STATUE_IMAGE.width, height / scale);
 }
 
-/** Un pedrusco de chocolate sin tallar: irregular, pero siempre igual. */
-function drawLump(
-  g: Phaser.GameObjects.Graphics,
-  halfWidth: number,
-  halfHeight: number,
-  seed: number,
-) {
-  const corners = [-1, -0.45, 0.4, 1, 1, 0.5, -0.5, -1].map((side, i) => {
-    const jitter = Math.sin(seed * 7.3 + i * 2.1) * 9;
-    const y = i < 4 ? -halfHeight : halfHeight;
-    return new Phaser.Math.Vector2(side * halfWidth + jitter, y + Math.cos(seed + i * 1.7) * 4);
-  });
-  g.fillStyle(CHOCOLATE.mid).fillPoints(corners, true);
-  // Caras talladas a lo bruto: unas a la luz y otras en sombra.
-  const middle = corners.map(({ x, y }) => ({ x: x * 0.55, y: y * 0.4 }));
-  corners.forEach((corner, i) => {
-    const next = (i + 1) % corners.length;
-    const [a, b] = [middle[i]!, middle[next]!];
-    const lit = i < 3 || i === 7;
-    g.fillStyle(lit ? CHOCOLATE.light : CHOCOLATE.dark, lit ? 0.55 : 0.8);
-    g.fillPoints([corner, corners[next]!, b, a] as Phaser.Math.Vector2[], true);
-  });
-  g.lineStyle(4, COLORS.ink).strokePoints(corners, true, true);
+/** Un trozo sin tallar: pedruscos de chocolate en fila, cada uno a su aire pero siempre igual. */
+function addLump(scene: Phaser.Scene, halfWidth: number, halfHeight: number, seed: number) {
+  const size = Math.max(52, halfHeight * 2 + 14);
+  const count = Math.max(2, Math.round((halfWidth * 2) / (size * 0.72)));
+  const step = (halfWidth * 2 - size) / (count - 1);
+  const rocks = Array.from({ length: count }, (_, i) =>
+    scene.add
+      .image(size / 2 - halfWidth + i * step, Math.sin(seed * 3 + i * 2.1) * 3, 'alcalde_bloque')
+      .setDisplaySize(size, size)
+      // Solo inclinados: girados del todo, la luz vendría de abajo.
+      .setRotation(Math.sin(seed * 7.3 + i * 1.7) * 0.22),
+  );
+  return scene.add.container(0, 0, rocks);
 }
 
-function drawPedestal(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-  const { y, bottom, half } = BANDS.pedestal;
-  const g = scene.add.graphics().setPosition(STATUE.x, y);
-  const step = (x: number, top: number, width: number, height: number) => {
-    g.fillStyle(COLORS.ink).fillRect(x - 3, top - 3, width + 6, height + 6);
-    g.fillStyle(CHOCOLATE.mid).fillRect(x, top, width, height);
-    g.fillStyle(CHOCOLATE.shine).fillRect(x + 5, top + 3, width - 10, 3);
-  };
-  step(-half + 14, 0, half * 2 - 28, 18);
-  step(-half, 20, half * 2, bottom - y - 22);
-  return g;
-}
-
-function drawSheet(g: Phaser.GameObjects.Graphics): void {
-  const outline = [
-    [-34, 164],
-    [0, 156],
-    [36, 164],
-    [70, 230],
-    [104, 330],
-    [120, 508],
-    [84, 520],
-    [48, 506],
-    [6, 520],
-    [-40, 506],
-    [-82, 520],
-    [-120, 508],
-    [-102, 330],
-    [-70, 230],
-  ].map(([x, y]) => new Phaser.Math.Vector2(x, y));
-  g.fillStyle(CLOTH.fill).fillPoints(outline, true);
-  g.lineStyle(6, CLOTH.fold);
-  g.lineBetween(-20, 220, -46, 490).lineBetween(16, 210, 10, 500).lineBetween(44, 260, 72, 495);
-  g.lineStyle(5, COLORS.ink).strokePoints(outline, true, true);
+/** El pedestal: el pie se sale por debajo de la mesa, que es lo que lo hace parecer pesado. */
+function addPedestal(scene: Phaser.Scene) {
+  const { y, half } = BANDS.pedestal;
+  return scene.add
+    .image(STATUE.x, y - 14, 'alcalde_pedestal')
+    .setOrigin(0.5, 0)
+    .setDisplaySize(half * 2, 88);
 }

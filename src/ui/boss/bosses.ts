@@ -9,7 +9,7 @@ export interface BossDrawing {
   shift: number;
 }
 
-export type BossPose = 'calm' | 'quirk' | 'speech' | 'angry';
+export type BossPose = 'calm' | 'quirk' | 'speech' | 'angry' | 'happy';
 
 export interface BossArt {
   /** De cuerpo entero: esperando y con su manía (`tools/objetos/*_grande*.mjs`). */
@@ -21,11 +21,12 @@ export interface BossArt {
    */
   quirkShift: number;
   /**
-   * Poses propias, con su desplazamiento (como `quirkShift`): soltando un discurso e indignado. La que
-   * falte usa el dibujo de la manía.
+   * Poses propias, con su desplazamiento (como `quirkShift`): soltando un discurso, indignado y contento
+   * con su pedido. Sin discurso o sin enfado se usa el dibujo de la manía; sin alegría, el tranquilo.
    */
   speech?: BossDrawing;
   angry?: BossDrawing;
+  happy?: BossDrawing;
   /** Su mundo (`tools/fondos/jefe_*.mjs`) y sobre qué se juega en él (`tools/mesas/`). */
   world: string;
   table: string;
@@ -47,6 +48,8 @@ export const BOSS_ART: Record<BossId, BossArt> = {
   bohemio: {
     calm: 'bohemio_grande',
     quirk: 'bohemio_grande_mania',
+    angry: { texture: 'bohemio_grande_pierde', shift: -18 },
+    happy: { texture: 'bohemio_grande_gana', shift: 0 },
     quirkShift: 2,
     world: 'jefe_bohemio',
     table: 'mesa_bohemio',
@@ -54,6 +57,8 @@ export const BOSS_ART: Record<BossId, BossArt> = {
   escritor: {
     calm: 'escritor_grande',
     quirk: 'escritor_grande_mania',
+    angry: { texture: 'escritor_grande_pierde', shift: -1 },
+    happy: { texture: 'escritor_grande_gana', shift: 17 },
     quirkShift: -18,
     world: 'jefe_escritor',
     table: 'mesa_escritor',
@@ -61,6 +66,8 @@ export const BOSS_ART: Record<BossId, BossArt> = {
   gigante: {
     calm: 'gigante_grande',
     quirk: 'gigante_grande_mania',
+    angry: { texture: 'gigante_grande_pierde', shift: 0 },
+    happy: { texture: 'gigante_grande_gana', shift: 13 },
     quirkShift: -2,
     world: 'jefe_gigante',
     table: 'mesa_gigante',
@@ -68,6 +75,8 @@ export const BOSS_ART: Record<BossId, BossArt> = {
   pirata: {
     calm: 'pirata_grande',
     quirk: 'pirata_grande_mania',
+    angry: { texture: 'pirata_grande_pierde', shift: -1 },
+    happy: { texture: 'pirata_grande_gana', shift: -10 },
     quirkShift: -6,
     world: 'jefe_pirata',
     table: 'mesa_pirata',
@@ -75,6 +84,8 @@ export const BOSS_ART: Record<BossId, BossArt> = {
   informatico: {
     calm: 'otaku_grande',
     quirk: 'otaku_grande_mania',
+    angry: { texture: 'otaku_grande_pierde', shift: 0 },
+    happy: { texture: 'otaku_grande_gana', shift: -9 },
     quirkShift: -21,
     world: 'jefe_otaku',
     table: 'mesa_otaku',
@@ -82,6 +93,8 @@ export const BOSS_ART: Record<BossId, BossArt> = {
   dormilon: {
     calm: 'dormilon_grande',
     quirk: 'dormilon_grande_mania',
+    angry: { texture: 'dormilon_grande_pierde', shift: 0 },
+    happy: { texture: 'dormilon_grande_gana', shift: -8 },
     quirkShift: 18,
     world: 'jefe_dormilon',
     table: 'mesa_dormilon',
@@ -90,15 +103,20 @@ export const BOSS_ART: Record<BossId, BossArt> = {
 
 /** El dibujo de una pose y lo que hay que moverlo para que el cuerpo no salte. */
 export function drawingFor(art: BossArt, pose: BossPose): BossDrawing {
-  if (pose === 'calm') return { texture: art.calm, shift: 0 };
-  return (pose !== 'quirk' && art[pose]) || { texture: art.quirk, shift: art.quirkShift };
+  const own = pose === 'calm' || pose === 'quirk' ? undefined : art[pose];
+  if (own) return own;
+  return pose === 'calm' || pose === 'happy'
+    ? { texture: art.calm, shift: 0 }
+    : { texture: art.quirk, shift: art.quirkShift };
 }
 
 /** Todas las texturas del reparto, para cargarlas al empezar. */
 export const BOSS_SPRITES = [
   ...new Set(
     Object.values(BOSS_ART).flatMap((art) =>
-      (['calm', 'quirk', 'speech', 'angry'] as const).map((pose) => drawingFor(art, pose).texture),
+      (['calm', 'quirk', 'speech', 'angry', 'happy'] as const).map(
+        (pose) => drawingFor(art, pose).texture,
+      ),
     ),
   ),
 ];

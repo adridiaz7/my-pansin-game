@@ -5,15 +5,13 @@ import { addText } from '../text';
 import type { ShutterFrame } from './cinematic';
 import type { ShutterOpening } from './openings';
 
+export const SHUTTER_TEXTURE = 'persiana_tienda';
 /** Sobra por todos lados, para que ni el rebote ni la sacudida enseñen la tienda. */
 const MARGIN = 40;
 const LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
-const RIGHT = LEFT + MAX_GAME_WIDTH;
 const WIDE = { x: LEFT - MARGIN, width: MAX_GAME_WIDTH + MARGIN * 2 };
 /** Lo que recorre hasta perderse por arriba, con la barra de abajo incluida. */
 const TRAVEL = GAME_HEIGHT + 10;
-const SLAT = 36;
-const BAR = 34;
 /** Donde la aporrean, en orden: cada golpe deja su bollo. */
 const DENTS = [
   { x: 205, y: 330, radius: 82, word: { x: 250, y: 240, tilt: -0.2 } },
@@ -47,8 +45,9 @@ export class ShutterView {
     depth: number,
     private readonly opening: ShutterOpening,
   ) {
-    const body = scene.add.graphics();
-    drawSlats(body);
+    // Más ancha que la pantalla más ancha; lo que sobra de alto se queda por arriba.
+    const body = scene.add.image(WIDE.x, GAME_HEIGHT, SHUTTER_TEXTURE).setOrigin(0, 1);
+    body.setScale(WIDE.width / body.width);
     this.dents = scene.add.graphics();
     this.dress = scene.add.graphics();
     this.door = scene.add.container(0, 0, [body, this.dents, this.dress]);
@@ -153,34 +152,6 @@ export class ShutterView {
     } else if (said) {
       this.word.setText(es.boss.shutter[said.key]).setPosition(said.x, said.y).setRotation(-0.1);
     }
-  }
-}
-
-/** Lamas, guías a los lados y la barra de abajo con sus dos asas. Cerrada ocupa la pantalla entera. */
-function drawSlats(g: Phaser.GameObjects.Graphics): void {
-  const { x, width } = WIDE;
-  const top = -MARGIN;
-  g.fillStyle(COLORS.sweat).fillRect(x, top, width, GAME_HEIGHT - top);
-  for (let y = GAME_HEIGHT - BAR - SLAT; y > top - SLAT; y -= SLAT) {
-    g.fillStyle(COLORS.sweatShine, 0.55).fillRect(x, y + 4, width, 7);
-    g.fillStyle(COLORS.ink, 0.22).fillRect(x, y + SLAT - 12, width, 12);
-    g.fillStyle(COLORS.ink).fillRect(x, y + SLAT - 3, width, 3);
-  }
-
-  for (const rail of [LEFT, RIGHT - 22]) {
-    g.fillStyle(COLORS.ink).fillRect(rail - 3, top, 28, GAME_HEIGHT - top);
-    g.fillStyle(COLORS.sweat).fillRect(rail, top, 22, GAME_HEIGHT - top);
-    g.fillStyle(COLORS.ink, 0.4).fillRect(rail, top, 22, GAME_HEIGHT - top);
-  }
-
-  const barY = GAME_HEIGHT - BAR;
-  g.fillStyle(COLORS.ink).fillRect(x, barY - 4, width, BAR + 8);
-  g.fillStyle(COLORS.sweat).fillRect(x, barY, width, BAR);
-  g.fillStyle(COLORS.ink, 0.45).fillRect(x, barY, width, BAR);
-  g.fillStyle(COLORS.sweatShine, 0.4).fillRect(x, barY + 3, width, 4);
-  for (const handle of [230, 660]) {
-    g.fillStyle(COLORS.ink).fillRoundedRect(handle, barY + 8, 70, 18, 7);
-    g.fillStyle(COLORS.counterEdge).fillRoundedRect(handle + 4, barY + 12, 62, 10, 4);
   }
 }
 

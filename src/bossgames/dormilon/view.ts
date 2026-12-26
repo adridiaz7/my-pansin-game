@@ -10,7 +10,11 @@ import {
   addClock,
   addJar,
   cardTexture,
-  drawCloud,
+  addCloud,
+  addCoin,
+  addEye,
+  addPuff,
+  PUFF_SIZE,
   poseClock,
   type Clock,
   DREAM_COLOR,
@@ -42,6 +46,7 @@ const HOP_MS = 220;
 const FADE_MS = 700;
 const DIM = 0x8a7f78;
 /** Un color por sueño del tarro, de abajo arriba. */
+const PUFF_X = [-28, -9, 10, 29];
 const PUFFS = [0xe89ab0, 0xf0b868, 0xe8dc70, 0x9ccc7a, 0x7cc4c8, 0x8aa0e8, 0xb890e0];
 const MAX_CARDS = 5;
 /** Lo de dentro del tarro dibujado, sin el cuello ni el corcho: ahí se apilan los sueños. */
@@ -65,15 +70,18 @@ const mix = (from: number, to: number, t: number) =>
 export class SleeperView {
   private readonly root: Phaser.GameObjects.Container;
   private readonly dreamLayer: Phaser.GameObjects.Container;
-  private readonly cloud: Phaser.GameObjects.Graphics;
+  private readonly cloud: Phaser.GameObjects.Image;
   private readonly blobs: Phaser.GameObjects.Graphics;
   private readonly sharp: Phaser.GameObjects.Image;
+  private readonly coinArt: Phaser.GameObjects.Image;
   private readonly coin: Phaser.GameObjects.Graphics;
   private readonly coinText: Phaser.GameObjects.Text;
   private readonly coinLabel: Phaser.GameObjects.Text;
   private readonly cards: Card[];
   private readonly dreams: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
+  private readonly puffs: Phaser.GameObjects.Image[];
+  private readonly eye: Phaser.GameObjects.Image;
   private readonly finale: Phaser.GameObjects.Graphics;
   private readonly clocks: Clock[];
   private readonly noiseText: Phaser.GameObjects.Text;
@@ -111,8 +119,7 @@ export class SleeperView {
     const sticker = (size: number, color = '#f7dcc0') =>
       text(size, color).setStroke(INK_TEXT, size > 30 ? 10 : 6);
 
-    this.cloud = graphics();
-    drawCloud(this.cloud, CLOUD, CLOUD_COLOR);
+    this.cloud = addCloud(scene, CLOUD);
     // Las burbujitas que van hacia él: es su sueño.
     const trail = graphics();
     for (const [x, y, r] of [
@@ -125,6 +132,7 @@ export class SleeperView {
     }
     this.blobs = graphics();
     this.sharp = scene.add.image(DREAM_AT.x, DREAM_AT.y, '__DEFAULT').setVisible(false);
+    this.coinArt = addCoin(scene, COIN);
     this.coin = graphics();
     this.coinText = sticker(24).setPosition(COIN.x, COIN.y);
     this.coinLabel = sticker(15).setPosition(COIN.x, COIN.y + COIN.r + 16);
@@ -139,6 +147,7 @@ export class SleeperView {
       this.cloud,
       this.blobs,
       this.sharp,
+      this.coinArt,
       this.coin,
       this.coinText,
       this.coinLabel,
@@ -148,6 +157,8 @@ export class SleeperView {
     const jar = addJar(scene, JAR);
     this.dreams = graphics();
     this.count = sticker(30).setPosition(JAR.x + JAR.width / 2, JAR.y + JAR.height + 20);
+    this.puffs = Array.from({ length: game.total * PUFF_X.length }, () => addPuff(scene));
+    this.eye = addEye(scene, EYE);
     this.finale = graphics();
     this.clocks = SLOTS.map(() => addClock(scene));
     this.noiseText = sticker(18).setPosition(METER.x - 46, METER.y + METER.height / 2);
@@ -159,7 +170,9 @@ export class SleeperView {
         this.dreamLayer,
         jar,
         this.dreams,
+        ...this.puffs,
         this.count,
+        this.eye,
         this.finale,
         ...this.clocks.map(({ root }) => root),
         this.noiseText,
@@ -310,16 +323,21 @@ export class SleeperView {
     const { value, outcome } = this.game;
     const g = this.coin.clear();
     const { x, y, r } = COIN;
-    g.fillStyle(COLORS.ink).fillCircle(x, y, r + 4);
-    g.fillStyle(COLORS.coin).fillCircle(x, y, r);
     const off = 1 - value;
     if (off > 0.001) {
-      g.fillStyle(DIM).slice(x, y, r, -Math.PI / 2, -Math.PI / 2 + off * Math.PI * 2, false);
+      g.fillStyle(DIM, 0.85).slice(
+        x,
+        y,
+        r + 2,
+        -Math.PI / 2,
+        -Math.PI / 2 + off * Math.PI * 2,
+        false,
+      );
       g.fillPath();
     }
-    g.lineStyle(3, COLORS.ink).strokeCircle(x, y, r - 7);
     const worth = Math.round((SLEEPER.reward * value) / SLEEPER.total);
     this.coin.setVisible(outcome === null);
+    this.coinArt.setVisible(outcome === null);
     this.coinText.setVisible(outcome === null).setText(`+${worth}`);
     this.coinLabel.setVisible(outcome === null).setText(es.boss.dormilon.worth);
   }
@@ -374,6 +392,8 @@ export class SleeperView {
       const y = INSIDE.bottom - layer * (i + 0.5);
       const x = JAR.x + JAR.width / 2;
       const value = values[i];
+      const row = this.puffs.slice(i * PUFF_X.length, (i + 1) * PUFF_X.length);
+      for (const puff of row) puff.setVisible(value !== undefined);
       if (value === undefined) {
         // El hueco, para saber cuánto falta.
         g.lineStyle(2, 0x6a5c86).strokeRoundedRect(x - 36, y - layer / 2 + 3, 72, layer - 6, 5);
@@ -383,11 +403,10 @@ export class SleeperView {
       // Lo que se acertó tarde, más apagado.
       const color = mix(PUFFS[i]!, DIM, (1 - value) * 1.2);
       const half = layer / 2 + top * 3;
-      g.fillStyle(COLORS.ink);
-      for (const dx of [-28, -9, 10, 29]) g.fillCircle(x + dx, y, half + 2);
-      g.fillStyle(color);
-      for (const dx of [-28, -9, 10, 29]) g.fillCircle(x + dx, y, half);
-      g.fillStyle(0xffffff, value > 0.9 ? 0.9 : 0.3).fillCircle(x - 30, y - 3, 3);
+      for (const [j, puff] of row.entries()) {
+        puff.setPosition(x + PUFF_X[j]!, y).setTint(color);
+        puff.setScale(((half + 2) * 2) / PUFF_SIZE).setRotation(i + j);
+      }
     }
     this.count.setText(`${values.length}/${total}`);
   }
@@ -400,8 +419,10 @@ export class SleeperView {
     this.noiseText.setVisible(visible).setText(es.boss.dormilon.noise).setAlpha(fade);
     g.setAlpha(fade);
     for (const { root } of this.clocks) root.setVisible(false);
+    // Con el silencio, apenas una rendija; con el ruido se abre.
+    this.eye.setVisible(visible).setAlpha(fade);
     if (!visible) return;
-    this.drawEye(g, noise);
+    this.eye.scaleY = this.eye.scaleX * (0.28 + 0.72 * noise);
 
     const { x, y, width, height } = METER;
     g.fillStyle(COLORS.ink).fillRoundedRect(x - 4, y - 4, width + 8, height + 8, 10);
@@ -426,22 +447,6 @@ export class SleeperView {
         runner: alarm.jumps > 0,
         timeMs: this.timeMs,
       });
-    }
-  }
-
-  /** Su ojo, que se entreabre con el ruido. */
-  private drawEye(g: Phaser.GameObjects.Graphics, noise: number): void {
-    const { x, y } = EYE;
-    const open = 4 + noise * 60;
-    g.fillStyle(COLORS.ink).fillEllipse(x, y, 118, open + 8);
-    g.fillStyle(0xffffff).fillEllipse(x, y, 108, open);
-    g.fillStyle(DREAM_COLOR).fillCircle(x, y, Math.min(20, open * 0.4));
-    g.fillStyle(COLORS.ink).fillCircle(x, y, Math.min(10, open * 0.2));
-    // El párpado y las pestañas.
-    g.lineStyle(7, COLORS.ink);
-    for (const dx of [-36, -12, 12, 36]) {
-      const lid = y - (open / 2) * Math.sqrt(1 - (dx / 60) ** 2);
-      g.lineBetween(x + dx, lid, x + dx * 1.2, lid - 12);
     }
   }
 }

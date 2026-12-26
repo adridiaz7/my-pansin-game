@@ -2,10 +2,16 @@ import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { DOOR_FRAME, type Rocket } from './logic';
 import toiletUrl from './assets/pansin_vater.webp';
-import flyingUrl from './assets/pansin_volando.webp';
+import standingUrl from './assets/pansin_volando.webp';
+import runningUrl from './assets/pilotar_corre.webp';
+import pantingUrl from './assets/pilotar_lengua.webp';
+import smirkingUrl from './assets/pilotar_picara.webp';
+import slammedUrl from './assets/pilotar_susto.webp';
+import splatUrl from './assets/pilotar_mancha.webp';
+import flyingUrl from './assets/pilotar_volando.webp';
 
 /**
- * Dibujo de "¡Pilótalo!": Pansin son dos dibujos del juego; la puerta, el chorro y las manchas, por código.
+ * Dibujo de "¡Pilótalo!": Pansin, la puerta con patas y las manchas son imágenes; el chorro, por código.
  * Lee la lógica y la pinta: aquí no se decide nada.
  */
 
@@ -15,26 +21,82 @@ const INK = 5;
 const WALL = 0xb9825a;
 const WALL_STRIPE = 0xa9714c;
 const FLOOR = 0x7a4a30;
-const FRAME = 0xddb66c;
-const WOOD = { face: 0x9c5a2c, panel: 0x844a24, shine: 0xc07a40 };
-const INSIDE = { dark: 0x3c4a20, glow: 0x8fae3a };
-const POO = { dark: 0x5a3416, mid: 0x7a4a20, light: 0x9c6a2e };
+const STINK = 0x8fae3a;
+const POO = { mid: 0x7a4a20, light: 0x9c6a2e };
 const WHITE = 0xfffaf0;
-const PORCELAIN = 0xf7f0e0;
-const TONGUE = 0xd0664a;
 const STAR = 0xf2d46a;
 
+const STANDING = 'pilotar-parado';
 const FLYING = 'pilotar-volando';
+const SPLAT = 'pilotar-mancha';
 const TOILET = 'pilotar-vater';
 /** Alto en el juego; los archivos son mucho mayores, así que nunca se amplían. */
 const PANSIN_HEIGHT = 128;
+const FLYING_WIDTH = 150;
+/** Volando hacia la derecha, el dibujo ya apunta un poco hacia arriba. */
+const FLYING_TILT = 0.25;
+/** Aire entre los dibujos y el borde de la zona. */
+const EDGE = 7;
+
+/** Un trozo de dibujo, en partes de 0 a 1. */
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+interface DoorArt {
+  key: string;
+  url: string;
+  /** El hueco (o la hoja, si está cerrada) dentro del dibujo. */
+  hole: Box;
+  /** El cartel de WC: en espejo no se leería, así que se pinta encima del derecho. */
+  sign: Box;
+}
+
+/** La puerta con patas, según lo que esté haciendo. */
+const DOORS = {
+  running: {
+    key: 'pilotar-corre',
+    url: runningUrl,
+    hole: { left: 0.387, right: 0.717, top: 0.245, bottom: 0.82 },
+    sign: { left: 0.2, right: 0.32, top: 0.3, bottom: 0.41 },
+  },
+  panting: {
+    key: 'pilotar-lengua',
+    url: pantingUrl,
+    hole: { left: 0.43, right: 0.827, top: 0.23, bottom: 0.808 },
+    sign: { left: 0.16, right: 0.315, top: 0.31, bottom: 0.41 },
+  },
+  smirking: {
+    key: 'pilotar-picara',
+    url: smirkingUrl,
+    hole: { left: 0.215, right: 0.765, top: 0.215, bottom: 0.82 },
+    sign: { left: 0.35, right: 0.6, top: 0.315, bottom: 0.415 },
+  },
+  slammed: {
+    key: 'pilotar-susto',
+    url: slammedUrl,
+    hole: { left: 0.24, right: 0.78, top: 0.21, bottom: 0.81 },
+    sign: { left: 0.405, right: 0.66, top: 0.33, bottom: 0.43 },
+  },
+} satisfies Record<string, DoorArt>;
+type DoorPose = keyof typeof DOORS;
+/** El hueco dibujado es algo más estrecho que el que cuenta: se perdona rozar el marco. */
+const HOLE_WIDTH = 0.9;
+/** Alto del dintel con los ojos sobre el hueco, respecto al del hueco; contra el techo se aplasta. */
+const LINTEL = 0.4;
 /** Desde esta velocidad vuela inclinado, de cabeza. */
 const TILT_SPEED = 60;
 const PUFF = { everyMs: 35, lifeMs: 520 };
 const LEG = 22;
 
 export function preloadRocket(scene: Phaser.Scene): void {
+  scene.load.image(STANDING, standingUrl);
   scene.load.image(FLYING, flyingUrl);
+  scene.load.image(SPLAT, splatUrl);
+  for (const { key, url } of Object.values(DOORS)) scene.load.image(key, url);
   scene.load.image(TOILET, toiletUrl);
 }
 
@@ -46,8 +108,13 @@ interface Puff {
 
 export class RocketView {
   private readonly root: Phaser.GameObjects.Container;
-  private readonly splats: Graphics;
+  private readonly splats: Phaser.GameObjects.Container;
+  /** Detrás de la puerta: su sombra y las rayas de velocidad. */
   private readonly door: Graphics;
+  /** Dintel, hueco y patas: cada trozo se estira por su cuenta. */
+  private readonly doorParts: Phaser.GameObjects.Image[];
+  private readonly sign: Phaser.GameObjects.Image;
+  private readonly sweat: Graphics;
   private readonly toilet: Phaser.GameObjects.Image;
   private readonly trail: Graphics;
   private readonly pansin: Phaser.GameObjects.Image;
@@ -67,13 +134,17 @@ export class RocketView {
     this.root = scene.add.container(area.x, area.y);
     const room = scene.add.graphics();
     this.paintRoom(room, area.width, area.height);
-    this.splats = scene.add.graphics();
+    this.splats = scene.add.container();
     this.door = scene.add.graphics();
+    this.doorParts = [0, 1, 2].map(() => scene.add.image(0, 0, DOORS.running.key).setOrigin(0));
+    this.sign = scene.add.image(0, 0, DOORS.running.key);
+    this.sweat = scene.add.graphics();
     this.toilet = scene.add.image(0, 0, TOILET).setOrigin(0.5, 1).setVisible(false);
     this.trail = scene.add.graphics();
-    this.pansin = scene.add.image(0, 0, FLYING);
+    this.pansin = scene.add.image(0, 0, STANDING);
     this.fx = scene.add.graphics();
-    this.root.add([room, this.splats, this.door, this.toilet, this.trail, this.pansin, this.fx]);
+    const { splats, door, doorParts, sign, sweat, toilet, trail, pansin, fx } = this;
+    this.root.add([room, splats, door, ...doorParts, sign, sweat, toilet, trail, pansin, fx]);
   }
 
   /** `timeMs` es tiempo de juego, para que todo se pare con la pausa. */
@@ -123,222 +194,142 @@ export class RocketView {
   private drawSplats({ bounces, splats, width, height }: Rocket): void {
     if (bounces === this.drawnSplats) return;
     this.drawnSplats = bounces;
-    const g = this.splats.clear();
+    this.splats.removeAll(true);
     splats.forEach((splat, i) => {
       // Aplastada contra la pared que ha tocado, y siempre dentro.
       const flat = splat.wall === 'left' || splat.wall === 'right';
       const x = flat
         ? splat.wall === 'left'
-          ? 24
-          : width - 24
+          ? 26
+          : width - 26
         : Phaser.Math.Clamp(splat.x, 56, width - 56);
       const y = flat
         ? Phaser.Math.Clamp(splat.y, 56, height - 78)
         : splat.wall === 'top'
           ? 24
-          : height - 22;
-      const [sx, sy] = flat ? [0.5, 1.2] : [1.3, 0.45];
-      const blobs = [
-        [0, 0, 26],
-        [-24, -14, 11],
-        [22, 16, 13],
-        [8, -28, 8],
-        [-18, 26, 9],
-      ] as const;
-      for (const [color, grow] of [
-        [COLORS.ink, 3],
-        [i % 2 ? POO.mid : POO.dark, 0],
-      ] as const) {
-        g.fillStyle(color);
-        for (const [dx, dy, r] of blobs) {
-          g.fillEllipse(x + dx * sx, y + dy * sy, (r + grow) * 2 * sx, (r + grow) * 2 * sy);
-        }
-      }
-      g.fillStyle(POO.light).fillEllipse(x - 8 * sx, y - 8 * sy, 14 * sx, 12 * sy);
+          : height - 24;
+      const image = this.scene.add.image(x, y, SPLAT).setFlipX(i % 2 === 1);
+      this.splats.add(image.setDisplaySize(flat ? 36 : 80, flat ? 80 : 34));
     });
   }
 
-  /** La puerta con patas. `open`: cuánto de hueco se ve. */
-  private drawDoor(rocket: Rocket, timeMs: number, ending?: 'won' | 'lost'): void {
-    const { door, hole, pansin, height } = rocket;
+  private drawDoor(rocket: Rocket, timeMs: number, pose?: DoorPose): void {
+    const { door, hole, height } = rocket;
     const g = this.door.clear();
+    const sweat = this.sweat.clear();
     const crouch = door.state === 'crouching';
-    const air = door.state === 'jumping';
-    const panting = !ending && door.state === 'panting';
-    const running = !ending && door.state === 'running';
+    const panting = !pose && door.state === 'panting';
+    const running = !pose && door.state === 'running';
     const dip = crouch ? 10 : panting ? 4 + Math.sin(timeMs / 70) * 4 : 0;
     const bob = running ? Math.abs(Math.sin(timeMs / 60)) * -5 : 0;
-    const x = door.x;
-    const left = x - hole.width / 2;
+    const { x } = door;
     const top = door.y - hole.height / 2 + dip + bob;
     const bottom = door.y + hole.height / 2 + bob + Math.min(dip, 4);
     // Sombra en el suelo: en el aire se ve dónde va a caer.
     g.fillStyle(COLORS.ink, 0.35).fillEllipse(x, height - 12, hole.width * 0.9, 10);
-    this.drawLegs(g, x, bottom, hole.width, running ? timeMs : 0, air);
-    g.fillStyle(FRAME).fillRoundedRect(
-      left - DOOR_FRAME,
-      top - DOOR_FRAME,
-      hole.width + DOOR_FRAME * 2,
-      bottom - top + DOOR_FRAME + 6,
-      10,
-    );
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(
-      left - DOOR_FRAME,
-      top - DOOR_FRAME,
-      hole.width + DOOR_FRAME * 2,
-      bottom - top + DOOR_FRAME + 6,
-      10,
-    );
-    if (door.closed) this.drawLeaf(g, left, top, hole.width, bottom - top);
-    else this.drawDoorway(g, left, top, hole.width, bottom - top);
-    this.drawFace(
-      g,
-      x,
-      top - DOOR_FRAME / 2,
-      pansin,
-      { crouch, panting, laughing: ending === 'lost' },
-      timeMs,
-    );
-    if (running) {
-      // Rayas de velocidad detrás.
-      const back = x - door.direction * (hole.width / 2 + DOOR_FRAME + 4);
-      g.lineStyle(5, WHITE);
-      for (const dy of [30, 70, 110]) {
-        const end = Phaser.Math.Clamp(back - door.direction * 34, 10, rocket.width - 10);
-        g.lineBetween(back, top + dy, end, top + dy);
-      }
-    }
-  }
-
-  private drawLegs(
-    g: Graphics,
-    x: number,
-    hip: number,
-    width: number,
-    stepMs: number,
-    tucked: boolean,
-  ): void {
-    for (const side of [-1, 1]) {
-      const swing = stepMs ? Math.sin(stepMs / 55 + (side < 0 ? 0 : Math.PI)) : 0;
-      const knee = x + side * width * 0.28;
-      const foot = knee + swing * 16 + (tucked ? side * 14 : 0);
-      const ground = hip + (tucked ? 10 : LEG - 8) - Math.max(0, swing) * 8;
-      g.lineStyle(13, COLORS.ink).lineBetween(knee, hip, foot, ground);
-      g.lineStyle(7, WOOD.panel).lineBetween(knee, hip, foot, ground);
-      g.fillStyle(COLORS.ink).fillEllipse(foot + side * 8, ground + 2, 34, 15);
-      g.fillStyle(TONGUE).fillEllipse(foot + side * 8, ground + 1, 27, 9);
-    }
-  }
-
-  /** Abierta: el baño, con su váter y la hoja pegada a un lado. */
-  private drawDoorway(g: Graphics, x: number, y: number, width: number, height: number): void {
-    const cx = x + width / 2 + 8;
-    const floor = y + height;
-    g.fillStyle(INSIDE.dark).fillRect(x, y, width, height);
-    g.fillStyle(INSIDE.glow).fillEllipse(cx, y + height * 0.55, width * 0.9, height * 0.85);
-    g.lineStyle(3, COLORS.ink).fillStyle(PORCELAIN);
-    g.fillRoundedRect(cx - 24, floor - 78, 48, 36, 6).strokeRoundedRect(
-      cx - 24,
-      floor - 78,
-      48,
-      36,
-      6,
-    );
-    g.fillRoundedRect(cx - 14, floor - 26, 28, 24, 5).strokeRoundedRect(
-      cx - 14,
-      floor - 26,
-      28,
-      24,
-      5,
-    );
-    g.fillEllipse(cx, floor - 34, 58, 22).strokeEllipse(cx, floor - 34, 58, 22);
-    g.fillStyle(POO.mid).fillEllipse(cx, floor - 36, 34, 9);
-    // La hoja, abierta hacia dentro.
-    const leaf = [
-      new Phaser.Math.Vector2(x, y),
-      new Phaser.Math.Vector2(x + width * 0.22, y + 16),
-      new Phaser.Math.Vector2(x + width * 0.22, floor - 12),
-      new Phaser.Math.Vector2(x, floor),
-    ];
-    g.fillStyle(WOOD.face).fillPoints(leaf, true);
-    g.lineStyle(3, COLORS.ink).strokePoints(leaf, true);
-    g.lineStyle(INK, COLORS.ink).strokeRect(x, y, width, height);
-  }
-
-  /** Cerrada de un portazo, con su corazón recortado. */
-  private drawLeaf(g: Graphics, x: number, y: number, width: number, height: number): void {
-    g.fillStyle(WOOD.face).fillRect(x, y, width, height);
-    for (const top of [0.42, 0.7]) {
-      g.fillStyle(WOOD.panel).fillRect(x + 14, y + height * top, width - 28, height * 0.22);
-      g.lineStyle(3, COLORS.ink).strokeRect(x + 14, y + height * top, width - 28, height * 0.22);
-    }
-    const cx = x + width / 2;
-    const cy = y + height * 0.22;
-    g.fillStyle(INSIDE.glow)
-      .fillCircle(cx - 9, cy - 5, 11)
-      .fillCircle(cx + 9, cy - 5, 11)
-      .fillTriangle(cx - 19, cy, cx + 19, cy, cx, cy + 20);
-    g.fillStyle(FRAME).fillCircle(x + width - 16, y + height * 0.55, 8);
-    g.lineStyle(3, COLORS.ink).strokeCircle(x + width - 16, y + height * 0.55, 8);
-    g.lineStyle(INK, COLORS.ink).strokeRect(x, y, width, height);
-  }
-
-  /** Los ojos en el dintel: miran a Pansin, se asustan, jadean o se ríen. */
-  private drawFace(
-    g: Graphics,
-    x: number,
-    y: number,
-    look: { x: number; y: number },
-    mood: { crouch: boolean; panting: boolean; laughing: boolean },
-    timeMs: number,
-  ): void {
-    for (const side of [-1, 1]) {
-      const ex = x + side * 20;
-      const radius = mood.crouch ? 17 : 14;
-      g.fillStyle(WHITE).fillCircle(ex, y, radius);
-      g.lineStyle(3, COLORS.ink).strokeCircle(ex, y, radius);
-      if (mood.laughing) {
-        g.lineBetween(ex - 8, y + 3, ex, y - 5).lineBetween(ex, y - 5, ex + 8, y + 3);
-      } else if (mood.panting) {
-        g.lineBetween(ex - 8, y, ex + 8, y);
-      } else {
-        const angle = Math.atan2(look.y - y, look.x - ex);
-        g.fillStyle(COLORS.ink).fillCircle(ex + Math.cos(angle) * 6, y + Math.sin(angle) * 6, 5);
-      }
-    }
-    if (mood.panting || mood.laughing) {
-      const hang = 26 + Math.sin(timeMs / 80) * 5;
-      g.fillStyle(TONGUE).fillRoundedRect(x - 10, y + 13, 20, hang, 9);
-      g.lineStyle(3, COLORS.ink).strokeRoundedRect(x - 10, y + 13, 20, hang, 9);
-    }
-    if (mood.panting) {
-      // Gotas de sudor.
+    this.placeDoor(rocket, DOORS[pose ?? (panting || crouch ? 'panting' : 'running')], top, bottom);
+    if (panting) {
       for (const side of [-1, 1]) {
         const fall = (timeMs / 400 + side / 4) % 1;
-        g.fillStyle(COLORS.sweat).fillCircle(x + side * (44 + fall * 14), y + fall * 30, 6);
+        const sx = x + side * (44 + fall * 14);
+        sweat.fillStyle(COLORS.sweat).fillCircle(sx, top - DOOR_FRAME + fall * 30, 6);
       }
     }
+    if (running) {
+      // Rayas de velocidad detrás.
+      const back = x - door.direction * (hole.width / 2 + 78);
+      g.lineStyle(5, WHITE);
+      for (const dy of [30, 70, 110]) {
+        const from = Phaser.Math.Clamp(back, 10, rocket.width - 10);
+        const end = Phaser.Math.Clamp(back - door.direction * 34, 10, rocket.width - 10);
+        g.lineBetween(from, top + dy, end, top + dy);
+      }
+    }
+  }
+
+  /** Encaja el hueco dibujado en el de la lógica: ahí es donde hay que entrar. */
+  private placeDoor(
+    { door, hole, width, height }: Rocket,
+    art: DoorArt,
+    top: number,
+    bottom: number,
+  ) {
+    const texture = this.scene.textures.get(art.key);
+    const source = texture.getSourceImage();
+    const scaleX = (hole.width * HOLE_WIDTH) / ((art.hole.right - art.hole.left) * source.width);
+    const lintel = Math.max(top - (bottom - top) * LINTEL, EDGE);
+    const spans = [
+      [0, art.hole.top, lintel, top],
+      [art.hole.top, art.hole.bottom, top, bottom],
+      [art.hole.bottom, 1, bottom, Math.min(bottom + 30, height - EDGE)],
+    ] as const;
+    // El dibujo corre hacia la derecha: hacia la izquierda, en espejo.
+    const mirror = door.direction < 0 ? -1 : 1;
+    const middle = ((art.hole.left + art.hole.right) / 2) * source.width * scaleX;
+    const left = door.x - mirror * middle;
+    // Lo que se saldría de la zona, un brazo o la hoja, se recorta contra la pared.
+    const inside = [EDGE, width - EDGE].map((edge) =>
+      Phaser.Math.Clamp((mirror * (edge - left)) / scaleX, 0, source.width),
+    );
+    const [from, to] = [Math.min(...inside), Math.max(...inside)];
+    spans.forEach(([v0, v1, y0, y1], i) => {
+      const frame = `trozo-${i}`;
+      const cut = Math.round(v0 * source.height);
+      const tall = Math.round(v1 * source.height) - cut;
+      if (!texture.has(frame)) texture.add(frame, 0, 0, cut, source.width, tall);
+      this.doorParts[i]!.setTexture(art.key, frame)
+        .setPosition(left, y0)
+        .setScale(mirror * scaleX, (y1 - y0) / tall)
+        .setCrop(from, 0, to - from, tall);
+    });
+    // El cartel, del derecho, si entra entero en la zona.
+    const { sign } = art;
+    const [u, v] = [(sign.left + sign.right) / 2, (sign.top + sign.bottom) / 2];
+    const x = left + mirror * u * source.width * scaleX;
+    const half = ((sign.right - sign.left) / 2) * source.width * scaleX;
+    if (!texture.has('cartel')) {
+      const [w, h] = [sign.right - sign.left, sign.bottom - sign.top];
+      texture.add(
+        'cartel',
+        0,
+        Math.round(sign.left * source.width),
+        Math.round(sign.top * source.height),
+        Math.round(w * source.width),
+        Math.round(h * source.height),
+      );
+    }
+    const scaleY = (bottom - top) / ((art.hole.bottom - art.hole.top) * source.height);
+    this.sign
+      .setTexture(art.key, 'cartel')
+      .setPosition(x, top + (v - art.hole.top) * source.height * scaleY)
+      .setScale(scaleX, scaleY)
+      .setVisible(mirror < 0 && x - half > EDGE && x + half < width - EDGE);
   }
 
   private drawPansin({ pansin, width, height }: Rocket, timeMs: number): void {
     const speed = Math.hypot(pansin.vx, pansin.vy);
     const flying = speed > TILT_SPEED;
-    const angle = flying
-      ? Math.atan2(pansin.vx, -pansin.vy)
-      : // Parado, se retuerce de las tripas.
-        Math.sin(timeMs / 90) * 0.07;
-    const scale = PANSIN_HEIGHT / this.pansin.height;
-    this.pansin.setScale(pansin.vx < -1 ? -scale : scale, scale).setRotation(angle);
-    this.place(pansin.x, pansin.y, angle, width, height);
+    if (flying) {
+      // De cabeza hacia donde va, en espejo si es hacia la izquierda.
+      const mirror = pansin.vx < 0 ? -1 : 1;
+      const course = Math.atan2(pansin.vy, pansin.vx * mirror);
+      const scale = FLYING_WIDTH / this.pansin.setTexture(FLYING).width;
+      this.pansin.setScale(mirror * scale, scale).setRotation(mirror * (course + FLYING_TILT));
+    } else {
+      // Parado, se retuerce de las tripas.
+      const scale = PANSIN_HEIGHT / this.pansin.setTexture(STANDING).height;
+      this.pansin.setScale(scale).setRotation(Math.sin(timeMs / 90) * 0.07);
+    }
+    this.place(pansin.x, pansin.y, this.pansin.rotation, width, height);
   }
 
   /** Coloca el dibujo sin que se salga de la zona, girado como esté. */
   private place(x: number, y: number, angle: number, width: number, height: number): void {
-    const w = this.pansin.displayWidth;
+    const { displayWidth, displayHeight } = this.pansin;
     const cos = Math.abs(Math.cos(angle));
     const sin = Math.abs(Math.sin(angle));
-    const halfX = (cos * Math.abs(w) + sin * PANSIN_HEIGHT) / 2 + 2;
-    const halfY = (sin * Math.abs(w) + cos * PANSIN_HEIGHT) / 2 + 2;
+    const halfX = (cos * Math.abs(displayWidth) + sin * displayHeight) / 2 + 2;
+    const halfY = (sin * Math.abs(displayWidth) + cos * displayHeight) / 2 + 2;
     this.pansin.setPosition(
       Phaser.Math.Clamp(x, halfX, width - halfX),
       Phaser.Math.Clamp(y, halfY, height - halfY),
@@ -424,10 +415,9 @@ export class RocketView {
     if (success) {
       this.pansin.setVisible(false);
       const slam = t < 0.4;
-      this.drawDoor(rocket, 0, 'won');
-      const x = door.x - hole.width / 2;
       const y = door.y - hole.height / 2;
-      if (slam) this.drawLeaf(this.door, x + Math.sin(t * 90) * 4, y, hole.width, hole.height);
+      this.drawDoor(rocket, 0, slam ? 'slammed' : 'running');
+      if (slam) for (const part of [...this.doorParts, this.sign]) part.x += Math.sin(t * 90) * 4;
       const toiletHeight = hole.height - 14;
       this.toilet
         .setScale(toiletHeight / this.toilet.height)
@@ -441,12 +431,13 @@ export class RocketView {
       return;
     }
     // Se desploma en su charco, y la puerta se ríe.
-    this.drawDoor(rocket, t * 900, 'lost');
+    this.drawDoor(rocket, t * 900, 'smirking');
     const floor = height - 34;
     const x = Phaser.Math.Clamp(pansin.x, 130, width - 130);
     const drop = Math.min(1, t * 1.8);
     const angle = (Math.PI / 2) * drop;
-    this.pansin.setRotation(angle);
+    const upright = PANSIN_HEIGHT / this.pansin.setTexture(STANDING).height;
+    this.pansin.setScale(upright).setRotation(angle);
     this.place(x, pansin.y + (floor - 26 - pansin.y) * drop * drop, angle, width, height);
     const puddle = this.trail;
     const size = 60 + 130 * t;
@@ -463,7 +454,7 @@ export class RocketView {
         return new Phaser.Math.Vector2(sx + sway, base - i * 9);
       });
       g.lineStyle(9, COLORS.ink).strokePoints(wave, false);
-      g.lineStyle(4, INSIDE.glow).strokePoints(wave, false);
+      g.lineStyle(4, STINK).strokePoints(wave, false);
     }
   }
 

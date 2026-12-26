@@ -2,36 +2,53 @@ import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import pansinUrl from './pansin.webp';
 import wavingUrl from './pansin_saluda.webp';
+import closedUrl from './assets/trile_cerrado.webp';
+import openUrl from './assets/trile_abierto.webp';
+import lidUrl from './assets/trile_tapa.webp';
+import jetUrl from './assets/trile_chorro.webp';
+import splatUrl from './assets/trile_mancha.webp';
 import { AIR_SHARE, SPACING, TOILET, type Shell } from './logic';
 
-/** Dibujo de "Trile de váteres". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
+/**
+ * Dibujo de "Trile de váteres": Pansin, los váteres, el chorro y sus manchas son imágenes; el baño, por
+ * código. Lee el estado de la lógica y lo pinta: aquí no se decide nada.
+ */
 
 type G = Phaser.GameObjects.Graphics;
 
+const ART = {
+  closed: 'trile-cerrado',
+  open: 'trile-abierto',
+  lid: 'trile-tapa',
+  jet: 'trile-chorro',
+  splat: 'trile-mancha',
+};
 const PANSIN = 'trile-pansin';
 const WAVING = 'trile-saluda';
 /** Ancho en pantalla de cada dibujo; los archivos miden el doble, para no ampliarlos nunca. */
-const PANSIN_WIDTH = { [PANSIN]: 108, [WAVING]: 136 };
+const PANSIN_WIDTH = { [PANSIN]: 84, [WAVING]: 106 };
 
 const INK = 4;
 const C = {
   porcelain: 0xfff6e6,
-  shade: 0xd9cdbb,
-  wood: 0xb0743c,
-  woodLight: 0xd29a5a,
-  hole: 0x24150f,
   tile: 0x8fb0b4,
   grout: 0x6c8c92,
   floor: 0x6e4a32,
   muck: 0x8a5a26,
-  muckLight: 0xb98438,
   gold: 0xe0c060,
   red: 0xd0302a,
 };
 /** Las piezas se dibujan desde el centro; el contenedor, desde la base. */
 const BASE = -TOILET.height / 2;
+/**
+ * El váter dibujado, algo más alto que el de la lógica. `cut`: por dónde se parte el abierto, de 0 a 1;
+ * lo de abajo, con el borde del asiento, pasa por delante de Pansin.
+ */
+const BOWL = { closed: 122, open: 98, height: 146, cut: 0.575 };
 /** Base de Pansin dentro de la taza: lo de abajo lo tapa la porcelana. */
-const PANSIN_Y = 6;
+const PANSIN_Y = TOILET.height / 2 - BOWL.height * (1 - BOWL.cut) + 3;
+/** Dónde descansa la tapa que cae. */
+const LID = { y: -4, width: 78, height: 42 };
 /** Lo que dura el chapuzón y el aplastón al caer. */
 const SPLASH_MS = 320;
 const SQUASH_MS = 130;
@@ -40,16 +57,24 @@ const DEPTH = { back: 0, shadow: 1, toilet: 2, front: 3, jumper: 4, effect: 5 };
 export function preloadShell(scene: Phaser.Scene): void {
   scene.load.image(PANSIN, pansinUrl);
   scene.load.image(WAVING, wavingUrl);
+  scene.load.image(ART.closed, closedUrl);
+  scene.load.image(ART.open, openUrl);
+  scene.load.image(ART.lid, lidUrl);
+  scene.load.image(ART.jet, jetUrl);
+  scene.load.image(ART.splat, splatUrl);
 }
 
 /** Las piezas de un váter, de atrás adelante. Los tres son idénticos. */
 interface Toilet {
   body: Phaser.GameObjects.Container;
   shadow: G;
-  openLid: G;
+  /** El abierto, entero, y su mitad de delante. */
+  open: Phaser.GameObjects.Image;
   pansin: Phaser.GameObjects.Image;
-  rim: G;
-  closedLid: G;
+  front: Phaser.GameObjects.Image;
+  /** La tapa en el aire, mientras cae. */
+  lid: Phaser.GameObjects.Image;
+  closed: Phaser.GameObjects.Image;
   mark: G;
 }
 
@@ -103,13 +128,14 @@ export class ShellView {
         .setAlpha(1 - air * 0.5);
 
       const open = id === shell.pansin && lidOpen > 0;
-      toilet.openLid.setVisible(open && lidOpen === 1);
-      toilet.rim.setVisible(open);
+      toilet.open.setVisible(open);
+      toilet.front.setVisible(open);
       toilet.pansin.setVisible(open).setY(BASE + PANSIN_Y + (1 - lidOpen) * 40);
       // La tapa cae de arriba abajo; cerrada, los tres son iguales.
-      toilet.closedLid.setVisible(!open || lidOpen < 1).setY(BASE - (open ? lidOpen * 60 : 0));
+      toilet.closed.setVisible(!open);
+      toilet.lid.setVisible(open && lidOpen < 1).setY(BASE + LID.y - lidOpen * 60);
       const bob = Math.sin(shell.elapsedMs / 110) * 5;
-      toilet.mark.setVisible(shell.phase === 'choose').setY(BASE - TOILET.height / 2 - 30 + bob);
+      toilet.mark.setVisible(shell.phase === 'choose').setY(BASE - TOILET.height / 2 - 42 + bob);
     }
 
     const chosen = shell.pose(shell.pansin);
@@ -143,7 +169,7 @@ export class ShellView {
       object.destroy();
     }
     // Puede llamarse dos veces: la segunda ya no encuentra las texturas.
-    for (const key of [PANSIN, WAVING]) {
+    for (const key of [PANSIN, WAVING, ...Object.values(ART)]) {
       if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
     }
   }
@@ -157,33 +183,33 @@ export class ShellView {
     return this.keep(this.scene.add.graphics());
   }
 
+  private image(key: string, width: number, height: number): Phaser.GameObjects.Image {
+    return this.keep(this.scene.add.image(0, 0, key).setDisplaySize(width, height));
+  }
+
   private tween(config: Phaser.Types.Tweens.TweenBuilderConfig): void {
     this.scene.tweens.add(config);
   }
 
   private createToilet(): Toilet {
-    const tank = this.graphics();
-    drawTank(tank);
-    const openLid = this.graphics();
-    drawOpenLid(openLid);
+    // Todas las piezas apoyan en la misma base.
+    const top = TOILET.height / 2 - BOWL.height / 2;
+    const open = this.image(ART.open, BOWL.open, BOWL.height).setY(top).setVisible(false);
     const pansin = this.keep(this.scene.add.image(0, PANSIN_Y, PANSIN).setOrigin(0.5, 1));
     fit(pansin, PANSIN);
-    const bowl = this.graphics();
-    drawBowl(bowl);
-    const rim = this.graphics();
-    drawRim(rim);
-    const closedLid = this.graphics();
-    drawClosedLid(closedLid);
+    const front = this.image(ART.open, BOWL.open, BOWL.height).setY(top).setVisible(false);
+    front.setCrop(0, front.height * BOWL.cut, front.width, front.height);
+    const lid = this.image(ART.lid, LID.width, LID.height).setVisible(false);
+    const closed = this.image(ART.closed, BOWL.closed, BOWL.height).setY(top);
     const mark = this.graphics();
     drawQuestion(mark);
-    const body = this.keep(
-      this.scene.add.container(0, 0, [tank, openLid, pansin, bowl, rim, closedLid, mark]),
-    );
+    const parts = [open, pansin, front, lid, closed, mark];
+    const body = this.keep(this.scene.add.container(0, 0, parts));
     // El contenedor gira y se aplasta desde la base: sus piezas van medio váter más arriba.
-    for (const part of body.list as G[]) part.y += BASE;
+    for (const part of parts) part.y += BASE;
     const shadow = this.graphics().setDepth(DEPTH.shadow);
     shadow.fillStyle(COLORS.ink, 0.35).fillEllipse(0, 0, TOILET.width, 20);
-    return { body, shadow, openLid, pansin, rim, closedLid, mark };
+    return { body, shadow, open, pansin, front, lid, closed, mark };
   }
 
   /** Cuánto está aplastado un váter que acaba de caer. */
@@ -229,9 +255,10 @@ export class ShellView {
   private open(id: number, texture: keyof typeof PANSIN_WIDTH, delay: number): void {
     const toilet = this.toilets[id]!;
     this.reveal = this.scene.time.delayedCall(delay, () => {
-      toilet.closedLid.setVisible(false);
-      toilet.openLid.setVisible(true);
-      toilet.rim.setVisible(true);
+      toilet.closed.setVisible(false);
+      toilet.lid.setVisible(false);
+      toilet.open.setVisible(true);
+      toilet.front.setVisible(true);
       fit(
         toilet.pansin
           .setTexture(texture)
@@ -261,10 +288,9 @@ export class ShellView {
     star.setScale(0.4);
     this.tween({ targets: star, scale: 1, angle: 20, duration: 320, ease: 'Back.easeOut' });
 
-    const lid = this.graphics()
+    const lid = this.image(ART.lid, LID.width, 72)
       .setPosition(this.area.x + x, this.area.y + y)
       .setDepth(DEPTH.effect);
-    drawClosedLid(lid);
     this.tween({
       targets: lid,
       x: lid.x + 130,
@@ -280,28 +306,18 @@ export class ShellView {
     const { x, y } = this.shell.pose(id);
     const [px, py] = [this.area.x + x, this.area.y + y];
     const toilet = this.toilets[id]!;
-    toilet.closedLid.setVisible(false);
-    toilet.rim.setVisible(true);
+    toilet.closed.setVisible(false);
+    toilet.open.setVisible(true);
+    toilet.front.setVisible(true);
 
     const height = Math.min(150, py - this.area.y - 12);
-    const jet = this.graphics()
-      .setPosition(px, py - 10)
+    const jet = this.image(ART.jet, height * 0.8, height)
+      .setOrigin(0.5, 1)
+      .setPosition(px, py + 8)
       .setDepth(DEPTH.effect);
-    const blobs = [
-      [0, -0.15, 32],
-      [6, -0.4, 28],
-      [-6, -0.62, 32],
-      [-30, -0.78, 30],
-      [32, -0.76, 28],
-      [2, -0.82, 42],
-    ] as const;
-    for (const [dx, at, r] of blobs) jet.fillStyle(COLORS.ink).fillCircle(dx, at * height, r + 4);
-    for (const [dx, at, r] of blobs) jet.fillStyle(C.muck).fillCircle(dx, at * height, r);
-    for (const [dx, at, r] of blobs) {
-      jet.fillStyle(C.muckLight).fillCircle(dx - r * 0.3, at * height - r * 0.3, r * 0.3);
-    }
-    jet.setScale(0.6, 0.1);
-    this.tween({ targets: jet, scaleX: 1, scaleY: 1, duration: 200, ease: 'Back.easeOut' });
+    const { scaleX, scaleY } = jet;
+    jet.setScale(scaleX * 0.6, scaleY * 0.1);
+    this.tween({ targets: jet, scaleX, scaleY, duration: 200, ease: 'Back.easeOut' });
 
     // Las manchas no salen de la columna tocada: el váter bueno se tiene que ver.
     const reach = SPACING / 2 - 24;
@@ -312,15 +328,15 @@ export class ShellView {
       [reach - 16, 40, 13],
       [30, 5, 15],
     ] as const) {
-      const splat = this.graphics()
+      const splat = this.image(ART.splat, r * 2.8, r * 2.8)
         .setPosition(px, py - 40)
         .setDepth(DEPTH.effect);
-      drawSplat(splat, r);
+      const { scaleX } = splat;
       this.tween({
         targets: splat,
         x: px + dx,
         y: Phaser.Math.Clamp(py + dy, this.area.y + 40, this.area.bottom - 40),
-        scale: { from: 0.2, to: 1 },
+        scale: { from: scaleX * 0.2, to: scaleX },
         delay: 90,
         duration: 190,
         ease: 'Quad.easeIn',
@@ -359,70 +375,6 @@ function shape(g: G, color: number, flat: readonly (readonly [number, number])[]
   g.lineStyle(INK, COLORS.ink).strokePoints(list, true, true);
 }
 
-function box(g: G, color: number, x: number, y: number, w: number, h: number, r: number): void {
-  g.fillStyle(color).fillRoundedRect(x, y, w, h, r);
-  g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x, y, w, h, r);
-}
-
-function oval(g: G, color: number, y: number, w: number, h: number): void {
-  g.fillStyle(color).fillEllipse(0, y, w, h, 40);
-  g.lineStyle(INK, COLORS.ink).strokeEllipse(0, y, w, h, 40);
-}
-
-function drawTank(g: G): void {
-  box(g, C.porcelain, -44, -65, 88, 56, 8);
-  box(g, C.shade, -50, -69, 100, 13, 6);
-  box(g, C.gold, 22, -50, 18, 8, 4);
-}
-
-function drawOpenLid(g: G): void {
-  oval(g, C.wood, -42, 96, 76);
-  oval(g, C.woodLight, -42, 66, 48);
-}
-
-/** La taza, con su pie. */
-function drawBowl(g: G): void {
-  shape(g, C.porcelain, [
-    [-30, 34],
-    [30, 34],
-    [42, 65],
-    [-42, 65],
-  ]);
-  shape(g, C.porcelain, [
-    [-56, -4],
-    [56, -4],
-    [52, 16],
-    [40, 32],
-    [20, 44],
-    [-20, 44],
-    [-40, 32],
-    [-52, 16],
-  ]);
-  g.fillStyle(C.shade).fillEllipse(30, 17, 18, 30);
-}
-
-/** El borde delantero del asiento levantado: pasa por delante de Pansin. */
-function drawRim(g: G): void {
-  const half = (rx: number, ry: number) =>
-    Array.from({ length: 21 }, (_, i) => {
-      const angle = (i * Math.PI) / 20;
-      return [Math.cos(angle) * rx, -4 + Math.sin(angle) * ry] as const;
-    });
-  shape(g, C.wood, [...half(60, 17), ...half(42, 6).reverse()]);
-}
-
-/** La tapa bajada: blanca y casi plana sobre el aro de madera. Más abombada parecería un bollo. */
-function drawClosedLid(g: G): void {
-  box(g, C.wood, -61, -8, 122, 13, 6);
-  const dome = Array.from({ length: 21 }, (_, i) => {
-    const angle = Math.PI + (i * Math.PI) / 20;
-    return [Math.cos(angle) * 55, -8 + Math.sin(angle) * 14] as const;
-  });
-  shape(g, C.porcelain, dome);
-  g.fillStyle(C.shade).fillEllipse(24, -13, 36, 5);
-  box(g, C.gold, -9, -28, 18, 8, 4);
-}
-
 function drawQuestion(g: G): void {
   g.lineStyle(13, COLORS.ink);
   const hook = () => {
@@ -453,17 +405,4 @@ function drawArrow(g: G): void {
 function drop(g: G, x: number, y: number, r: number, color: number): void {
   g.fillStyle(COLORS.ink).fillCircle(x, y, r + 3);
   g.fillStyle(color).fillCircle(x, y, r);
-}
-
-function drawSplat(g: G, r: number): void {
-  const bumps = Array.from({ length: 7 }, (_, i) => {
-    const angle = (i * Math.PI * 2) / 7;
-    const far = i % 2 ? r * 1.15 : r * 0.9;
-    return [Math.cos(angle) * far, Math.sin(angle) * far, r * (i % 3 ? 0.35 : 0.5)] as const;
-  });
-  g.fillStyle(COLORS.ink).fillCircle(0, 0, r + 3);
-  for (const [x, y, size] of bumps) g.fillStyle(COLORS.ink).fillCircle(x, y, size + 3);
-  g.fillStyle(C.muck).fillCircle(0, 0, r);
-  for (const [x, y, size] of bumps) g.fillStyle(C.muck).fillCircle(x, y, size);
-  g.fillStyle(C.muckLight).fillCircle(-r * 0.3, -r * 0.35, r * 0.28);
 }

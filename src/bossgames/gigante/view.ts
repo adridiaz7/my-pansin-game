@@ -6,7 +6,16 @@ import { es } from '../../i18n/es';
 import type { Point } from '../../ui/coords';
 import { drawBox, INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
-import { addDie, BOOKLET_COLORS, drawBooklet, drawBug, drawHand, drawPigeon } from './art';
+import {
+  addBooklet,
+  addBug,
+  addDebris,
+  addDie,
+  addHand,
+  addPigeon,
+  BOOKLET_COLORS,
+  type Pigeon,
+} from './art';
 import { HOARD, type FallingDie } from './encore';
 import {
   bookletAt,
@@ -39,8 +48,8 @@ interface Bit extends Point {
 export class TableView {
   private readonly root: Phaser.GameObjects.Container;
   private readonly front: Phaser.GameObjects.Container;
-  private readonly booklets: Phaser.GameObjects.Graphics[];
-  private readonly ghosts: Phaser.GameObjects.Graphics[];
+  private readonly booklets: Phaser.GameObjects.Container[];
+  private readonly ghosts: Phaser.GameObjects.Container[];
   private readonly prize: Phaser.GameObjects.Container;
   private readonly prizeGhost: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
@@ -49,14 +58,15 @@ export class TableView {
   private readonly die: Phaser.GameObjects.Container;
   private readonly dieArt: Phaser.GameObjects.Image;
   private readonly dieNumber: Phaser.GameObjects.Text;
-  private readonly bug: Phaser.GameObjects.Graphics;
+  private readonly bug: Phaser.GameObjects.Container;
+  private readonly debris: Phaser.GameObjects.Image[];
   private readonly runeNumbers: Phaser.GameObjects.Text[];
   private readonly order: Phaser.GameObjects.Text;
   private readonly hint: Phaser.GameObjects.Text;
-  private readonly pigeon: Phaser.GameObjects.Graphics;
+  private readonly pigeon: Pigeon;
   private readonly warning: Phaser.GameObjects.Graphics;
   private readonly warningMark: Phaser.GameObjects.Text;
-  private readonly hand: Phaser.GameObjects.Graphics;
+  private readonly hand: Phaser.GameObjects.Container;
   private readonly bits: Phaser.GameObjects.Graphics;
   private readonly shoutText: Phaser.GameObjects.Text;
   /** Solo adorna: su azar no cambia la partida. */
@@ -95,16 +105,10 @@ export class TableView {
 
     const shelf = graphics();
     drawBox(shelf, SHELF.box, COLORS.buttonPressed, 12);
-    this.ghosts = BOOKLET_COLORS.map((_, i) => {
-      const g = graphics().setPosition(bookletAt(i).x, bookletAt(i).y);
-      drawBooklet(g, i, true);
-      return g;
-    });
-    this.booklets = BOOKLET_COLORS.map((_, i) => {
-      const g = graphics().setPosition(bookletAt(i).x, bookletAt(i).y);
-      drawBooklet(g, i);
-      return g;
-    });
+    const booklet = (i: number, ghost: boolean) =>
+      addBooklet(scene, i, ghost).setPosition(bookletAt(i).x, bookletAt(i).y);
+    this.ghosts = BOOKLET_COLORS.map((_, i) => booklet(i, true));
+    this.booklets = BOOKLET_COLORS.map((_, i) => booklet(i, false));
     this.prizeGhost = graphics().setPosition(SHELF.die.x, SHELF.die.y);
     this.prizeGhost.fillStyle(COLORS.ink, 0.35).fillCircle(0, 0, 27);
     this.prizeGhost.lineStyle(2, COLORS.flour, 0.55).strokeCircle(0, 0, 27);
@@ -119,7 +123,8 @@ export class TableView {
     this.dieArt = addDie(scene, 'big', DIE.radius);
     this.dieNumber = text(46, '#f7dcc0');
     this.die = scene.add.container(DIE.x, DIE.y, [this.dieArt, this.dieNumber]);
-    this.bug = graphics();
+    this.bug = addBug(scene);
+    this.debris = addDebris(scene);
     this.runeNumbers = RUNES.map(() => text(34, '#f7dcc0'));
     this.order = text(44, '#e0c060').setPosition(ORDER.x, ORDER.y);
     this.hint = text(17, '#f7dcc0').setPosition(ORDER.x, 506);
@@ -133,6 +138,7 @@ export class TableView {
         ...this.booklets,
         this.prize,
         this.count,
+        ...this.debris,
         this.scene2d,
         this.die,
         this.bug,
@@ -144,16 +150,15 @@ export class TableView {
 
     this.warning = graphics();
     this.warningMark = text(34, '#e0c060').setText('!');
-    this.pigeon = graphics();
-    this.hand = graphics();
-    drawHand(this.hand);
+    this.pigeon = addPigeon(scene);
+    this.hand = addHand(scene);
     this.bits = graphics();
     this.shoutText = text(44, '#e0c060');
     this.front = scene.add
       .container(0, 0, [
         this.warning,
         this.warningMark,
-        this.pigeon,
+        this.pigeon.root,
         this.hand,
         this.bits,
         this.shoutText,
@@ -552,7 +557,6 @@ export class TableView {
     this.bug.setVisible(proof?.kind === 'attack');
     if (proof?.kind !== 'attack') return;
     const at = bugAt(proof.elapsedMs, proof.id);
-    drawBug(this.bug, this.timeMs / 70);
     const squash = this.hitMs / 180;
     this.bug
       .setPosition(at.x, at.y)
@@ -616,6 +620,13 @@ export class TableView {
 
   private drawFumble(): void {
     const proof = this.proofNow();
+    for (const [i, piece] of this.debris.entries()) {
+      // Cada cosa por su columna y a su ritmo, dando vueltas.
+      piece
+        .setVisible(proof?.kind === 'fumble')
+        .setPosition([420, 850, 745][i]!, 200 + ((this.timeMs / (3 + i) + i * 130) % 380))
+        .setRotation(this.timeMs / (260 + i * 90));
+    }
     if (proof?.kind !== 'fumble') return;
     const g = this.scene2d;
     // Todo se viene abajo: polvo y cascotes cayendo por la mesa.
@@ -645,8 +656,8 @@ export class TableView {
       this.sent.ms += dtMs;
       const t = Math.min(1, this.sent.ms / FLY_MS);
       const { from } = this.sent;
-      drawPigeon(this.pigeon, flap);
-      this.pigeon
+      this.pigeon.flap(flap);
+      this.pigeon.root
         .setVisible(true)
         .setPosition(from.x + (GIANT.x - from.x) * t, from.y + (GIANT.y - from.y) * t)
         .setRotation(-t * 12)
@@ -658,7 +669,7 @@ export class TableView {
       return;
     }
     if (!pigeon) {
-      this.pigeon.setVisible(false);
+      this.pigeon.root.setVisible(false);
       return;
     }
     if (pigeon.flight === null) {
@@ -671,7 +682,7 @@ export class TableView {
       const start = pigeonAt(0);
       warning.fillStyle(COLORS.ink).fillCircle(start.x, start.y, 27);
       warning.fillStyle(COLORS.button).fillCircle(start.x, start.y, 22);
-      this.pigeon.setVisible(false);
+      this.pigeon.root.setVisible(false);
       this.warningMark
         .setVisible(true)
         .setPosition(start.x, start.y)
@@ -679,8 +690,8 @@ export class TableView {
       return;
     }
     const at = pigeon.held && this.heldPigeon ? this.heldPigeon : pigeonAt(pigeon.flight);
-    drawPigeon(this.pigeon, pigeon.held ? Math.sin(this.timeMs / 25) : flap);
-    this.pigeon
+    this.pigeon.flap(pigeon.held ? Math.sin(this.timeMs / 25) : flap);
+    this.pigeon.root
       .setVisible(true)
       .setPosition(at.x, at.y)
       .setRotation(pigeon.held ? Math.sin(this.timeMs / 40) * 0.3 : -0.25)

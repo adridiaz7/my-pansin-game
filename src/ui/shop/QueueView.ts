@@ -36,7 +36,14 @@ export class QueueView {
       // Quien se hunde queda detrás del que ocupa su sitio.
       if (leaving === 'lost') view.setDepth(this.depth - 1);
       // El desfase evita que todos respiren a la vez.
-      view.update({ mood, drop, swayX, centerX: x, timeMs: timeMs + id * 370 });
+      view.update({
+        mood,
+        served: leaving === 'served',
+        drop,
+        swayX,
+        centerX: x,
+        timeMs: timeMs + id * 370,
+      });
     }
   }
 }

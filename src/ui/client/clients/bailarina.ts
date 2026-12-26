@@ -6,6 +6,7 @@ export const bailarina: ClientArt = {
     calm: 'bailarina_tranquilo',
     upset: 'bailarina_alterado',
     angry: 'bailarina_enfadado',
+    happy: 'bailarina_contento',
   },
   sweat: { x: 76, y: 26 },
   smoke: [

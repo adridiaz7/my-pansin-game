@@ -3,7 +3,7 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
 import type { BossId } from '../../core/bosses';
 import { es } from '../../i18n/es';
 import { drawBox, inkText } from '../day/panelParts';
-import { BOSS_ART } from './bosses';
+import { BOSS_ART, type BossPose } from './bosses';
 import { BOSS_SCALE, BOSS_SEAT, bossSway, posed } from './BossView';
 import type { CinematicFrame, IntroFrame } from './cinematic';
 
@@ -89,7 +89,7 @@ export class CinematicView {
   }
 
   showIntro(frame: IntroFrame, timeMs: number): void {
-    this.show(frame, es.boss.cast[this.id].enter, false, timeMs);
+    this.show(frame, es.boss.cast[this.id].enter, 'calm', timeMs);
     const { stage } = frame;
     const arrive = Phaser.Math.Easing.Back.Out(frame.enter, 1.1);
     this.place(Phaser.Math.Linear(BIG.fromX, BIG.x, arrive), frame);
@@ -100,10 +100,10 @@ export class CinematicView {
     pop(this.rules, RULES, frame.rules);
   }
 
-  /** `won`: el pedido está entero; si no, sale con su manía. */
+  /** `won`: el pedido está entero; si no, se va indignado. */
   showOutro(frame: CinematicFrame, won: boolean, timeMs: number): void {
     const { won: happy, lost } = es.boss.cast[this.id];
-    this.show(frame, won ? happy : lost, !won, timeMs);
+    this.show(frame, won ? happy : lost, won ? 'happy' : 'angry', timeMs);
     // Sale desde su sitio, el camino de la entrada al revés: así no desaparece de un lado y entra por otro.
     this.place(
       Phaser.Math.Linear(BOSS_SEAT.x, BIG.x, Phaser.Math.Easing.Cubic.InOut(frame.enter)),
@@ -116,7 +116,7 @@ export class CinematicView {
     this.root.setVisible(false);
   }
 
-  private show(frame: CinematicFrame, line: string, quirk: boolean, timeMs: number): void {
+  private show(frame: CinematicFrame, line: string, pose: BossPose, timeMs: number): void {
     const { shade, enter, shrink, speech } = frame;
     this.root.setVisible(true);
     this.shade.setAlpha(shade);
@@ -125,8 +125,7 @@ export class CinematicView {
       this.line.setFontSize(line.length > LINE.longFrom ? LINE.longSize : LINE.size).setText(line);
     }
 
-    // Si se va sin su pedido, se va indignado.
-    posed(this.boss, BOSS_ART[this.id], quirk ? 'angry' : 'calm', BIG.x)
+    posed(this.boss, BOSS_ART[this.id], pose, BIG.x)
       .setVisible(enter > 0 && shrink < 1)
       .setY(BOSS_SEAT.y + bossSway(timeMs));
     this.quirkShift = this.boss.x - BIG.x;

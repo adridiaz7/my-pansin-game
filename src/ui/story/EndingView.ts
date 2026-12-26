@@ -26,6 +26,12 @@ const RIBBON = 0x6f9ccb;
 const PANSIN = { doorHeight: 124, streetHeight: 178, doorY: 502, streetY: 527 };
 const DWARF_HEIGHT = 112;
 const AMADA_HEIGHT = 214;
+const AMADA = { angry: 'final_amada_enfadada', happy: 'final_amada' };
+const POSES = {
+  calm: PANSIN_POSES.calm,
+  belly: PANSIN_POSES.belly,
+  happy: 'final_pansin_feliz',
+};
 const RAINDROPS = 170;
 
 /** Dibuja los finales sobre la calle de «Anoche». Qué pasa y cuándo lo dice `ending.ts`. */
@@ -56,7 +62,7 @@ export class EndingView {
     const standing = (texture: string) => scene.add.image(0, 0, texture).setOrigin(0.5, 1);
     this.street = new AnocheView(scene);
     this.door = graphics();
-    this.amada = standing('final_amada').setTint(NIGHT);
+    this.amada = standing(AMADA.angry).setTint(NIGHT);
     this.pansin = standing(PANSIN_POSES.calm).setTint(NIGHT);
     this.dwarfs = [0, 1, 2].map(() =>
       [RIM, RIM, null].map((rim) => {
@@ -167,7 +173,7 @@ export class EndingView {
   private drawPansin({ pansin, ms }: EndingFrame): void {
     this.pansin.setVisible(pansin !== null);
     if (!pansin) return;
-    const texture = PANSIN_POSES[pansin.pose];
+    const texture = POSES[pansin.pose];
     if (this.pansin.texture.key !== texture) this.pansin.setTexture(texture);
     const { doorHeight, streetHeight, doorY, streetY } = PANSIN;
     const height = Phaser.Math.Linear(doorHeight, streetHeight, pansin.depth);
@@ -208,13 +214,15 @@ export class EndingView {
   private drawAmada({ amada, ms }: EndingFrame): void {
     this.amada.setVisible(amada !== null);
     if (!amada) return;
+    const texture = AMADA[amada.mood];
+    if (this.amada.texture.key !== texture) this.amada.setTexture(texture);
     // Cae de golpe y se aplasta un poco.
     const squash = Math.sin(amada.fall * Math.PI) * 0.12;
     const scale = AMADA_HEIGHT / this.amada.height;
     this.amada
       .setScale(scale * (1 + squash), scale * (1 - squash))
       .setPosition(amada.x, CARRY.groundY - (1 - amada.fall) * 60);
-    if (amada.fall < 1) return;
+    if (amada.fall < 1 || amada.mood === 'angry') return;
     for (let i = 0; i < 3; i++) {
       const t = (ms / 1100 + i / 3) % 1;
       const x = amada.x - 40 + i * 40 + Math.sin(t * 7) * 8;

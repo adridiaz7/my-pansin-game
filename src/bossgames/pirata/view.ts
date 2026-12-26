@@ -6,12 +6,14 @@ import type { Point } from '../../ui/coords';
 import { INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
 import {
-  drawBlot,
-  drawChocolate,
+  addBlot,
+  addChocolate,
+  addPuff,
+  addRing,
+  addShip,
   drawJoint,
   drawPuffs,
-  drawRing,
-  addShip,
+  poseBlot,
   SHIP_POP,
   SMOKE_WHITE,
 } from './art';
@@ -34,18 +36,18 @@ export class SmokeView {
   private readonly root: Phaser.GameObjects.Container;
   private readonly wisps: Phaser.GameObjects.Graphics;
   private readonly path: Phaser.GameObjects.Graphics;
-  private readonly blotArt: Phaser.GameObjects.Graphics;
+  private readonly blotArt: Phaser.GameObjects.Container;
   private readonly over: Phaser.GameObjects.Graphics;
   private readonly flight: Phaser.GameObjects.Graphics;
   private readonly ship: Phaser.GameObjects.Container;
-  private readonly parts: Phaser.GameObjects.Graphics[];
-  private readonly ghosts: Phaser.GameObjects.Graphics[];
+  private readonly parts: (Phaser.GameObjects.Graphics | Phaser.GameObjects.Container)[];
+  private readonly ghosts: (Phaser.GameObjects.Graphics | Phaser.GameObjects.Container)[];
   private readonly count: Phaser.GameObjects.Text;
   private readonly hint: Phaser.GameObjects.Text;
   private readonly banner: Phaser.GameObjects.Text;
   private readonly shoutText: Phaser.GameObjects.Text;
   private readonly flock: Phaser.GameObjects.Container;
-  private readonly rings = new Map<number, Phaser.GameObjects.Graphics>();
+  private readonly rings = new Map<number, Phaser.GameObjects.Container>();
   private pops: { art: Phaser.GameObjects.Container; y: number; ageMs: number }[] = [];
   private flying: { dots: readonly Point[]; ms: number } | undefined;
   private done: { dots: readonly Point[]; ms: number } | undefined;
@@ -65,7 +67,7 @@ export class SmokeView {
     const graphics = () => scene.add.graphics();
     this.wisps = graphics();
     this.path = graphics();
-    this.blotArt = graphics();
+    this.blotArt = scene.add.container(0, 0);
     this.over = graphics();
     this.flight = graphics();
     this.ship = addShip(scene).setPosition(SHIP.x, SHIP.y);
@@ -78,9 +80,9 @@ export class SmokeView {
       .fillRoundedRect(ORDER.x + 4, ORDER.y + 4, ORDER.width - 8, ORDER.height - 8, 11);
     const part = (i: number, ghost: boolean) => {
       const at = partAt(PARTS[i]!);
+      if (PARTS[i]!.kind === 'chocolate') return addChocolate(scene, ghost).setPosition(at.x, at.y);
       const art = graphics().setPosition(at.x, at.y);
-      if (PARTS[i]!.kind === 'joint') drawJoint(art, PARTS[i]!.index, ghost);
-      else drawChocolate(art, ghost);
+      drawJoint(art, PARTS[i]!.index, ghost);
       return art;
     };
     this.ghosts = PARTS.map((_, i) => part(i, true));
@@ -289,9 +291,14 @@ export class SmokeView {
 
   private drawBlots(playing: boolean): void {
     const { blots, freshness } = this.game;
-    const g = this.blotArt.clear();
     const over = this.over.clear();
-    for (const blot of blots) drawBlot(g, blot, SMOKE.blotRadius, blot.id, blot.dirt);
+    // Las imágenes se reutilizan: cada fotograma se colocan las que hagan falta.
+    while (this.blotArt.length < blots.length) this.blotArt.add(addBlot(this.scene));
+    for (const [i, image] of (this.blotArt.list as Phaser.GameObjects.Image[]).entries()) {
+      const blot = blots[i];
+      if (blot) poseBlot(image, blot, SMOKE.blotRadius);
+      else image.setVisible(false);
+    }
     if (!playing || blots.length === 0) return;
     for (const { x, y } of blots) {
       // Bajo el borrón, un «dedo» que va y viene entre dos puntas, y encima lo que queda antes de perder.
@@ -419,8 +426,7 @@ export class SmokeView {
     for (const { id, x, y, ageMs } of rings) {
       let art = this.rings.get(id);
       if (!art) {
-        art = this.scene.add.graphics();
-        drawRing(art, RINGS.radius);
+        art = addRing(this.scene, RINGS.radius);
         this.flock.add(art);
         this.rings.set(id, art);
       }
@@ -439,16 +445,7 @@ export class SmokeView {
   /** Reventado: salen volutas y lo que vale. */
   popped(at: Point, text: string): void {
     const art = this.scene.add.container(at.x, at.y);
-    const puffs = this.scene.add.graphics();
-    drawPuffs(
-      puffs,
-      Array.from({ length: 6 }, (_, i) => ({
-        x: Math.cos((i / 6) * Math.PI * 2) * 40,
-        y: Math.sin((i / 6) * Math.PI * 2) * 40,
-      })),
-      6,
-    );
-    art.add([puffs, this.sticker(30, '#e0c060').setText(text)]);
+    art.add([addPuff(this.scene), this.sticker(30, '#e0c060').setText(text)]);
     this.flock.add(art);
     this.pops.push({ art, y: at.y, ageMs: 0 });
   }

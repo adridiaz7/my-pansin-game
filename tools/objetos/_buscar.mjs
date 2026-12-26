@@ -225,3 +225,52 @@ export async function mazorcaTumbada() {
     .png()
     .toBuffer();
 }
+
+const ROSARIO = 'ref/objetos/buscar_rosario.jpeg';
+
+/** El rosario sin cruz: se borra con el gris del fondo y otra cuenta ocupa el hueco de la anilla. */
+export async function rosarioSinCruz() {
+  const borrar = (x0, y0, x1, y1) => ({
+    input: { create: { width: x1 - x0, height: y1 - y0, channels: 3, background: FONDO } },
+    left: x0,
+    top: y0,
+  });
+  const radio = 29;
+  const [cx, cy] = [296, 106];
+  const circulo = `<svg width="${radio * 2}" height="${radio * 2}"><circle cx="${radio}" cy="${radio}" r="${radio}"/></svg>`;
+  const cuenta = await sharp(ROSARIO)
+    .extract({ left: cx - radio, top: cy - radio, width: radio * 2, height: radio * 2 })
+    .composite([{ input: Buffer.from(circulo), blend: 'dest-in' }])
+    .png()
+    .toBuffer();
+  const limpio = await pegar(ROSARIO, [
+    borrar(105, 324, 226, 505),
+    borrar(105, 341, 262, 505),
+    { input: cuenta, left: 214 - radio, top: 311 - radio },
+  ]);
+  return recortar(limpio, [95, 60, 460, 360]);
+}
+
+/** La máscara con los colores al revés: cambiar el rojo por el azul deja el oro azul y el azul, oro. */
+export async function mascaraAlReves() {
+  const mascara = await recortar('ref/objetos/buscar_mascara.jpeg', [112, 86, 430, 498]);
+  const { data, info } = await sharp(mascara).raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += info.channels) {
+    [data[i], data[i + 2]] = [data[i + 2], data[i]];
+  }
+  const { width, height, channels } = info;
+  return sharp(data, { raw: { width, height, channels } }).png().toBuffer();
+}
+
+/** El despertador, que en la hoja viene sin agujas. */
+export async function relojConAgujas() {
+  const hoja = 'ref/objetos/trastos_2.jpeg';
+  const { width, height } = await sharp(hoja).metadata();
+  const [cx, cy] = [width * 0.823, height * 0.551];
+  const largo = width * 0.045;
+  const agujas = `<svg width="${width}" height="${height}"><g stroke="#24150f" stroke-width="9"
+    stroke-linecap="round"><path d="M${cx} ${cy}v${-largo}"/><path d="M${cx} ${cy}l${largo * 0.7}
+    ${largo * 0.4}"/></g><circle cx="${cx}" cy="${cy}" r="8" fill="#24150f"/></svg>`;
+  const caja = [0.705, 0.24, 0.935, 0.755].map((n, i) => Math.round(n * (i % 2 ? height : width)));
+  return recortar(await pegar(hoja, [{ input: Buffer.from(agujas) }]), caja);
+}

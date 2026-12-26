@@ -10,8 +10,11 @@ export const CLIENT_SPRITE = { width: 132, height: 108 };
  * no se dibuja.
  */
 export interface ClientArt {
-  /** Clave de la textura de cada estado; el gesto ya viene dibujado en ella. */
-  sprites: Record<MoodState, string>;
+  /**
+   * Clave de la textura de cada estado; el gesto ya viene dibujado en ella. `happy`: al irse servido; si
+   * falta, se va con la cara tranquila.
+   */
+  sprites: Record<MoodState, string> & { happy?: string };
   /** Punta superior de la gota de sudor. */
   sweat?: Point;
   /** Salidas de humo; `direction` es hacia dónde se aleja: -1 izquierda, 1 derecha. */

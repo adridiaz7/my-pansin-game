@@ -39,6 +39,7 @@ const MOFLETES =
 
 export default {
   imagen: 'ref/personajes/alien.jpeg',
+  poses: { contento: 'ref/personajes/alien_contenta.jpeg' },
   tonos: 14,
   // Tres ojos, tres cejas: la del medio baja recta y las otras dos se inclinan.
   cejas: {

@@ -3,7 +3,7 @@ import { COLORS } from '../../config';
 import {
   BASKET,
   BUN,
-  Piece,
+  createPiece,
   CREAM,
   GOLD,
   INK,
@@ -23,6 +23,7 @@ import {
   paintTrash,
   type BinFace,
   type Face,
+  type Piece,
 } from './art';
 import { type Bin, type Bun, type SortEvent, type Sorting } from './logic';
 
@@ -553,7 +554,7 @@ export class SortingView {
   }
 
   private piece(): Piece {
-    return this.track(new Piece(this.scene));
+    return this.track(createPiece(this.scene));
   }
 
   private container(x: number, y: number): Container {

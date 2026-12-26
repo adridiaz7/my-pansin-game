@@ -38,18 +38,15 @@ export function preloadSorting(scene: Phaser.Scene): void {
 }
 
 /** Una imagen y, encima, lo que cambia. */
-export class Piece extends Phaser.GameObjects.Container {
+export type Piece = Phaser.GameObjects.Container & {
   readonly image: Image;
   readonly ink: Graphics;
+};
 
-  constructor(scene: Phaser.Scene) {
-    const image = scene.make.image({ key: ART.good }, false).setScale(0.5);
-    const ink = scene.make.graphics({}, false);
-    super(scene, 0, 0, [image, ink]);
-    this.image = image;
-    this.ink = ink;
-    scene.add.existing(this);
-  }
+export function createPiece(scene: Phaser.Scene): Piece {
+  const image = scene.make.image({ key: ART.good }, false).setScale(0.5);
+  const ink = scene.make.graphics({}, false);
+  return Object.assign(scene.add.container(0, 0, [image, ink]), { image, ink });
 }
 
 export const INK = 5;

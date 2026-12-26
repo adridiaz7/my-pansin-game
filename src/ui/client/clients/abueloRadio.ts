@@ -6,6 +6,7 @@ export const abueloRadio: ClientArt = {
     calm: 'abuelo_radio_tranquilo',
     upset: 'abuelo_radio_alterado',
     angry: 'abuelo_radio_enfadado',
+    happy: 'abuelo_radio_contento',
   },
   sweat: { x: 80, y: 31 },
   smoke: [

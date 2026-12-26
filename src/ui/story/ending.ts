@@ -28,7 +28,7 @@ export interface EndingFrame {
   card: number;
   /** Cuánta luz sale por la puerta. */
   door: number;
-  pansin: (Walker & { pose: 'calm' | 'belly' | 'drama'; holding: boolean }) | null;
+  pansin: (Walker & { pose: 'calm' | 'belly' | 'happy'; holding: boolean }) | null;
   /** `fall`: 1 cuando ya está en el suelo. */
   sack: { x: number; fall: number } | null;
   box: { x: number; fall: number } | null;
@@ -43,7 +43,8 @@ export interface EndingFrame {
   /** Qué parte del dinero llevan contada, o `null` si no se cuenta. */
   counted: number | null;
   verdict: number;
-  amada: { x: number; fall: number } | null;
+  /** Espera enfadada, y se le pasa en cuanto él contesta. */
+  amada: { x: number; fall: number; mood: 'angry' | 'happy' } | null;
   shout: number;
   yes: number;
   cramp: number;
@@ -84,7 +85,7 @@ function pansin(ending: Ending, ms: number): EndingFrame['pansin'] {
     return { x: DOOR_X + (toX - DOOR_X) * depth, depth, moving: ms < from + lasts };
   };
   if (ms >= out) {
-    const pose = ending === 'full' ? 'drama' : 'calm';
+    const pose = ending === 'full' ? 'happy' : 'calm';
     return { ...walk(PANSIN_END[ending], out, WALK_MS), pose, holding: false };
   }
   if (ms < at.out || ms >= at.toilet - 200) return null;
@@ -189,7 +190,14 @@ export function endingFrame(ending: Ending, ms: number): EndingFrame {
     dwarfs: dwarfs(ending, ms),
     counted: ms >= at.count && ms < flee ? part(ms, at.count, at.verdict - at.count) : null,
     verdict: shown(ms, at.verdict + 100, flee),
-    amada: full && ms >= dropped ? { x: AMADA_X, fall: part(ms, dropped, FALL_MS) } : null,
+    amada:
+      full && ms >= dropped
+        ? {
+            x: AMADA_X,
+            fall: part(ms, dropped, FALL_MS),
+            mood: ms < yes ? 'angry' : 'happy',
+          }
+        : null,
     shout: full ? shown(ms, shout, yes) : 0,
     yes: full ? shown(ms, yes, out) : 0,
     cramp: Math.max(shown(ms, at.cramp, at.run + 200), shown(ms, at.toilet + 300, at.arrived)),

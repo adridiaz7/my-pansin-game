@@ -85,7 +85,10 @@ describe('lo que cambia', () => {
     expect(down.amada).not.toBeNull();
     expect(down.dwarfs.map(({ pose }) => pose)).toEqual(['tired', 'tired', 'tired']);
     expect(endingFrame('full', yes + 400).yes).toBe(1);
-    expect(endingFrame('full', out + 500).pansin!.pose).toBe('drama');
+    expect(endingFrame('full', out + 500).pansin!.pose).toBe('happy');
+    // Con cara de pocos amigos hasta que él contesta.
+    expect(endingFrame('full', yes - 1).amada!.mood).toBe('angry');
+    expect(endingFrame('full', yes).amada!.mood).toBe('happy');
     expect(endingSounds('full', 0, endingEndMs('full'))).toContain('intro.yavoy');
   });
 

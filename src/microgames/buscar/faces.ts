@@ -1,20 +1,21 @@
-import * as Phaser from 'phaser';
+import type * as Phaser from 'phaser';
 import { COLORS } from '../../config';
-import { C, type G } from './items';
 import { SOUGHT, type Sought } from './logic';
 
-/** Quién ha perdido el objeto, centrado en su cabeza: buscándolo, con él puesto y el remedio que se apaña. */
+/** Quién ha perdido el objeto, centrado en su cabeza. Lo que se pone al acabar son imágenes (art.ts). */
+
+type G = Phaser.GameObjects.Graphics;
 
 export type Mood = 'seeking' | 'happy' | 'failed';
 
 const INK = 4;
+const WHITE = 0xfff6e6;
 const F = {
   skin: 0xeab896,
   tan: 0xc98a5e,
   hair: 0xd8d4d0,
   shawl: 0x6d4a86,
   habit: 0x3a3440,
-  sausage: 0xc0503a,
   stubble: 0x5a4234,
 };
 
@@ -39,7 +40,7 @@ function eyes(g: G, mood: Mood): void {
       g.lineStyle(5, COLORS.ink).beginPath();
       g.arc(d * 25, -3, 11, Math.PI, 0).strokePath();
     } else {
-      blob(g, d * 25, -8, 26, 26, C.white);
+      blob(g, d * 25, -8, 26, 26, WHITE);
       g.fillStyle(COLORS.ink).fillCircle(d * 25, -6, 5);
     }
   }
@@ -50,7 +51,6 @@ function wavyMouth(g: G): void {
   g.lineBetween(-20, 34, -7, 28).lineBetween(-7, 28, 7, 36).lineBetween(7, 36, 20, 30);
 }
 
-/** Lo que la abuela se pone al acabar son imágenes (art.ts), que van encima de este dibujo. */
 function granny(g: G, mood: Mood, sought: Sought): void {
   shoulders(g, F.shawl);
   blob(g, 0, -60, 56, 44, F.hair);
@@ -82,43 +82,17 @@ function granny(g: G, mood: Mood, sought: Sought): void {
 function nun(g: G, mood: Mood): void {
   blob(g, 0, -4, 146, 152, F.habit);
   shoulders(g, F.habit);
-  blob(g, 0, 2, 120, 122, C.white);
+  blob(g, 0, 2, 120, 122, WHITE);
   blob(g, 0, 6, 96, 100, F.skin);
   eyes(g, mood);
   if (mood === 'happy') blob(g, 0, 36, 40, 22, COLORS.ink);
   else wavyMouth(g);
   blob(g, 0, 14, 20, 18, F.skin);
-  if (mood === 'seeking') return;
-  // Al cuello: el rosario, o una ristra de salchichas.
-  const count = mood === 'happy' ? 11 : 5;
-  for (let i = 0; i < count; i++) {
-    const angle = Math.PI * (0.12 + (0.76 * i) / (count - 1));
-    const x = Math.cos(angle) * 52;
-    const y = 48 + Math.sin(angle) * 20;
-    if (mood === 'happy') blob(g, x, y, 11, 11, 0x8a3b2a);
-    else blob(g, x, y, 32, 17, F.sausage);
-  }
-  if (mood === 'happy') {
-    g.fillStyle(COLORS.ink).fillRect(-6, 60, 12, 30).fillRect(-13, 66, 26, 12);
-    g.fillStyle(C.gold).fillRect(-3, 63, 6, 24).fillRect(-10, 69, 20, 6);
-  }
 }
 
 function wrestler(g: G, mood: Mood): void {
   shoulders(g, F.tan);
   blob(g, 0, 0, 118, 120, F.tan);
-  if (mood === 'happy') {
-    // La misma máscara del bocadillo, por toda la cabeza.
-    blob(g, 0, 0, 122, 124, 0x2f6fc0);
-    for (const d of [-1, 1]) {
-      blob(g, d * 26, -8, 46, 40, C.gold);
-      blob(g, d * 26, -8, 30, 24, C.white);
-      g.fillStyle(COLORS.ink).fillCircle(d * 24, -7, 6);
-    }
-    blob(g, 0, 34, 54, 28, C.gold);
-    blob(g, 0, 34, 38, 16, COLORS.ink);
-    return;
-  }
   // Sin máscara se tapa la cara de vergüenza; al fallar, se apaña con un calzoncillo.
   g.fillStyle(F.stubble, 0.35).fillEllipse(0, 34, 84, 42);
   blob(g, 0, 14, 26, 24, F.tan);
@@ -130,29 +104,6 @@ function wrestler(g: G, mood: Mood): void {
       blob(g, d * 44, 34, 40, 44, F.tan);
     }
     return;
-  }
-  const pants = [
-    [-66, -30],
-    [-44, -62],
-    [44, -62],
-    [66, -30],
-    [56, 6],
-    [14, 12],
-    [0, 0],
-    [-14, 12],
-    [-56, 6],
-  ].map(([x, y]) => new Phaser.Math.Vector2(x, y));
-  g.fillStyle(C.white).fillPoints(pants, true);
-  g.lineStyle(INK, COLORS.ink).strokePoints(pants, true, true);
-  for (const [x, y] of [
-    [-40, -44],
-    [0, -48],
-    [40, -44],
-  ] as const) {
-    g.fillStyle(C.red)
-      .fillCircle(x - 5, y, 6)
-      .fillCircle(x + 5, y, 6);
-    g.fillTriangle(x - 11, y + 3, x + 11, y + 3, x, y + 14);
   }
   eyes(g, mood);
 }

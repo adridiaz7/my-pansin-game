@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { createAutopilot, createSkewer, VARIANTS, type Item } from './logic';
-import { SkewerView } from './view';
+import { SkewerView, preloadSkewer } from './view';
 
 /** Une la lógica y la vista de "¡Ensarta!" y cumple el contrato. */
 export const ensartar: MicrogameDefinition = {
@@ -14,8 +14,7 @@ export const ensartar: MicrogameDefinition = {
   products: ['brocheta'],
   baseDurationMs: 6000,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadSkewer,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;
