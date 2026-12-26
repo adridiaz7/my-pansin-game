@@ -5,6 +5,9 @@ import goldUrl from '../../../assets/sprites/jefe_gigante_dado_oro.webp';
 import stoneUrl from '../../../assets/sprites/jefe_gigante_dado_piedra.webp';
 import bugUrl from '../../../assets/sprites/jefe_gigante_bicho.webp';
 import chestUrl from '../../../assets/sprites/jefe_gigante_cofre.webp';
+import bigChestUrl from '../../../assets/sprites/jefe_gigante_cofre_grande.webp';
+import trackUrl from '../../../assets/sprites/jefe_gigante_cerrojo.webp';
+import knobUrl from '../../../assets/sprites/jefe_gigante_pomo.webp';
 import handUrl from '../../../assets/sprites/jefe_gigante_mano.webp';
 import book1Url from '../../../assets/sprites/jefe_gigante_manual_1.webp';
 import book2Url from '../../../assets/sprites/jefe_gigante_manual_2.webp';
@@ -17,6 +20,8 @@ import wingsUpUrl from '../../../assets/sprites/jefe_gigante_paloma_alas_arriba.
 import scrollUrl from '../../../assets/sprites/jefe_gigante_pergamino.webp';
 import helmetUrl from '../../../assets/sprites/jefe_gigante_yelmo.webp';
 import { COLORS, RENDER_SCALE } from '../../config';
+import type { Point } from '../../ui/coords';
+import { BOLTS } from './layout';
 
 /**
  * `big`: el dado de la mesa; `gold` y `stone`: los pequeños. `radius`: el que mide cada imagen al doble
@@ -34,6 +39,9 @@ const THINGS = {
   wingsUp: wingsUpUrl,
   wingsDown: wingsDownUrl,
   chest: chestUrl,
+  bigChest: bigChestUrl,
+  track: trackUrl,
+  knob: knobUrl,
   helmet: helmetUrl,
   scroll: scrollUrl,
 };
@@ -75,6 +83,38 @@ export const addBug = (scene: Phaser.Scene) => boxed(scene, thing(scene, 'bug'))
 /** Lo que cae con los cascotes en la pifia. */
 export const addDebris = (scene: Phaser.Scene) =>
   (['chest', 'helmet', 'scroll'] as const).map((name) => thing(scene, name));
+
+export type BoltState = 'locked' | 'current' | 'open';
+
+/** El tinte de cada pomo: apagado el que aún no toca, dorado el que se arrastra y verde el abierto. */
+const KNOB_TINTS = { locked: 0x8a8f96, current: 0xffffff, open: 0xa4e07c };
+
+export interface Chest {
+  /** Va debajo de las flechas. */
+  readonly root: Phaser.GameObjects.Container;
+  /** Van encima de las flechas. */
+  readonly knobs: Phaser.GameObjects.Container;
+  setKnob(bolt: number, at: Point, state: BoltState): void;
+}
+
+/** El cofre de «¡ABRE!», con una guía por cerrojo y un pomo que corre por cada una. */
+export function addChest(scene: Phaser.Scene): Chest {
+  const middle = (BOLTS.y[0] + BOLTS.y[1]) / 2;
+  const box = thing(scene, 'bigChest').setPosition(BOLTS.x + BOLTS.travel / 2, middle);
+  // Un poco más bajo que su archivo, para no tapar la palabra ni el pie.
+  box.setScale(box.scaleX, 0.85 * box.scaleY);
+  const tracks = BOLTS.y.map((y) =>
+    thing(scene, 'track').setPosition(BOLTS.x + BOLTS.travel / 2, y),
+  );
+  const knobs = BOLTS.y.map(() => thing(scene, 'knob'));
+  return {
+    root: boxed(scene, box, ...tracks),
+    knobs: boxed(scene, ...knobs),
+    setKnob(bolt, { x, y }, state) {
+      knobs[bolt]!.setPosition(x, y).setTint(KNOB_TINTS[state]);
+    },
+  };
+}
 
 export interface Pigeon {
   readonly root: Phaser.GameObjects.Container;

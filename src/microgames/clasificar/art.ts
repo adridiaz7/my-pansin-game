@@ -8,6 +8,8 @@ import oddUrl from './assets/clasificar_raro.webp';
 import basketUrl from './assets/clasificar_cesto.webp';
 import trashUrl from './assets/clasificar_cubo.webp';
 import toiletUrl from './assets/clasificar_vater.webp';
+import slatUrl from './assets/clasificar_liston.webp';
+import railUrl from './assets/clasificar_barra.webp';
 
 /**
  * Dibujos de "¡Clasifica!". Bollos, cesto, cubo y váter son imágenes; las caras que cambian y los efectos se
@@ -25,6 +27,8 @@ const ART = {
   basket: 'clasificar-cesto',
   trash: 'clasificar-cubo',
   toilet: 'clasificar-vater',
+  slat: 'clasificar-liston',
+  rail: 'clasificar-barra',
 };
 
 export function preloadSorting(scene: Phaser.Scene): void {
@@ -35,6 +39,49 @@ export function preloadSorting(scene: Phaser.Scene): void {
   scene.load.image(ART.basket, basketUrl);
   scene.load.image(ART.trash, trashUrl);
   scene.load.image(ART.toilet, toiletUrl);
+  scene.load.image(ART.slat, slatUrl);
+  scene.load.image(ART.rail, railUrl);
+}
+
+/** Cada cuánto va un listón (en px de juego). */
+const SLAT = { step: 26 };
+
+export interface Belt {
+  readonly root: Phaser.GameObjects.Container;
+  /** Lo que ha corrido la cinta hacia arriba, en px. */
+  roll(distance: number): void;
+}
+
+/**
+ * La cinta, centrada en `x`, de `top` a `bottom`: listones que suben y una barra a cada lado. El que
+ * asoma por un extremo se recorta: es más barato que una máscara, que además no sirve en contenedores.
+ */
+export function createBelt(scene: Phaser.Scene, x: number, top: number, bottom: number): Belt {
+  const count = Math.ceil((bottom - top) / SLAT.step) + 1;
+  const slats = Array.from({ length: count }, () =>
+    scene.make.image({ key: ART.slat }, false).setScale(0.5),
+  );
+  const rails = [-1, 1].map((side) => {
+    const rail = scene.make.image(
+      { key: ART.rail, x: x + side * 86, y: (top + bottom) / 2 },
+      false,
+    );
+    // El dibujo lleva 9 px de margen por arriba y por abajo.
+    return rail.setScale(0.5, (bottom - top) / (rail.height - 18));
+  });
+  return {
+    root: scene.add.container(0, 0, [...slats, ...rails]),
+    roll(distance) {
+      slats.forEach((slat, i) => {
+        const y = top + i * SLAT.step - (distance % SLAT.step) + SLAT.step / 2;
+        const edge = y - slat.height / 4;
+        const from = Math.max(0, (top + 3 - edge) * 2);
+        const to = Math.min(slat.height, (bottom - 3 - edge) * 2);
+        slat.setPosition(x, y).setVisible(to > from);
+        slat.setCrop(0, from, slat.width, Math.max(0, to - from));
+      });
+    },
+  };
 }
 
 /** Una imagen y, encima, lo que cambia. */

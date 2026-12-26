@@ -3,8 +3,8 @@ import { COLORS } from '../../config';
 import {
   BASKET,
   BUN,
+  createBelt,
   createPiece,
-  CREAM,
   GOLD,
   INK,
   MUCK,
@@ -12,7 +12,6 @@ import {
   SICK,
   SOOT,
   TRASH,
-  WHITE,
   paintArrow,
   paintBasket,
   paintBun,
@@ -21,6 +20,7 @@ import {
   paintSign,
   paintToilet,
   paintTrash,
+  type Belt,
   type BinFace,
   type Face,
   type Piece,
@@ -70,7 +70,8 @@ export class SortingView {
   private readonly width: number;
   private readonly height: number;
   private readonly root: Container;
-  private readonly belt: Graphics;
+  private readonly belt: Belt;
+  private readonly shade: Graphics;
   private readonly basket: Piece;
   private readonly basketBox: Container;
   private readonly trash: Piece;
@@ -98,7 +99,9 @@ export class SortingView {
     const floor = height - FLOOR_GAP;
 
     this.root = this.track(scene.add.container(area.x, area.y));
-    this.belt = this.graphics();
+    this.belt = createBelt(scene, width / 2, this.bunSpot.y + 20, height - 8);
+    this.track(this.belt.root);
+    this.shade = this.graphics();
 
     this.basket = this.piece();
     const basketSign = this.sign({ id: -1, kind: 'good', look: 'plain' }, 0, -11);
@@ -112,7 +115,7 @@ export class SortingView {
     this.trashBox.add([this.trash, ...trashSign]);
     paintTrash(this.trash, 'calm');
 
-    this.root.add([this.belt, this.basketBox, this.trashBox]);
+    this.root.add([this.belt.root, this.shade, this.basketBox, this.trashBox]);
     if (sorting.hasToilet) {
       this.toilet = this.piece();
       this.toiletBox = this.container(width / 2, TOILET_Y);
@@ -529,17 +532,13 @@ export class SortingView {
   }
 
   private drawBelt(time: number): void {
+    this.belt.roll(time / 25);
     const { x, y } = this.bunSpot;
-    const top = y + 20;
-    const bottom = this.height - 8;
-    const g = this.belt.clear();
-    g.fillStyle(SOOT).fillRoundedRect(x - 92, top, 184, bottom - top, 16);
-    g.lineStyle(4, COLORS.ink);
-    for (let line = bottom - 16 - ((time / 25) % 28); line > top + 10; line -= 28)
-      g.lineBetween(x - 80, line, x + 80, line);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x - 92, top, 184, bottom - top, 16);
-    g.fillStyle(CREAM, 0.35).fillEllipse(x, y + BUN.ry - 2, 130, 20);
-    g.fillStyle(WHITE, 0.2).fillRect(x - 86, top + 8, 6, bottom - top - 16);
+    // La sombra del bollo que espera.
+    this.shade
+      .clear()
+      .fillStyle(COLORS.ink, 0.35)
+      .fillEllipse(x, y + BUN.ry + 2, 130, 20);
   }
 
   private tween(config: Phaser.Types.Tweens.TweenBuilderConfig): void {

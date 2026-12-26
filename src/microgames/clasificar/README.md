@@ -59,7 +59,7 @@ Lanzando al azar se gana, como mucho, 1 de cada 16 veces (dificultad 1, variante
 Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/clasificar_*.mjs` con
 `node tools/comic.mjs --objeto=<nombre> src/microgames/clasificar/assets`.
 
-El bollo bueno, el tostado, el quemado y el raro; el cesto, el cubo y el váter. La cinta, las etiquetas y las caras
+El bollo bueno, el tostado, el quemado y el raro; el cesto, el cubo y el váter; el listón y la barra de la cinta. Las etiquetas y las caras
 van por código.
 
 ## Archivos

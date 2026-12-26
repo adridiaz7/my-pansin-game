@@ -56,9 +56,10 @@ ondas y, si hace falta, ancho. En hora punta se dibuja al 90 %.
 
 - `logic.ts`: reglas y geometría del trazo, sin Phaser. Tests en `logic.test.ts`.
 - `view.ts`: dibujo. `index.ts`: contrato y bot.
-- `assets/`: `magdalena_base.webp`, `tarta_ancha.webp` y `manga.webp`, al doble de su tamaño en el juego.
-  Siguen por código la cara, la crema, la guía, los pegotes, el aro, la guinda, las velas, los destellos,
-  el goteo y el plato.
+- `assets/`: `magdalena_base.webp`, `tarta_ancha.webp`, `manga.webp`, `decorar_plato.webp`,
+  `decorar_vela.webp` y `decorar_llama.webp`, al doble de su tamaño en el juego.
+  Siguen por código la cara, la crema, la guía, los pegotes, el aro, la guinda, los destellos
+  y el goteo.
 - Pendientes: sonidos (crema, pegote, guinda y remate).
 
 Si se cambia una imagen, hay que revisar en `view.ts` su altura (`PASTRIES`), la punta de la manga

@@ -1,6 +1,6 @@
 /**
- * Los dibujos de «Tacha la frase»: la bellota, el piano, el yunque, el ladrón y la pluma son imágenes
- * (`tools/objetos/jefe_escritor_*`). Lo que cae sin dibujo propio es un manchurrón de tinta, por código.
+ * Los dibujos de «Tacha la frase»: la bellota, el piano, el yunque, la tinta, el ladrón y la pluma son imágenes
+ * (`tools/objetos/jefe_escritor_*`). Lo que cae sin dibujo propio es un manchurrón de tinta.
  */
 import * as Phaser from 'phaser';
 import acorn1Url from '../../../assets/sprites/jefe_escritor_bellota_1.webp';
@@ -10,6 +10,7 @@ import acorn4Url from '../../../assets/sprites/jefe_escritor_bellota_4.webp';
 import acorn5Url from '../../../assets/sprites/jefe_escritor_bellota_5.webp';
 import acorn6Url from '../../../assets/sprites/jefe_escritor_bellota_6.webp';
 import acorn7Url from '../../../assets/sprites/jefe_escritor_bellota_7.webp';
+import blotUrl from '../../../assets/sprites/jefe_escritor_tinta.webp';
 import thiefUrl from '../../../assets/sprites/jefe_escritor_ladron.webp';
 import pianoUrl from '../../../assets/sprites/jefe_escritor_piano.webp';
 import quillUrl from '../../../assets/sprites/jefe_escritor_pluma.webp';
@@ -33,11 +34,14 @@ const LAYERS = [
 /** La bellota va algo más pequeña que sus archivos, para caber entera bajo la hoja. */
 const ACORN_SCALE = 0.76 / RENDER_SCALE;
 const THINGS = { piano: pianoUrl, yunque: anvilUrl };
+/** Lo que cae cuando la palabra no tiene dibujo propio. */
+const BLOT = 'tinta';
 const keyOf = (name: string | number) => `escritor-${name}`;
 
 export function preloadArt(scene: Phaser.Scene): void {
   LAYERS.forEach(({ url }, i) => scene.load.image(keyOf(i), url));
   for (const [name, url] of Object.entries(THINGS)) scene.load.image(keyOf(name), url);
+  scene.load.image(keyOf(BLOT), blotUrl);
   scene.load.image(keyOf('ladron'), thiefUrl);
   scene.load.image(keyOf('pluma'), quillUrl);
 }
@@ -71,14 +75,7 @@ export function addThing(scene: Phaser.Scene): Thing {
     word,
     image: scene.add.image(0, 0, keyOf(word)).setScale(1 / RENDER_SCALE),
   }));
-  const blot = scene.add.graphics();
-  const shape = Array.from({ length: 22 }, (_, i) => {
-    const angle = (i / 22) * Math.PI * 2;
-    const radius = i % 2 ? 1 : 1.24;
-    return new Phaser.Math.Vector2(Math.cos(angle) * 74 * radius, Math.sin(angle) * 46 * radius);
-  });
-  blot.fillStyle(0x4a3a6a).fillPoints(shape, true);
-  blot.lineStyle(5, COLORS.ink).strokePoints(shape, true, true);
+  const blot = scene.add.image(0, 0, keyOf(BLOT)).setScale(1 / RENDER_SCALE);
   return {
     root: scene.add.container(0, 0, [blot, ...images.map(({ image }) => image)]),
     show(word) {
