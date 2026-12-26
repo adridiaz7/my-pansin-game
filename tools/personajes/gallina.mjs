@@ -33,6 +33,7 @@ const sofoco =
 
 export default {
   imagen: 'ref/personajes/gallina.jpeg',
+  poses: { contento: 'ref/personajes/gallina_contenta.jpeg' },
   tonos: 15,
   cejas: {
     trazos: [

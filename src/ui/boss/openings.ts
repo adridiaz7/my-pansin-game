@@ -14,7 +14,9 @@ export interface ShutterOpening {
   lift(progress: number): number;
   /** Si al subir se enrolla arriba. */
   rolls: boolean;
-  /** Lo que lleva pegado y se mueve con ella (una cerradura...). Se repinta en cada fotograma. */
+  /** La imagen que cuelga de ella (un candado): `x`, `y` es el ojo de la cerradura. */
+  lock?: { x: number; y: number };
+  /** Lo que se mueve encima (la llave). Se repinta en cada fotograma. */
   dress?(g: Phaser.GameObjects.Graphics, progress: number): void;
   /** La onomatopeya que sale en un punto: clave de `es.boss.shutter`. */
   word?: { at: number; key: 'clack'; x: number; y: number };
@@ -35,20 +37,14 @@ const COMMON: ShutterOpening = {
   rolls: false,
 };
 
-/** La cerradura, abajo y en el centro: ahí mira todo el mundo. */
-const LOCK = { x: 480, y: 420, radius: 46 };
+/** La cerradura del candado, abajo y en el centro: ahí mira todo el mundo. */
+const LOCK = { x: 480, y: 420 };
+const KEY_SIZE = 0.72;
 /** La llave entra, gira y, tras una pausa muy digna, la persiana sube sin prisa. */
 const KEY = { inAt: 0.16, turnAt: 0.22, turnedAt: 0.4, riseAt: 0.5 };
 
-function drawLock(g: Phaser.GameObjects.Graphics, progress: number): void {
-  const { x, y, radius } = LOCK;
-  g.fillStyle(COLORS.ink).fillCircle(x, y, radius + 4);
-  g.fillStyle(COLORS.counterEdge).fillCircle(x, y, radius);
-  g.lineStyle(3, COLORS.ink).strokeCircle(x, y, radius - 9);
-  g.fillStyle(COLORS.ink)
-    .fillCircle(x, y - 6, 9)
-    .fillTriangle(x - 7, y - 2, x + 7, y - 2, x, y + 22);
-
+function drawKey(g: Phaser.GameObjects.Graphics, progress: number): void {
+  const { x, y } = LOCK;
   if (progress <= 0) return;
   // La llave llega desde abajo y, metida, se ve su cabeza: gira de tumbada a de pie.
   const enter = ease(progress, 0, KEY.inAt);
@@ -56,6 +52,7 @@ function drawLock(g: Phaser.GameObjects.Graphics, progress: number): void {
   g.save();
   g.translateCanvas(x + (1 - enter) * 190, y + (1 - enter) * 70);
   g.rotateCanvas((turn * Math.PI) / 2);
+  g.scaleCanvas(KEY_SIZE, KEY_SIZE);
   const ring = (side: number) => {
     g.fillStyle(COLORS.ink).fillCircle(side * 36, 0, 27);
     g.fillStyle(COLORS.coin).fillCircle(side * 36, 0, 22);
@@ -84,7 +81,8 @@ const WITH_KEY: ShutterOpening = {
     return t - Math.sin(t * Math.PI * 8) / 55;
   },
   rolls: true,
-  dress: drawLock,
+  lock: LOCK,
+  dress: drawKey,
   word: { at: KEY.turnedAt, key: 'clack', x: 590, y: 372 },
 };
 

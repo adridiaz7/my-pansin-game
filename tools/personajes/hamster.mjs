@@ -28,6 +28,7 @@ const paletas = `
 
 export default {
   imagen: 'ref/personajes/hamster.jpeg',
+  poses: { contento: 'ref/personajes/hamster_contento.jpeg' },
   tonos: 13,
   cejas: {
     trazos: [

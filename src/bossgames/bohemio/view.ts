@@ -6,7 +6,15 @@ import { es } from '../../i18n/es';
 import type { Point } from '../../ui/coords';
 import { INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
-import { addBucket, addDrumstick, addRunner, addStove, bucketTextures, poseRunner } from './art';
+import {
+  addBucket,
+  addDrumstick,
+  addHair,
+  addRunner,
+  addStove,
+  bucketTextures,
+  poseRunner,
+} from './art';
 import { BUCKET, chickAt, FLOOR_Y, HOVER_Y, MOUTH_Y, PAN, RUN_Y } from './layout';
 import type { Bird } from './encore';
 import { FRIED, type Chicken } from './logic';
@@ -21,7 +29,8 @@ const FLIP_MS = 450;
 const CENTER_X = 628;
 /** Dónde se enseña el cubo terminado: a la izquierda, que en la despedida él se planta a la derecha. */
 const DONE_X = 500;
-const HAIRS = 46;
+/** La mata de pelo: su tamaño entera y lo que le queda justo antes de limpiarse. */
+const HAIR = { x: 0, y: -12, full: 0.5, least: 0.2 };
 /** El hueco del cubo, por donde se ve subir el pollo: en el frente, bajo el borde. */
 const WINDOW = { x: -22, y: 24, width: 44, height: 64 };
 const CHICKEN_GOLD = 0xd98a2b;
@@ -58,7 +67,7 @@ export class ChickenView {
   private readonly textures: ReturnType<typeof bucketTextures>;
   private readonly heap: Phaser.GameObjects.Image[];
   private readonly fill: Phaser.GameObjects.Graphics;
-  private readonly hairs: Phaser.GameObjects.Graphics;
+  private readonly hairs: Phaser.GameObjects.Image;
   private readonly help: Phaser.GameObjects.Graphics;
   private readonly morsels: Phaser.GameObjects.Image[];
   private readonly chicks = new Map<number, Phaser.GameObjects.Image>();
@@ -110,7 +119,7 @@ export class ChickenView {
         .setFlipX(x < 0)
         .setRotation((i % 2 ? 1 : -1) * 0.25),
     );
-    this.hairs = graphics();
+    this.hairs = addHair(scene).setVisible(false);
     this.back = scene.add.container(0, 0, [addBucket(scene, this.textures.whole), ...this.heap]);
     this.bucket = scene.add.container(0, 0, [this.front, this.fill, this.hairs]);
 
@@ -491,23 +500,15 @@ export class ChickenView {
   /** Los pelos pegados al cubo, las flechas de barrer y lo que queda antes de perder un trozo. */
   private drawHair(playing: boolean): void {
     const { game } = this;
-    const hairs = this.hairs.clear();
     this.help.clear();
+    this.hairs.setVisible(game.hairy);
     if (!game.hairy) return;
-    const hairRng = createRng('mata');
-    const left = Math.ceil(HAIRS * game.hair);
-    for (let i = 0; i < left; i++) {
-      const x = (hairRng.next() - 0.5) * 130;
-      const y = hairRng.next() * 62 - 30;
-      const curl = (hairRng.next() - 0.5) * 26;
-      const points = [
-        new Phaser.Math.Vector2(x - 10, y + curl / 3),
-        new Phaser.Math.Vector2(x, y - curl / 2),
-        new Phaser.Math.Vector2(x + 9, y + 4),
-        new Phaser.Math.Vector2(x + 14, y - 8),
-      ];
-      hairs.lineStyle(i % 3 ? 3 : 4, i % 4 ? COLORS.ink : 0x6b3a22).strokePoints(points);
-    }
+    // Encoge con cada pasada y tiembla un poco: se ve que se va.
+    const size = Phaser.Math.Linear(HAIR.least, HAIR.full, game.hair);
+    this.hairs
+      .setPosition(HAIR.x, HAIR.y)
+      .setScale(size, size * 0.72)
+      .setRotation(Math.sin(this.timeMs / 120) * 0.05);
     if (!playing) return;
     const x = game.bucketX;
     const slide = Math.sin(this.timeMs / 110) * 46;

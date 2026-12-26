@@ -26,6 +26,7 @@ const bocaAbajo =
 
 export default {
   imagen: 'ref/personajes/monja.jpeg',
+  poses: { contento: 'ref/personajes/monja_contenta.jpeg' },
   tonos: 13,
   cejas: {
     trazos: [

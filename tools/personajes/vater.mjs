@@ -38,6 +38,7 @@ const dientes = `
 
 export default {
   imagen: 'ref/personajes/vater.jpeg',
+  poses: { contento: 'ref/personajes/vater_contento.jpeg' },
   tonos: 13,
   cejas: {
     trazos: [

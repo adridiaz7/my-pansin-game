@@ -635,15 +635,19 @@ export async function generarMesa(ficha) {
 // ---------------- Principal ----------------
 /**
  * Genera los estados que tenga la ficha (el tranquilo siempre) y sus `poses`: las que no salen de retocar
- * el gesto, sino de otra imagen con el mismo encuadre.
+ * el gesto, sino de otra imagen con el mismo encuadre. Una pose es la ruta de su imagen, o
+ * `{ imagen, aire }` si roza el borde de arriba más que la tranquila.
  */
 export async function generar(nombre, ficha) {
   const base = await cargar(ficha.imagen, ficha);
   const estados = ESTADOS.filter((e) => e === 'tranquilo' || ficha.estados?.[e]);
-  const poses = Object.entries(ficha.poses ?? {}).map(async ([pose, imagen]) => ({
-    archivo: `${nombre}_${pose}.png`,
-    png: await estiloComic(await cargar(imagen, ficha), ficha.tonos ?? 13),
-  }));
+  const poses = Object.entries(ficha.poses ?? {}).map(async ([pose, valor]) => {
+    const { imagen, ...propio } = typeof valor === 'string' ? { imagen: valor } : valor;
+    return {
+      archivo: `${nombre}_${pose}.png`,
+      png: await estiloComic(await cargar(imagen, { ...ficha, ...propio }), ficha.tonos ?? 13),
+    };
+  });
   return Promise.all([
     ...estados.map(async (estado) => ({
       archivo: `${nombre}_${estado}.png`,

@@ -106,6 +106,12 @@ describe('lo que cambia', () => {
     expect(endingFrame('failed', endingEndMs('failed')).rain).toBe(1);
     expect(endingFrame('failed', endingEndMs('failed'))).toMatchObject({ box: null, amada: null });
   });
+
+  it('fallido: Pansin sale tranquilo y, ya bajo la lluvia, se echa a llorar', () => {
+    const { out } = ENDING.failed;
+    expect(endingFrame('failed', out + 500).pansin!.pose).toBe('calm');
+    expect(endingFrame('failed', endingEndMs('failed')).pansin!.pose).toBe('crying');
+  });
 });
 
 describe('los pasos', () => {

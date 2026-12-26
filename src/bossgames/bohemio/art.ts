@@ -1,9 +1,10 @@
 /**
- * Los dibujos de «Pollo a la fuga»: el muslo, el pollo, el cubo y el hornillo (imágenes de
- * `tools/objetos/jefe_bohemio_*`). Los pelos, el aceite y el resto de efectos se pintan en la vista.
+ * Los dibujos de «Pollo a la fuga»: el muslo, el pollo, el cubo, el hornillo y la mata de pelo (imágenes de
+ * `tools/objetos/jefe_bohemio_*`). Los pelos sueltos, el aceite y el resto de efectos se pintan en la vista.
  */
 import type * as Phaser from 'phaser';
 import drumstickUrl from '../../../assets/sprites/jefe_bohemio_muslo.webp';
+import hairUrl from '../../../assets/sprites/jefe_bohemio_pelo.webp';
 import chickenUrl from '../../../assets/sprites/jefe_bohemio_pollo.webp';
 import bucketUrl from '../../../assets/sprites/jefe_bohemio_cubo.webp';
 import stoveUrl from '../../../assets/sprites/jefe_bohemio_hornillo.webp';
@@ -12,6 +13,7 @@ import { PAN } from './layout';
 
 const DRUMSTICK = 'bohemio-muslo';
 const CHICKEN = 'bohemio-pollo';
+const HAIR = 'bohemio-pelo';
 const BUCKET_ART = 'bohemio-cubo';
 const BUCKET_HOLLOW = 'bohemio-cubo-boca-abajo';
 const BUCKET_FRONT = 'bohemio-cubo-delante';
@@ -30,7 +32,11 @@ export function preloadChicken(scene: Phaser.Scene): void {
   scene.load.image(CHICKEN, chickenUrl);
   scene.load.image(BUCKET_ART, bucketUrl);
   scene.load.image(STOVE, stoveUrl);
+  scene.load.image(HAIR, hairUrl);
 }
+
+/** La mata de pelo que cae en el cubo, centrada en el origen. */
+export const addHair = (scene: Phaser.Scene) => scene.add.image(0, 0, HAIR);
 
 /** Un muslo frito, centrado en (x, y). Se guarda al doble: a tamaño 1 va a media escala. */
 export const addDrumstick = (scene: Phaser.Scene, x = 0, y = 0, size = 1) =>

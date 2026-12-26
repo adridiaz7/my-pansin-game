@@ -17,11 +17,6 @@ const LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
 const NIGHT = 0xb9c2e2;
 const RIM = 0x9db2e8;
 const LIT = 0xf2c75c;
-const SACK = 0xc09a62;
-const SACK_DARK = 0x8c6a3c;
-const CARDBOARD = 0xc99a62;
-const CARDBOARD_DARK = 0x9c7040;
-const RIBBON = 0x6f9ccb;
 /** Alto de Pansin en el umbral y ya en la calle, y por dónde pisa. */
 const PANSIN = { doorHeight: 124, streetHeight: 178, doorY: 502, streetY: 527 };
 const DWARF_HEIGHT = 112;
@@ -31,7 +26,10 @@ const POSES = {
   calm: PANSIN_POSES.calm,
   belly: PANSIN_POSES.belly,
   happy: 'final_pansin_feliz',
+  crying: 'final_pansin_llora',
 };
+/** El saco y la caja, a este tanto de su tamaño máximo. */
+const THING_SCALE = 0.42;
 const RAINDROPS = 170;
 
 /** Dibuja los finales sobre la calle de «Anoche». Qué pasa y cuándo lo dice `ending.ts`. */
@@ -40,6 +38,8 @@ export class EndingView {
   private readonly street: AnocheView;
   private readonly door: Graphics;
   private readonly things: Graphics;
+  private readonly sack: Image;
+  private readonly box: Image;
   private readonly pansin: Image;
   private readonly amada: Image;
   /** Cada enano, con sus dos copias claras por detrás para que se vea de noche. */
@@ -70,6 +70,8 @@ export class EndingView {
         return rim === null ? image : image.setTint(rim).setTintMode(Phaser.TintModes.FILL);
       }),
     );
+    this.sack = standing('final_saco').setTint(NIGHT);
+    this.box = standing('final_caja').setTint(NIGHT);
     this.things = graphics();
     this.rain = graphics();
     this.cramp = comicText(scene, 0, 0, es.story.sounds.cramp, 28).setRotation(-0.12);
@@ -108,6 +110,8 @@ export class EndingView {
       ...this.dwarfs.flat(),
       this.amada,
       this.pansin,
+      this.sack,
+      this.box,
       this.things,
       this.rain,
       this.cramp,
@@ -128,12 +132,14 @@ export class EndingView {
     const { ms } = frame;
     this.street.show(frame.street);
     this.things.clear();
+    this.sack.setVisible(false);
+    this.box.setVisible(false);
     this.drawDoor(frame.door);
     this.drawDwarfs(frame);
     this.drawPansin(frame);
     this.drawAmada(frame);
-    if (frame.sack) this.drop(drawSack, frame.sack);
-    if (frame.box) this.drop(drawBoxOpen, frame.box);
+    if (frame.sack) this.drop(this.sack, frame.sack);
+    if (frame.box) this.drop(this.box, frame.box);
     this.drawRain(frame);
 
     const { pot, price } = this.money;
@@ -183,7 +189,7 @@ export class EndingView {
       .setScale(height / this.pansin.height)
       .setPosition(pansin.x, y - Math.abs(step) * 6)
       .setRotation(step * 0.04);
-    if (pansin.holding) drawSack(this.things, pansin.x - 40, y - height * 0.22, 0.85);
+    if (pansin.holding) put(this.sack, pansin.x - 40, y - height * 0.22, 0.85);
   }
 
   private drawDwarfs({ dwarfs, ms }: EndingFrame): void {
@@ -206,8 +212,8 @@ export class EndingView {
           .setRotation(step * 0.1);
       });
       const hands = dwarf.x + dwarf.facing * 46;
-      if (dwarf.holding === 'sack') drawSack(this.things, hands, y - 20, 1);
-      if (dwarf.holding === 'box') drawBoxOpen(this.things, hands, y - 24, 1);
+      if (dwarf.holding === 'sack') put(this.sack, hands, y - 20);
+      if (dwarf.holding === 'box') put(this.box, hands, y - 24);
     });
   }
 
@@ -231,8 +237,8 @@ export class EndingView {
   }
 
   /** Cae al suelo desde las manos. */
-  private drop(draw: typeof drawSack, { x, fall }: { x: number; fall: number }): void {
-    draw(this.things, x, CARRY.groundY - 2 - (1 - fall ** 2) * 36, 1);
+  private drop(thing: Image, { x, fall }: { x: number; fall: number }): void {
+    put(thing, x, CARRY.groundY - 2 - (1 - fall ** 2) * 36);
   }
 
   private drawRain({ rain, ms }: EndingFrame): void {
@@ -250,44 +256,9 @@ export class EndingView {
   }
 }
 
-/** El saco del dinero; (x, y): el centro de su base. */
-function drawSack(g: Graphics, x: number, y: number, size: number): void {
-  const at = (dx: number, dy: number) => new Phaser.Math.Vector2(x + dx * size, y + dy * size);
-  const oval = (dx: number, dy: number, w: number, h: number) =>
-    g.fillEllipse(x + dx * size, y + dy * size, w * size, h * size);
-  g.fillStyle(COLORS.ink);
-  oval(0, -24, 72, 56);
-  g.fillPoints([at(-15, -44), at(-19, -70), at(19, -70), at(15, -44)], true);
-  g.fillStyle(SACK_DARK);
-  oval(0, -24, 65, 49);
-  g.fillStyle(SACK);
-  oval(-4, -27, 53, 40);
-  g.fillPoints([at(-10, -46), at(-14, -66), at(14, -66), at(10, -46)], true);
-  g.lineStyle(5 * size, COLORS.ink).lineBetween(
-    x - 13 * size,
-    y - 50 * size,
-    x + 13 * size,
-    y - 50 * size,
-  );
-  g.fillStyle(COLORS.ink).fillCircle(x, y - 24 * size, 13 * size);
-  g.fillStyle(COLORS.coin).fillCircle(x, y - 24 * size, 10 * size);
-}
-
-/** La caja con su lazo; (x, y): el centro de su base. */
-function drawBoxOpen(g: Graphics, x: number, y: number, size: number): void {
-  const [w, h] = [70 * size, 44 * size];
-  g.fillStyle(COLORS.ink).fillRect(x - w / 2 - 3, y - h - 3, w + 6, h + 6);
-  g.fillStyle(CARDBOARD).fillRect(x - w / 2, y - h, w, h);
-  g.fillStyle(CARDBOARD_DARK).fillRect(x + w * 0.2, y - h, w * 0.3, h);
-  g.fillStyle(RIBBON).fillRect(x - 6 * size, y - h, 12 * size, h);
-  for (const side of [-1, 1]) {
-    const bow = (reach: number) =>
-      g.fillTriangle(x, y - h, x + side * reach, y - h - reach * 0.8, x + side * reach, y - h + 4);
-    g.fillStyle(COLORS.ink);
-    bow(25 * size);
-    g.fillStyle(RIBBON);
-    bow(20 * size);
-  }
-  g.fillStyle(COLORS.ink).fillCircle(x, y - h, 7 * size);
-  g.fillStyle(RIBBON).fillCircle(x, y - h, 4.5 * size);
-}
+/** Pone el saco o la caja con la base en (x, y). Solo hay uno de cada en escena. */
+const put = (thing: Image, x: number, y: number, size = 1) =>
+  thing
+    .setVisible(true)
+    .setPosition(x, y)
+    .setScale(size * THING_SCALE);

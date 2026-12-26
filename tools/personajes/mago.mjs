@@ -31,6 +31,7 @@ const CARA =
 
 export default {
   imagen: 'ref/personajes/mago.jpeg',
+  poses: { contento: 'ref/personajes/mago_contento.jpeg' },
   aire: 12,
   tonos: 13,
   cejas: {

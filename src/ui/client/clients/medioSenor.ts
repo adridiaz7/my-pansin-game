@@ -6,6 +6,7 @@ export const medioSenor: ClientArt = {
     calm: 'medio_senor_tranquilo',
     upset: 'medio_senor_alterado',
     angry: 'medio_senor_enfadado',
+    happy: 'medio_senor_contento',
   },
   sweat: { x: 76, y: 32 },
   smoke: [

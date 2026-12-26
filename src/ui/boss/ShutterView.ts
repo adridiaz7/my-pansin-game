@@ -6,6 +6,9 @@ import type { ShutterFrame } from './cinematic';
 import type { ShutterOpening } from './openings';
 
 export const SHUTTER_TEXTURE = 'persiana_tienda';
+export const LOCK_TEXTURE = 'persiana_candado';
+/** Dónde tiene el ojo la imagen del candado, de 0 a 1. */
+const KEYHOLE = { x: 0.5, y: 0.73 };
 /** Sobra por todos lados, para que ni el rebote ni la sacudida enseñen la tienda. */
 const MARGIN = 40;
 const LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
@@ -52,7 +55,14 @@ export class ShutterView {
     body.setScale(WIDE.width / body.width);
     this.dents = scene.add.graphics();
     this.dress = scene.add.graphics();
-    this.door = scene.add.container(0, 0, [body, this.dents, this.dress]);
+    this.door = scene.add.container(0, 0, [body, this.dents]);
+    if (opening.lock) {
+      const { x, y } = opening.lock;
+      this.door.add(
+        scene.add.image(x, y, LOCK_TEXTURE).setOrigin(KEYHOLE.x, KEYHOLE.y).setScale(0.5),
+      );
+    }
+    this.door.add(this.dress);
     this.drum = scene.add.graphics();
     this.dust = scene.add.graphics();
     this.word = addText(scene, 0, 0, '', WORD_STYLE).setOrigin(0.5);

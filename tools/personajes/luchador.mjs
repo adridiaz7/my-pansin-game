@@ -28,6 +28,7 @@ const dientesApretados = `
 
 export default {
   imagen: 'ref/personajes/luchador.jpeg',
+  poses: { contento: 'ref/personajes/luchador_contento.jpeg' },
   tonos: 15,
   cejas: {
     trazos: [

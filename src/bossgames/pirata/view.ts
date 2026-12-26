@@ -11,7 +11,7 @@ import {
   addPuff,
   addRing,
   addShip,
-  drawJoint,
+  addJoint,
   drawPuffs,
   poseBlot,
   SHIP_POP,
@@ -40,8 +40,8 @@ export class SmokeView {
   private readonly over: Phaser.GameObjects.Graphics;
   private readonly flight: Phaser.GameObjects.Graphics;
   private readonly ship: Phaser.GameObjects.Container;
-  private readonly parts: (Phaser.GameObjects.Graphics | Phaser.GameObjects.Container)[];
-  private readonly ghosts: (Phaser.GameObjects.Graphics | Phaser.GameObjects.Container)[];
+  private readonly parts: Phaser.GameObjects.Container[];
+  private readonly ghosts: Phaser.GameObjects.Container[];
   private readonly count: Phaser.GameObjects.Text;
   private readonly hint: Phaser.GameObjects.Text;
   private readonly banner: Phaser.GameObjects.Text;
@@ -81,9 +81,7 @@ export class SmokeView {
     const part = (i: number, ghost: boolean) => {
       const at = partAt(PARTS[i]!);
       if (PARTS[i]!.kind === 'chocolate') return addChocolate(scene, ghost).setPosition(at.x, at.y);
-      const art = graphics().setPosition(at.x, at.y);
-      drawJoint(art, PARTS[i]!.index, ghost);
-      return art;
+      return addJoint(scene, PARTS[i]!.index, ghost).setPosition(at.x, at.y);
     };
     this.ghosts = PARTS.map((_, i) => part(i, true));
     this.parts = PARTS.map((_, i) => part(i, false).setVisible(false));

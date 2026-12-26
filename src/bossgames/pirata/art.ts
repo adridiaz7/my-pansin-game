@@ -1,11 +1,12 @@
 /**
- * Los dibujos de «Señales de humo»: el barco, los borrones, los aros y el chocolate son imágenes
+ * Los dibujos de «Señales de humo»: el barco, los borrones, los aros, el canuto y el chocolate son imágenes
  * (`tools/objetos/jefe_pirata_*`); el humo que se traza va por código, porque su forma cambia siempre.
  */
 import * as Phaser from 'phaser';
 import ringUrl from '../../../assets/sprites/jefe_pirata_aro.webp';
 import shipUrl from '../../../assets/sprites/jefe_pirata_barco.webp';
 import blotUrl from '../../../assets/sprites/jefe_pirata_borron.webp';
+import jointUrl from '../../../assets/sprites/jefe_pirata_canuto.webp';
 import chocolateUrl from '../../../assets/sprites/jefe_pirata_chocolate.webp';
 import puffUrl from '../../../assets/sprites/jefe_pirata_voluta.webp';
 import { COLORS, RENDER_SCALE } from '../../config';
@@ -16,11 +17,12 @@ import { FINALE_SHAPE, placeShape } from './shapes';
 
 export const SMOKE_WHITE = 0xece8df;
 export const SMOKE_SHADE = 0xc3c0bb;
-const PAPER = 0xf4ead8;
 const SHIP_ART = 'pirata-barco';
 const RING_ART = 'pirata-aro';
 const BLOT_ART = 'pirata-borron';
 const CHOCOLATE_ART = 'pirata-chocolate';
+const JOINT_ART = 'pirata-canuto';
+const JOINT_PIECES = 4;
 const PUFF_ART = 'pirata-voluta';
 /** El radio de lo dibujado en cada archivo, en píxeles del archivo. */
 const RING_RADIUS = 112;
@@ -33,6 +35,7 @@ export function preloadArt(scene: Phaser.Scene): void {
   scene.load.image(RING_ART, ringUrl);
   scene.load.image(BLOT_ART, blotUrl);
   scene.load.image(CHOCOLATE_ART, chocolateUrl);
+  scene.load.image(JOINT_ART, jointUrl);
   scene.load.image(PUFF_ART, puffUrl);
 }
 
@@ -98,31 +101,20 @@ export function addShip(scene: Phaser.Scene): Phaser.GameObjects.Container {
   return scene.add.container(0, 0, [mist, hull, foam]);
 }
 
-/** Un tramo del canuto, centrado en su sitio. `index` 0 es el filtro y 3 la punta, con su brasa. */
-export function drawJoint(g: Phaser.GameObjects.Graphics, index: number, ghost = false): void {
-  const half = JOINT.segment / 2;
-  const wide = (i: number) => 9 + i * 4;
-  const [bottom, top] = [wide(index), wide(index + 1)];
-  const shape = [
-    [-bottom, half],
-    [-top, -half],
-    [top, -half],
-    [bottom, half],
-  ].map(([x, y]) => new Phaser.Math.Vector2(x, y));
-  if (ghost) {
-    g.fillStyle(COLORS.ink, 0.28).fillPoints(shape, true);
-    g.lineStyle(2, COLORS.flour, 0.8).strokePoints(shape, true, true);
-    return;
-  }
-  g.fillStyle(index === 0 ? 0xd39a5a : PAPER).fillPoints(shape, true);
-  g.lineStyle(4, COLORS.ink).strokePoints(shape, true, true);
-  g.lineStyle(2, 0xc9b896);
-  g.lineBetween(-bottom * 0.5, half - 6, top * 0.4, -half + 8);
-  if (index === 3) {
-    g.fillStyle(COLORS.ink).fillEllipse(0, -half, top * 2 + 6, 18);
-    g.fillStyle(0xb04a34).fillEllipse(0, -half, top * 2, 12);
-    g.fillStyle(0xe0c060).fillEllipse(-4, -half - 1, top, 5);
-  }
+/**
+ * Un tramo del canuto, centrado en su sitio. `index` 0 es el filtro y 3 la punta, con su brasa. La imagen es
+ * el canuto entero: cada tramo es un fotograma suyo, así las juntas casan solas.
+ */
+export function addJoint(scene: Phaser.Scene, index: number, ghost = false) {
+  const texture = scene.textures.get(JOINT_ART);
+  const { width, height } = texture.getSourceImage();
+  const cut = height / JOINT_PIECES;
+  // Las texturas son de todo el juego: el corte se hace una vez.
+  const frame = `tramo-${index}`;
+  if (!texture.has(frame)) texture.add(frame, 0, 0, (JOINT_PIECES - 1 - index) * cut, width, cut);
+  const image = scene.add.image(0, 0, JOINT_ART, frame).setScale(JOINT.segment / cut);
+  if (ghost) image.setTint(COLORS.ink).setTintMode(Phaser.TintModes.FILL).setAlpha(0.35);
+  return scene.add.container(0, 0, [image]);
 }
 
 /** Una tableta de chocolate, centrada en su sitio; `ghost` es el hueco que la espera. */

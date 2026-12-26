@@ -8,6 +8,7 @@ const mofletes =
 
 export default {
   imagen: 'ref/personajes/dibujo.jpeg',
+  poses: { contento: 'ref/personajes/dibujo_contento.jpeg' },
   tonos: 12,
   // Los ojos son del mismo gris que el fondo: si se buscaran huecos, se le verían a través.
   huecos: false,

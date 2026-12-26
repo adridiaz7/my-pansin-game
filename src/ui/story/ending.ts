@@ -28,7 +28,7 @@ export interface EndingFrame {
   card: number;
   /** Cuánta luz sale por la puerta. */
   door: number;
-  pansin: (Walker & { pose: 'calm' | 'belly' | 'happy'; holding: boolean }) | null;
+  pansin: (Walker & { pose: 'calm' | 'belly' | 'happy' | 'crying'; holding: boolean }) | null;
   /** `fall`: 1 cuando ya está en el suelo. */
   sack: { x: number; fall: number } | null;
   box: { x: number; fall: number } | null;
@@ -85,7 +85,9 @@ function pansin(ending: Ending, ms: number): EndingFrame['pansin'] {
     return { x: DOOR_X + (toX - DOOR_X) * depth, depth, moving: ms < from + lasts };
   };
   if (ms >= out) {
-    const pose = ending === 'full' ? 'happy' : 'calm';
+    // Sin ella y sin nada: anda entero y se derrumba al pararse.
+    const alone = ending === 'failed' && ms >= out + WALK_MS;
+    const pose = ending === 'full' ? 'happy' : alone ? 'crying' : 'calm';
     return { ...walk(PANSIN_END[ending], out, WALK_MS), pose, holding: false };
   }
   if (ms < at.out || ms >= at.toilet - 200) return null;

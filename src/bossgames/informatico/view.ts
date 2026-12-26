@@ -5,7 +5,17 @@ import { es } from '../../i18n/es';
 import type { Point, Rect } from '../../ui/coords';
 import { drawBox, INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
-import { addBowl, addInBowl, addIngredient, GREY, MOUTH, TITLE_BARS, WINDOW } from './art';
+import {
+  addBowl,
+  addInBowl,
+  addIngredient,
+  addSticks,
+  addTray,
+  GREY,
+  MOUTH,
+  TITLE_BARS,
+  WINDOW,
+} from './art';
 import {
   BOWL,
   BUTTONS,
@@ -15,7 +25,6 @@ import {
   NOTE,
   POPUP,
   popupRect,
-  TRAY,
   cellRect,
   centerOf,
 } from './layout';
@@ -25,8 +34,6 @@ type G = Phaser.GameObjects.Graphics;
 type Text = Phaser.GameObjects.Text;
 
 const PAPER = 0xf4ead8;
-const WOOD = 0x9e6038;
-const WOOD_DARK = 0x6b3a22;
 const BLUE = 0x2a4fb0;
 const POP_MS = 320;
 const SHOUT_MS = 800;
@@ -60,7 +67,9 @@ interface PopupView {
 export class RamenView {
   private readonly root: Phaser.GameObjects.Container;
   private readonly front: Phaser.GameObjects.Container;
-  private readonly tray: G;
+  private readonly tray: Phaser.GameObjects.Image;
+  private readonly cards: G;
+  private readonly sticks: Phaser.GameObjects.Container;
   private readonly icons = new Map<Ingredient, Phaser.GameObjects.Container>();
   /** Lo que se golpea, encima del cuenco. */
   private readonly workIcons = new Map<Ingredient, Phaser.GameObjects.Container>();
@@ -121,7 +130,8 @@ export class RamenView {
     this.nextName = text(30).setPosition(540, 182);
     this.todo = text(18, '#b0321f').setPosition(540, 220);
 
-    this.tray = graphics();
+    this.tray = addTray(scene);
+    this.cards = graphics();
     const labels: Text[] = [];
     for (const ingredient of INGREDIENTS) {
       const art = icon(ingredient);
@@ -137,6 +147,7 @@ export class RamenView {
     this.rays = graphics();
     const back = addBowl(scene);
     for (const ingredient of inOrder) this.inBowl.set(ingredient, addInBowl(scene, ingredient));
+    this.sticks = addSticks(scene).setVisible(false);
     const front = addBowl(scene, true);
     this.fx = graphics();
     this.count = sticker(30).setPosition(BOWL.x, 500);
@@ -150,10 +161,12 @@ export class RamenView {
         this.todo,
         ...this.noteIcons.values(),
         this.tray,
+        this.cards,
         ...this.icons.values(),
         this.rays,
         back,
         ...this.inBowl.values(),
+        this.sticks,
         front,
         this.fx,
         ...this.workIcons.values(),
@@ -298,6 +311,7 @@ export class RamenView {
       this.nextName,
       this.todo,
       this.tray,
+      this.cards,
       ...this.noteIcons.values(),
       ...this.icons.values(),
     ])
@@ -334,13 +348,11 @@ export class RamenView {
 
   private drawTray(playing: boolean): void {
     const { game } = this;
-    const g = this.tray.clear();
-    drawBox(g, TRAY, WOOD, 14);
+    const g = this.cards.clear();
     const busy = playing && (game.work !== null || game.stunned);
     for (const [slot, ingredient] of game.tray.entries()) {
       const rect = cellRect(slot);
       const { x, y, width, height } = rect;
-      g.fillStyle(WOOD_DARK).fillRoundedRect(x + 4, y + 4, width - 8, height - 8, 10);
       if (!ingredient) continue;
       g.fillStyle(PAPER).fillRoundedRect(x + 7, y + 7, width - 14, height - 14, 8);
       const at = centerOf(rect);
@@ -380,6 +392,7 @@ export class RamenView {
 
     const g = this.fx.clear();
     const done = game.result?.completed;
+    this.sticks.setVisible(done === true);
     for (const art of this.workIcons.values()) art.setVisible(false);
     if (work) this.drawWork(g, work);
     // Humo cuando ya hay caldo.
