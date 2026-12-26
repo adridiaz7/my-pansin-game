@@ -125,7 +125,10 @@ export class RunView {
     this.tyre = scene.add.image(0, -radius, ART.wheel).setDisplaySize(radius * 2, radius * 2);
     const seat = scene.add.image(0, -saddle - 8, ART.saddle).setOrigin(0.5, 0);
     seat.setDisplaySize(38, saddle + 14 - radius);
-    this.wheel = scene.add.container(0, 0, [this.tyre, seat]).setScale(this.scale).setVisible(false);
+    this.wheel = scene.add
+      .container(0, 0, [this.tyre, seat])
+      .setScale(this.scale)
+      .setVisible(false);
     this.shins = scene.add.graphics();
     this.shoes = [0, 1].map(() => scene.add.image(0, 0, ART.shoe).setScale(0.5));
     this.legs = scene.add.container(0, 0, [this.shins, ...this.shoes]);

@@ -129,6 +129,33 @@ describe('el bis', () => {
     expect(ended).toHaveLength(1);
   });
 
+  it('da tiempo a leer qué toca, y quien ya lo sabe lo salta con un toque', () => {
+    expect(encore.introMs).toBeGreaterThanOrEqual(5_000);
+    const { show, fight, end } = setup();
+    spare(fight, 12_000);
+    end();
+    fight.advance(encore.guardMs - 50);
+    expect(show.skippable).toBe(false);
+    expect(show.tap()).toBe(true);
+    expect(show.stage).toBe('announce');
+    fight.advance(encore.calmMs + 50);
+    expect(show.skippable).toBe(true);
+    expect(show.tap()).toBe(true);
+    expect(show.stage).toBe('encore');
+    expect(fight.leftMs).toBe(12_000);
+  });
+
+  it('quien llega machacando no se salta el anuncio', () => {
+    const { show, fight, end } = setup();
+    spare(fight, 12_000);
+    end();
+    for (let ms = 0; ms < encore.introMs - 500; ms += 150) {
+      fight.advance(150);
+      show.tap();
+    }
+    expect(show.stage).toBe('announce');
+  });
+
   it('paga como mucho el extra máximo, y nada fuera del bis', () => {
     const { show, fight, end, ended } = setup();
     show.earn(10);

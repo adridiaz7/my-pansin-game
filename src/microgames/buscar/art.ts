@@ -196,10 +196,7 @@ export function thoughtArt(scene: Phaser.Scene, sought: Sought): Phaser.GameObje
 }
 
 /** Lo que se pone en la cara: el objeto si lo encuentra y el remedio si no. */
-const WORN: Record<
-  Sought,
-  Record<'happy' | 'failed', { id: ArtId; y: number; scale: number }>
-> = {
+const WORN: Record<Sought, Record<'happy' | 'failed', { id: ArtId; y: number; scale: number }>> = {
   glasses: {
     happy: { id: 'glasses', y: -8, scale: 0.5 },
     failed: { id: 'eggs', y: -8, scale: 0.46 },
