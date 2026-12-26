@@ -132,8 +132,12 @@ function escribirWav({ muestras, hz }) {
   b.writeUInt16LE(16, 34);
   b.write('data', 36);
   b.writeUInt32LE(muestras.length * 2, 40);
+  // Muchas vienen muy flojas: se suben antes de redondear a 16 bits, para no perder detalle.
+  let pico = 0;
+  for (const valor of muestras) pico = Math.max(pico, Math.abs(valor));
+  const subida = pico > 0 ? 0.9 / pico : 1;
   muestras.forEach((valor, i) => {
-    b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, valor)) * 32767), 44 + i * 2);
+    b.writeInt16LE(Math.round(valor * subida * 32767), 44 + i * 2);
   });
   return b;
 }

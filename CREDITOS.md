@@ -13,7 +13,7 @@ Todo lo que no es código propio y se usa en el juego. Cada entrada se añade en
 
 ### Música
 
-Temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licencia [Creative Commons Atribución 4.0](https://creativecommons.org/licenses/by/4.0/). Están en `assets/audio/music/`. **Modificados:** solo se usan los primeros 75 segundos de cada uno.
+Temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licencia [Creative Commons Atribución 4.0](https://creativecommons.org/licenses/by/4.0/). Están en `assets/audio/music/`. **Modificados:** solo se usan, como mucho, los primeros 75 segundos de cada uno.
 
 | Tema | Uso | Autor | Licencia |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licenci
 
 Los demás efectos y todas las voces son sintéticos y propios (ZzFX, Pink Trombone y Web Audio, generados en código).
 
-Grabaciones de [Freesound](https://freesound.org), en `assets/audio/sfx/`. **Modificadas:** recortadas y, casi todas, pasadas a mono con `tools/sonidos.mjs`. **Falta confirmar la licencia en la ficha de cada una** antes de publicar el juego.
+Grabaciones de [Freesound](https://freesound.org), en `assets/audio/sfx/`. **Modificadas:** recortadas y, casi todas, pasadas a mono y subidas de volumen con `tools/sonidos.mjs`. **Falta confirmar la licencia en la ficha de cada una** antes de publicar el juego.
 
 | Grabación | Uso | Autor | Licencia |
 |---|---|---|---|
