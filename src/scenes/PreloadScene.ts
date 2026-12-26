@@ -11,7 +11,7 @@ import { BOSS_GAMES } from '../bossgames/registry';
 import type { PreviewClient } from '../dev/clientFromUrl';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { es } from '../i18n/es';
-import { LOCK_TEXTURE, SHUTTER_TEXTURE } from '../ui/boss/ShutterView';
+import { DENT_TEXTURE, KEY_TEXTURE, LOCK_TEXTURE, SHUTTER_TEXTURE } from '../ui/boss/ShutterView';
 import { BOSS_SPRITES, BOSS_TABLES, BOSS_WORLDS } from '../ui/boss/bosses';
 import { CLIENT_ART } from '../ui/client/clients';
 import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
@@ -105,6 +105,8 @@ export class PreloadScene extends Phaser.Scene {
       ...BOSS_TABLES,
       SHUTTER_TEXTURE,
       LOCK_TEXTURE,
+      KEY_TEXTURE,
+      DENT_TEXTURE,
       PANSIN_TEXTURE,
       ...Object.values(PANSIN_POSES),
       LETTER_TEXTURE,

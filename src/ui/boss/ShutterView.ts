@@ -1,12 +1,17 @@
 import * as Phaser from 'phaser';
 import { BOSS_UI, COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
 import { es } from '../../i18n/es';
+import { addFadedTexture } from '../cutTexture';
 import { addText } from '../text';
 import type { ShutterFrame } from './cinematic';
 import type { ShutterOpening } from './openings';
 
 export const SHUTTER_TEXTURE = 'persiana_tienda';
 export const LOCK_TEXTURE = 'persiana_candado';
+export const KEY_TEXTURE = 'persiana_llave';
+export const DENT_TEXTURE = 'persiana_bollo';
+/** La parte del bollo que se ve entera; el resto se funde con la chapa. */
+const DENT_SOLID = 0.66;
 /** Dónde tiene el ojo la imagen del candado, de 0 a 1. */
 const KEYHOLE = { x: 0.5, y: 0.73 };
 /** Sobra por todos lados, para que ni el rebote ni la sacudida enseñen la tienda. */
@@ -22,7 +27,7 @@ const DENTS = [
   { x: 450, y: 200, radius: 104, word: { x: 470, y: 82, tilt: -0.08 } },
 ];
 const DUST = 26;
-/** El gris de la imagen, para los bollos y el rollo. */
+/** El gris de la imagen, para el rollo. */
 const METAL = { fill: 0x74807f, shine: 0xaab2ad };
 
 const WORD_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
@@ -37,13 +42,12 @@ const WORD_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
 /** La persiana metálica de la tienda. No decide cuándo pasa nada. */
 export class ShutterView {
   private readonly door: Phaser.GameObjects.Container;
-  private readonly dents: Phaser.GameObjects.Graphics;
-  private readonly dress: Phaser.GameObjects.Graphics;
+  private readonly dents: Phaser.GameObjects.Image[];
+  private readonly key: Phaser.GameObjects.Image;
   private readonly drum: Phaser.GameObjects.Graphics;
   private readonly dust: Phaser.GameObjects.Graphics;
   private readonly word: Phaser.GameObjects.Text;
   private readonly root: Phaser.GameObjects.Container;
-  private drawnDents = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -53,16 +57,18 @@ export class ShutterView {
     // Más ancha que la pantalla más ancha; lo que sobra de alto se queda por arriba.
     const body = scene.add.image(WIDE.x, GAME_HEIGHT, SHUTTER_TEXTURE).setOrigin(0, 1);
     body.setScale(WIDE.width / body.width);
-    this.dents = scene.add.graphics();
-    this.dress = scene.add.graphics();
-    this.door = scene.add.container(0, 0, [body, this.dents]);
+    const dent = addFadedTexture(scene, DENT_TEXTURE, 'persiana-bollo-fundido', DENT_SOLID);
+    this.dents = DENTS.map(({ x, y }) => scene.add.image(x, y, dent));
+    // La punta en el origen: es lo que entra en la cerradura.
+    this.key = scene.add.image(0, 0, KEY_TEXTURE).setOrigin(0.4, 0.97).setScale(0.5);
+    this.door = scene.add.container(0, 0, [body, ...this.dents]);
     if (opening.lock) {
       const { x, y } = opening.lock;
       this.door.add(
         scene.add.image(x, y, LOCK_TEXTURE).setOrigin(KEYHOLE.x, KEYHOLE.y).setScale(0.5),
       );
     }
-    this.door.add(this.dress);
+    this.door.add(this.key);
     this.drum = scene.add.graphics();
     this.dust = scene.add.graphics();
     this.word = addText(scene, 0, 0, '', WORD_STYLE).setOrigin(0.5);
@@ -99,16 +105,13 @@ export class ShutterView {
 
     // El último bollo salta un poco más de la cuenta al salir.
     const fresh = knocks > 0 && sinceKnockMs < 160 ? 1.35 - (sinceKnockMs / 160) * 0.35 : 1;
-    if (knocks !== this.drawnDents || fresh !== 1 || sinceKnockMs < 240) {
-      this.drawnDents = knocks;
-      this.dents.clear();
-      DENTS.slice(0, knocks).forEach((dent, i) =>
-        drawDent(this.dents, dent, i === knocks - 1 ? fresh : 1),
-      );
-    }
+    this.dents.forEach((image, i) => {
+      const size = (DENTS[i]!.radius * 2.2) / image.width;
+      image.setVisible(i < knocks).setScale(size * (i === knocks - 1 ? fresh : 1));
+    });
 
-    this.dress.clear();
-    this.opening.dress?.(this.dress, open);
+    this.key.setVisible(open > 0 && this.opening.turnKey !== undefined);
+    this.opening.turnKey?.(this.key, open);
     this.drawDrum(lift);
     this.drawDust(sinceLandMs);
     this.showWord(knocks, sinceKnockMs < burstMs, open);
@@ -164,47 +167,5 @@ export class ShutterView {
     } else if (said) {
       this.word.setText(es.boss.shutter[said.key]).setPosition(said.x, said.y).setRotation(-0.1);
     }
-  }
-}
-
-/** Un bollo hacia fuera: brillo arriba a la izquierda, sombra al otro lado y las lamas arrugadas. */
-function drawDent(
-  g: Phaser.GameObjects.Graphics,
-  { x, y, radius }: { x: number; y: number; radius: number },
-  scale: number,
-): void {
-  const r = radius * scale;
-  const blob = (dx: number, dy: number, size: number) =>
-    Array.from({ length: 14 }, (_, i) => {
-      const angle = (i / 14) * Math.PI * 2;
-      const reach = size * (0.9 + 0.14 * Math.sin(i * 7.3 + radius));
-      return new Phaser.Math.Vector2(
-        x + dx + Math.cos(angle) * reach,
-        y + dy + Math.sin(angle) * reach * 0.82,
-      );
-    });
-  g.fillStyle(COLORS.ink, 0.55).fillPoints(blob(r * 0.12, r * 0.14, r), true);
-  g.fillStyle(METAL.fill).fillPoints(blob(0, 0, r * 0.9), true);
-  g.fillStyle(METAL.shine, 0.75).fillPoints(blob(-r * 0.2, -r * 0.2, r * 0.5), true);
-  g.lineStyle(4, COLORS.ink).strokePoints(blob(0, 0, r * 0.9), true);
-
-  // Las lamas se abomban sobre él.
-  g.lineStyle(3, COLORS.ink, 0.8);
-  for (const row of [-0.36, 0.06, 0.46]) {
-    const half = r * 0.78 * Math.sqrt(1 - row * row);
-    g.beginPath();
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 5 - 1;
-      const at = y + row * r + (1 - t * t) * r * 0.2 * (row < 0 ? -1 : 1);
-      if (i === 0) g.moveTo(x + t * half, at);
-      else g.lineTo(x + t * half, at);
-    }
-    g.strokePath();
-  }
-  // Grietas.
-  for (let i = 0; i < 7; i++) {
-    const angle = (i / 7) * Math.PI * 2 + radius;
-    const [cos, sin] = [Math.cos(angle), Math.sin(angle) * 0.82];
-    g.lineBetween(x + cos * r, y + sin * r, x + cos * r * 1.32, y + sin * r * 1.32);
   }
 }

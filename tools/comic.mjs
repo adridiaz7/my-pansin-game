@@ -91,14 +91,21 @@ function porManchas(marcado, ancho, fn) {
 /**
  * Carga la franja y deja transparente el fondo, también el atrapado entre brazos o tras un cristal.
  * `aire` (ficha): píxeles que sube la franja si el personaje roza el borde de arriba.
+ * `escala` (ficha): encoge la imagen antes de cortar, para que quepa más cuerpo; el fondo rellena los lados.
  */
-async function cargar(imagen, { aire = 0, huecos = true } = {}) {
+async function cargar(imagen, { aire = 0, escala = 1, huecos = true } = {}) {
   const desde = Math.round(ORIGINAL.alto * RECORTE.desde);
   const height = Math.round(ORIGINAL.alto * RECORTE.hasta) - desde;
   const top = desde - aire;
   const width = ORIGINAL.ancho;
-  const data = await sharp(imagen)
-    .resize(ORIGINAL.ancho, ORIGINAL.alto, { fit: 'fill' })
+  const ancho = Math.round(ORIGINAL.ancho * escala);
+  const lado = Math.floor((width - ancho) / 2);
+  const entera = await sharp(imagen)
+    .resize(ancho, Math.round(ORIGINAL.alto * escala), { fit: 'fill' })
+    .extend({ left: lado, right: width - ancho - lado, extendWith: 'copy' })
+    .png()
+    .toBuffer();
+  const data = await sharp(entera)
     .extract({ left: 0, top, width, height })
     .ensureAlpha()
     .raw()
