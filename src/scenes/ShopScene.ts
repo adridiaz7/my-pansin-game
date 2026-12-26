@@ -90,7 +90,7 @@ import { createMicrogameLauncher, type StepDifficulty } from '../ui/shop/microga
 import type { StepLauncher } from '../ui/shop/orderRunner';
 import { OrderBubble } from '../ui/shop/OrderBubble';
 import { createOrderRunner, type OrderRunner } from '../ui/shop/orderRunner';
-import { BUBBLE, SLOT_X, slotRect } from '../ui/shop/queueLayout';
+import { BUBBLE, slotRect } from '../ui/shop/queueLayout';
 import { createQueueModel, type Actor, type QueueModel } from '../ui/shop/queueModel';
 import { QueueView } from '../ui/shop/QueueView';
 import { createGuidedOrder } from '../ui/story/guidedOrder';
@@ -757,9 +757,11 @@ export class ShopScene extends Phaser.Scene {
       this.queue.leave(customer.id, 'lost');
     });
     bus.on('moneyEarned', ({ total, speedTip, perfectTip, incidentTip }) => {
-      hud.float(SLOT_X[0]!, 58, `+${total}`, 26);
+      // Donde estaba el bocadillo: encima del cliente taparía su cara contenta.
+      const x = BUBBLE.x + BUBBLE.width / 2;
+      hud.float(x, 58, `+${total}`, 26);
       const tip = speedTip + perfectTip + incidentTip;
-      if (tip > 0) hud.float(SLOT_X[0]!, 82, es.day.tip(tip), 13);
+      if (tip > 0) hud.float(x, 82, es.day.tip(tip), 13);
     });
     bus.on('reputationChanged', ({ from, to }) => hud.flash(to > from));
     bus.on('goalReached', () => hud.notice(es.day.goalReached));

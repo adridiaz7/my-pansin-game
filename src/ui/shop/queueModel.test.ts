@@ -56,9 +56,23 @@ describe('movimiento de la cola', () => {
     run(model, 3000);
     model.leave(1, 'served');
     model.sync([customer(2)]);
-    run(model, 100);
+    // Primero deja celebrar al servido.
+    run(model, 350);
     expect(actor(model, 2)!.x).toBeLessThan(SLOT_X[1]!);
     expect(actor(model, 2)!.x).toBeGreaterThan(SLOT_X[0]!);
+  });
+
+  it('el servido celebra en su sitio medio segundo, y la cola le deja un momento', () => {
+    const model = createQueueModel();
+    model.sync([customer(1), customer(2)]);
+    run(model, 3000);
+    model.leave(1, 'served');
+    model.sync([customer(2)]);
+    run(model, 200);
+    expect(actor(model, 2)!.x).toBe(SLOT_X[1]);
+    run(model, 300);
+    expect(actor(model, 1)!.x).toBe(SLOT_X[0]);
+    expect(actor(model, 2)!.x).toBeLessThan(SLOT_X[1]!);
   });
 
   it('el servido se va contento por la izquierda y desaparece', () => {
@@ -67,7 +81,7 @@ describe('movimiento de la cola', () => {
     run(model, 3000);
     model.leave(1, 'served');
     model.sync([]);
-    run(model, 600);
+    run(model, 800);
     expect(actor(model, 1)).toMatchObject({ leaving: 'served', mood: 'calm' });
     expect(actor(model, 1)!.x).toBeLessThan(SLOT_X[0]!);
     run(model, 3000);
