@@ -48,4 +48,8 @@ monociclo el suelo corre un 15 % más: los charcos entran más tarde en pantalla
 
 ## Assets
 
-Ninguno: todo se dibuja por código con la paleta.
+Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/saltar_*.mjs` con
+`node tools/comic.mjs --objeto=<nombre> src/microgames/saltar/assets`.
+
+La barra en sus cuatro gestos, la zapatilla y el monociclo, que se arma con la rueda y el sillín. Las piernas, el
+suelo y los charcos van por código.

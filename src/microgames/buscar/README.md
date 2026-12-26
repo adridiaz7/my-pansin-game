@@ -56,8 +56,8 @@ llevan colores apagados para que destaque lo que se busca.
 
 ## Assets
 
-Las gafas y la dentadura son imágenes (`assets/`), con sus imitaciones y sus remates (huevos fritos y mazorca).
-Salen de las dos hojas del autor con `node tools/comic.mjs --objeto=buscar_<nombre> src/microgames/buscar/assets`.
+Lo perdido, sus imitaciones, los remates y los diez trastos son imágenes (`assets/`).
+Salen de las hojas del autor con `node tools/comic.mjs --objeto=buscar_<nombre> src/microgames/buscar/assets`.
 Lo que tienen en común sus fichas está en `tools/objetos/_buscar.mjs`, que retoca la hoja antes del filtro:
 
 | Retoque | Por qué |
@@ -71,12 +71,12 @@ Lo que tienen en común sus fichas está en `tools/objetos/_buscar.mjs`, que ret
 Los archivos van al triple de su tamaño en el montón, porque el bocadillo y la cara los enseñan más grandes.
 En Destapa, la punta es el extremo de la misma imagen, recortada.
 
-El rosario, la máscara, sus imitaciones, los personajes y los diez trastos siguen dibujados por código.
+Los personajes siguen dibujados por código.
 
 ## Archivos
 
 - `logic.ts`: reglas, reparto del montón y zonas tocables, sin Phaser. Tests en `logic.test.ts`.
-- `art.ts`: qué imagen es cada cosa de las gafas y la dentadura, a qué tamaño, hacia dónde mira y su punta.
-- `items.ts`: el dibujo de los trastos. `lost.ts`: el del rosario y la máscara. `faces.ts`: el de los personajes.
+- `art.ts`: qué imagen es cada cosa, a qué tamaño, hacia dónde mira y su punta.
+- `faces.ts`: el dibujo de los personajes.
 - `view.ts`: coloca y anima según la lógica.
 - `index.ts`: contrato y bot.

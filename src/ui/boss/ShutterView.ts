@@ -19,6 +19,8 @@ const DENTS = [
   { x: 450, y: 200, radius: 104, word: { x: 470, y: 82, tilt: -0.08 } },
 ];
 const DUST = 26;
+/** El gris de la imagen, para los bollos y el rollo. */
+const METAL = { fill: 0x74807f, shine: 0xaab2ad };
 
 const WORD_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: 'monospace',
@@ -112,9 +114,9 @@ export class ShutterView {
     // Su sombra sobre lo que queda colgando, para que se vea que sobresale.
     g.fillStyle(COLORS.ink, 0.35).fillRect(x, height, width, 22);
     g.fillStyle(COLORS.ink).fillRect(x, -MARGIN, width, height + MARGIN + 7);
-    g.fillStyle(COLORS.sweat).fillRect(x, -MARGIN, width, height + MARGIN);
+    g.fillStyle(METAL.fill).fillRect(x, -MARGIN, width, height + MARGIN);
     g.fillStyle(COLORS.ink, 0.35).fillRect(x, -MARGIN, width, height * 0.16 + MARGIN);
-    g.fillStyle(COLORS.sweatShine, 0.75).fillRect(x, height * 0.24, width, height * 0.2);
+    g.fillStyle(METAL.shine, 0.75).fillRect(x, height * 0.24, width, height * 0.2);
     g.fillStyle(COLORS.ink, 0.25).fillRect(x, height * 0.62, width, height * 0.38);
     g.fillStyle(COLORS.ink, 0.3).fillRect(x, height * 0.82, width, height * 0.18);
     // Las vueltas, que giran mientras sube.
@@ -172,8 +174,8 @@ function drawDent(
       );
     });
   g.fillStyle(COLORS.ink, 0.55).fillPoints(blob(r * 0.12, r * 0.14, r), true);
-  g.fillStyle(COLORS.sweat).fillPoints(blob(0, 0, r * 0.9), true);
-  g.fillStyle(COLORS.sweatShine, 0.75).fillPoints(blob(-r * 0.2, -r * 0.2, r * 0.5), true);
+  g.fillStyle(METAL.fill).fillPoints(blob(0, 0, r * 0.9), true);
+  g.fillStyle(METAL.shine, 0.75).fillPoints(blob(-r * 0.2, -r * 0.2, r * 0.5), true);
   g.lineStyle(4, COLORS.ink).strokePoints(blob(0, 0, r * 0.9), true);
 
   // Las lamas se abomban sobre él.

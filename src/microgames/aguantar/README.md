@@ -54,8 +54,11 @@ números están juntos al principio de `logic.ts`.
 
 ## Assets
 
-Ninguno: todo se dibuja por código. Imágenes pendientes (del autor): Pansin asomado a la rendija, con sus
-dedos; Pansin en el váter; las manos del aprendiz; la puerta con el corazón y su pestillo; la nube de peste.
+Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/aguantar_*.mjs` con
+`node tools/comic.mjs --objeto=<nombre> src/microgames/aguantar/assets`.
+
+Pansin a la rendija y en el trono, sus dedos, las manos del aprendiz, la puerta y la nube de peste. La pared, el
+pestillo y el sudor van por código.
 
 ## Archivos
 

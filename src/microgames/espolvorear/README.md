@@ -49,7 +49,10 @@ No usa el botón de acción. Solo cuenta el primer dedo.
 
 ## Assets
 
-Ninguno: rosquillas, azucarero, bandeja y cinta se dibujan por código.
+Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/espolvorear_*.mjs` con
+`node tools/comic.mjs --objeto=<nombre> src/microgames/espolvorear/assets`.
+
+La rosquilla, el azucarero, la bandeja y la cinta. El azúcar va por código, grano a grano.
 
 ## Qué hace cada archivo
 

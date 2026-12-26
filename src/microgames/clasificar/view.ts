@@ -41,7 +41,9 @@ const BLINK_MS = 200;
 const FLIGHT_MS = 200;
 const ENTER_MS = 140;
 const QUEUE_SCALE = 0.42;
-const SIGN_SCALE = 0.32;
+/** La etiqueta y el bollo que lleva: pequeños, para no tapar la boca ni salirse por abajo. */
+const PLATE_SCALE = 0.84;
+const SIGN_SCALE = 0.27;
 const SIDE_X = 112;
 const FLOOR_GAP = 14;
 const TOILET_Y = 106;
@@ -99,7 +101,7 @@ export class SortingView {
     this.belt = this.graphics();
 
     this.basket = this.piece();
-    const basketSign = this.sign({ id: -1, kind: 'good', look: 'plain' }, 0, -14);
+    const basketSign = this.sign({ id: -1, kind: 'good', look: 'plain' }, 0, -11);
     this.basketBox = this.container(SIDE_X, floor);
     this.basketBox.add([this.basket, ...basketSign]);
     paintBasket(this.basket, 'calm');
@@ -504,7 +506,7 @@ export class SortingView {
 
   /** La etiqueta de un cubo: su bollo en pequeño sobre un cartel. */
   private sign(bun: Bun, x: number, y: number): (Graphics | Piece)[] {
-    const plate = this.graphics().setPosition(x, y);
+    const plate = this.graphics().setPosition(x, y).setScale(PLATE_SCALE);
     paintSign(plate, 76);
     const icon = paintBun(this.piece(), bun.kind, bun.look).setPosition(x, y);
     return [plate, icon.setScale(SIGN_SCALE)];

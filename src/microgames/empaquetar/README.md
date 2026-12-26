@@ -53,7 +53,11 @@ piezas todas iguales, se sortea qué tipos salen y después cómo se colocan. As
 
 ## Assets
 
-Ninguno: todo se dibuja por código.
+Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/empaquetar_*.mjs` con
+`node tools/comic.mjs --objeto=<nombre> src/microgames/empaquetar/assets`.
+
+La caja (una sola imagen, partida en tapa y fondo), el lazo y las cuatro piezas. El papel de la caja cerrada va
+por código.
 
 ## Archivos
 
