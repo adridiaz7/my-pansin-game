@@ -60,11 +60,13 @@ describe('selección de sonidos', () => {
     expect(resolved?.source).toMatchObject({ variant: { id: 'acierto-3' } });
   });
 
-  it('puede apuntar a un archivo grabado', () => {
-    expect(resolveSound('caja', { caja: { file: 'caja.ogg' } })).toEqual({
-      source: { kind: 'file', url: 'caja.ogg' },
-      provisional: false,
+  it('una grabación lleva su sustituto; una receta por capas no lo necesita', () => {
+    expect(resolveSound('intro.zapato', {})?.source).toMatchObject({
+      kind: 'recorded',
+      sound: { kind: 'clip', id: '411198' },
+      fallback: { id: 'plop-1' },
     });
+    expect(resolveSound('intro.chichon', {})?.source).not.toHaveProperty('fallback');
   });
 
   it('un nombre sin efecto no resuelve, ni aunque sea una propiedad de cualquier objeto', () => {

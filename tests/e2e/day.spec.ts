@@ -21,7 +21,8 @@ import { es } from '../../src/i18n/es';
 import { daySeed, repeatDay, startCampaign, type Campaign } from '../../src/ui/day/campaign';
 import { RESTART_BUTTON, RESTART_CONFIRM, resultButtons } from '../../src/ui/day/panelLayout';
 import { BUBBLE } from '../../src/ui/shop/queueLayout';
-import { offeredProducts, openGame } from './harness';
+import { SKIP_BUTTON } from '../../src/ui/story/storyLayout';
+import { offeredProducts, openGame, skipEnding } from './harness';
 
 /** Un día entero en el navegador: presentación, servicio, cierre y evaluación. */
 type DayWindow = Window & {
@@ -410,6 +411,7 @@ for (const [name, pot] of [
     await letItEnd(page);
     await shot(page, `18-evaluacion-${name}`);
     await press(page, 'next');
+    await skipEnding(page, () => tap(page, center(SKIP_BUTTON)));
     await expect.poll(async () => (await state(page)).phase).toBe('weekOver');
     await shot(page, `19-final-${name}`);
     const texts = await page.evaluate(() =>
@@ -460,8 +462,10 @@ test('tras el día 7 se acaba la semana y se puede empezar de nuevo', async ({ p
   const errors = await openGame(page, `${SHORT}&intro=0&dia=7`);
   await letItEnd(page);
   await press(page, 'next');
+  await skipEnding(page, () => tap(page, center(SKIP_BUTTON)));
   await expect.poll(async () => (await state(page)).phase).toBe('weekOver');
   await shot(page, '06-fin-de-semana');
+  await page.waitForTimeout(DAY_UI.pressGuardMs + 200);
   await tap(page, center(RESTART_BUTTON));
   await page.waitForTimeout(DAY_UI.pressGuardMs + 200);
   await tap(page, center(RESTART_CONFIRM.erase));

@@ -160,7 +160,7 @@ test('la primera vez: «Toca», «Anoche», el título golpe a golpe y el menú;
     ]),
   );
   expect(await sounds(page)).toEqual(
-    expect.arrayContaining(['portazo-1', 'pedoSismico-1', 'encajar-1']),
+    expect.arrayContaining(['intro.tablon', 'intro.shitty', 'intro.carteles']),
   );
   await shot(page, '09-menu');
 
@@ -252,7 +252,7 @@ test('Infinito está cerrado: se menea y suena, sin entrar', async ({ page }) =>
   await advance(page, 120);
   await shot(page, '13-infinito-cerrado');
   expect(await menuPhase(page)).toBe('menu');
-  expect((await sounds(page)).some((sound) => sound.startsWith('derrumbe'))).toBe(true);
+  expect(await sounds(page)).toContain('intro.obras');
   expect(errors).toEqual([]);
 });
 
@@ -262,7 +262,7 @@ test('Pansin hace ruido de vez en cuando', async ({ page }) => {
   const before = (await sounds(page)).length;
   await advance(page, MENU.noise.firstMs[1]);
   const heard = (await sounds(page)).slice(before);
-  expect(heard.some((sound) => /^(tripas|pedoSismico)/.test(sound))).toBe(true);
+  expect(heard.some((sound) => /^intro\.(tripas|pedo)$/.test(sound))).toBe(true);
   await advance(page, 300);
   await shot(page, '14-ruido');
   expect(errors).toEqual([]);

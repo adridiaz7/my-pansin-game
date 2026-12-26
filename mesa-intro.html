@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mesa de la intro · Pansin (desarrollo)</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 1120px;
+        padding: 16px;
+        font-family: system-ui, sans-serif;
+        background: #fff7e6;
+        color: #2b1d0e;
+        line-height: 1.4;
+      }
+      .barra {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+        padding: 8px 0;
+        background: #fff7e6;
+        border-bottom: 2px solid #2b1d0e;
+      }
+      .ficha {
+        margin: 12px 0;
+        padding: 10px 14px;
+        border: 2px solid #2b1d0e;
+        border-radius: 10px;
+        background: #fffdf7;
+      }
+      h3,
+      h4,
+      .uso {
+        margin: 0 0 6px;
+      }
+      .uso {
+        color: #6b5a48;
+      }
+      .columnas {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+        gap: 8px 28px;
+      }
+      .fila {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        padding: 3px 0;
+      }
+      .tema {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 12px;
+        align-items: center;
+        padding: 6px 0;
+        border-top: 1px solid #e6d8ba;
+      }
+      em {
+        color: #9a5a00;
+      }
+      audio,
+      .nota,
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      textarea {
+        height: 16em;
+      }
+      iframe {
+        max-width: 100%;
+      }
+      button {
+        font: inherit;
+        padding: 2px 10px;
+        cursor: pointer;
+      }
+      @media (max-width: 700px) {
+        .tema {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Mesa de la intro</h1>
+    <p>
+      Todo lo que suena desde el primer toque hasta el día 1, en orden. Lo que marcas y escribes se
+      guarda solo en este navegador. Los sonidos reales (Freesound) y la música (Kevin MacLeod, CC
+      BY 4.0) se escuchan desde su web: «Cargar» conecta con Freesound.
+    </p>
+    <main id="mesa">Cargando…</main>
+    <script type="module" src="/src/dev/mesaIntro.ts"></script>
+  </body>
+</html>

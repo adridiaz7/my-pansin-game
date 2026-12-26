@@ -4,7 +4,8 @@ import type { ShopScene } from '../../src/scenes/ShopScene';
 import { es } from '../../src/i18n/es';
 import { RESTART_BUTTON, RESTART_CONFIRM, resultButtons } from '../../src/ui/day/panelLayout';
 import { CONFIRM_BUTTONS, signRects } from '../../src/ui/menu/menuLayout';
-import { openGame } from './harness';
+import { SKIP_BUTTON } from '../../src/ui/story/storyLayout';
+import { openGame, skipEnding } from './harness';
 import { advance, menuPhase, reachMenu } from './menuHarness';
 
 /**
@@ -208,10 +209,12 @@ test('con la semana terminada se puede volver a ver el final', async ({ page }) 
   await shot(page, '04-semana-terminada');
   await tap(page, CONTINUE!);
   await shopIsOpen(page);
-  expect((await state(page)).phase).toBe('weekOver');
+  await skipEnding(page, () => tap(page, SKIP_BUTTON));
+  await expect.poll(async () => (await state(page)).phase).toBe('weekOver');
   expect(await texts(page, 'shop')).toContain(es.day.endings.full.title);
   await shot(page, '05-final');
 
+  await settle(page);
   // Un doble toque no borra: hay que contestar a la pregunta.
   await tap(page, RESTART_BUTTON);
   await tap(page, RESTART_CONFIRM.erase);

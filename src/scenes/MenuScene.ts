@@ -5,6 +5,8 @@
 import * as Phaser from 'phaser';
 import type { GameAudio } from '../audio/gameAudio';
 import { MOMENTS } from '../audio/moments';
+import { MENU_MUSIC } from '../audio/music';
+import { RECORDED_NAMES } from '../audio/recorded';
 import { ANOCHE, COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH, MENU } from '../config';
 import { STORY_FINISHED_DAY } from '../core/save';
 import type { Clock } from '../core/clock';
@@ -30,7 +32,7 @@ import {
   type SignId,
 } from '../ui/menu/menuLayout';
 import { createPansinNoises, type PansinNoises } from '../ui/menu/pansinNoises';
-import { titleDropFrame, titleSounds } from '../ui/menu/titleDrop';
+import { TITLE_MUSIC_MS, titleDropFrame, titleSounds } from '../ui/menu/titleDrop';
 import { createSign, TitleView } from '../ui/menu/TitleView';
 import { followSafeZone } from '../ui/safeZone';
 import type { GameSave } from '../ui/save/gameSave';
@@ -66,6 +68,7 @@ export class MenuScene extends Phaser.Scene {
   private panelKey = '';
   /** Si se llegó a la calle desde el negro de «Toca». */
   private fromBlack = false;
+  private dawning = false;
 
   constructor() {
     super(MenuScene.KEY);
@@ -86,8 +89,9 @@ export class MenuScene extends Phaser.Scene {
     this.noises = createPansinNoises(createRng(`${seed}/menu`));
     this.panel = [];
     this.panelKey = '';
-    this.fromBlack = false;
+    this.fromBlack = this.dawning = false;
     this.build(saved);
+    this.audio.load(RECORDED_NAMES);
 
     const input = this.registry.get('input') as InputManager;
     const offs = [
@@ -118,6 +122,7 @@ export class MenuScene extends Phaser.Scene {
       if (sound) this.play([sound]);
     }
     this.apply(effects);
+    this.playMusic();
     this.draw();
   }
 
@@ -143,9 +148,20 @@ export class MenuScene extends Phaser.Scene {
     for (const sound of sounds) this.audio.play(sound);
   }
 
+  /** La sintonía, desde el golpe de SHITTY hasta que amanece; entonces, el gallo. */
+  private playMusic(): void {
+    const { phase, dropMs } = this.flow;
+    if (phase === 'dawn' && !this.dawning) this.audio.play('intro.amanece');
+    this.dawning = phase === 'dawn';
+    const showing = ['drop', 'menu', 'confirm', 'settings'].includes(phase);
+    this.audio.music(showing && dropMs >= TITLE_MUSIC_MS ? MENU_MUSIC : null);
+  }
+
   private tap(position: PointerPosition): void {
     const before = this.flow.phase;
     this.apply(this.flow.press(this.buttonAt(position)));
+    // Saltada: que no sigan los grillos.
+    if (before === 'anoche' && this.flow.phase !== 'anoche') this.audio.cut();
     if (before === 'toca' && this.flow.phase === 'drop') this.fromBlack = true;
   }
 
@@ -168,7 +184,7 @@ export class MenuScene extends Phaser.Scene {
   private apply(effects: MenuEffect[]): void {
     for (const effect of effects) {
       if (effect === 'button') this.audio.play(MOMENTS.button);
-      else if (effect === 'wobble') this.audio.play('derrumbe');
+      else if (effect === 'wobble') this.audio.play('intro.obras');
       else if (effect === 'toggleSound') {
         this.audio.toggleMuted();
         this.audio.play(MOMENTS.button);
@@ -197,6 +213,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private openShop(): void {
+    this.audio.music(null);
     // Que un doble toque no abra el día sin leer su presentación.
     this.registry.set('panelGuard', true);
     this.scene.start('shop');

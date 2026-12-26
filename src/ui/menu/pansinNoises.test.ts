@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findEffect } from '../../audio/sfx';
+import { resolveSound } from '../../audio/seleccion';
 import { MENU } from '../../config';
 import { createRng } from '../../core/rng';
 import { createPansinNoises } from './pansinNoises';
@@ -24,7 +24,7 @@ describe('los ruidos de Pansin en el menú', () => {
       expect(gap).toBeGreaterThanOrEqual(MENU.noise.gapMs[0] - 16);
       expect(gap).toBeLessThanOrEqual(MENU.noise.gapMs[1] + 16);
     });
-    for (const { sound } of heard) expect(findEffect(sound), sound).toBeDefined();
+    for (const { sound } of heard) expect(resolveSound(sound), sound).toBeDefined();
   });
 
   it('con la misma semilla, los mismos; con otra, otros', () => {

@@ -14,6 +14,9 @@ export const BOSS_MUSIC: Readonly<Record<BossId, string>> = {
   dormilon: 'Enchanted Valley',
 };
 
+/** La sintonía: el título y el menú. */
+export const MENU_MUSIC = 'Farting Around';
+
 /**
  * Cuánto se baja cada tema para que todos suenen parecido: unos vienen grabados mucho más fuertes que
  * otros. Los que no están se quedan igual.

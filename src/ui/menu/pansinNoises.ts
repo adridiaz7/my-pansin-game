@@ -18,8 +18,8 @@ export interface PansinNoises {
 }
 
 const NOISES = [
-  { sound: 'tripas', word: 'cramp' },
-  { sound: 'pedoSismico', word: 'fart' },
+  { sound: 'intro.tripas', word: 'cramp' },
+  { sound: 'intro.pedo', word: 'fart' },
 ] as const;
 const RAMP_MS = 200;
 

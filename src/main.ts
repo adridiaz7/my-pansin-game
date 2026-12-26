@@ -7,7 +7,9 @@ import {
   GAME_HEIGHT,
   GAME_WIDTH,
   RENDER_SCALE,
+  RANSOM,
 } from './config';
+import { STORY_FINISHED_DAY } from './core/save';
 import { createClock } from './core/clock';
 import { createRng } from './core/rng';
 import type { DayParams } from './dev/dayParams';
@@ -118,7 +120,12 @@ const testRun = isTestRun(params, import.meta.env.DEV);
 game.registry.set('save', createGameSave(testRun ? null : createStorage()));
 // Si hay partida guardada, MenuScene cambia esta semana por ella. La hora solo elige la semilla: con `?seed=` la partida es repetible.
 const campaign = startCampaign(params.get('seed') ?? String(Date.now()), firstDay);
-game.registry.set('campaign', { ...campaign, pot: dayParams.pot ?? campaign.pot });
+const potOf = { full: RANSOM.total, partial: Math.round(RANSOM.total * 0.8), failed: 700 };
+game.registry.set('campaign', {
+  ...campaign,
+  ...(dayParams.ending && { day: STORY_FINISHED_DAY, pot: potOf[dayParams.ending] }),
+  ...(dayParams.pot !== undefined && { pot: dayParams.pot }),
+});
 
 // Solo en desarrollo se apunta lo que suena, para los tests en navegador.
 const soundLog: PlayedSound[] = [];
@@ -233,7 +240,7 @@ if (import.meta.env.DEV) {
           ? (game.scene.getScene(MenuScene.KEY) as MenuScene).snapshot()
           : null,
       sounds: () =>
-        soundLog.map(({ source }) => (source.kind === 'zzfx' ? source.variant.id : source.url)),
+        soundLog.map(({ source }) => (source.kind === 'zzfx' ? source.variant.id : source.name)),
       speech: () => [...speechLog],
       music: () => playing,
       /** Adelanta el tiempo simulado sin esperar; respeta la pausa y el paso máximo del reloj. */

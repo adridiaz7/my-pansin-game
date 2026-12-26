@@ -12,6 +12,8 @@ export interface AnocheFrame {
   /** El cartel «Anoche», de 0 a 1; como todos los textos. */
   card: number;
   bedroomLight: number;
+  /** Sin él, encendida: en «Anoche» no se apaga. */
+  bathroomLight?: number;
   /** Vaivén de la ventana del baño, en píxeles. */
   windowShake: number;
   pansin: {
@@ -132,23 +134,23 @@ export function anocheFrame(ms: number): AnocheFrame {
   };
 }
 
-/** Los ruidos de la escena, en orden. Grillos no hay: van solo escritos. */
+/** Los ruidos de la escena, en orden. */
 const CUES: readonly { at: number; sound: string }[] = [
-  { at: at.cramp, sound: 'tripas' },
-  { at: at.fart, sound: 'pedoSismico' },
-  ...at.dwarfs.map((ms) => ({ at: ms, sound: 'pasos' })),
-  { at: at.lightsOut, sound: 'apagon' },
+  // Los grillos, toda la escena.
+  { at: 1, sound: 'intro.noche' },
+  { at: at.cramp, sound: 'intro.tripas' },
+  { at: at.fart, sound: 'intro.pedo' },
+  ...at.dwarfs.map((ms) => ({ at: ms, sound: 'intro.asoman' })),
+  { at: at.lightsOut, sound: 'intro.luz' },
   // Las estrellitas: no pueden con ella.
-  { at: at.lightsOut + 350, sound: 'derrumbe' },
-  { at: at.standUp, sound: 'saltar' },
-  { at: at.growl, sound: 'tripas' },
-  { at: at.no, sound: 'suspiro' },
-  { at: at.relief, sound: 'pedoSismico' },
-  ...Array.from({ length: Math.ceil((at.gone - at.carry) / ANOCHE.stepMs) }, (_, i) => ({
-    at: at.carry + i * ANOCHE.stepMs,
-    sound: 'pasos',
-  })),
-  { at: at.shoe + ANOCHE.shoeFallMs, sound: 'plop' },
+  { at: at.lightsOut + 350, sound: 'intro.chichon' },
+  { at: at.standUp, sound: 'intro.yavoy' },
+  { at: at.growl, sound: 'intro.tripas' },
+  { at: at.sit, sound: 'intro.suspiro' },
+  { at: at.no, sound: 'intro.novoy' },
+  { at: at.relief, sound: 'intro.pedo' },
+  { at: at.carry, sound: 'intro.huida' },
+  { at: at.shoe + ANOCHE.shoeFallMs, sound: 'intro.zapato' },
 ].sort((a, b) => a.at - b.at);
 
 /** Lo que suena después de `fromMs` y hasta `toMs`, incluido. */

@@ -39,13 +39,28 @@ const EVENT_SOUNDS: Partial<Record<DayEventKind, string>> = {
 
 /** Las onomatopeyas escritas de la historia. */
 const STORY_SOUNDS: Record<keyof typeof es.story.sounds, string> = {
-  steps: 'pasos',
-  bell: MOMENTS.customerArrives,
-  cramp: 'banoPansin',
-  fart: 'pedoSismico',
-  waterfall: 'banoPansin',
-  plop: 'banoPansin',
-  slam: 'portazo',
+  steps: 'intro.pasos',
+  bell: 'intro.campanilla',
+  cramp: 'intro.tripas',
+  fart: 'intro.pedo',
+  waterfall: 'intro.plof',
+  plop: 'intro.plof',
+  slam: 'intro.portazo',
+};
+
+/** Lo que suena al empezar un paso de la historia, sin estar escrito. */
+export const STORY_STEP_SOUNDS: Readonly<Record<string, string>> = {
+  'bano-mira': 'intro.carta',
+  mostrador: 'intro.carta',
+  'vineta-1': 'intro.pagina',
+  'vineta-2': 'intro.pagina',
+  'vineta-3': 'intro.pagina',
+  'fin-libro': 'intro.pagina',
+  'final-full-1': 'intro.pagina',
+  'final-partial-1': 'intro.pagina',
+  'final-failed-1': 'intro.pagina',
+  'final-full-3': 'intro.tripas',
+  oferta: 'intro.libro',
 };
 
 export function storySound(text: string): string | undefined {

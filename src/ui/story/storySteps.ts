@@ -1,5 +1,6 @@
 import { DAY, STORY } from '../../config';
 import type { ClientTypeId } from '../../core/clients';
+import type { Ending } from '../../core/ransom';
 import type { ProductId } from '../../core/recipes';
 import { es } from '../../i18n/es';
 import type { Rect } from '../coords';
@@ -62,7 +63,12 @@ export type StoryStep =
       fadeOutMs?: number;
     })
   /** Una escena que corre sola, por tiempo: un toque no la pasa. */
-  | { kind: 'cutscene'; id: string }
+  | {
+      kind: 'cutscene';
+      id: string;
+      /** Uno de los finales; sin él, es «Anoche». */
+      ending?: { ending: Ending; pot: number; price: number };
+    }
   | {
       kind: 'choice';
       guardMs?: number;

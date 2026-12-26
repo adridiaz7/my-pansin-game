@@ -26,6 +26,18 @@ export async function openGame(page: Page, url = '/'): Promise<string[]> {
   return errors;
 }
 
+/** Salta el final de la semana hasta su resumen; `skip` toca el botón de saltar. */
+export async function skipEnding(page: Page, skip: () => Promise<void>): Promise<void> {
+  type Story = { __pansin: { story(): { kind: string } | null } };
+  const kind = () =>
+    page.evaluate(() => (window as unknown as Story).__pansin.story()?.kind ?? null);
+  // Primero la calle y luego la viñeta.
+  for (const step of ['cutscene', 'show']) {
+    await expect.poll(kind).toBe(step);
+    await skip();
+  }
+}
+
 /** Cuántas imágenes hay en pantalla sin cargar: Phaser no da error, pinta un cuadrado de aviso. */
 export const missingImages = (page: Page) =>
   page.evaluate(() => {

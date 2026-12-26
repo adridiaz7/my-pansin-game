@@ -111,7 +111,13 @@ test('se ve entera, con sus sonidos, y enlaza con la intro', async ({ page }) =>
   await goTo(page, at.end);
   await expect.poll(() => stepId(page)).toBe('negro');
   expect(await sounds(page)).toEqual(
-    expect.arrayContaining(['pedoSismico-1', 'pasos-1', 'apagon-2', 'saltar-2', 'plop-1']),
+    expect.arrayContaining([
+      'intro.pedo',
+      'intro.huida',
+      'intro.luz',
+      'intro.yavoy',
+      'intro.zapato',
+    ]),
   );
   await shot(page, '9-empieza-la-intro');
   expect(errors).toEqual([]);

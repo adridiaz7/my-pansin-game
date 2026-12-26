@@ -24,7 +24,33 @@ Temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licenci
 | Cattails | Música de el pirata | Kevin MacLeod | CC BY 4.0 |
 | Mega Hyper Ultrastorm | Música de el informático | Kevin MacLeod | CC BY 4.0 |
 | Enchanted Valley | Música de el dormilón | Kevin MacLeod | CC BY 4.0 |
+| Farting Around | Título y menú | Kevin MacLeod | CC BY 4.0 |
 
 ### Efectos y voces
 
-Sintéticos y propios (ZzFX, Pink Trombone y Web Audio, generados en código). No hay grabaciones de terceros.
+Los demás efectos y todas las voces son sintéticos y propios (ZzFX, Pink Trombone y Web Audio, generados en código).
+
+Grabaciones de [Freesound](https://freesound.org), en `assets/audio/sfx/`. **Modificadas:** recortadas y, casi todas, pasadas a mono con `tools/sonidos.mjs`. **Falta confirmar la licencia en la ficha de cada una** antes de publicar el juego.
+
+| Grabación | Uso | Autor | Licencia |
+|---|---|---|---|
+| [footsteps on wooden floor](https://freesound.org/s/119914/) | Pasos | ftpalad | CC0 (sin confirmar) |
+| [door slam angrily](https://freesound.org/s/217787/) | Portazo | calvinlee6806 | CC0 (sin confirmar) |
+| [cartoon pop clean](https://freesound.org/s/245645/) | Asoman los enanos | unfa | CC0 (sin confirmar) |
+| [comic book page turn](https://freesound.org/s/257702/) | Páginas del libro | vmgraw | CC0 (sin confirmar) |
+| [light switch on off](https://freesound.org/s/257958/) | Se apaga la luz | fillsoko | CC0 (sin confirmar) |
+| [toilet flushing](https://freesound.org/s/274448/) | Cisterna | lorenzgillner | CC0 (sin confirmar) |
+| [footsteps running away fading](https://freesound.org/s/316924/) | Los enanos corriendo | rudmer_rotteveel | CC0 (sin confirmar) |
+| [wood destruction](https://freesound.org/s/391961/) | Tablones del título | ssierra1202 | CC0 (sin confirmar) |
+| [shoe dropping](https://freesound.org/s/411198/) | Cae el zapato; el saco y la caja en los finales | kcjones321 | CC0 (sin confirmar) |
+| [paper rustle 1](https://freesound.org/s/426816/) | Carta | startowerstudio | CC0 (sin confirmar) |
+| [cricket singing during the night close recording](https://freesound.org/s/467097/) | Grillos de «Anoche» y los finales | felixblume | CC0 (sin confirmar) |
+| [shop door bell](https://freesound.org/s/494565/) | Campanilla | 775noise | CC0 (sin confirmar) |
+| [fart 2](https://freesound.org/s/518699/) | Cae SHITTY | samuelgremaud | CC0 (sin confirmar) |
+| [wet fart](https://freesound.org/s/555418/) | Pedo de Pansin | kuchtaa | CC0 (sin confirmar) |
+| [creaking wood 12](https://freesound.org/s/590147/) | Balanceo del tablón | greg_surr | CC0 (sin confirmar) |
+| [chain rattling](https://freesound.org/s/593458/) | Carteles del menú | georgesavic | CC0 (sin confirmar) |
+| [roosters crowing](https://freesound.org/s/649270/) | Amanece | billschaferjr | CC0 (sin confirmar) |
+| [nonstop stomach growls deep gurgles intensive hunger rumbles tummy monster burps](https://freesound.org/s/695997/) | Tripas de Pansin | samanthacastleberry | CC0 (sin confirmar) |
+| [poop fall into toilet 1](https://freesound.org/s/771698/) | Plof | frenkfurth | CC0 (sin confirmar) |
+| [a male sigh](https://freesound.org/s/799579/) | Suspiro de Pansin | randbsoundbites | CC0 (sin confirmar) |

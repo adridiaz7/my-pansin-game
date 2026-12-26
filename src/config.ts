@@ -563,6 +563,39 @@ export const ANOCHE = {
   shoeFallMs: 420,
 };
 
+/** Los finales (GDD §2.1): la misma calle, siete noches después. En qué milisegundo pasa cada cosa. */
+export const ENDING = {
+  /** Lo común a los tres. */
+  at: {
+    /** Pansin sale con el saco, lo deja, se retuerce y corre al baño. */
+    out: 1700,
+    drop: 3100,
+    cramp: 3500,
+    run: 4500,
+    toilet: 5500,
+    /** Llegan los tres. */
+    dwarfs: 6000,
+    arrived: 7600,
+    /** Cuentan. */
+    count: 7900,
+    verdict: 10_100,
+  },
+  fleeMs: 1300,
+  fadeMs: 700,
+  /** `flee`: se van con el saco. `out`: vuelve a salir Pansin. `end`: ya en negro. */
+  full: {
+    flee: 11_500,
+    carry: 13_200,
+    dropped: 15_800,
+    shout: 16_300,
+    yes: 17_500,
+    out: 18_700,
+    end: 21_300,
+  },
+  partial: { flee: 11_600, back: 13_300, box: 14_400, out: 16_000, end: 19_000 },
+  failed: { flee: 12_200, rain: 13_700, out: 14_900, end: 18_400 },
+};
+
 /** El título que cae sobre la fachada (GDD §2.3) y, detrás, los carteles del menú. */
 export const TITLE_DROP = {
   /** Cuándo empieza a caer cada cosa; `flush` es la cisterna. */

@@ -4,17 +4,14 @@
  * Cada efecto del catálogo (`sfx.ts`) usa lo que ponga `CHOICES`; si no pone nada, su primera
  * variante, PROVISIONAL hasta que el autor elija en las mesas de sonidos.
  */
+import { findRecorded, type RecordedSound } from './recorded';
 import { findEffect, type SfxVariant } from './sfx';
-import type { VoiceId } from './voices';
-
-/** El id de una variante del catálogo (`'acierto-2'`) o un archivo grabado. */
-export type Choice = string | { readonly file: string };
+export { VOICE_CHOICES } from './voiceChoices';
 
 /**
- * Lo elegido, por nombre de efecto. Ejemplo: `acierto: 'acierto-2'`.
- * Los archivos grabados aún no se reproducen (falta cargarlos en `webAudioBackend.ts`).
+ * Lo elegido, por nombre de efecto: el id de una variante del catálogo. Las grabaciones, en `recorded.ts`.
  */
-export const CHOICES: Readonly<Partial<Record<string, Choice>>> = {
+export const CHOICES: Readonly<Partial<Record<string, string>>> = {
   // Selección PROVISIONAL del autor (puede cambiar tras la mesa de sonidos). Sin elegir, siguen
   // sin estar aquí: acierto, finDiaSuperado, finDiaNoSuperado, puertaBano, portazo, pasos,
   // banoPansin, tripas, pedoSismico, estornudo, caja, derrumbe, encajar, pestillo.
@@ -52,32 +49,15 @@ export const CHOICES: Readonly<Partial<Record<string, Choice>>> = {
   abierta: 'abierta-1',
 };
 
-/**
- * Voz elegida por tipo de cliente o personaje (id de la propuesta en `voices.ts`). PROVISIONAL.
- * El luchador no tiene elección: ninguna propuesta le gustó al autor.
- */
-export const VOICE_CHOICES: Readonly<Partial<Record<VoiceId, string>>> = {
-  abuela: 'abuela-1',
-  monja: 'monja-1',
-  bailarina: 'bailarina-1',
-  gallina: 'gallina-1',
-  hamster: 'hamster-2',
-  rana: 'rana-1',
-  vater: 'vater-1',
-  enanos: 'enanos-2',
-  pansin: 'pansin-1',
-  alcalde: 'alcalde-3',
-  bohemio: 'bohemio-4',
-  escritor: 'escritor-4',
-  gigante: 'gigante-4',
-  pirata: 'pirata-4',
-  informatico: 'informatico-4',
-  dormilon: 'dormilon-4',
-};
-
 export type SoundSource =
   | { readonly kind: 'zzfx'; readonly variant: SfxVariant }
-  | { readonly kind: 'file'; readonly url: string };
+  | {
+      readonly kind: 'recorded';
+      readonly name: string;
+      readonly sound: RecordedSound;
+      /** Lo que suena si la grabación no está. */
+      readonly fallback?: SfxVariant;
+    };
 
 export interface ResolvedSound {
   readonly source: SoundSource;
@@ -88,14 +68,21 @@ export interface ResolvedSound {
 /** `undefined` si el nombre no tiene efecto en el catálogo. */
 export function resolveSound(
   name: string,
-  choices: Readonly<Partial<Record<string, Choice>>> = CHOICES,
+  choices: Readonly<Partial<Record<string, string>>> = CHOICES,
 ): ResolvedSound | undefined {
+  const sound = findRecorded(name);
+  if (sound) {
+    const spare =
+      sound.kind === 'clip' && sound.fallback ? resolveSound(sound.fallback) : undefined;
+    const fallback = spare?.source.kind === 'zzfx' ? spare.source.variant : undefined;
+    return {
+      source: { kind: 'recorded', name, sound, ...(fallback && { fallback }) },
+      provisional: false,
+    };
+  }
   const effect = findEffect(name);
   if (!effect) return undefined;
   const choice = Object.hasOwn(choices, name) ? choices[name] : undefined;
-  if (typeof choice === 'object') {
-    return { source: { kind: 'file', url: choice.file }, provisional: false };
-  }
   const chosen = effect.variantes.find((variant) => variant.id === choice);
   const variant = chosen ?? effect.variantes[0]!;
   return { source: { kind: 'zzfx', variant }, provisional: !chosen };

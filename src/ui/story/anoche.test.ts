@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findEffect } from '../../audio/sfx';
+import { resolveSound } from '../../audio/seleccion';
 import { ANOCHE, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
 import { anocheFrame, anocheSounds } from './anoche';
 import { CARRY, DOOR } from './anocheLayout';
@@ -61,7 +61,7 @@ describe('por qué no va', () => {
   it('le rugen las tripas mientras duda: se encoge y tiembla su ventana', () => {
     expect(at.growl).toBeGreaterThanOrEqual(at.doubt);
     expect(at.growl).toBeLessThan(at.sit);
-    expect(heard(at.growl - 1, at.growl)).toEqual(['tripas']);
+    expect(heard(at.growl - 1, at.growl)).toEqual(['intro.tripas']);
     expect(frame(at.growl + 350).pansin.hunch).toBeGreaterThan(0.5);
     expect(frame(at.growl + 350).windowShake).not.toBe(0);
     expect(word(at.growl + 350, 'cramp')).toBe(true);
@@ -70,7 +70,7 @@ describe('por qué no va', () => {
   it('dice que no va y, ya sentado, se le escapa', () => {
     expect(at.relief).toBeGreaterThan(at.no);
     expect(frame(at.relief).pansin).toMatchObject({ pose: 'toilet', rise: 0 });
-    expect(heard(at.relief - 1, at.relief)).toEqual(['pedoSismico']);
+    expect(heard(at.relief - 1, at.relief)).toEqual(['intro.pedo']);
     expect(frame(at.relief + 300).no).toBe(1);
     expect(word(at.relief + 300, 'fart')).toBe(true);
     expect(frame(at.relief + 120).windowShake).not.toBe(0);
@@ -110,22 +110,27 @@ describe('las sombras', () => {
 
 describe('lo que suena', () => {
   it('cada cosa suena una vez, al cruzar su instante', () => {
-    expect(heard(0, at.cramp - 1)).toEqual([]);
-    expect(heard(at.cramp - 1, at.cramp)).toEqual(['tripas']);
+    // Hasta el retortijón, solo los grillos.
+    expect(heard(0, at.cramp - 1)).toEqual(['intro.noche']);
+    expect(heard(at.cramp - 1, at.cramp)).toEqual(['intro.tripas']);
     expect(heard(at.cramp, at.cramp)).toEqual([]);
-    expect(heard(at.fart - 16, at.fart)).toEqual(['pedoSismico']);
+    expect(heard(at.fart - 16, at.fart)).toEqual(['intro.pedo']);
   });
 
-  it('de tres en tres pasitos y luego a la carrera', () => {
-    const count = (from: number, to: number) =>
-      heard(from, to).filter((name) => name === 'pasos').length;
-    expect(count(at.dwarfs[0]! - 1, at.lightsOut)).toBe(3);
-    expect(count(at.carry - 1, at.gone)).toBeGreaterThan(8);
+  it('un ruidito por cada cabezón, y una sola carrera', () => {
+    const count = (name: string) => heard(-1, at.end).filter((sound) => sound === name).length;
+    expect(count('intro.asoman')).toBe(3);
+    expect(count('intro.huida')).toBe(1);
+  });
+
+  it('dice que ya va al levantarse y, tras el suspiro, que no va', () => {
+    expect(heard(at.standUp - 1, at.standUp)).toEqual(['intro.yavoy']);
+    expect(heard(at.sit - 1, at.no)).toEqual(['intro.suspiro', 'intro.novoy']);
   });
 
   it('todo sale del catálogo y no depende de cuántos tramos se pida', () => {
     const whole = heard(-1, at.end);
-    for (const name of whole) expect(findEffect(name), name).toBeDefined();
+    for (const name of whole) expect(resolveSound(name), name).toBeDefined();
     const pieces: string[] = [];
     for (let ms = -1; ms < at.end; ms += 97) pieces.push(...heard(ms, ms + 97));
     expect(pieces).toEqual(whole);

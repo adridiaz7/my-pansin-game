@@ -2,10 +2,8 @@ import * as Phaser from 'phaser';
 import { ANOCHE, COLORS, GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../../config';
 import { es } from '../../i18n/es';
 import type { Rect } from '../coords';
-import { drawBox, inkText } from '../day/panelParts';
-import { addText } from '../text';
 import type { AnocheFrame, AnocheWord } from './anoche';
-import { drawStar } from './anocheArt';
+import { balloon, comicText, drawHeart, drawStar, pop } from './anocheArt';
 import { ANOCHE_SILHOUETTES, ART, BATHROOM, BEDROOM, CARRY } from './anocheLayout';
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -84,7 +82,7 @@ export class AnocheView {
   private readonly yes: Phaser.GameObjects.Container;
   private readonly no: Phaser.GameObjects.Container;
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene) {
     const graphics = () => scene.add.graphics();
     const silhouette = (texture: string) =>
       scene.add
@@ -122,19 +120,21 @@ export class AnocheView {
     this.words = new Map(
       (Object.keys(WORD_PLACES) as AnocheWord[]).map((id) => {
         const { x, y, size, tilt } = WORD_PLACES[id];
-        return [id, this.comicText(x, y, WORD_TEXTS[id], size).setRotation(tilt)];
+        return [id, comicText(scene, x, y, WORD_TEXTS[id], size).setRotation(tilt)];
       }),
     );
-    this.card = this.balloon({ x: 96, y: 24, width: 196, height: 62 }, es.anoche.card, 30);
+    this.card = balloon(scene, { x: 96, y: 24, width: 196, height: 62 }, es.anoche.card, 30);
     const shout = { x: 610, y: 190, width: 290, height: 88 };
-    this.shout = this.balloon(shout, es.anoche.shout, 38, [582, 272]);
-    this.yes = this.balloon(
+    this.shout = balloon(scene, shout, es.anoche.shout, 38, [582, 272]);
+    this.yes = balloon(
+      scene,
       { x: 690, y: 246, width: 214, height: 70 },
       es.anoche.yes,
       32,
       [718, 346],
     );
-    this.no = this.balloon(
+    this.no = balloon(
+      scene,
       { x: 822, y: 288, width: 126, height: 46 },
       es.anoche.no,
       17,
@@ -189,10 +189,10 @@ export class AnocheView {
   }
 
   /** El interior de las dos ventanas: la luz. */
-  private drawRooms({ bedroomLight, windowShake }: AnocheFrame): void {
+  private drawRooms({ bedroomLight, bathroomLight = 1, windowShake }: AnocheFrame): void {
     const g = this.rooms.clear();
     drawRoom(g, BEDROOM, bedroomLight, 0);
-    drawRoom(g, BATHROOM, 1, windowShake);
+    drawRoom(g, BATHROOM, bathroomLight, windowShake);
   }
 
   /** Ella llenando la ventana, los cabezones que asoman y, a oscuras, solo sus ojos. */
@@ -229,7 +229,8 @@ export class AnocheView {
     });
   }
 
-  private drawPansin({ pansin, ms, windowShake }: AnocheFrame): void {
+  private drawPansin({ pansin, ms, windowShake, bathroomLight = 1 }: AnocheFrame): void {
+    this.pansin.setVisible(bathroomLight > 0).setAlpha(bathroomLight);
     const { pose, rise, hunch } = pansin;
     const texture = ANOCHE_SILHOUETTES[pose];
     if (this.pansin.texture.key !== texture) this.pansin.setTexture(texture);
@@ -368,39 +369,6 @@ export class AnocheView {
       drawStar(g, BEDROOM.x + x, BEDROOM.y + y, 8 + Math.sin(t * Math.PI) * 14, t * 1.6);
     });
   }
-
-  /** Letra de cómic: amarilla con borde de tinta. */
-  private comicText(x: number, y: number, content: string, size: number): Phaser.GameObjects.Text {
-    return addText(this.scene, x, y, content, {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
-      fontSize: `${size}px`,
-      color: '#e0c060',
-      stroke: '#1e130f',
-      strokeThickness: Math.round(size / 5),
-      padding: { x: 14, y: 6 },
-    }).setOrigin(0.5);
-  }
-
-  /** Un bocadillo (o cartel, sin rabito) que sale desde su centro. */
-  private balloon(
-    { x, y, width, height }: Rect,
-    content: string,
-    size: number,
-    tail?: [number, number],
-  ): Phaser.GameObjects.Container {
-    const [cx, cy] = [x + width / 2, y + height / 2];
-    const g = this.scene.add.graphics();
-    const local = { x: -width / 2, y: -height / 2, width, height };
-    if (tail) {
-      const [tx, ty] = [tail[0] - cx, tail[1] - cy];
-      const baseX = -width / 2 + 22;
-      g.fillStyle(COLORS.ink).fillTriangle(baseX - 16, 0, baseX + 26, 4, tx - 3, ty + 3);
-      drawBox(g, local, COLORS.bubble, 20);
-      g.fillStyle(COLORS.bubble).fillTriangle(baseX - 8, 2, baseX + 18, 4, tx + 3, ty - 3);
-    } else drawBox(g, local, COLORS.bubble, 10);
-    return this.scene.add.container(cx, cy, [g, inkText(this.scene, 0, 0, content, size)]);
-  }
 }
 
 /** La luz de una habitación; con `dx`, la ventana tiembla con su marco. */
@@ -429,14 +397,6 @@ function drawRoom(g: Graphics, rect: Rect, light: number, dx: number): void {
   g.fillTriangle(right, y, right - 24, y, right, y + height * 0.8);
 }
 
-function pop(object: Phaser.GameObjects.Container, amount: number, tilt: number): void {
-  object
-    .setVisible(amount > 0)
-    .setAlpha(amount)
-    .setScale(0.6 + 0.4 * Phaser.Math.Easing.Back.Out(amount, 2))
-    .setAngle(tilt);
-}
-
 /** Dos ojos como platos, mirando a un lado (`look`: -1, 0 o 1). */
 function drawEyes(g: Graphics, x: number, y: number, size: number, look: number): void {
   for (const side of [-1, 1]) {
@@ -458,20 +418,6 @@ function drawDrop(g: Graphics, x: number, y: number): void {
   g.fillStyle(COLORS.sweat)
     .fillCircle(x, y, 4)
     .fillTriangle(x - 3, y - 2, x + 3, y - 2, x, y - 10);
-}
-
-function drawHeart(g: Graphics, x: number, y: number, size: number, alpha: number): void {
-  g.fillStyle(0xe2674f, alpha)
-    .fillCircle(x - size * 0.5, y, size * 0.6)
-    .fillCircle(x + size * 0.5, y, size * 0.6)
-    .fillTriangle(
-      x - size * 1.08,
-      y + size * 0.2,
-      x + size * 1.08,
-      y + size * 0.2,
-      x,
-      y + size * 1.3,
-    );
 }
 
 /** Deja ver solo lo que cae dentro de `rect`; la imagen va sin girar y con origen arriba en el centro. */
