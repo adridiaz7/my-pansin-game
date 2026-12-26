@@ -1,36 +1,70 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import type { Cup } from './logic';
+import machineUrl from './assets/servir_cafetera.webp';
+import cupUrl from './assets/servir_taza.webp';
 
-/** Dibujo de "¡Sirve!", todo por código. Lee la lógica y la pinta: aquí no se decide nada. */
+/**
+ * Dibujo de "¡Sirve!": la cafetera y la taza son imágenes; el café, la aguja y los remates, por código.
+ * Lee la lógica y la pinta: aquí no se decide nada.
+ */
 
 const PALETTE = {
-  machine: 0xb04a34,
   machineDark: 0x7a2a20,
-  machineShine: 0xd9745a,
-  metal: 0xa09a92,
   metalShine: 0xd8d2c8,
-  glass: 0xf0dfc8,
   coffee: 0x5a2e18,
   coffeeDark: 0x3c1d0e,
   crema: 0xc4924f,
   foam: 0xfbedd6,
   cheek: 0xe08a70,
-  saucer: 0xf7dcc0,
-  saucerShade: 0xddb66c,
   lamp: 0xe0c060,
 };
 const INK = 6;
 /** Medidas sobre una zona de 388 px de alto; en hora punta se escalan. */
 const HEIGHT = 388;
-const NOZZLE_Y = 116;
-const CUP = { top: 148, bottom: 352, topHalf: 140, bottomHalf: 108 };
+const NOZZLE_Y = 118;
+const CUP = { top: 148, bottom: 352, half: 140 };
+/** Cuánto se estrecha la taza dibujada a cada nivel: [nivel, parte del ancho de la boca]. */
+const PROFILE = [
+  [0, 0.6],
+  [0.08, 0.7],
+  [0.2, 0.79],
+  [0.5, 0.92],
+  [1, 1],
+] as const;
+/** El café deja ver un borde de loza a cada lado, como si la taza estuviera cortada. */
+const INSIDE = 0.91;
+/** La taza en su archivo, de 0 a 1: centro y ancho de la boca, su altura y la de la base. */
+const CUP_ART = { key: 'servir-taza', x: 0.428, width: 0.71, top: 0.021, bottom: 0.858 };
+/**
+ * La cafetera, en píxeles de su archivo. Va en tres trozos: cabeza, columna y base. La columna es lisa y
+ * se estira, para que la boquilla quede por encima de la taza y la base, en el mostrador.
+ */
+const MACHINE = {
+  key: 'servir-cafetera',
+  scale: 0.46,
+  head: 280,
+  base: 405,
+  spout: 440,
+  gauge: { x: 143, y: 178, r: 38 },
+  button: { x: 413, y: 138, r: 26 },
+  floor: 376,
+};
 /** Grosor del chorro con la cafetera normal. Crece con el cuadrado de la fuerza, para que se note. */
 const STREAM = 15;
 const POP_MS = 220;
 
+export function preloadCup(scene: Phaser.Scene): void {
+  scene.load.image(MACHINE.key, machineUrl);
+  scene.load.image(CUP_ART.key, cupUrl);
+}
+
 export class CupView {
-  private readonly machine: Phaser.GameObjects.Graphics;
+  private readonly counter: Phaser.GameObjects.Graphics;
+  /** Los tres trozos de la cafetera y, encima, la aguja, el botón y la boquilla. */
+  private readonly machine: Phaser.GameObjects.Container;
+  private readonly dials: Phaser.GameObjects.Graphics;
+  private readonly cupArt: Phaser.GameObjects.Image;
   private readonly cupG: Phaser.GameObjects.Graphics;
   private readonly stream: Phaser.GameObjects.Graphics;
   /** Vapor y, al final, el remate: espuma, charco o cara triste. */
@@ -48,7 +82,15 @@ export class CupView {
     this.s = area.height / HEIGHT;
     this.cx = area.centerX;
     // El orden en que se crean es el orden en que se pintan.
-    this.machine = scene.add.graphics();
+    this.counter = scene.add.graphics();
+    this.dials = scene.add.graphics();
+    this.machine = scene.add.container(0, 0, [...this.machineParts(), this.dials]);
+    const { key, x, width, top, bottom } = CUP_ART;
+    const height = ((CUP.bottom - CUP.top) * this.s) / (bottom - top);
+    this.cupArt = scene.add
+      .image(this.cx, this.y(CUP.top) - top * height, key)
+      .setOrigin(x, 0)
+      .setDisplaySize((CUP.half * 2 * this.s) / width, height);
     this.cupG = scene.add.graphics();
     this.stream = scene.add.graphics();
     this.steam = scene.add.graphics();
@@ -78,7 +120,8 @@ export class CupView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    for (const object of [this.machine, this.cupG, this.stream, this.steam, this.extra]) {
+    const { counter, machine, cupArt, cupG, stream, steam, extra } = this;
+    for (const object of [counter, machine, cupArt, cupG, stream, steam, extra]) {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
     }
@@ -95,97 +138,99 @@ export class CupView {
     return this.y(CUP.bottom - level * (CUP.bottom - CUP.top));
   }
 
-  /** Medio ancho de la taza a esa altura: se estrecha hacia abajo. */
+  /** Medio ancho del café a esa altura: sigue la curva de la taza. */
   private half(level: number): number {
-    return (CUP.bottomHalf + (CUP.topHalf - CUP.bottomHalf) * level) * this.s;
+    const next = Math.max(
+      1,
+      PROFILE.findIndex(([at]) => at >= level),
+    );
+    const [[from, narrow], [to, wide]] = [PROFILE[next - 1]!, PROFILE[next]!];
+    const part = Phaser.Math.Linear(narrow, wide, (level - from) / (to - from));
+    return CUP.half * INSIDE * part * this.s;
   }
 
   /** La parte de la taza entre dos niveles. */
   private slice(from: number, to: number): Phaser.Math.Vector2[] {
-    const { cx } = this;
-    return [
-      [cx - this.half(to), this.levelY(to)],
-      [cx + this.half(to), this.levelY(to)],
-      [cx + this.half(from), this.levelY(from)],
-      [cx - this.half(from), this.levelY(from)],
-    ].map(([x, y]) => new Phaser.Math.Vector2(x, y));
+    const levels = Array.from({ length: 13 }, (_, i) => from + ((to - from) * i) / 12);
+    const side = (sign: number) =>
+      levels.map(
+        (level) => new Phaser.Math.Vector2(this.cx + sign * this.half(level), this.levelY(level)),
+      );
+    return [...side(1), ...side(-1).reverse()];
   }
 
-  /**
-   * Rellena un tramo de la taza con un color opaco. Las piezas se solapan un píxel: como polígono único,
-   * Phaser deja una costura en diagonal.
-   */
+  /** Rellena un tramo de la taza a tiras: como polígono único, Phaser deja una costura en diagonal. */
   private fillSlice(g: Phaser.GameObjects.Graphics, color: number, from: number, to: number): void {
-    const { cx } = this;
     const [low, high] = [this.levelY(from), this.levelY(to)];
-    const [narrow, wide] = [this.half(from), this.half(to)];
-    g.fillStyle(color).fillRect(cx - narrow, high, narrow * 2, low - high);
-    for (const side of [-1, 1]) {
-      const inner = cx + side * (narrow - 1);
-      g.fillTriangle(inner, high, cx + side * wide, high, inner, low);
+    const strips = Math.max(1, Math.ceil((low - high) / 2));
+    const step = (low - high) / strips;
+    g.fillStyle(color);
+    for (let i = 0; i < strips; i++) {
+      const half = this.half(to + ((from - to) * (i + 0.5)) / strips);
+      g.fillRect(this.cx - half, high + i * step, half * 2, step + 0.5);
     }
   }
 
   // ── Piezas ────────────────────────────────────────────────────────────────────────────────────────
 
+  /** Cabeza, columna estirada y base, colocadas para que la boquilla caiga en el centro de la taza. */
+  private machineParts(): Phaser.GameObjects.Image[] {
+    const { key, scale, head, base, spout, floor } = MACHINE;
+    const texture = this.scene.textures.get(key);
+    const { width, height } = texture.getSourceImage();
+    const baseTop = floor - (height - base) * scale;
+    return (
+      [
+        ['cabeza', 0, head, 0, head * scale],
+        ['columna', head, base, head * scale, baseTop],
+        ['base', base, height, baseTop, floor],
+      ] as const
+    ).map(([frame, from, to, top, bottom]) => {
+      if (!texture.has(frame)) texture.add(frame, 0, 0, from, width, to - from);
+      return this.scene.add
+        .image(this.cx - spout * scale * this.s, this.y(top), key, frame)
+        .setOrigin(0)
+        .setScale(scale * this.s, ((bottom - top) / (to - from)) * this.s);
+    });
+  }
+
   private drawMachine(cup: Cup, timeMs: number): void {
     const { s, cx } = this;
-    const g = this.machine.clear();
     const coughing = cup.strength > 1;
-    const shake = coughing ? Math.sin(timeMs / 18) * 4 * s : 0;
-    const box = (
-      x: number,
-      y: number,
-      width: number,
-      height: number,
-      color: number,
-      radius: number,
-    ) => {
-      const rect = [cx + x * s, this.y(y), width * s, height * s, radius * s] as const;
-      g.fillStyle(color).fillRoundedRect(...rect);
-      g.lineStyle(INK, COLORS.ink).strokeRoundedRect(...rect);
-    };
-    // Mostrador, columna y base.
-    box(-330, 362, 600, 20, PALETTE.machineDark, 8);
-    box(-280, 40, 76, 326, PALETTE.machine, 14);
-    g.fillStyle(PALETTE.machineShine).fillRoundedRect(
-      cx - 268 * s,
-      this.y(108),
-      12 * s,
-      230 * s,
-      6,
-    );
+    this.machine.setX(coughing ? Math.sin(timeMs / 18) * 4 * s : 0);
+    const counter = [cx - 330 * s, this.y(362), 600 * s, 20 * s, 8 * s] as const;
+    this.counter
+      .clear()
+      .fillStyle(PALETTE.machineDark)
+      .fillRoundedRect(...counter);
+    this.counter.lineStyle(INK, COLORS.ink).strokeRoundedRect(...counter);
 
-    // Cabeza, que tiembla con la tos.
-    g.save();
-    g.translateCanvas(shake, 0);
-    box(-292, 12, 370, 78, PALETTE.machine, 24);
-    g.fillStyle(PALETTE.machineShine).fillRoundedRect(cx - 268 * s, this.y(22), 320 * s, 10 * s, 4);
+    const g = this.dials.clear();
+    const at = (x: number, y: number) =>
+      [cx + (x - MACHINE.spout) * MACHINE.scale * s, this.y(y * MACHINE.scale)] as const;
     // Boquilla: se hincha cuando empuja fuerte.
-    const nozzle = 20 * cup.strength;
-    box(-34, 88, 68, 14, PALETTE.metal, 4);
-    box(-nozzle, 100, nozzle * 2, NOZZLE_Y - 100, PALETTE.metalShine, 3);
+    const nozzle = 9 * cup.strength;
+    const tip = [cx - nozzle * s, this.y(NOZZLE_Y - 14), nozzle * 2 * s, 14 * s, 3] as const;
+    g.fillStyle(PALETTE.metalShine).fillRoundedRect(...tip);
+    g.lineStyle(4, COLORS.ink).strokeRoundedRect(...tip);
 
-    // Manómetro: la aguja marca la fuerza.
-    const [gx, gy, r] = [cx - 160 * s, this.y(54), 26 * s];
+    // Manómetro: tapa la aguja del dibujo con otra, que marca la fuerza.
+    const { gauge, button } = MACHINE;
+    const [gx, gy] = at(gauge.x, gauge.y);
+    const r = gauge.r * MACHINE.scale * s;
     g.fillStyle(PALETTE.foam).fillCircle(gx, gy, r);
-    g.lineStyle(INK, COLORS.ink).strokeCircle(gx, gy, r);
     const angle = -Math.PI / 2 + (cup.strength - 1) * 3;
-    g.lineStyle(5, PALETTE.machineDark).lineBetween(
-      gx,
-      gy,
-      gx + Math.cos(angle) * r * 0.8,
-      gy + Math.sin(angle) * r * 0.8,
-    );
+    const [nx, ny] = [gx + Math.cos(angle) * r * 0.85, gy + Math.sin(angle) * r * 0.85];
+    g.lineStyle(5, PALETTE.machineDark).lineBetween(gx, gy, nx, ny);
     g.fillStyle(COLORS.ink).fillCircle(gx, gy, 4 * s);
 
     // Botón: late hasta que se pulsa por primera vez y se enciende mientras cae café.
     const pouring = cup.state === 'pouring';
-    const beat = this.touched ? 1 : 1 + Math.abs(Math.sin(timeMs / 180)) * 0.18;
-    const [bx, by] = [cx + 32 * s, this.y(54)];
-    g.fillStyle(pouring ? PALETTE.lamp : PALETTE.foam).fillCircle(bx, by, 17 * s * beat);
-    g.lineStyle(INK, COLORS.ink).strokeCircle(bx, by, 17 * s * beat);
-    g.restore();
+    const beat = this.touched ? 1 : 1 + Math.abs(Math.sin(timeMs / 180)) * 0.3;
+    const [bx, by] = at(button.x, button.y);
+    const size = button.r * MACHINE.scale * s * beat;
+    g.fillStyle(pouring ? PALETTE.lamp : PALETTE.foam).fillCircle(bx, by, size);
+    g.lineStyle(4, COLORS.ink).strokeCircle(bx, by, size);
 
     // Resoplidos de la cafetera al toser.
     if (!coughing) return;
@@ -197,69 +242,29 @@ export class CupView {
     ] as const) {
       g.fillStyle(color);
       for (const [x, y, radius] of [
-        [94, 52, 13],
-        [116, 44, 19],
-        [142, 50, 16],
-        [120, 62, 15],
+        [58, 52, 13],
+        [80, 44, 19],
+        [106, 50, 16],
+        [84, 62, 15],
       ] as const) {
         g.fillCircle(cx + (x + puff) * s, this.y(y), radius * s + grow);
       }
     }
   }
 
+  /** El café dentro de la taza, con la franja que hay que alcanzar. */
   private drawCup(cup: Cup, level: number): void {
     const { s, cx } = this;
     const g = this.cupG.clear();
-    // Plato.
-    g.fillStyle(PALETTE.saucer).fillEllipse(cx, this.y(360), 330 * s, 30 * s);
-    g.lineStyle(INK, COLORS.ink).strokeEllipse(cx, this.y(360), 330 * s, 30 * s);
-    // Asa.
-    const [ax, ay] = [cx + 116 * s, this.y(234)];
-    for (const [width, color] of [
-      [30 * s + INK * 2, COLORS.ink],
-      [30 * s, PALETTE.saucer],
-    ] as const) {
-      g.lineStyle(width, color).beginPath();
-      g.arc(ax, ay, 46 * s, -Math.PI / 2, Math.PI / 2).strokePath();
-    }
-    // Cristal y café.
-    const body = this.slice(0, 1);
-    this.fillSlice(g, PALETTE.glass, 0, 1);
     if (level > 0) {
       this.fillSlice(g, PALETTE.coffee, 0, level);
       this.fillSlice(g, PALETTE.coffeeDark, 0, Math.min(level, 0.12));
       const thick = Math.min(14 * s, level * (CUP.bottom - CUP.top) * s);
-      g.fillStyle(PALETTE.crema).fillRect(
-        cx - this.half(level) + 2,
-        this.levelY(level),
-        this.half(level) * 2 - 4,
-        thick,
-      );
+      const half = this.half(level);
+      g.fillStyle(PALETTE.crema).fillRect(cx - half, this.levelY(level), half * 2, thick);
+      g.lineStyle(4, COLORS.ink).strokePoints(this.slice(0, level), true, true);
     }
     this.drawBand(g, cup);
-    // Brillo y contorno.
-    g.fillStyle(0xffffff, 0.35).fillRoundedRect(
-      cx - 98 * s,
-      this.y(CUP.top + 16),
-      16 * s,
-      150 * s,
-      8 * s,
-    );
-    g.lineStyle(INK + 2, COLORS.ink).strokePoints(body, true, true);
-    g.fillStyle(PALETTE.saucer).fillRoundedRect(
-      cx - 148 * s,
-      this.y(CUP.top - 10),
-      296 * s,
-      13 * s,
-      6 * s,
-    );
-    g.lineStyle(4, COLORS.ink).strokeRoundedRect(
-      cx - 148 * s,
-      this.y(CUP.top - 10),
-      296 * s,
-      13 * s,
-      6 * s,
-    );
   }
 
   /** La franja buena, con la línea en el centro y una flecha a cada lado. */

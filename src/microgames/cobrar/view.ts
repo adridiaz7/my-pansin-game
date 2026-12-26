@@ -3,38 +3,55 @@ import { COLORS } from '../../config';
 import { es } from '../../i18n/es';
 import { addText } from '../../ui/text';
 import { HAND, type Change, type Coin, type Point } from './logic';
+import trayUrl from './assets/cobrar_bandeja.webp';
+import buttonUrl from './assets/cobrar_boton.webp';
+import copperUrl from './assets/cobrar_cobre.webp';
+import handUrl from './assets/cobrar_mano.webp';
+import goldUrl from './assets/cobrar_oro.webp';
+import silverUrl from './assets/cobrar_plata.webp';
 
 /**
- * Dibujo de "¡Cobra!": una manaza con un billetón, monedas con cara y el ticket con la cuenta. Todo por
- * código y provisional. Lee la lógica y la pinta: aquí no se decide nada.
+ * Dibujo de "¡Cobra!": la manaza con su billetón, las monedas, el botón y la bandeja son imágenes; las
+ * cifras, las caras y el ticket con la cuenta, por código. Lee la lógica y la pinta: aquí no se decide nada.
  */
+
+const ART = {
+  tray: 'cobrar-bandeja',
+  button: 'cobrar-boton',
+  copper: 'cobrar-cobre',
+  hand: 'cobrar-mano',
+  gold: 'cobrar-oro',
+  silver: 'cobrar-plata',
+};
+/** La mano en su archivo: el centro de la palma y el del billete, en píxeles. */
+const HAND_ART = { scale: 0.4, x: 438, y: 316, bill: { x: 380, y: 118 } };
 
 type Graphics = Phaser.GameObjects.Graphics;
 type Text = Phaser.GameObjects.Text;
 type Mood = 'calm' | 'scream' | 'happy';
 
 const PALETTE = {
-  skin: 0xecb891,
   skinDark: 0xd38f6a,
-  sleeve: 0x547088,
-  cuff: 0xf7dcc0,
-  bill: 0x8fae5a,
-  billDark: 0x6f8c45,
   paper: 0xf7dcc0,
   target: 0xe0c060,
   over: 0xb04a34,
   done: 0x8fae5a,
-  tray: 0x54321f,
-  button: 0x547088,
+  button: 0x54321f,
   spray: 0x7c9cb0,
   white: 0xffffff,
 };
-/** Relleno y borde interior de cada moneda. */
+/** Relleno y borde de las monedas de debajo del montón. */
 const METALS: Record<number, readonly [number, number]> = {
   1: [0xc4924f, 0x8c5a32],
   2: [0xc9c4bc, 0x7c7876],
   5: [0xe0c060, 0xa07a26],
-  [-1]: [0xf7dcc0, 0xa09a92],
+};
+const COIN_ART: Record<number, string> = {
+  0: ART.button,
+  1: ART.copper,
+  2: ART.silver,
+  5: ART.gold,
+  [-1]: ART.silver,
 };
 
 const INK = 5;
@@ -48,7 +65,7 @@ const ACHOO_MS = 500;
 /** La moneda del dedo fantasma: sin cifra, para no decir cuál hay que coger. */
 const BLANK = -1;
 
-/** Una moneda: el disco con su cara y, encima, la cifra. */
+/** Una moneda: su imagen, la cara y, encima, la cifra. */
 interface Token {
   root: Phaser.GameObjects.Container;
   disc: Graphics;
@@ -57,9 +74,20 @@ interface Token {
   radius: number;
 }
 
+export function preloadChange(scene: Phaser.Scene): void {
+  scene.load.image(ART.tray, trayUrl);
+  scene.load.image(ART.button, buttonUrl);
+  scene.load.image(ART.copper, copperUrl);
+  scene.load.image(ART.hand, handUrl);
+  scene.load.image(ART.gold, goldUrl);
+  scene.load.image(ART.silver, silverUrl);
+}
+
 export class ChangeView {
+  private readonly trayArt: Phaser.GameObjects.Image;
+  /** La flecha que baja hacia la bandeja. */
   private readonly tray: Graphics;
-  private readonly arm: Graphics;
+  private readonly arm: Phaser.GameObjects.Image;
   private readonly stacks: Graphics;
   private readonly ticket: Graphics;
   private readonly now: Text;
@@ -82,9 +110,13 @@ export class ChangeView {
     private readonly area: Phaser.Geom.Rectangle,
   ) {
     // El orden en que se crean es el orden en que se pintan.
+    this.trayArt = scene.add.image(0, 0, ART.tray).setOrigin(0).setVisible(false);
     this.tray = scene.add.graphics();
-    this.arm = scene.add.graphics();
-    this.bill = this.text(0, 0, '500', 40, '#1e130f').setDepth(1);
+    this.arm = scene.add
+      .image(0, 0, ART.hand)
+      .setScale(HAND_ART.scale)
+      .setDisplayOrigin(HAND_ART.x, HAND_ART.y);
+    this.bill = this.text(0, 0, '500', 26, '#3f5a30').setDepth(1);
     this.stacks = scene.add.graphics().setDepth(2);
     this.ticket = scene.add.graphics().setDepth(2);
     this.now = this.text(0, 0, '0', 84, '#1e130f').setDepth(3);
@@ -165,6 +197,7 @@ export class ChangeView {
     if (this.destroyed) return;
     this.destroyed = true;
     const drawn = [
+      this.trayArt,
       this.tray,
       this.arm,
       this.bill,
@@ -193,61 +226,12 @@ export class ChangeView {
     }).setOrigin(0.5);
   }
 
-  /** La manaza: manga que baja desde arriba a la derecha, el billetón y la palma abierta. */
+  /** La manaza con el billete, que da toquecitos de impaciencia mientras no hay nada. */
   private drawArm(hx: number, hy: number, timeMs: number, beckon: boolean): void {
-    const g = this.arm.clear();
-    const top = this.area.y + 6;
-    const right = (x: number) => Math.min(x, this.area.right - 6);
-    const points = (list: readonly (readonly [number, number])[]) =>
-      list.map(([x, y]) => new Phaser.Math.Vector2(right(x), y));
-    const shape = (color: number, list: readonly (readonly [number, number])[]) => {
-      const path = points(list);
-      g.fillStyle(color).fillPoints(path, true);
-      g.lineStyle(INK, COLORS.ink).strokePoints(path, true, true);
-    };
-
-    shape(PALETTE.sleeve, [
-      [hx + 150, hy - 50],
-      [hx + 215, top],
-      [hx + 330, top],
-      [hx + 245, hy + 25],
-    ]);
-    shape(PALETTE.cuff, [
-      [hx + 140, hy - 62],
-      [hx + 180, hy - 82],
-      [hx + 268, hy + 14],
-      [hx + 225, hy + 45],
-    ]);
-    // El billetón, ridículamente grande, asoma por detrás de la palma.
-    shape(PALETTE.bill, [
-      [hx - 130, top + 14],
-      [hx + 150, top],
-      [hx + 160, hy - 20],
-      [hx - 120, hy - 6],
-    ]);
-    g.lineStyle(3, PALETTE.billDark).strokeRect(hx - 112, top + 22, 250, hy - top - 40);
-    g.fillStyle(PALETTE.billDark).fillCircle(hx - 76, top + 40, 17);
-    g.fillCircle(hx + 104, top + 36, 17);
-    this.bill.setPosition(hx + 14, top + 32).setAngle(-3);
-
-    // Cuatro dedos gordos a la izquierda, tamborileando de impaciencia mientras no hay nada.
-    for (let i = 0; i < 4; i++) {
-      const tap = beckon ? Math.max(0, Math.sin(timeMs / 110 - i * 0.9)) * 9 : 0;
-      const y = hy - 62 + i * 37 - tap;
-      const x = hx - 204 + Math.abs(i - 1.5) * 12;
-      g.fillStyle(PALETTE.skin).fillRoundedRect(x, y, 100, 36, 18);
-      g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x, y, 100, 36, 18);
-      g.lineStyle(3, PALETTE.skinDark).strokeRoundedRect(x + 8, y + 9, 24, 18, 8);
-    }
-    g.fillStyle(PALETTE.skin).fillRoundedRect(hx - 160, hy - 66, 350, 154, 66);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(hx - 160, hy - 66, 350, 154, 66);
-    // El pulgar, por delante.
-    g.fillStyle(PALETTE.skin).fillRoundedRect(hx + 40, hy + 58, 150, 42, 21);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(hx + 40, hy + 58, 150, 42, 21);
-    g.lineStyle(3, PALETTE.skinDark);
-    g.beginPath();
-    g.arc(hx + 10, hy + 6, 70, 0.35, 1.5);
-    g.strokePath();
+    const tap = beckon ? Math.max(0, Math.sin(timeMs / 110)) * 5 : 0;
+    const { scale, x, y, bill } = HAND_ART;
+    this.arm.setPosition(hx, hy + tap);
+    this.bill.setPosition(hx + (bill.x - x) * scale, hy + tap + (bill.y - y) * scale).setAngle(-8);
   }
 
   private drawTicket(change: Change, alarm: boolean, done = false): void {
@@ -306,8 +290,7 @@ export class ChangeView {
     const g = this.tray.clear();
     const x = this.area.x + TRAY.x;
     const y = this.area.bottom - TRAY.height - TRAY.bottom;
-    g.fillStyle(PALETTE.tray).fillRoundedRect(x, y, TRAY.width, TRAY.height, 18);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x, y, TRAY.width, TRAY.height, 18);
+    this.trayArt.setVisible(true).setPosition(x, y).setDisplaySize(TRAY.width, TRAY.height);
     if (change.removed.length > 0) return;
     const cx = x + TRAY.width / 2;
     const arrow = [
@@ -419,7 +402,9 @@ export class ChangeView {
 
   private token(value: number, radius: number): Token {
     const disc = this.scene.add.graphics();
-    const children: Phaser.GameObjects.GameObject[] = [disc];
+    const coin = this.scene.add.image(0, 0, COIN_ART[value]!);
+    coin.setDisplaySize(radius * 2 + INK, radius * 2 + INK);
+    const children: Phaser.GameObjects.GameObject[] = [coin, disc];
     if (value > 0) {
       children.push(this.text(0, 0, String(value), Math.round(radius * 0.95), '#1e130f'));
     }
@@ -437,12 +422,8 @@ export class ChangeView {
 
   private paint({ disc: g, value, radius: r, mood }: Token): void {
     g.clear();
-    if (value === 0) return this.paintButton(g, r);
-    const [fill, rim] = METALS[value]!;
-    g.fillStyle(fill).fillCircle(0, 0, r);
-    g.lineStyle(r * 0.12, rim).strokeCircle(0, 0, r * 0.84);
-    g.lineStyle(INK, COLORS.ink).strokeCircle(0, 0, r);
-    g.fillStyle(PALETTE.white, 0.35).fillEllipse(-r * 0.5, -r * 0.45, r * 0.3, r * 0.16);
+    // El botón es un impostor: no tiene cara.
+    if (value === 0) return;
     // Ojos arriba y boca abajo; la cifra queda en medio.
     const eye = r * (mood === 'scream' ? 0.17 : 0.13);
     for (const side of [-1, 1]) {
@@ -464,20 +445,6 @@ export class ChangeView {
       mood === 'happy' ? 2.84 : 5.82,
     );
     g.strokePath();
-  }
-
-  private paintButton(g: Graphics, r: number): void {
-    g.fillStyle(PALETTE.button).fillCircle(0, 0, r);
-    g.lineStyle(INK, COLORS.ink).strokeCircle(0, 0, r);
-    g.lineStyle(3, COLORS.ink).strokeCircle(0, 0, r * 0.7);
-    for (const [x, y] of [
-      [-1, -1],
-      [1, -1],
-      [-1, 1],
-      [1, 1],
-    ] as const) {
-      g.fillStyle(COLORS.ink).fillCircle(x * r * 0.24, y * r * 0.24, r * 0.14);
-    }
   }
 
   /** El estornudo: lo que había en la mano (o en la bandeja) sale volando. */

@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createCup, VARIANTS } from './logic';
-import { CupView } from './view';
+import { CupView, preloadCup } from './view';
 
 /** Une la lógica y la vista de "¡Sirve!" y cumple el contrato. */
 export const servir: MicrogameDefinition = {
@@ -15,8 +15,7 @@ export const servir: MicrogameDefinition = {
   products: ['cafe'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadCup,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const cup = createCup({ difficulty, variant, durationMs, rng });

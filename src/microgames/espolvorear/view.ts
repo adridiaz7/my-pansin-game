@@ -1,22 +1,29 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import type { Donut, Point, Sugaring } from './logic';
+import shakerUrl from './assets/espolvorear_azucarero.webp';
+import trayUrl from './assets/espolvorear_bandeja.webp';
+import beltUrl from './assets/espolvorear_cinta.webp';
+import donutUrl from './assets/espolvorear_rosquilla.webp';
 
-/** Dibujo de "¡Espolvorea!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
+/**
+ * Dibujo de "¡Espolvorea!": rosquillas, azucarero, bandeja y cinta son imágenes; el azúcar, por código.
+ * Lee el estado de la lógica y lo pinta: aquí no se decide nada.
+ */
+
+const ART = {
+  donut: 'espolvorear-rosquilla',
+  shaker: 'espolvorear-azucarero',
+  tray: 'espolvorear-bandeja',
+  belt: 'espolvorear-cinta',
+};
 
 const PALETTE = {
-  dough: 0xa8622c,
-  doughLight: 0xd29a52,
-  doughShine: 0xe8bf7c,
   hole: 0x4a2618,
   sugar: 0xfbf3e4,
   sugarShade: 0xd9cbb4,
-  tray: 0xa09a92,
-  trayShine: 0xc9c3ba,
   belt: 0x444046,
   beltSlat: 0x66606a,
-  glass: 0x7c9cb0,
-  cap: 0xa09a92,
   warning: 0xd98a3a,
   star: 0xe0c060,
   arrow: 0xf7dcc0,
@@ -24,7 +31,10 @@ const PALETTE = {
 const INK = 5;
 /** Ángulo áureo: reparte las motas sin que se vea una rejilla, y siempre igual. */
 const GOLDEN_ANGLE = 2.39996;
-const HOLE = { rx: 28, ry: 20, y: -6 };
+/** El agujero de la rosquilla dibujada. */
+const HOLE = { rx: 22, ry: 10, y: -6 };
+/** La bandeja o la cinta: por dónde asoma, respecto al centro de las rosquillas, y su alto. */
+const STAND = { top: -12, height: 102 };
 /** El azucarero: cuánto se separa del dedo, cuánto ocupa girado y dónde está la boca. */
 const SHAKER = { above: 40, reach: 62, mouth: 46, lean: -0.3, hintSwing: 22 };
 const GAUGE = { width: 156, height: 18, below: 32, over: 1.12 };
@@ -38,12 +48,23 @@ interface Grain {
   atMs: number;
 }
 
+export function preloadSugar(scene: Phaser.Scene): void {
+  scene.load.image(ART.donut, donutUrl);
+  scene.load.image(ART.shaker, shakerUrl);
+  scene.load.image(ART.tray, trayUrl);
+  scene.load.image(ART.belt, beltUrl);
+}
+
 export class SugarView {
+  private readonly standArt: Phaser.GameObjects.Image;
+  /** Los listones de la cinta, que corren sobre el dibujo. */
   private readonly stand: Phaser.GameObjects.Graphics;
-  private readonly donuts: Phaser.GameObjects.Graphics[];
+  /** Cada rosquilla lleva dentro su imagen y, encima, su azúcar. */
+  private readonly donuts: Phaser.GameObjects.Container[];
+  private readonly sugar: Phaser.GameObjects.Graphics[];
   private readonly gauges: Phaser.GameObjects.Graphics;
   private readonly grainLayer: Phaser.GameObjects.Graphics;
-  private readonly shaker: Phaser.GameObjects.Graphics;
+  private readonly shaker: Phaser.GameObjects.Image;
   private readonly hint: Phaser.GameObjects.Graphics;
   private readonly extras: Phaser.GameObjects.Graphics[] = [];
   /** Cobertura dibujada de cada una, para no repintar lo que no cambia. */
@@ -66,11 +87,19 @@ export class SugarView {
     game: Sugaring,
   ) {
     // El orden en que se crean es el orden en que se pintan.
+    this.standArt = scene.add.image(0, 0, ART.tray).setOrigin(0);
     this.stand = scene.add.graphics().setPosition(area.x, area.y);
-    this.donuts = game.donuts.map(() => scene.add.graphics());
+    this.sugar = game.donuts.map(() => scene.make.graphics({}, false));
+    this.donuts = game.donuts.map(({ rx, ry }, i) => {
+      const shadow = scene.make.graphics({}, false);
+      shadow.fillStyle(COLORS.ink, 0.3).fillEllipse(0, ry * 0.3, rx * 2.1, ry * 1.7);
+      const art = scene.make.image({ key: ART.donut }, false);
+      art.setDisplaySize((rx + INK) * 2, (ry + INK) * 2);
+      return scene.add.container(0, 0, [shadow, art, this.sugar[i]!]);
+    });
     this.gauges = scene.add.graphics().setPosition(area.x, area.y);
     this.grainLayer = scene.add.graphics().setPosition(area.x, area.y);
-    this.shaker = scene.add.graphics();
+    this.shaker = scene.add.image(0, 0, ART.shaker).setScale(0.5);
     this.hint = scene.add.graphics().setPosition(area.x, area.y);
     this.painted = game.donuts.map(() => -1);
     this.readyAtMs = game.donuts.map(() => -Infinity);
@@ -113,8 +142,17 @@ export class SugarView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    const drawn = [this.stand, ...this.donuts, this.gauges, this.grainLayer, this.shaker];
-    for (const object of [...drawn, this.hint, ...this.extras]) {
+    const { standArt, stand, donuts, gauges, grainLayer, shaker, hint, extras } = this;
+    for (const object of [
+      standArt,
+      stand,
+      ...donuts,
+      gauges,
+      grainLayer,
+      shaker,
+      hint,
+      ...extras,
+    ]) {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
     }
@@ -125,37 +163,20 @@ export class SugarView {
     const g = this.stand.clear();
     const first = game.donuts[0]!;
     const last = game.donuts.at(-1)!;
-    const top = first.y + first.ry * 0.25;
-    const height = first.ry * 0.9;
-    const x = conveyor ? 8 : first.x - first.rx - 34;
-    const width = conveyor ? this.area.width - 16 : last.x + last.rx + 34 - x;
-    const round = conveyor ? height / 2 : 18;
-
-    g.fillStyle(conveyor ? PALETTE.belt : PALETTE.tray).fillRoundedRect(
-      x,
-      top,
-      width,
-      height,
-      round,
-    );
-    if (conveyor) {
-      // Listones que avanzan con las rosquillas, y un rodillo en cada punta.
-      const shift = ((first.x % 46) + 46) % 46;
-      g.lineStyle(6, PALETTE.beltSlat);
-      for (let at = x + height + shift; at < x + width - height; at += 46) {
-        g.lineBetween(at, top + 8, at - 14, top + height - 8);
-      }
-      for (const cx of [x + height / 2, x + width - height / 2]) {
-        g.fillStyle(PALETTE.tray).fillCircle(cx, top + height / 2, height / 2 - 9);
-        g.lineStyle(INK, COLORS.ink).strokeCircle(cx, top + height / 2, height / 2 - 9);
-        const turn = first.x / 30;
-        const [dx, dy] = [Math.cos(turn), Math.sin(turn)].map((v) => v * (height / 2 - 14));
-        g.lineBetween(cx - dx!, top + height / 2 - dy!, cx + dx!, top + height / 2 + dy!);
-      }
-    } else {
-      g.fillStyle(PALETTE.trayShine).fillRoundedRect(x + 18, top + height - 20, width - 36, 7, 3);
+    const top = first.y + STAND.top;
+    const x = conveyor ? 8 : first.x - first.rx - 40;
+    const width = conveyor ? this.area.width - 16 : last.x + last.rx + 40 - x;
+    this.standArt
+      .setTexture(conveyor ? ART.belt : ART.tray)
+      .setPosition(this.area.x + x, this.area.y + top)
+      .setDisplaySize(width, STAND.height);
+    if (!conveyor) return;
+    // Listones que avanzan con las rosquillas, por la cara de arriba.
+    const shift = ((first.x % 46) + 46) % 46;
+    g.lineStyle(6, PALETTE.beltSlat);
+    for (let at = x + 70 + shift; at < x + width - 56; at += 46) {
+      g.lineBetween(at, top + 9, at - 12, top + STAND.height * 0.4);
     }
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x, top, width, height, round);
   }
 
   private paint(game: Sugaring, i: number): void {
@@ -163,15 +184,7 @@ export class SugarView {
     const buried = game.buried === i;
     if (this.painted[i] === coverage && !buried) return;
     this.painted[i] = coverage;
-    const g = this.donuts[i]!.clear();
-
-    g.fillStyle(COLORS.ink, 0.3).fillEllipse(0, ry * 0.3, rx * 2.1, ry * 1.7);
-    g.fillStyle(COLORS.ink).fillEllipse(0, 0, (rx + INK) * 2, (ry + INK) * 2);
-    g.fillStyle(PALETTE.doughLight).fillEllipse(0, 0, rx * 2, ry * 2);
-    // Arriba tostada; abajo queda la franja clara de la fritura.
-    g.fillStyle(PALETTE.dough).fillEllipse(0, -7, rx * 1.92, ry * 1.76);
-    g.fillStyle(PALETTE.doughShine).fillEllipse(-rx * 0.45, -ry * 0.5, rx * 0.4, ry * 0.18);
-    this.hole(g);
+    const g = this.sugar[i]!.clear();
     if (buried) return this.mound(g, rx, ry);
 
     const covered = Math.min(1, coverage);
@@ -318,7 +331,6 @@ export class SugarView {
     this.tilt = Phaser.Math.Clamp(this.tilt * 0.7 + (x - this.lastX) * 0.01, -0.5, 0.5);
     this.lastX = x;
     this.shaker.setPosition(this.area.x + x, this.area.y + y).setRotation(SHAKER.lean + this.tilt);
-    paintShaker(this.shaker.clear());
 
     const g = this.hint.clear();
     if (game.poured > 0) return;
@@ -438,21 +450,4 @@ function star(g: Phaser.GameObjects.Graphics, x: number, y: number, size: number
   });
   g.fillStyle(PALETTE.star).fillPoints(points, true);
   g.lineStyle(3, COLORS.ink).strokePoints(points, true, true);
-}
-
-/** Azucarero de cristal boca abajo: el azúcar se junta junto a la tapa agujereada. */
-function paintShaker(g: Phaser.GameObjects.Graphics): void {
-  g.fillStyle(PALETTE.glass).fillRoundedRect(-30, -48, 60, 70, 20);
-  g.fillStyle(PALETTE.sugar).fillRoundedRect(-25, -18, 50, 40, { tl: 4, tr: 4, bl: 12, br: 12 });
-  g.fillStyle(0xffffff, 0.6).fillRoundedRect(-22, -40, 10, 46, 5);
-  g.lineStyle(INK, COLORS.ink).strokeRoundedRect(-30, -48, 60, 70, 20);
-  g.fillStyle(PALETTE.cap).fillRoundedRect(-27, 20, 54, 24, { tl: 3, tr: 3, bl: 14, br: 14 });
-  g.lineStyle(INK, COLORS.ink).strokeRoundedRect(-27, 20, 54, 24, {
-    tl: 3,
-    tr: 3,
-    bl: 14,
-    br: 14,
-  });
-  g.fillStyle(COLORS.ink);
-  for (const x of [-13, 0, 13]) g.fillCircle(x, 37, 3);
 }

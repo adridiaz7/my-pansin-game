@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createPacking, VARIANTS, type Point } from './logic';
-import { PackingView } from './view';
+import { PackingView, preloadPacking } from './view';
 
 /** Lo que avanza el dedo del bot en cada fotograma. */
 const BOT_STEP = 60;
@@ -18,8 +18,7 @@ export const empaquetar: MicrogameDefinition = {
   products: ['caja_rosquillas'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadPacking,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;

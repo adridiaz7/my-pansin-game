@@ -1,11 +1,30 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { BOX_RIM, CELL, SHAPES, type Packing, type Piece, type PieceKind } from './logic';
+import barUrl from './assets/empaquetar_barrita.webp';
+import bunUrl from './assets/empaquetar_bollo.webp';
+import boxUrl from './assets/empaquetar_caja.webp';
+import croissantUrl from './assets/empaquetar_croissant.webp';
+import bowUrl from './assets/empaquetar_lazo.webp';
+import donutUrl from './assets/empaquetar_rosquilla.webp';
 
 /**
- * Dibujo de "¡Empaqueta!": una caja rosa de pastelería y piezas de bollería, en estilo cómic. Todo por código
- * y provisional. Lee la lógica y la pinta: aquí no se decide nada.
+ * Dibujo de "¡Empaqueta!": la caja, las piezas y el lazo son imágenes; las casillas, la tapa cerrada y el
+ * estallido, por código. Lee la lógica y la pinta: aquí no se decide nada.
  */
+
+const ART = {
+  donut: 'empaquetar-rosquilla',
+  bun: 'empaquetar-bollo',
+  bar: 'empaquetar-barrita',
+  croissant: 'empaquetar-croissant',
+  box: 'empaquetar-caja',
+  bow: 'empaquetar-lazo',
+};
+/** Largo, grosor (en píxeles del archivo) e inclinación de la barrita, dibujada en diagonal. */
+const BAR = { long: 413, short: 165, angle: 42 };
+/** El fondo de la caja dentro de su archivo; lo de encima es la tapa. */
+const BOX = { x: 44, y: 166, width: 870 };
 
 type Graphics = Phaser.GameObjects.Graphics;
 type Container = Phaser.GameObjects.Container;
@@ -17,24 +36,11 @@ const PALETTE = {
   cell: 0xefbcc0,
   glow: 0xfff0a0,
   glowEdge: 0xe0a020,
-  dough: 0xe3a552,
-  chocolate: 0x6b3822,
-  bun: 0xf0c04e,
-  bunShine: 0xf9dc8c,
-  bar: 0xf4dcaa,
-  pistachio: 0x86ab4c,
-  croissant: 0xc86a2c,
-  croissantLight: 0xe79a4c,
-  ribbon: 0xb8323c,
-  ribbonDark: 0x8c2230,
-  sugar: 0xffffff,
+  ribbon: 0xf0dfb4,
   crumb: 0xc4924f,
   tape: 0xfaf4e0,
 };
-const SPRINKLES = [0xf7dcc0, 0xe0c060, 0x7cb0c8, 0xe8899c];
 
-/** Grosor de la tinta con la casilla a tamaño de caja. Fuera se ve a escala. */
-const INK = 7;
 /** Aire entre el dibujo de una pieza y el borde de sus casillas. */
 const INSET = 6;
 const LIFT = { scale: 1.04, shadow: 11 };
@@ -55,12 +61,21 @@ interface Sprite {
   goal: string;
 }
 
+export function preloadPacking(scene: Phaser.Scene): void {
+  scene.load.image(ART.donut, donutUrl);
+  scene.load.image(ART.bun, bunUrl);
+  scene.load.image(ART.bar, barUrl);
+  scene.load.image(ART.croissant, croissantUrl);
+  scene.load.image(ART.box, boxUrl);
+  scene.load.image(ART.bow, bowUrl);
+}
+
 export class PackingView {
-  private readonly boxArt: Graphics;
+  private readonly boxArt: Container;
   private readonly glow: Graphics;
   private readonly shadow: Graphics;
   private readonly sprites = new Map<number, Sprite>();
-  private readonly extras: (Graphics | Container)[] = [];
+  private readonly extras: (Graphics | Container | Phaser.GameObjects.Image)[] = [];
   private finished = false;
   private destroyed = false;
 
@@ -68,7 +83,7 @@ export class PackingView {
     private readonly scene: Phaser.Scene,
     private readonly area: Phaser.Geom.Rectangle,
   ) {
-    this.boxArt = scene.add.graphics().setDepth(DEPTH.box);
+    this.boxArt = scene.add.container().setDepth(DEPTH.box);
     this.glow = scene.add.graphics().setDepth(DEPTH.glow);
     this.shadow = scene.add.graphics().setDepth(DEPTH.shadow);
   }
@@ -120,9 +135,8 @@ export class PackingView {
     const goal = `${pose.x},${pose.y},${pose.scale}`;
     let sprite = this.sprites.get(piece.id);
     if (!sprite) {
-      const art = this.scene.add.graphics();
-      paintPiece(art, piece.kind, piece.fixed);
-      const root = this.scene.add.container(pose.x, pose.y, [art]).setScale(pose.scale);
+      const art = pieceArt(this.scene, piece.kind, piece.fixed);
+      const root = this.scene.add.container(pose.x, pose.y, art).setScale(pose.scale);
       sprite = { root, goal };
       this.sprites.set(piece.id, sprite);
     }
@@ -151,41 +165,39 @@ export class PackingView {
   }
 
   private drawBox({ box, cols, rows }: Packing): void {
-    const g = this.boxArt;
     const x = this.area.x + box.x - BOX_RIM;
     const y = this.area.y + box.y - BOX_RIM;
     const width = box.width + BOX_RIM * 2;
     const height = box.height + BOX_RIM * 2;
 
-    // La tapa abierta, vista en escorzo, por detrás.
-    const flap = [
-      [x + 8, y + 10],
-      [x + 30, y - FLAP],
-      [x + width - 30, y - FLAP],
-      [x + width - 8, y + 10],
-    ].map(([px, py]) => new Phaser.Math.Vector2(px, py));
-    g.fillStyle(PALETTE.boxDark).fillPoints(flap, true);
-    g.lineStyle(5, COLORS.ink).strokePoints(flap, true, true);
-    g.lineStyle(3, PALETTE.inside, 0.7).lineBetween(
-      x + 40,
-      y - FLAP + 14,
-      x + width - 40,
-      y - FLAP + 14,
-    );
+    // Tapa y fondo salen del mismo dibujo, pero cada uno se estira a su medida.
+    const texture = this.scene.textures.get(ART.box);
+    const source = texture.getSourceImage();
+    if (!texture.has('fondo')) {
+      texture.add('tapa', 0, 0, 0, source.width, BOX.y + 6);
+      texture.add('fondo', 0, BOX.x, BOX.y, BOX.width, source.height - BOX.y);
+    }
+    const part = (frame: string, px: number, py: number, w: number, h: number) =>
+      this.scene.add.image(px, py, ART.box, frame).setOrigin(0).setDisplaySize(w, h);
+    const lidWidth = (width * source.width) / BOX.width;
+    const lidX = x - (lidWidth - width) / 2;
 
-    g.fillStyle(COLORS.ink, 0.3).fillRoundedRect(x + 8, y + 10, width, height, 18);
-    g.fillStyle(PALETTE.box).fillRoundedRect(x, y, width, height, 18);
-    g.lineStyle(6, COLORS.ink).strokeRoundedRect(x, y, width, height, 18);
-    const inner = [x + BOX_RIM, y + BOX_RIM, box.width, box.height] as const;
-    g.fillStyle(PALETTE.inside).fillRect(...inner);
+    const g = this.scene.add.graphics();
+    const shadow = this.scene.add.graphics();
+    shadow.fillStyle(COLORS.ink, 0.3).fillRoundedRect(x + 8, y + 10, width, height, 12);
     for (let col = 0; col < cols; col++) {
       for (let row = 0; row < rows; row++) {
         const cx = x + BOX_RIM + col * CELL;
         const cy = y + BOX_RIM + row * CELL;
-        g.fillStyle(PALETTE.cell).fillRoundedRect(cx + 5, cy + 5, CELL - 10, CELL - 10, 14);
+        g.fillStyle(PALETTE.cell, 0.75).fillRoundedRect(cx + 5, cy + 5, CELL - 10, CELL - 10, 14);
       }
     }
-    g.lineStyle(4, COLORS.ink).strokeRect(...inner);
+    this.boxArt.add([
+      shadow,
+      part('tapa', lidX, y - FLAP - 6, lidWidth, FLAP + 16),
+      part('fondo', x, y, width, height),
+      g,
+    ]);
   }
 
   /** Las casillas donde entraría la pieza cogida. */
@@ -234,12 +246,11 @@ export class PackingView {
     lid.setScale(1, 0.05);
     this.scene.tweens.add({ targets: lid, scaleY: 1, duration: LID_MS, ease: 'Quad.easeIn' });
 
-    const bow = this.scene.add.graphics().setPosition(cx, top + height / 2);
-    paintBow(bow);
+    const bow = this.scene.add.image(cx, top + height / 2 + 14, ART.bow);
     bow.setDepth(DEPTH.bow).setScale(0);
     this.scene.tweens.add({
       targets: bow,
-      scale: 1,
+      scale: 0.5,
       delay: LID_MS,
       duration: BOW_MS,
       ease: 'Back.easeOut',
@@ -408,103 +419,31 @@ function rounded(corners: Phaser.Math.Vector2[], radius: number): Phaser.Math.Ve
   });
 }
 
-function paintPiece(g: Graphics, kind: PieceKind, glued: boolean): void {
-  const fill =
-    kind === 'donut'
-      ? PALETTE.dough
-      : kind === 'square'
-        ? PALETTE.bun
-        : kind.startsWith('bar')
-          ? PALETTE.bar
-          : PALETTE.croissant;
-  trace(kind, 0, 0, 1, (points) => g.fillStyle(fill).fillPoints(points, true));
-  if (kind === 'donut') paintDonut(g);
-  else if (kind === 'square') paintBun(g);
-  else if (kind.startsWith('bar')) paintBar(g, kind === 'barWide');
-  else paintCroissant(g, kind);
-  trace(kind, 0, 0, 1, (points) => g.lineStyle(INK, COLORS.ink).strokePoints(points, true, true));
-  if (glued) paintTape(g);
-}
-
-function paintDonut(g: Graphics): void {
-  const glaze = Array.from({ length: 48 }, (_, i) => {
-    const angle = (i / 48) * Math.PI * 2;
-    const radius = 34 + Math.sin(angle * 7) * 3.5;
-    return new Phaser.Math.Vector2(Math.cos(angle) * radius, Math.sin(angle) * radius);
-  });
-  g.fillStyle(PALETTE.chocolate).fillPoints(glaze, true);
-  g.lineStyle(3, COLORS.ink).strokePoints(glaze, true, true);
-  for (let i = 0; i < 9; i++) {
-    const angle = (i / 9) * Math.PI * 2 + 0.2;
-    const [x, y] = [Math.cos(angle) * 24, Math.sin(angle) * 24];
-    const tilt = angle * 3;
-    g.lineStyle(5, SPRINKLES[i % SPRINKLES.length]!);
-    g.lineBetween(x, y, x + Math.cos(tilt) * 8, y + Math.sin(tilt) * 8);
+/** Una pieza, centrada en el origen y con la casilla a tamaño de caja. */
+function pieceArt(
+  scene: Phaser.Scene,
+  kind: PieceKind,
+  glued: boolean,
+): Phaser.GameObjects.GameObject[] {
+  // El contorno de la imagen asoma un poco del hueco que ocupa la silueta.
+  const [one, two] = [CELL - INSET, CELL * 2 - INSET];
+  if (kind === 'donut') {
+    const donut = scene.add.image(0, 0, ART.donut).setDisplaySize(one, one);
+    if (!glued) return [donut];
+    const tape = scene.add.graphics();
+    paintTape(tape);
+    return [donut, tape];
   }
-  g.fillStyle(PALETTE.inside).fillCircle(0, 0, 13);
-  g.lineStyle(5, COLORS.ink).strokeCircle(0, 0, 13);
-}
-
-function paintBun(g: Graphics): void {
-  g.fillStyle(PALETTE.bunShine).fillRoundedRect(-68, -74, 136, 128, 34);
-  // Los cortes en cruz de un bollo.
-  for (const [width, color] of [
-    [20, COLORS.ink],
-    [10, PALETTE.dough],
-  ] as const) {
-    g.lineStyle(width, color).lineBetween(-52, -52, 52, 52);
-    g.lineBetween(52, -52, -52, 52);
+  if (kind === 'square') return [scene.add.image(0, 0, ART.bun).setDisplaySize(two, two)];
+  if (kind.startsWith('bar')) {
+    // Primero se endereza y después se ajusta a sus dos casillas.
+    const straight = scene.add.image(0, 0, ART.bar).setAngle(BAR.angle);
+    const fitted = scene.add.container(0, 0, [straight]).setScale(two / BAR.long, one / BAR.short);
+    return [fitted.setAngle(kind === 'barTall' ? 90 : 0)];
   }
-  for (const [x, y] of [
-    [0, -52],
-    [-52, 0],
-    [52, 0],
-    [0, 52],
-  ] as const) {
-    g.fillStyle(PALETTE.sugar).fillCircle(x, y, 10);
-    g.lineStyle(3, COLORS.ink).strokeCircle(x, y, 10);
-  }
-}
-
-/** Barrita rellena: abierta a lo largo, con la crema de pistacho a la vista y trocitos encima. */
-function paintBar(g: Graphics, wide: boolean): void {
-  const slot = (long: number, short: number, radius: number) =>
-    [wide ? -long / 2 : -short / 2, wide ? -short / 2 : -long / 2]
-      .concat(wide ? [long, short] : [short, long])
-      .concat(radius) as [number, number, number, number, number];
-  g.fillStyle(PALETTE.pistachio).fillRoundedRect(...slot(156, 36, 18));
-  g.lineStyle(5, COLORS.ink).strokeRoundedRect(...slot(156, 36, 18));
-  for (let i = 0; i < 6; i++) {
-    const along = -55 + i * 22;
-    const across = i % 2 === 0 ? -6 : 7;
-    const [x, y] = wide ? [along, across] : [across, along];
-    g.fillStyle(PALETTE.sugar).fillCircle(x, y, 5);
-  }
-}
-
-/** Croissant en L: pliegues curvos que cruzan los dos brazos, de borde a borde. */
-function paintCroissant(g: Graphics, kind: PieceKind): void {
-  const flipX = kind.endsWith('W') ? -1 : 1;
-  const flipY = kind.startsWith('ellN') ? -1 : 1;
-  // Se dibuja la L a la que le falta abajo a la derecha y se refleja.
-  const fold = (from: number[], bend: number[], to: number[]) => {
-    const points = (shift: number) =>
-      new Phaser.Curves.QuadraticBezier(
-        new Phaser.Math.Vector2(from[0]!, from[1]!),
-        new Phaser.Math.Vector2(bend[0]! + shift, bend[1]! + shift),
-        new Phaser.Math.Vector2(to[0]!, to[1]!),
-      )
-        .getPoints(12)
-        .map((point) => new Phaser.Math.Vector2(point.x * flipX, point.y * flipY));
-    g.lineStyle(13, PALETTE.croissantLight).strokePoints(points(13));
-    g.lineStyle(5, COLORS.ink).strokePoints(points(0));
-  };
-  // Brazo de la derecha, brazo de abajo y el codo.
-  fold([20, -91], [52, -50], [20, -9]);
-  fold([62, -91], [94, -50], [62, -9]);
-  fold([-91, 20], [-50, 52], [-9, 20]);
-  fold([-91, 62], [-50, 94], [-9, 62]);
-  fold([-90, -30], [-40, -40], [-30, -90]);
+  // Al dibujado le falta la esquina de abajo a la derecha; los demás son su reflejo.
+  const croissant = scene.add.image(0, 0, ART.croissant).setDisplaySize(two, two);
+  return [croissant.setFlip(kind.endsWith('W'), kind.startsWith('ellN'))];
 }
 
 /** Un trozo de celo: esta no se mueve. */
@@ -522,32 +461,4 @@ function paintTape(g: Graphics): void {
     g.fillStyle(PALETTE.tape, 0.85).fillPoints(strip, true);
     g.lineStyle(3, COLORS.ink).strokePoints(strip, true, true);
   }
-}
-
-function paintBow(g: Graphics): void {
-  const shape = (color: number, list: number[][]) => {
-    const points = list.map(([x, y]) => new Phaser.Math.Vector2(x, y));
-    g.fillStyle(color).fillPoints(points, true);
-    g.lineStyle(5, COLORS.ink).strokePoints(points, true, true);
-  };
-  for (const side of [-1, 1]) {
-    // Cola y, encima, el ojal.
-    shape(PALETTE.ribbonDark, [
-      [0, 0],
-      [side * 46, 62],
-      [side * 36, 54],
-      [side * 16, 68],
-    ]);
-    shape(PALETTE.ribbon, [
-      [0, 0],
-      [side * 40, -44],
-      [side * 76, -38],
-      [side * 84, -6],
-      [side * 68, 20],
-      [side * 36, 18],
-    ]);
-    g.lineStyle(4, PALETTE.ribbonDark).lineBetween(side * 16, -2, side * 56, -14);
-  }
-  g.fillStyle(PALETTE.ribbon).fillRoundedRect(-20, -20, 40, 40, 12);
-  g.lineStyle(5, COLORS.ink).strokeRoundedRect(-20, -20, 40, 40, 12);
 }
