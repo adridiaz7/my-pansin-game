@@ -71,7 +71,7 @@ limitan a estos colores: el script reduce cada uno a unos pocos tonos propios, q
 - **Tercio izquierdo vacío**, para el jefe en grande. **Los otros dos, tranquilos:** encima van el pedido y el microjuego, de unos 600 px de ancho **(ajustable)**.
 - **Cada mundo tiene su color dominante**, para que se distinga de la tienda y de los demás al primer vistazo. Aquí sí se sale de los marrones cálidos.
 - **Sin gente**, salvo la aldea del bohemio: figuras pequeñas y lejanas.
-- **La persiana y las manías** se hacen con código.
+- **La persiana y las manías** llevan imágenes: la chapa, el candado, la llave y los bollos de la persiana, y la manía de cada jefe. El movimiento y el rollo de la persiana se hacen con código.
 
 ---
 
