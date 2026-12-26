@@ -9,11 +9,13 @@ import { addText } from '../../ui/text';
 import {
   addBooklet,
   addBug,
+  addChest,
   addDebris,
   addDie,
   addHand,
   addPigeon,
   BOOKLET_COLORS,
+  type Chest,
   type Pigeon,
 } from './art';
 import { HOARD, type FallingDie } from './encore';
@@ -54,6 +56,7 @@ export class TableView {
   private readonly prizeGhost: Phaser.GameObjects.Graphics;
   private readonly count: Phaser.GameObjects.Text;
   private readonly rays: Phaser.GameObjects.Graphics;
+  private readonly chest: Chest;
   private readonly scene2d: Phaser.GameObjects.Graphics;
   private readonly die: Phaser.GameObjects.Container;
   private readonly dieArt: Phaser.GameObjects.Image;
@@ -119,6 +122,7 @@ export class TableView {
     ]);
     this.count = text(28, '#f7dcc0').setPosition(816, SHELF.first.y);
     this.rays = graphics();
+    this.chest = addChest(scene);
     this.scene2d = graphics();
     this.dieArt = addDie(scene, 'big', DIE.radius);
     this.dieNumber = text(46, '#f7dcc0');
@@ -139,7 +143,9 @@ export class TableView {
         this.prize,
         this.count,
         ...this.debris,
+        this.chest.root,
         this.scene2d,
+        this.chest.knobs,
         this.die,
         this.bug,
         ...this.runeNumbers,
@@ -567,30 +573,23 @@ export class TableView {
 
   private drawChest(): void {
     const proof = this.proofNow();
-    if (proof?.kind !== 'open') return;
-    const g = this.scene2d;
-    drawBox(g, { x: 448, y: 306, width: 360, height: 186 }, 0x8a5232, 18);
-    g.fillStyle(0x6b3a22).fillRect(454, 398, 348, 14);
-    for (const x of [466, 776]) g.fillStyle(COLORS.counterEdge).fillRect(x, 312, 14, 174);
-    for (let bolt = 0; bolt < BOLTS.y.length; bolt++) {
-      const y = BOLTS.y[bolt]!;
+    const visible = proof?.kind === 'open';
+    this.chest.root.setVisible(visible);
+    this.chest.knobs.setVisible(visible);
+    if (!visible) return;
+    BOLTS.y.forEach((y, bolt) => {
       const open = bolt < proof.progress;
       const current = bolt === proof.progress;
-      g.fillStyle(COLORS.ink).fillRoundedRect(BOLTS.x - 32, y - 18, BOLTS.travel + 64, 36, 18);
       const at = knobAt(bolt, open ? 1 : current ? this.boltAmount : 0);
-      if (current) {
-        // Flechas hacia donde se tira.
-        g.lineStyle(5, COLORS.flour, 0.8);
-        for (let i = 0; i < 3; i++) {
-          const x = BOLTS.x + 70 + i * 44 + ((this.timeMs / 12) % 22);
-          g.lineBetween(x, y - 9, x + 11, y).lineBetween(x + 11, y, x, y + 9);
-        }
+      this.chest.setKnob(bolt, at, open ? 'open' : current ? 'current' : 'locked');
+      if (!current) return;
+      // Flechas hacia donde se tira.
+      const g = this.scene2d.lineStyle(5, COLORS.flour, 0.8);
+      for (let i = 0; i < 3; i++) {
+        const x = BOLTS.x + 70 + i * 44 + ((this.timeMs / 12) % 22);
+        g.lineBetween(x, y - 9, x + 11, y).lineBetween(x + 11, y, x, y + 9);
       }
-      g.fillStyle(COLORS.ink).fillCircle(at.x, at.y, 34);
-      g.fillStyle(open ? COLORS.good : current ? COLORS.coin : 0x7d8288).fillCircle(at.x, at.y, 29);
-      g.fillStyle(COLORS.flour, 0.6).fillCircle(at.x - 9, at.y - 9, 7);
-      g.fillStyle(COLORS.ink).fillRect(at.x - 3, at.y - 16, 6, 32);
-    }
+    });
   }
 
   private drawRunes(): void {
