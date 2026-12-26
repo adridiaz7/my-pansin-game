@@ -3,24 +3,6 @@ import { CHOICES, VOICE_CHOICES, resolveSound } from './seleccion';
 import { SFX_EFECTOS } from './sfx';
 import { VOICES, type VoiceId } from './voices';
 
-/** Efectos sin elegir todavía: la mesa de sonidos real aún no se ha pasado al autor. */
-const SIN_ELEGIR = [
-  'acierto',
-  'finDiaSuperado',
-  'finDiaNoSuperado',
-  'puertaBano',
-  'portazo',
-  'pasos',
-  'banoPansin',
-  'tripas',
-  'pedoSismico',
-  'estornudo',
-  'caja',
-  'derrumbe',
-  'encajar',
-  'pestillo',
-];
-
 describe('selección de voces', () => {
   it('cada voz elegida existe entre las propuestas de su personaje', () => {
     for (const [voiceId, choice] of Object.entries(VOICE_CHOICES)) {
@@ -38,11 +20,21 @@ describe('selección de voces', () => {
 });
 
 describe('selección de sonidos', () => {
-  it('los 14 efectos sin elegir no tienen elección en CHOICES', () => {
-    for (const name of SIN_ELEGIR) {
-      expect(CHOICES[name], name).toBeUndefined();
-    }
-    expect(Object.keys(CHOICES)).toHaveLength(SFX_EFECTOS.length - SIN_ELEGIR.length);
+  it('todos los efectos del catálogo tienen uno elegido', () => {
+    expect(Object.keys(CHOICES).sort()).toEqual(SFX_EFECTOS.map(({ id }) => id).sort());
+  });
+
+  it('uno de dibujos animados suena por capas, con el sintético de siempre por si aún se prepara', () => {
+    const resolved = resolveSound('acierto', { acierto: 'acierto-goofy-2' });
+    expect(resolved).toMatchObject({
+      source: {
+        kind: 'recorded',
+        name: 'acierto',
+        sound: { kind: 'layered', sound: { volume: 0.6 } },
+        fallback: { id: 'acierto-1' },
+      },
+      provisional: false,
+    });
   });
 
   it('sin elección, cada efecto usa su primera variante y queda como provisional', () => {

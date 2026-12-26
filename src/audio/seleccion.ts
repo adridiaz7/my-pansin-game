@@ -4,32 +4,47 @@
  * Cada efecto del catálogo (`sfx.ts`) usa lo que ponga `CHOICES`; si no pone nada, su primera
  * variante, PROVISIONAL hasta que el autor elija en las mesas de sonidos.
  */
+import { findGoofy } from './goofySfx';
 import { findRecorded, type RecordedSound } from './recorded';
 import { findEffect, type SfxVariant } from './sfx';
 export { VOICE_CHOICES } from './voiceChoices';
 
 /**
- * Lo elegido, por nombre de efecto: el id de una variante del catálogo. Las grabaciones, en `recorded.ts`.
+ * Lo elegido, por nombre de efecto: el id de una variante de `sfx.ts` o de
+ * `goofySfx.ts`. Las grabaciones, en `recorded.ts`.
  */
 export const CHOICES: Readonly<Partial<Record<string, string>>> = {
-  // Selección PROVISIONAL del autor (puede cambiar tras la mesa de sonidos). Sin elegir, siguen
-  // sin estar aquí: acierto, finDiaSuperado, finDiaNoSuperado, puertaBano, portazo, pasos,
-  // banoPansin, tripas, pedoSismico, estornudo, caja, derrumbe, encajar, pestillo.
-  tocarBoton: 'tocarBoton-3',
-  fallo: 'fallo-3',
-  racha: 'racha-1',
-  moneda: 'moneda-1',
-  clienteContento: 'clienteContento-3',
-  clienteEnfadado: 'clienteEnfadado-3',
-  campanilla: 'campanilla-1',
+  // De dibujos animados (`goofySfx.ts`), del 2026-12-26: casi definitivos, a falta de oírlos en una partida.
+  acierto: 'acierto-goofy-2',
+  fallo: 'fallo-goofy-1',
+  error: 'error-goofy-2',
+  racha: 'racha-goofy-3',
+  moneda: 'moneda-goofy-1',
+  caja: 'caja-goofy-3',
+  clienteContento: 'clienteContento-goofy-1',
+  clienteEnfadado: 'clienteEnfadado-goofy-2',
+  campanilla: 'campanilla-goofy-1',
+  puertaBano: 'puertaBano-goofy-1',
+  portazo: 'portazo-goofy-1',
+  pasos: 'pasos-goofy-1',
+  banoPansin: 'banoPansin-goofy-1',
+  tripas: 'tripas-goofy-1',
+  pedoSismico: 'pedoSismico-goofy-3',
+  estornudo: 'estornudo-goofy-1',
+  derrumbe: 'derrumbe-goofy-1',
+  encajar: 'encajar-goofy-1',
+  pestillo: 'pestillo-goofy-2',
+  plop: 'plop-goofy-3',
+  saltar: 'saltar-goofy-3',
+  tocarBoton: 'tocarBoton-goofy-1',
+  finDiaSuperado: 'finDiaSuperado-goofy-1',
+  finDiaNoSuperado: 'finDiaNoSuperado-goofy-3',
+  // Sintéticos de `sfx.ts`.
   apagon: 'apagon-2',
-  saltar: 'saltar-2',
   encontrar: 'encontrar-1',
-  error: 'error-2',
   apartar: 'apartar-1',
   moneda_coger: 'moneda_coger-1',
   moneda_soltar: 'moneda_soltar-1',
-  plop: 'plop-1',
   chof: 'chof-3',
   zureo: 'zureo-2',
   plaf: 'plaf-1',
@@ -55,7 +70,7 @@ export type SoundSource =
       readonly kind: 'recorded';
       readonly name: string;
       readonly sound: RecordedSound;
-      /** Lo que suena si la grabación no está. */
+      /** Lo que suena si la grabación no está o aún se prepara. */
       readonly fallback?: SfxVariant;
     };
 
@@ -73,8 +88,10 @@ export function resolveSound(
   const sound = findRecorded(name);
   if (sound) {
     const spare =
-      sound.kind === 'clip' && sound.fallback ? resolveSound(sound.fallback) : undefined;
-    const fallback = spare?.source.kind === 'zzfx' ? spare.source.variant : undefined;
+      sound.kind === 'clip' && sound.fallback
+        ? resolveSound(sound.fallback, choices)?.source
+        : undefined;
+    const fallback = spare?.kind === 'zzfx' ? spare.variant : spare?.fallback;
     return {
       source: { kind: 'recorded', name, sound, ...(fallback && { fallback }) },
       provisional: false,
@@ -83,6 +100,12 @@ export function resolveSound(
   const effect = findEffect(name);
   if (!effect) return undefined;
   const choice = Object.hasOwn(choices, name) ? choices[name] : undefined;
+  const goofy = choice === undefined ? undefined : findGoofy(name, choice);
+  if (goofy) {
+    const sound = { kind: 'layered', sound: goofy } as const;
+    const source = { kind: 'recorded', name, sound, fallback: effect.variantes[0]! } as const;
+    return { source, provisional: false };
+  }
   const chosen = effect.variantes.find((variant) => variant.id === choice);
   const variant = chosen ?? effect.variantes[0]!;
   return { source: { kind: 'zzfx', variant }, provisional: !chosen };

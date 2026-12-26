@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { createGameAudio, type AudioBackend, type PlayedSound } from './audio/gameAudio';
+import { CHOICES } from './audio/seleccion';
 import { createWebAudioBackend } from './audio/webAudioBackend';
 import {
   BACKGROUND_COLOR,
@@ -171,6 +172,8 @@ const audio = createGameAudio({
   rng: createRng(`${campaign.seed}/audio`),
   ...(import.meta.env.DEV && { warn: (message: string) => console.warn(message) }),
 });
+// Los de toda la partida, en otro hilo y desde el principio: así están listos al abrir la tienda.
+audio.load(Object.keys(CHOICES));
 game.registry.set('audio', audio);
 watchUserGestures(() => audio.unlock());
 // Lo que para el juego para también la música.
