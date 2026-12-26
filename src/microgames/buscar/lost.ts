@@ -1,6 +1,10 @@
 import { COLORS } from '../../config';
-import { box, C, drawGlasses, drawGlassesTip, eye, oval, path, shape, tube, type G } from './items';
+import { box, C, eye, oval, path, shape, tube, type G } from './items';
+import type { ArtSought } from './art';
 import type { LostKind, Sought } from './logic';
+
+/** Lo que aún no tiene imagen (art.ts). */
+type Drawn = Exclude<Sought, ArtSought>;
 
 /**
  * Lo que se busca y sus imitaciones, dibujado por código en 84×40 y centrado en (0, 0). Solo se ve la
@@ -8,12 +12,10 @@ import type { LostKind, Sought } from './logic';
  */
 
 const L = {
-  gum: 0xe0627a,
   bead: 0x8a3b2a,
   pearl: 0xf3ece0,
   sausage: 0xc0503a,
   dough: 0xb9743a,
-  steel: 0xa9b4bc,
   mask: 0x2f6fc0,
   sleep: 0xd98ab0,
 };
@@ -25,65 +27,6 @@ function heart(g: G, x: number, y: number, size: number): void {
   g.fillCircle(x - size / 2, y, size * 0.6).fillCircle(x + size / 2, y, size * 0.6);
   g.fillTriangle(x - size, y + size * 0.25, x + size, y + size * 0.25, x, y + size * 1.4);
 }
-
-/** El diente de oro es la firma de la dentadura buena. */
-const teeth: Draw = (g, kind, side) => {
-  if (kind === 'decoyA') {
-    shape(
-      g,
-      [
-        [-42, 0],
-        [-18, -19],
-        [0, -11],
-        [18, -19],
-        [42, 0],
-        [18, 19],
-        [-18, 19],
-      ],
-      C.red,
-    );
-    path(
-      g,
-      [
-        [-34, 0],
-        [-12, 4],
-        [12, 4],
-        [34, 0],
-      ],
-      5,
-      COLORS.ink,
-    );
-    return;
-  }
-  if (kind === 'decoyB') {
-    box(g, -42, -19, 84, 38, 6, L.steel);
-    for (let i = 0; i < 6; i++) g.fillStyle(COLORS.ink).fillRect(-35 + i * 12, -6, 9, 12);
-    return;
-  }
-  box(g, -42, -20, 84, 18, 8, L.gum);
-  box(g, -42, 2, 84, 18, 8, L.gum);
-  if (kind === 'decoyC') {
-    // Colmillos de vampiro.
-    for (const x of [-30, 30]) {
-      shape(
-        g,
-        [
-          [x - 9, -9],
-          [x + 9, -9],
-          [x, 16],
-        ],
-        C.white,
-      );
-    }
-    return;
-  }
-  for (let i = 0; i < 6; i++) {
-    box(g, -39 + i * 13, -11, 13, 11, 2, C.white);
-    box(g, -39 + i * 13, 0, 13, 11, 2, C.white);
-  }
-  // Ocupa las dos filas: de un solo diente no se vería en un móvil.
-  if (kind === 'real') box(g, side * 19.5 - 8, -13, 16, 26, 3, C.gold);
-};
 
 function cross(g: G, x: number, y: number): void {
   const points = [
@@ -221,14 +164,13 @@ const mask: Draw = (g, kind) => {
   }
 };
 
-const DRAW: Record<Sought, Draw> = { glasses: drawGlasses, teeth, rosary, mask };
+const DRAW: Record<Drawn, Draw> = { rosary, mask };
 
-export function drawLost(g: G, sought: Sought, kind: LostKind, side: number): void {
+export function drawLost(g: G, sought: Drawn, kind: LostKind, side: number): void {
   DRAW[sought](g, kind, side);
 }
 
-const TIP_COLORS: Record<Exclude<Sought, 'glasses'>, Record<LostKind, number>> = {
-  teeth: { real: L.gum, twin: L.gum, decoyA: C.red, decoyB: L.steel, decoyC: L.gum },
+const TIP_COLORS: Record<Drawn, Record<LostKind, number>> = {
   rosary: {
     real: L.bead,
     twin: L.bead,
@@ -240,11 +182,7 @@ const TIP_COLORS: Record<Exclude<Sought, 'glasses'>, Record<LostKind, number>> =
 };
 
 /** La punta que sobresale de un bulto, desde su centro hasta `end`, con la misma firma que el objeto. */
-export function drawTip(g: G, sought: Sought, kind: LostKind, side: number, end: number): void {
-  if (sought === 'glasses') {
-    drawGlassesTip(g, kind, side, end);
-    return;
-  }
+export function drawTip(g: G, sought: Drawn, kind: LostKind, side: number, end: number): void {
   const color = TIP_COLORS[sought][kind];
   const tip = side * end;
   if (sought === 'rosary' && kind !== 'decoyB' && kind !== 'decoyC') {
@@ -258,24 +196,10 @@ export function drawTip(g: G, sought: Sought, kind: LostKind, side: number, end:
       [0, 0],
       [tip, 0],
     ],
-    sought === 'teeth' ? 14 : 11,
+    11,
     color,
   );
-  if (sought === 'teeth') {
-    if (kind === 'real' || kind === 'twin') {
-      box(g, tip - 8, 2, 15, 18, 3, kind === 'real' ? C.gold : C.white);
-    } else if (kind === 'decoyC') {
-      shape(
-        g,
-        [
-          [tip - 8, 4],
-          [tip + 7, 4],
-          [tip, 26],
-        ],
-        C.white,
-      );
-    }
-  } else if (sought === 'mask') {
+  if (sought === 'mask') {
     if (kind === 'real' || kind === 'twin') {
       // Los cordones acaban en una borla del otro color.
       oval(g, tip, 4, 18, 22, kind === 'real' ? C.gold : L.mask);

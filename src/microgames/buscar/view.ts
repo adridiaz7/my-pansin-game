@@ -1,13 +1,15 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
+import { hasArt, lostArt, thoughtArt, tipArt, wornArt } from './art';
 import { drawFace, type Mood } from './faces';
 import { drawItem } from './items';
-import { ITEM, TIP, type Search, type Sought } from './logic';
+import { ITEM, TIP, type LostKind, type Search, type Sought } from './logic';
 import { drawLost, drawTip } from './lost';
 
 /** Dibujo de "¡Busca!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
 
 type G = Phaser.GameObjects.Graphics;
+type Piece = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image | Phaser.GameObjects.Container;
 
 const INK = 4;
 const C = {
@@ -33,19 +35,24 @@ const HEART = [
 const MISS_MS = 350;
 const DISMISS_MS = 200;
 const NUDGE_MS = 450;
+/** A qué altura, desde el centro, empiezan las flechas de "arrástrame". */
+const ARROW_REACH = 18;
 
 export class SearchView {
-  private readonly objects: G[] = [];
+  private readonly objects: Piece[] = [];
   private readonly items: G[] = [];
-  private readonly tips: (G | undefined)[] = [];
-  private readonly lost: G[] = [];
-  private readonly face: G;
+  private readonly tips: (Phaser.GameObjects.Container | undefined)[] = [];
+  private readonly lost: (G | Phaser.GameObjects.Image)[] = [];
+  /** El personaje: su dibujo y, encima, lo que se ponga. Se menean juntos. */
+  private readonly face: Phaser.GameObjects.Container;
+  private readonly headArt: G;
   private readonly tries: G;
   private readonly burst: G;
   private readonly goneAt = new Map<number, number>();
   /** La cabeza del personaje, en la pantalla. */
   private readonly head: { x: number; y: number };
   private mood: Mood | undefined;
+  private destroyed = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -70,20 +77,19 @@ export class SearchView {
       .fillRoundedRect(area.x + pile.x + 5, area.y + 5, pile.width - 10, pile.height - 10, 12);
     for (const item of items) if (!item.buried && !hidden.has(item.id)) addItem(item.id);
     lost.forEach((pair, i) => {
-      const g = this.add().setPosition(area.x + pair.x, area.y + pair.y);
-      drawLost(g, search.sought, pair.kind, pair.side);
-      this.lost[i] = g.setVisible(!search.covered);
+      const piece = this.createLost(search.sought, pair.kind, pair.side);
+      this.lost[i] = piece
+        .setPosition(area.x + pair.x, area.y + pair.y)
+        .setVisible(!search.covered);
       if (search.covered) {
-        const tip = this.add();
-        drawTip(tip, search.sought, pair.kind, pair.side, ITEM.width / 2 + TIP - 10);
-        this.hintArrows(tip, pair.side);
-        this.tips[pair.item] = tip;
+        this.tips[pair.item] = this.createTip(search.sought, pair.kind, pair.side);
       }
       addItem(pair.item);
     });
 
     this.head = { x: area.x + corner.x + corner.width / 2, y: area.y + corner.height - 128 };
-    this.face = this.add().setPosition(this.head.x, this.head.y);
+    this.headArt = scene.add.graphics();
+    this.face = this.keep(scene.add.container(this.head.x, this.head.y, [this.headArt]));
     this.tries = this.add();
     this.burst = this.add();
   }
@@ -125,15 +131,46 @@ export class SearchView {
     this.drawBurst(search, shake);
   }
 
+  /** Se puede llamar más de una vez. */
   destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
     this.scene.tweens.killTweensOf(this.face);
     for (const object of this.objects) object.destroy();
   }
 
   private add(): G {
-    const g = this.scene.add.graphics();
-    this.objects.push(g);
+    return this.keep(this.scene.add.graphics());
+  }
+
+  /** Apunta lo creado para destruirlo al final. */
+  private keep<T extends Piece>(piece: T): T {
+    this.objects.push(piece);
+    return piece;
+  }
+
+  private createLost(sought: Sought, kind: LostKind, side: number): G | Phaser.GameObjects.Image {
+    if (hasArt(sought)) return this.keep(lostArt(this.scene, sought, kind, side));
+    const g = this.add();
+    drawLost(g, sought, kind, side);
     return g;
+  }
+
+  /** La punta de un bulto, con sus flechas. Comparte posición con el trasto que la tapa. */
+  private createTip(sought: Sought, kind: LostKind, side: number): Phaser.GameObjects.Container {
+    const arrows = this.scene.add.graphics();
+    let tip: G | Phaser.GameObjects.Image;
+    let reach = ARROW_REACH;
+    if (hasArt(sought)) {
+      tip = tipArt(this.scene, sought, kind, side);
+      // Las flechas, por fuera de la imagen: que no tapen lo que distingue a la buena.
+      reach = Math.max(reach, tip.displayHeight / 2 - 2);
+    } else {
+      tip = this.scene.add.graphics();
+      drawTip(tip, sought, kind, side, ITEM.width / 2 + TIP - 10);
+    }
+    this.hintArrows(arrows, side, reach);
+    return this.keep(this.scene.add.container(0, 0, [tip, arrows]));
   }
 
   private clampX(x: number): number {
@@ -166,15 +203,19 @@ export class SearchView {
     ] as const) {
       g.fillCircle(middle + dx, y, r).strokeCircle(middle + dx, y, r);
     }
-    const thought = this.add()
-      .setPosition(this.area.x + x + middle, this.area.y + 62)
-      .setScale(1.5);
-    drawLost(thought, sought, 'real', 1);
+    const at = { x: this.area.x + x + middle, y: this.area.y + 62 };
+    if (hasArt(sought)) {
+      this.keep(thoughtArt(this.scene, sought)).setPosition(at.x, at.y);
+      return;
+    }
+    drawLost(this.add().setPosition(at.x, at.y).setScale(1.5), sought, 'real', 1);
   }
 
   private drawFace(sought: Sought, mood: Mood): void {
     this.mood = mood;
-    drawFace(this.face.clear(), sought, mood);
+    drawFace(this.headArt.clear(), sought, mood);
+    const worn = hasArt(sought) ? wornArt(this.scene, sought, mood) : undefined;
+    if (worn) this.face.add(worn);
     if (mood !== 'happy') return;
     this.scene.tweens.add({
       targets: this.face,
@@ -220,12 +261,13 @@ export class SearchView {
   }
 
   /** En Destapa, dos flechas junto a la punta: esto se arrastra. */
-  private hintArrows(g: G, side: number): void {
+  private hintArrows(g: G, side: number, reach: number): void {
     const x = side * (ITEM.width / 2 + 8);
     g.fillStyle(C.white).lineStyle(2, COLORS.ink);
     for (const d of [-1, 1]) {
-      g.fillTriangle(x - 8, d * 18, x + 8, d * 18, x, d * 30);
-      g.strokeTriangle(x - 8, d * 18, x + 8, d * 18, x, d * 30);
+      const [base, point] = [d * reach, d * (reach + 12)];
+      g.fillTriangle(x - 8, base, x + 8, base, x, point);
+      g.strokeTriangle(x - 8, base, x + 8, base, x, point);
     }
   }
 }

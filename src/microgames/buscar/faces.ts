@@ -14,9 +14,7 @@ const F = {
   hair: 0xd8d4d0,
   shawl: 0x6d4a86,
   habit: 0x3a3440,
-  yolk: 0xf2b21c,
   sausage: 0xc0503a,
-  corn: 0xf0c040,
   stubble: 0x5a4234,
 };
 
@@ -52,6 +50,7 @@ function wavyMouth(g: G): void {
   g.lineBetween(-20, 34, -7, 28).lineBetween(-7, 28, 7, 36).lineBetween(7, 36, 20, 30);
 }
 
+/** Lo que la abuela se pone al acabar son imágenes (art.ts), que van encima de este dibujo. */
 function granny(g: G, mood: Mood, sought: Sought): void {
   shoulders(g, F.shawl);
   blob(g, 0, -60, 56, 44, F.hair);
@@ -61,20 +60,7 @@ function granny(g: G, mood: Mood, sought: Sought): void {
   blob(g, 0, -48, 56, 30, F.hair);
   if (sought === 'teeth') {
     eyes(g, mood);
-    if (mood === 'happy') {
-      // La dentadura le queda grande.
-      g.fillStyle(COLORS.ink).fillRoundedRect(-36, 20, 72, 34, 14);
-      for (let i = 0; i < 5; i++) {
-        g.fillStyle(i === 3 ? C.gold : C.white).fillRect(-31 + i * 12.6, 25, 11, 11);
-        g.fillStyle(C.white).fillRect(-31 + i * 12.6, 38, 11, 11);
-      }
-    } else if (mood === 'failed') {
-      // Una mazorca hace de dientes.
-      g.fillStyle(COLORS.ink).fillRoundedRect(-42, 22, 84, 28, 14);
-      g.fillStyle(F.corn).fillRoundedRect(-38, 26, 76, 20, 10);
-      g.lineStyle(2, COLORS.ink).lineBetween(-36, 36, 36, 36);
-      for (let x = -26; x <= 26; x += 13) g.lineBetween(x, 27, x, 45);
-    } else {
+    if (mood === 'seeking') {
       // Sin dientes, la boca se le mete para dentro.
       blob(g, 0, 35, 22, 16, COLORS.ink);
       g.lineStyle(3, COLORS.ink);
@@ -86,27 +72,8 @@ function granny(g: G, mood: Mood, sought: Sought): void {
     eyes(g, mood);
     wavyMouth(g);
   } else if (mood === 'happy') {
-    for (const d of [-1, 1]) {
-      g.fillStyle(C.red).fillCircle(d * 31, -8, 34);
-      blob(g, d * 31, -8, 54, 54, C.white);
-      g.fillStyle(COLORS.ink).fillCircle(d * 28, -6, 15);
-      g.fillStyle(C.white).fillCircle(d * 28 - 5, -12, 5);
-      g.lineStyle(INK, COLORS.ink).strokeCircle(d * 31, -8, 34);
-    }
     blob(g, 0, 38, 44, 26, COLORS.ink);
   } else {
-    // Dos huevos fritos, con la clara desparramada.
-    for (const d of [-1, 1]) {
-      const white = [34, 26, 37, 25, 30, 39, 27, 33, 25].map((radius, i) => {
-        const angle = (i * Math.PI * 2) / 9;
-        const x = d * 31 + Math.cos(angle) * radius * d;
-        return new Phaser.Math.Vector2(x, -6 + Math.sin(angle) * radius * 0.85);
-      });
-      g.fillStyle(C.white).fillPoints(white, true);
-      g.lineStyle(INK, COLORS.ink).strokePoints(white, true, true);
-      blob(g, d * 29, -8, 28, 26, F.yolk);
-      g.fillStyle(C.white).fillCircle(d * 29 - 6, -13, 4);
-    }
     g.lineStyle(5, COLORS.ink).lineBetween(-16, 36, 16, 36);
   }
   blob(g, 0, 15, 28, 24, F.skin);
