@@ -1,6 +1,6 @@
 /**
- * Efectos de dibujos animados: muelles, silbatos de émbolo, bocinas y pedos con carácter. Candidatos para
- * `/mesa-goofy.html`; el juego no los usa hasta que el autor elija.
+ * Efectos de dibujos animados: muelles, silbatos de émbolo, bocinas y pedos con carácter. Se
+ * escuchan en `/mesa-goofy.html`; el juego usa los que diga `seleccion.ts`.
  *
  * Todo son recetas de `layers.ts`. La gracia de un sonido de este tipo está en cómo se mueve el tono, así
  * que casi todo sale de unas pocas piezas (`boing`, `whistle`, `reed`, `fart`) con otra curva.
@@ -776,3 +776,8 @@ export const GOOFY_EFFECTS: readonly GoofyEffect[] = [
     ],
   ]),
 ];
+
+/** La receta de una variante de ese efecto. */
+export const findGoofy = (effectId: string, variantId: string): LayeredSound | undefined =>
+  GOOFY_EFFECTS.find(({ id }) => id === effectId)?.variantes.find(({ id }) => id === variantId)
+    ?.sound;

@@ -1,6 +1,6 @@
 /**
  * Mesa de efectos de dibujos animados (`/mesa-goofy.html`): escuchar los de `goofySfx.ts`, compararlos con el
- * que suena hoy y copiar la selección. Página de desarrollo, fuera del build final; no envía nada a internet.
+ * sintético y copiar la selección. Página de desarrollo, fuera del build final; no envía nada a internet.
  */
 import { GOOFY_EFFECTS, type GoofyEffect } from '../audio/goofySfx';
 import { renderLayers, type LayeredSound } from '../audio/layers';
@@ -16,7 +16,7 @@ import { resolveSound } from '../audio/seleccion';
 import { contextoAudio, SAMPLE_RATE } from '../audio/zzfxRender';
 
 const CLAVE = 'pansin.dev.goofy';
-const AHORA = 'el de ahora';
+const AHORA = 'el sintético';
 
 function leer(): Record<string, string> {
   try {
@@ -98,8 +98,9 @@ function grupo(efecto: GoofyEffect): HTMLElement {
   titulo.append(crear('small', efecto.uso));
   caja.append(titulo);
   const actual = resolveSound(efecto.id)?.source;
-  if (actual?.kind === 'zzfx') {
-    caja.append(opcion(efecto, AHORA, 'El de ahora', () => reproducirVariante(actual.variant)));
+  const sintetico = actual?.kind === 'zzfx' ? actual.variant : actual?.fallback;
+  if (sintetico) {
+    caja.append(opcion(efecto, AHORA, 'El sintético', () => reproducirVariante(sintetico)));
   }
   for (const { id, nombre, sound } of efecto.variantes) {
     caja.append(

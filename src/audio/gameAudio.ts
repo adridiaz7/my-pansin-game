@@ -6,7 +6,7 @@ import { AUDIO } from '../config';
 import type { Rng } from '../core/rng';
 import type { Storage } from '../platform/storage';
 import type { LayeredSound } from './layers';
-import { findRecorded, type RecordedSound } from './recorded';
+import type { RecordedSound } from './recorded';
 import { resolveSound, type SoundSource } from './seleccion';
 import { pitchVariation } from './sfx';
 
@@ -37,7 +37,7 @@ export interface AudioBackend {
 export interface GameAudio {
   /** Nunca lanza: un nombre sin efecto solo avisa. */
   play(name: string, delayMs?: number): void;
-  /** Prepara los sonidos grabados de una escena; los demás no lo necesitan. */
+  /** Prepara los grabados y los hechos por capas; los de ZzFX no lo necesitan. */
   load(names: readonly string[]): void;
   /** Corta lo que esté sonando, menos la música: al saltarse una escena. */
   cut(): void;
@@ -100,8 +100,8 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
     },
     load(names) {
       for (const name of names) {
-        const sound = findRecorded(name);
-        if (sound) backend.load(name, sound);
+        const source = resolveSound(name)?.source;
+        if (source?.kind === 'recorded') backend.load(name, source.sound);
       }
     },
     cut() {

@@ -25,7 +25,7 @@ describe('audio del juego', () => {
     audio.unlock();
     expect(backend.resumes).toBe(1);
     audio.play('acierto', 150);
-    expect(ids(backend)).toEqual(['acierto-1']);
+    expect(ids(backend)).toEqual(['acierto']);
     expect(backend.played[0]!.delayMs).toBe(150);
   });
 
@@ -41,7 +41,7 @@ describe('audio del juego', () => {
 
   it('prepara solo los grabados, y suenan por su nombre con su sustituto a mano', () => {
     const { audio, backend } = setup();
-    audio.load(['intro.pedo', 'acierto', 'inventado']);
+    audio.load(['intro.pedo', 'apagon', 'inventado']);
     expect(backend.loaded).toEqual(['intro.pedo']);
     audio.unlock();
     audio.play('intro.pedo');
@@ -50,6 +50,12 @@ describe('audio del juego', () => {
       name: 'intro.pedo',
       fallback: { id: expect.stringMatching(/^pedoSismico-/) as string },
     });
+  });
+
+  it('prepara también los elegidos de dibujos animados', () => {
+    const { audio, backend } = setup();
+    audio.load(['tocarBoton', 'apagon']);
+    expect(backend.loaded).toEqual(['tocarBoton']);
   });
 
   it('cortar calla los efectos sin quitar la música', () => {
