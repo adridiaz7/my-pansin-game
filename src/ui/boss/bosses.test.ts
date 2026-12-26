@@ -14,12 +14,14 @@ describe('el reparto de jefes', () => {
     expect(SPRITES).toEqual(expect.arrayContaining(BOSS_SPRITES));
   });
 
-  it('el alcalde tiene pose de discurso y de indignado; quien no la tiene usa la de su manía', () => {
+  it('quien no tiene pose de discurso usa la de su manía, y quien no la tiene de contento, la tranquila', () => {
     const { alcalde, bohemio } = BOSS_ART;
     expect(drawingFor(alcalde, 'speech').texture).toBe('alcalde_grande_discurso');
     expect(drawingFor(alcalde, 'angry').texture).toBe('alcalde_grande_indignado');
     expect(drawingFor(bohemio, 'speech')).toEqual(drawingFor(bohemio, 'quirk'));
-    expect(drawingFor(bohemio, 'angry').texture).toBe(bohemio.quirk);
+    expect(drawingFor(bohemio, 'angry').texture).toBe('bohemio_grande_pierde');
+    expect(drawingFor(bohemio, 'happy').texture).toBe('bohemio_grande_gana');
+    expect(drawingFor(alcalde, 'happy')).toEqual(drawingFor(alcalde, 'calm'));
   });
 
   it('cada uno tiene su mundo y su mesa dibujados', () => {

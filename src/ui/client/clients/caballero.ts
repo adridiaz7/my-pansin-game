@@ -6,6 +6,7 @@ export const caballero: ClientArt = {
     calm: 'caballero_tranquilo',
     upset: 'caballero_alterado',
     angry: 'caballero_enfadado',
+    happy: 'caballero_contento',
   },
   sweat: { x: 74, y: 32 },
   smoke: [

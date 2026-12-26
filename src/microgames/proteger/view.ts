@@ -1,33 +1,73 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { WARN_MS, type Shield, type Splash } from './logic';
+import doorUrl from './assets/proteger_puerta.webp';
+import brollyUrl from './assets/proteger_paraguas.webp';
+import invertedUrl from './assets/proteger_paraguas_reves.webp';
+import scaredUrl from './assets/proteger_tarta_susto.webp';
+import relievedUrl from './assets/proteger_tarta_feliz.webp';
 
-/** Dibujo de "¡Protege!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
+/**
+ * Dibujo de "¡Protege!": la tarta, el paraguas y la puerta son imágenes; tuberías y salpicones, por código.
+ * Lee el estado de la lógica y lo pinta: aquí no se decide nada.
+ */
 
 type Graphics = Phaser.GameObjects.Graphics;
+type Container = Phaser.GameObjects.Container;
+type Image = Phaser.GameObjects.Image;
+
+const ART = {
+  door: 'proteger-puerta',
+  brolly: 'proteger-paraguas',
+  inverted: 'proteger-paraguas-reves',
+  scared: 'proteger-tarta-susto',
+  relieved: 'proteger-tarta-feliz',
+};
 type Point = { x: number; y: number };
 
 /** Papel pintado azul: el marrón de los salpicones se ve de lejos. */
 const WALL = { face: 0x7c9cb0, stripe: 0x6d8da2, counter: 0x9c5a2c, edge: 0xddb66c };
 const PIPE = { body: 0x8a7a6a, shine: 0xa09a92 };
-const DOOR = { face: 0x7a4a30, panel: 0x5f3822, frame: 0xddb66c, knob: 0xe0c060 };
+const DOOR_FRAME = 0xddb66c;
 const GUNK = { body: 0x6b4218, rim: 0xc9bc3a, shine: 0x9c7a34 };
-const BROLLY = { red: 0xc8402c, cream: 0xf7dcc0, wood: 0x6e4a30 };
 const SKIN = 0xecb891;
-const CAKE = { plate: 0xfffaf0, sponge: 0xd29a52, cream: 0xf7b6b0, cherry: 0xb04a34 };
 const WHITE = 0xfffaf0;
 const INK = 5;
 
 /** Lo que sobresale la tela por fuera del radio de la lógica: ahí revientan los salpicones. */
 const SURFACE = 30;
+/**
+ * El paraguas se parte en tela, palo y mano, para que la tela tape justo lo que para y el palo sea tan
+ * corto como haga falta. `cuts`: dónde se parte, de 0 a 1. `wide`: ancho respecto a la cuerda del arco.
+ * `tip` y `hem`: dónde quedan la punta y el borde, respecto al radio de la lógica.
+ */
+const BROLLY = {
+  [ART.brolly]: { cuts: [0.47, 0.75], wide: 1.12, tip: 42, hem: -20 },
+  [ART.inverted]: { cuts: [0.46, 0.75], wide: 1.2, tip: 66, hem: -14 },
+};
+const HAND = { far: 94, near: 62 };
 const SPLAT_MS = 320;
 const PASS_MS = 110;
+
+export function preloadShield(scene: Phaser.Scene): void {
+  scene.load.image(ART.door, doorUrl);
+  scene.load.image(ART.brolly, brollyUrl);
+  scene.load.image(ART.inverted, invertedUrl);
+  scene.load.image(ART.scared, scaredUrl);
+  scene.load.image(ART.relieved, relievedUrl);
+}
 
 export class ShieldView {
   private readonly back: Graphics;
   private readonly nozzles: Graphics;
-  private readonly cake: Graphics;
-  private readonly brolly: Graphics;
+  private readonly doorArt: Image;
+  /** La tarta y el paraguas llevan su imagen y, encima, la porquería. */
+  private readonly cake: Container;
+  private readonly cakeArt: Image;
+  private readonly stains: Graphics;
+  private readonly brolly: Container;
+  private readonly brollyParts: Image[];
+  private readonly stuck: Graphics;
   private readonly drops: Graphics;
   private readonly hint: Graphics;
   private readonly extras: Graphics[] = [];
@@ -45,9 +85,19 @@ export class ShieldView {
     const graphics = ({ x, y }: Point = area) => scene.add.graphics().setPosition(x, y);
     // El orden en que se crean es el orden en que se pintan.
     this.back = graphics();
+    this.doorArt = scene.add.image(0, 0, ART.door).setOrigin(0);
     this.nozzles = graphics();
-    this.cake = graphics(this.centre);
-    this.brolly = graphics(this.centre);
+    this.cakeArt = scene.add.image(0, 48, ART.scared).setOrigin(0.5, 1).setScale(0.38);
+    this.stains = graphics({ x: 0, y: 0 });
+    this.cake = scene.add.container(this.centre.x, this.centre.y, [this.cakeArt, this.stains]);
+    this.brollyParts = [0, 1, 2].map(() => scene.add.image(0, 0, ART.brolly));
+    this.stuck = graphics({ x: 0, y: 0 });
+    this.brolly = scene.add.container(this.centre.x, this.centre.y, [
+      this.brollyParts[1]!,
+      this.brollyParts[2]!,
+      this.brollyParts[0]!,
+      this.stuck,
+    ]);
     this.drops = graphics();
     this.hint = graphics();
     this.paintBack(game);
@@ -83,8 +133,8 @@ export class ShieldView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    const drawn = [this.back, this.nozzles, this.cake, this.brolly, this.drops, this.hint];
-    for (const object of [...drawn, ...this.extras]) {
+    const { back, doorArt, nozzles, cake, brolly, drops, hint, extras } = this;
+    for (const object of [back, doorArt, nozzles, cake, brolly, drops, hint, ...extras]) {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
     }
@@ -142,19 +192,11 @@ export class ShieldView {
   }
 
   private paintDoor(g: Graphics, { x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-    g.fillStyle(DOOR.frame).fillRoundedRect(x - 8, y - 8, w + 16, h + 8, 8);
+    g.fillStyle(DOOR_FRAME).fillRoundedRect(x - 8, y - 8, w + 16, h + 8, 8);
     g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x - 8, y - 8, w + 16, h + 8, 8);
-    g.fillStyle(DOOR.face).fillRect(x, y, w, h);
-    g.fillStyle(DOOR.panel).fillRect(x + 12, y + 62, w - 24, h - 74);
-    g.lineStyle(4, COLORS.ink).strokeRect(x, y, w, h);
-    // El váter, en un cartelito.
-    const cx = x + w / 2;
-    g.fillStyle(WHITE).fillRoundedRect(cx - 20, y + 12, 40, 40, 8);
-    g.lineStyle(3, COLORS.ink).strokeRoundedRect(cx - 20, y + 12, 40, 40, 8);
-    g.fillStyle(COLORS.ink).fillRect(cx - 12, y + 18, 8, 18);
-    g.fillEllipse(cx + 3, y + 35, 24, 12).fillRect(cx - 4, y + 38, 10, 10);
-    g.fillStyle(DOOR.knob).fillCircle(x + 14, y + h * 0.6, 7);
-    g.lineStyle(3, COLORS.ink).strokeCircle(x + 14, y + h * 0.6, 7);
+    // Lo oscuro del baño, que se ve por el corazón.
+    g.fillStyle(COLORS.ink).fillRect(x, y, w, h);
+    this.doorArt.setPosition(this.area.x + x, this.area.y + y).setDisplaySize(w, h);
   }
 
   /** Antes de escupir, la boquilla se hincha, tiembla y gotea. */
@@ -180,64 +222,35 @@ export class ShieldView {
     }
   }
 
-  /** La tarta, con el origen en el centro del giro. Mira asustada al que viene. */
+  /** La tarta, con el origen en el centro del giro. */
   private paintCake(game: Shield, relieved = false): void {
-    const g = this.cake.clear();
+    const g = this.stains.clear();
     const stains = game.stains;
     const hurt = game.splashes.find(
       (s) => s.state === 'missed' && game.elapsedMs - s.arriveAt < 380,
     );
     const shake = hurt && !game.result ? Math.sin(game.elapsedMs / 14) * 6 : 0;
     this.cake.setPosition(this.centre.x + shake, this.centre.y);
-
-    g.fillStyle(CAKE.plate).fillRoundedRect(-66, 30, 132, 14, 7);
-    g.lineStyle(4, COLORS.ink).strokeRoundedRect(-66, 30, 132, 14, 7);
-    tier(g, -54, -2, 108, 33);
-    tier(g, -36, -30, 72, 29);
-    g.fillStyle(CAKE.cherry).fillCircle(0, -40, 10);
-    g.lineStyle(3, COLORS.ink).strokeCircle(0, -40, 10);
-
-    const coming = game.splashes.find((s) => s.state === 'flying');
-    const look = coming ? Math.cos(Phaser.Math.DegToRad(coming.angle)) : 0;
-    const up = coming ? -Math.sin(Phaser.Math.DegToRad(coming.angle)) : 0;
-    if (relieved) {
-      // Ojos cerrados de gusto y sonrisa de oreja a oreja.
-      g.lineStyle(4, COLORS.ink);
-      for (const x of [-15, 15]) {
-        g.beginPath();
-        g.arc(x, 13, 8, Math.PI, Math.PI * 2);
-        g.strokePath();
-      }
-      g.fillStyle(COLORS.ink).slice(0, 21, 12, 0, Math.PI, false).fillPath();
-    }
-    for (const x of relieved ? [] : [-15, 15]) {
-      g.fillStyle(WHITE).fillCircle(x, 10, 10);
-      g.lineStyle(3, COLORS.ink).strokeCircle(x, 10, 10);
-      g.fillStyle(COLORS.ink).fillCircle(x + look * 4, 10 + up * 4, 4);
-    }
-    if (!relieved) {
-      g.fillStyle(COLORS.ink).fillEllipse(0, 25, stains ? 20 : 11, stains ? 10 : 11);
-    }
+    this.cakeArt.setTexture(relieved ? ART.relieved : ART.scared);
 
     if (stains >= 1) {
       // Un manchurrón gordo en un lado, chorreando.
-      gunk(g, -30, -18, 21);
+      gunk(g, -30, -26, 21);
       g.fillStyle(GUNK.body)
-        .fillRoundedRect(-42, -16, 9, 40, 4)
-        .fillRoundedRect(-26, -12, 8, 26, 4);
-      g.fillStyle(0x7c9cb0).fillCircle(38, -6, 6).fillTriangle(33, -9, 43, -9, 38, -20);
+        .fillRoundedRect(-42, -24, 9, 40, 4)
+        .fillRoundedRect(-26, -20, 8, 26, 4);
     }
     if (stains >= 2) {
-      gunk(g, 20, -24, 30);
+      gunk(g, 20, -30, 30);
       gunk(g, 36, 16, 22);
       gunk(g, -40, 24, 18);
-      gunk(g, 0, -44, 19);
+      gunk(g, 0, -50, 19);
     }
   }
 
-  /** Se dibuja apuntando arriba, con el origen en la tarta, y luego se gira entero. */
+  /** Se coloca apuntando arriba, con el origen en la tarta, y luego se gira entero. */
   private paintBrolly(game: Shield, shaken = false): void {
-    const g = this.brolly.clear();
+    const g = this.stuck.clear();
     const now = game.elapsedMs;
     const hit = game.splashes.find((s) => s.state === 'blocked' && now - s.arriveAt < 220);
     const kick = hit ? Math.sin(((now - hit.arriveAt) / 220) * Math.PI) : 0;
@@ -248,15 +261,23 @@ export class ShieldView {
 
     const r = game.radius;
     const half = game.half;
-    // Mango, puño y la mano de Pansin.
-    g.lineStyle(13, COLORS.ink).lineBetween(0, -62, 0, -r - 8);
-    g.lineStyle(6, BROLLY.wood).lineBetween(0, -62, 0, -r - 8);
-    g.fillStyle(SKIN).fillCircle(0, -68, 12);
-    g.lineStyle(4, COLORS.ink).strokeCircle(0, -68, 12);
-    g.lineStyle(3, COLORS.ink).lineBetween(-10, -71, 2, -71).lineBetween(-10, -65, 2, -65);
-
-    if (game.inverted) paintInside(g, r, half);
-    else paintCanopy(g, r, half);
+    const key = game.inverted ? ART.inverted : ART.brolly;
+    const { cuts, wide, tip, hem } = BROLLY[key]!;
+    const texture = this.scene.textures.get(key);
+    const { width, height } = texture.getSourceImage();
+    const chord = 2 * (r + SURFACE) * Math.sin(Phaser.Math.DegToRad(half)) * wide;
+    const spans = [
+      [0, cuts[0]!, r + tip, r + hem, chord],
+      [cuts[0]!, cuts[1]!, r + hem + 6, HAND.far - 2, 110],
+      [cuts[1]!, 1, HAND.far, HAND.near, 110],
+    ] as const;
+    spans.forEach(([from, to, far, near, across], i) => {
+      const frame = `parte-${i}`;
+      const top = Math.round(from * height);
+      if (!texture.has(frame)) texture.add(frame, 0, 0, top, width, Math.round(to * height) - top);
+      const part = this.brollyParts[i]!.setTexture(key, frame).setOrigin(0.5, 0);
+      part.setPosition(0, -far).setDisplaySize(across, Math.max(2, far - near));
+    });
 
     // Lo que ha parado se queda pegado.
     const stuck = game.splashes.filter(({ state }) => state === 'blocked').length;
@@ -462,63 +483,6 @@ function pipe(g: Graphics, points: readonly Point[], width: number): void {
       g.lineBetween(points[i - 1]!.x, points[i - 1]!.y, points[i]!.x, points[i]!.y);
     }
   }
-}
-
-/** La tela, de fuera: una cúpula a gajos que cubre justo lo que para. */
-function paintCanopy(g: Graphics, r: number, half: number): void {
-  const gores = 4;
-  const step = (half * 2) / gores;
-  const samples = [0, 0.25, 0.5, 0.75, 1];
-  /** Cuánto caen los bordes respecto a la punta, de 0 en el centro a 1 en los extremos. */
-  const fall = (a: number) => (a / half) ** 2;
-  const outer = (a: number) => polar(r + SURFACE - fall(a) * 16, a);
-  const outline: Phaser.Math.Vector2[] = [];
-  const hem: Phaser.Math.Vector2[] = [];
-  for (let i = 0; i < gores; i++) {
-    const from = -half + i * step;
-    const top = samples.map((t) => outer(from + t * step));
-    // El borde de dentro, en ondas suaves.
-    const bottom = samples.map((t) => {
-      const a = from + t * step;
-      return polar(r - 6 - fall(a) * 6 + Math.sin(t * Math.PI) * 11, a);
-    });
-    const shape = [...top, ...[...bottom].reverse()];
-    g.fillStyle(i % 2 ? BROLLY.cream : BROLLY.red).fillPoints(shape, true);
-    outline.push(...top);
-    hem.push(...bottom);
-  }
-  g.lineStyle(3, COLORS.ink);
-  for (let i = 1; i < gores; i++) {
-    const rib = hem[i * samples.length]!;
-    const tip = outer(-half + i * step);
-    g.lineBetween(rib.x, rib.y, tip.x, tip.y);
-  }
-  g.lineStyle(INK, COLORS.ink).strokePoints([...outline, ...hem.reverse()], true, true);
-  const tip = polar(r + SURFACE + 10, 0);
-  g.lineStyle(9, COLORS.ink).lineBetween(0, -r - SURFACE, tip.x, tip.y);
-}
-
-/** Del revés: abierto hacia fuera, como un cuenco, con las varillas al aire. */
-function paintInside(g: Graphics, r: number, half: number): void {
-  const at = (a: number, depth: number) => polar(r + depth + (a / half) ** 2 * 40, a);
-  const angles = [-1, -0.5, 0, 0.5, 1].map((t) => t * half);
-  const shape = [...angles.map((a) => at(a, 16)), ...[...angles].reverse().map((a) => at(a, 0))];
-  g.fillStyle(BROLLY.red).fillPoints(shape, true);
-  g.lineStyle(INK, COLORS.ink).strokePoints(shape, true, true);
-  for (const a of angles) {
-    const from = polar(r - 6, 0);
-    const to = at(a, 34);
-    g.lineStyle(7, COLORS.ink).lineBetween(from.x, from.y, to.x, to.y);
-    g.lineStyle(3, BROLLY.cream).lineBetween(from.x, from.y, to.x, to.y);
-    g.fillStyle(COLORS.ink).fillCircle(to.x, to.y, 5);
-  }
-}
-
-function tier(g: Graphics, x: number, y: number, width: number, height: number): void {
-  g.fillStyle(CAKE.sponge).fillRoundedRect(x, y, width, height, 7);
-  g.lineStyle(4, COLORS.ink).strokeRoundedRect(x, y, width, height, 7);
-  g.fillStyle(CAKE.cream).fillRoundedRect(x + 3, y + 3, width - 6, 9, 4);
-  for (let cx = x + 12; cx < x + width - 6; cx += 18) g.fillCircle(cx, y + 11, 6);
 }
 
 /** Un pegote con contorno de tinta y borde mostaza. */

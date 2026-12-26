@@ -62,4 +62,8 @@ en la 3.
 
 ## Assets
 
-Ninguno: todo se dibuja por código con la paleta.
+Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/ensartar_*.mjs` con
+`node tools/comic.mjs --objeto=<nombre> src/microgames/ensartar/assets`.
+
+Las rosquillas, el pato (entero y pinchado) y la mano con el palo. Las alas y las flechas van por código, porque
+aletean.

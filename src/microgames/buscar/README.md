@@ -56,13 +56,27 @@ llevan colores apagados para que destaque lo que se busca.
 
 ## Assets
 
-Ninguno: todo se dibuja por código. Imágenes pendientes: los personajes en sus tres estados, los cuatro objetos
-con sus imitaciones y los diez trastos.
+Lo perdido, sus imitaciones, los remates y los diez trastos son imágenes (`assets/`).
+Salen de las hojas del autor con `node tools/comic.mjs --objeto=buscar_<nombre> src/microgames/buscar/assets`.
+Lo que tienen en común sus fichas está en `tools/objetos/_buscar.mjs`, que retoca la hoja antes del filtro:
+
+| Retoque | Por qué |
+|---|---|
+| Cadenita engordada | A tamaño de juego medía menos de 2 px. |
+| Gafas sin cadenita: la mitad derecha y su espejo | La hoja no la trae. |
+| Diente de oro, a un lado y más grande | En el revoltijo solo asoma media dentadura; en el centro quedaba tapado. |
+| Dentadura sin oro: el diente blanco de al lado tapa el hueco | La hoja no la trae. |
+| Arcadas juntas hasta tocarse las muelas | El conversor solo conserva la pieza más grande. |
+
+Los archivos van al triple de su tamaño en el montón, porque el bocadillo y la cara los enseñan más grandes.
+En Destapa, la punta es el extremo de la misma imagen, recortada.
+
+Los personajes siguen dibujados por código.
 
 ## Archivos
 
 - `logic.ts`: reglas, reparto del montón y zonas tocables, sin Phaser. Tests en `logic.test.ts`.
-- `items.ts`: el dibujo de los trastos y de las gafas. `lost.ts`: el de los demás objetos y sus puntas. `faces.ts`:
-  el de los personajes. Es lo que se sustituye al llegar las imágenes.
+- `art.ts`: qué imagen es cada cosa, a qué tamaño, hacia dónde mira y su punta.
+- `faces.ts`: el dibujo de los personajes.
 - `view.ts`: coloca y anima según la lógica.
 - `index.ts`: contrato y bot.

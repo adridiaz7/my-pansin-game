@@ -1,10 +1,14 @@
 /**
- * El dibujo de las cosas del sueño: las siluetas y la nube, por código; el despertador, el tarro, la oveja
- * y la valla son imágenes (`tools/objetos/jefe_dormilon_*`).
+ * El dibujo de las cosas del sueño: las siluetas van por código, porque hay que emborronarlas; lo demás son
+ * imágenes (`tools/objetos/jefe_dormilon_*`).
  */
 import type * as Phaser from 'phaser';
 import fenceUrl from '../../../assets/sprites/jefe_dormilon_valla.webp';
 import clockUrl from '../../../assets/sprites/jefe_dormilon_despertador.webp';
+import coinUrl from '../../../assets/sprites/jefe_dormilon_moneda.webp';
+import cloudUrl from '../../../assets/sprites/jefe_dormilon_nube.webp';
+import eyeUrl from '../../../assets/sprites/jefe_dormilon_ojo.webp';
+import puffUrl from '../../../assets/sprites/jefe_dormilon_sueno.webp';
 import sheepUrl from '../../../assets/sprites/jefe_dormilon_oveja.webp';
 import jarUrl from '../../../assets/sprites/jefe_dormilon_tarro.webp';
 import { COLORS, RENDER_SCALE } from '../../config';
@@ -22,10 +26,14 @@ import {
 
 /** El color de lo soñado: todo igual, para que solo se reconozca la forma. */
 export const DREAM_COLOR = 0x5b4a8a;
-export const CLOUD_COLOR = 0xf4eefc;
+export const CLOUD_COLOR = 0xdcd2ec;
 const INK_WIDTH = 3;
 const CLOCK = 'dormilon-despertador';
 const JAR_ART = 'dormilon-tarro';
+const CLOUD_ART = 'dormilon-nube';
+const COIN_ART = 'dormilon-moneda';
+const EYE_ART = 'dormilon-ojo';
+const PUFF_ART = 'dormilon-puff';
 export const SHEEP_ART = 'dormilon-oveja';
 export const FENCE_ART = 'dormilon-valla';
 /** La esfera dentro de la imagen del despertador (las campanas quedan por encima) y su radio. */
@@ -36,6 +44,10 @@ const ASLEEP = { tint: 0x8d8580, face: 0xc9bfae };
 export function preloadNight(scene: Phaser.Scene): void {
   scene.load.image(CLOCK, clockUrl);
   scene.load.image(JAR_ART, jarUrl);
+  scene.load.image(CLOUD_ART, cloudUrl);
+  scene.load.image(COIN_ART, coinUrl);
+  scene.load.image(EYE_ART, eyeUrl);
+  scene.load.image(PUFF_ART, puffUrl);
   scene.load.image(SHEEP_ART, sheepUrl);
   scene.load.image(FENCE_ART, fenceUrl);
 }
@@ -111,27 +123,29 @@ export const dreamTexture = (scene: Phaser.Scene, things: readonly Thing[], scal
     scale,
   );
 
-/** Una nube: bolas con contorno de tinta. */
-export function drawCloud(g: Phaser.GameObjects.Graphics, rect: Rect, color: number) {
-  const { x, y, width, height } = rect;
-  const [cx, cy] = [x + width / 2, y + height / 2];
-  const puffs = Array.from({ length: 14 }, (_, i) => {
-    const angle = (i / 14) * Math.PI * 2;
-    return {
-      x: cx + Math.cos(angle) * (width / 2 - 38),
-      y: cy + Math.sin(angle) * (height / 2 - 36),
-      r: i % 2 ? 36 : 32,
-    };
-  });
-  for (const [fill, grow] of [
-    [COLORS.ink, 4],
-    [color, 0],
-  ] as const) {
-    g.fillStyle(fill);
-    for (const puff of puffs) g.fillCircle(puff.x, puff.y, puff.r + grow);
-    g.fillEllipse(cx, cy, width - 64 + grow * 2, height - 50 + grow * 2);
-  }
+const centered = ({ x, y, width, height }: Rect): Point => ({
+  x: x + width / 2,
+  y: y + height / 2,
+});
+
+/** La nube del sueño, llenando su sitio. */
+export function addCloud(scene: Phaser.Scene, rect: Rect) {
+  const { x, y } = centered(rect);
+  return scene.add.image(x, y, CLOUD_ART).setDisplaySize(rect.width, rect.height + 24);
 }
+
+/** La moneda, con la luna dentro del radio `r`. */
+export const addCoin = (scene: Phaser.Scene, { x, y, r }: Point & { r: number }) =>
+  scene.add.image(x, y, COIN_ART).setDisplaySize((r + 5) * 2, (r + 5) * 2);
+
+/** Su ojo; quien lo use lo abre y lo cierra con `scaleY`. */
+export const addEye = (scene: Phaser.Scene, { x, y }: Point) =>
+  scene.add.image(x, y, EYE_ART).setScale(1 / RENDER_SCALE);
+
+/** Una bolita de sueño del tarro, para teñir. */
+export const addPuff = (scene: Phaser.Scene) => scene.add.image(0, 0, PUFF_ART);
+/** Lo que mide el archivo de la bolita, sin el margen. */
+export const PUFF_SIZE = 64;
 
 export interface Clock {
   readonly root: Phaser.GameObjects.Container;

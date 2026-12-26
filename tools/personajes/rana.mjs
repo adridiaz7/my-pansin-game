@@ -26,6 +26,7 @@ const sofoco =
 
 export default {
   imagen: 'ref/personajes/rana.jpeg',
+  poses: { contento: 'ref/personajes/rana_contenta.jpeg' },
   tonos: 13,
   aire: 14,
   cejas: {

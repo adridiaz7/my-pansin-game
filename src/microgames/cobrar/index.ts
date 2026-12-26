@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createChange, VARIANTS, type Point } from './logic';
-import { ChangeView } from './view';
+import { ChangeView, preloadChange } from './view';
 
 /** Dónde suelta el bot lo que saca de la mano, respecto a la esquina de abajo a la izquierda. */
 const BOT_OUT = { x: 40, fromBottom: 40 };
@@ -16,8 +16,7 @@ export const cobrar: MicrogameDefinition = {
   sounds: ['moneda_coger', 'moneda_soltar', 'estornudo', 'caja'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadChange,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;

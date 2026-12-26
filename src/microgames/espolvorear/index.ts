@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createSugaring, VARIANTS, type Point } from './logic';
-import { SugarView } from './view';
+import { preloadSugar, SugarView } from './view';
 
 /** El bot agita con trazos de este ancho, avanzando esto en cada fotograma. */
 const BOT = { swing: 45, step: 11, travel: 32 };
@@ -18,8 +18,7 @@ export const espolvorear: MicrogameDefinition = {
   products: ['caja_rosquillas'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadSugar,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;

@@ -8,6 +8,8 @@ import { moodEffects, type MoodEffects } from './moodEffects';
 /** Lo que la vista necesita saber de un cliente en cada fotograma. */
 export interface ClientPose {
   mood: MoodState;
+  /** Se va con su pedido. */
+  served?: boolean;
   timeMs: number;
   /** Cuánto se ha hundido, de 0 a 1. */
   drop: number;
@@ -60,12 +62,14 @@ export class ClientView {
     this.overlay.destroy();
   }
 
-  update({ mood, timeMs, drop, swayX, centerX }: ClientPose): void {
+  update({ mood, served, timeMs, drop, swayX, centerX }: ClientPose): void {
     if (centerX !== undefined) this.left = centerX - CLIENT_SPRITE.width / 2;
     const effects = moodEffects(mood, timeMs);
     const x = this.left + effects.offsetX + swayX;
     const y = this.top + effects.offsetY + drop * CLIENT_SPRITE.height;
-    if (this.texture !== this.art.sprites[mood]) this.image.setTexture(this.art.sprites[mood]);
+    const { sprites } = this.art;
+    const texture = (served && sprites.happy) || sprites[mood];
+    if (this.texture !== texture) this.image.setTexture(texture);
     this.image.setPosition(x, y);
     this.overlay.setPosition(x, y);
     this.drawEffects(effects);

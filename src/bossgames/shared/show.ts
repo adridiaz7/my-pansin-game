@@ -6,20 +6,32 @@
 import type { BossEvents, BossFight, BossResult } from '../../core/boss';
 import { createEventBus, type EventBus } from '../../core/events';
 
+/**
+ * `guardMs`: hasta aquí no se salta. `calmMs`: el toque que salta ha de llevar este rato sin otro antes,
+ * para que quien viene machacando no se lo pierda.
+ */
+interface SkipRules {
+  guardMs: number;
+  calmMs: number;
+}
+
 export interface ShowRules {
-  /**
-   * `guardMs`: hasta aquí no se salta. `calmMs`: el toque que salta ha de llevar este rato sin otro antes,
-   * para que quien viene machacando no se lo pierda.
-   */
-  intermission: { enabled: boolean; durationMs: number; guardMs: number; calmMs: number };
+  intermission: { enabled: boolean; durationMs: number } & SkipRules;
   /** `introMs`: lo que se anuncia, con el reloj parado. `minLeftMs`: con menos, no hay bis. */
-  encore: { enabled: boolean; introMs: number; minLeftMs: number; maxCoins: number };
+  encore: { enabled: boolean; introMs: number; minLeftMs: number; maxCoins: number } & SkipRules;
 }
 
 /** Para quitar cualquiera de los dos, su `enabled` a `false`. */
 export const SHOW: ShowRules = {
   intermission: { enabled: true, durationMs: 6_000, guardMs: 600, calmMs: 300 },
-  encore: { enabled: true, introMs: 1_800, minLeftMs: 5_000, maxCoins: 40 },
+  encore: {
+    enabled: true,
+    introMs: 5_000,
+    guardMs: 1_200,
+    calmMs: 300,
+    minLeftMs: 5_000,
+    maxCoins: 40,
+  },
 };
 
 /** `fight`: el juego del jefe. `announce`: el «¡Otra!». `encore`: el bis. */
@@ -33,7 +45,7 @@ export interface Show {
   readonly stage: ShowStage;
   /** Lo que lleva la etapa en curso (no cuenta en `fight`). */
   readonly stageMs: number;
-  /** Si un toque ya puede saltar el intermedio (salvo que se venga machacando). */
+  /** Si un toque ya puede saltar el intermedio o el anuncio del bis (salvo que se venga machacando). */
   readonly skippable: boolean;
   /** Monedas ganadas en el bis. */
   readonly extra: number;
@@ -90,7 +102,16 @@ export function createShow({
     go('announce');
   });
 
-  const skippable = () => stage === 'intermission' && stageMs >= rules.intermission.guardMs;
+  /** Lo que se puede saltar, y a dónde lleva. */
+  const pause = () => {
+    if (stage === 'intermission') return { ...rules.intermission, next: 'fight' } as const;
+    if (stage === 'announce') return { ...rules.encore, next: 'encore' } as const;
+    return undefined;
+  };
+  const skippable = () => {
+    const now = pause();
+    return !!now && stageMs >= now.guardMs;
+  };
 
   return {
     bus,
@@ -111,10 +132,11 @@ export function createShow({
       if (stage === 'fight' && rules.intermission.enabled) go('intermission');
     },
     tap() {
-      const calm = nowMs - tappedAt >= rules.intermission.calmMs;
+      const sinceTapMs = nowMs - tappedAt;
       tappedAt = nowMs;
       if (stage === 'fight') return false;
-      if (skippable() && calm) go('fight');
+      const now = pause();
+      if (now && skippable() && sinceTapMs >= now.calmMs) go(now.next);
       return true;
     },
     earn(coins) {

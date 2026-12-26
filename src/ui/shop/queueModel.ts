@@ -48,7 +48,10 @@ const ENTER_X = GAME_WIDTH + EDGE;
 const EXIT_X = -EDGE;
 /** Píxeles de juego por milisegundo. */
 const WALK_SPEED = 0.7;
-const HOP_MS = 350;
+/** Lo que el servido se queda saltando con su cara contenta, y cuánto le deja la cola antes de avanzar. */
+const HOP_MS = 550;
+const HOPS = 3;
+const YIELD_MS = 250;
 const REFUSE_MS = 400;
 /** Posturas al perder la paciencia: como una marioneta a la que le aflojan los hilos. */
 const SINK = {
@@ -76,7 +79,11 @@ export function createQueueModel(): QueueModel {
   const find = (id: number) => actors.find((actor) => actor.id === id);
 
   const wait = (actor: State, dtMs: number) => {
-    const target = SLOT_X[actor.slot]!;
+    // El de delante aún está celebrando: se le deja un momento para que se le vea la cara.
+    const celebrating = actors.some(
+      ({ leaving, elapsedMs }) => leaving === 'served' && elapsedMs < YIELD_MS,
+    );
+    const target = celebrating ? actor.x : SLOT_X[actor.slot]!;
     const distance = target - actor.x;
     const step = WALK_SPEED * dtMs;
     actor.x = Math.abs(distance) <= step ? target : actor.x + Math.sign(distance) * step;
@@ -96,10 +103,10 @@ export function createQueueModel(): QueueModel {
       actor.drop = pose(SINK.drop, progress);
       actor.swayX = pose(SINK.sway, progress);
     } else if (actor.leaving === 'served') {
-      // Dos saltitos de alegría (hacia abajo) y se va por la izquierda.
+      // Tres saltitos de alegría (hacia abajo) y se va por la izquierda.
       const hopping = actor.elapsedMs < HOP_MS;
       actor.drop = hopping
-        ? Math.abs(Math.sin((actor.elapsedMs / HOP_MS) * 2 * Math.PI)) * 0.12
+        ? Math.abs(Math.sin((actor.elapsedMs / HOP_MS) * HOPS * Math.PI)) * 0.12
         : 0;
       actor.swayX = 0;
       if (!hopping) actor.x -= WALK_SPEED * dtMs;

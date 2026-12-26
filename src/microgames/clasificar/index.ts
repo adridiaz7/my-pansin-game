@@ -3,6 +3,7 @@ import { es } from '../../i18n/es';
 import { trackHeld } from '../heldPointer';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { binFor, createSorting, VARIANTS, type SortEvent } from './logic';
+import { preloadSorting } from './art';
 import { SortingView } from './view';
 
 /** Lo que tarda el bot en mirar un bollo, y cuánto arrastra. */
@@ -19,8 +20,7 @@ export const clasificar: MicrogameDefinition = {
   sounds: ['coger', 'aire', 'encajar', 'chof', 'plaf', 'error', 'suspiro'],
   baseDurationMs: 5500,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadSorting,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const sorting = createSorting({ difficulty, variant, durationMs, rng });

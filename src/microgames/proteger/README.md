@@ -46,4 +46,5 @@ Si al subir `speed` los salpicones quedaran a menos de 0,6 s, sale uno menos (m�
 ## Archivos, sonidos y assets
 
 `logic.ts` (reglas, en ángulos: no dependen del tamaño de la zona), `view.ts` (dibujo) e `index.ts`
-(contrato y bot). Sonidos: `banoPansin`, `plop`, `rebosar`, `aire` y `plaf`. Sin imágenes: todo por código.
+(contrato y bot). Sonidos: `banoPansin`, `plop`, `rebosar`, `aire` y `plaf`. Imágenes en `assets/` (la puerta, el paraguas del derecho y del
+revés, y la tarta feliz y asustada), de las fichas `tools/objetos/proteger_*.mjs`; el chorro va por código.

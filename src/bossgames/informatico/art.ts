@@ -1,11 +1,13 @@
 /**
- * Los dibujos de «Ramen contra ventanas»: los ingredientes y el cuenco son imágenes
+ * Los dibujos de «Ramen contra ventanas»: los ingredientes, la bandeja, el cuenco y los palillos son imágenes
  * (`tools/objetos/jefe_informatico_*`). Lo que ya está dentro del cuenco usa la pieza cuando se entiende
  * así; el caldo, los fideos sueltos y la cebolleta picada se pintan por código.
  */
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { drawBox, inkText } from '../../ui/day/panelParts';
+import trayUrl from '../../../assets/sprites/jefe_informatico_bandeja.webp';
+import stickUrl from '../../../assets/sprites/jefe_informatico_palillos.webp';
 import porkUrl from '../../../assets/sprites/jefe_informatico_cerdo.webp';
 import scallionUrl from '../../../assets/sprites/jefe_informatico_cebolleta.webp';
 import bowlUrl from '../../../assets/sprites/jefe_informatico_cuenco.webp';
@@ -16,7 +18,7 @@ import noriUrl from '../../../assets/sprites/jefe_informatico_alga.webp';
 import narutoUrl from '../../../assets/sprites/jefe_informatico_naruto.webp';
 import brothUrl from '../../../assets/sprites/jefe_informatico_olla.webp';
 import { addFrontTexture } from '../../ui/cutTexture';
-import { BOWL } from './layout';
+import { BOWL, TRAY } from './layout';
 import type { Ingredient } from './logic';
 
 export const GREY = 0xa79f96;
@@ -29,7 +31,7 @@ const NOODLE = 0xf6d66b;
 const SCALLION = { dark: 0x274a2c, fill: 0x6fae3c, light: 0xbfe08a };
 
 const key = (name: string) => `informatico-${name}`;
-const IMAGES: Readonly<Record<Ingredient | 'halfEgg' | 'bowl', string>> = {
+const IMAGES: Readonly<Record<Ingredient | 'halfEgg' | 'bowl' | 'tray' | 'stick', string>> = {
   broth: brothUrl,
   noodles: noodlesUrl,
   egg: eggUrl,
@@ -39,6 +41,8 @@ const IMAGES: Readonly<Record<Ingredient | 'halfEgg' | 'bowl', string>> = {
   scallion: scallionUrl,
   pork: porkUrl,
   bowl: bowlUrl,
+  tray: trayUrl,
+  stick: stickUrl,
 };
 
 export function preloadRamen(scene: Phaser.Scene): void {
@@ -71,6 +75,23 @@ export function addBowl(scene: Phaser.Scene, front = false): Phaser.GameObjects.
     .setOrigin(0.5, INSIDE.cy / BOWL_HEIGHT)
     .setScale(0.5);
 }
+
+/** La bandeja de nueve huecos, que son los de `cellRect`. */
+export const addTray = (scene: Phaser.Scene) =>
+  scene.add.image(TRAY.x, TRAY.y, key('tray')).setOrigin(0).setDisplaySize(TRAY.width, TRAY.height);
+
+/** Los palillos clavados en el cuenco: el mismo palo dos veces, un poco abiertos. */
+export const addSticks = (scene: Phaser.Scene) =>
+  scene.add.container(
+    MOUTH.x,
+    MOUTH.y,
+    [
+      [18, 6, 0.02],
+      [2, 0, -0.14],
+    ].map(([x, y, turn]) =>
+      scene.add.image(x!, y!, key('stick')).setOrigin(0.04, 0.96).setRotation(turn!).setScale(0.5),
+    ),
+  );
 
 const vector = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
 

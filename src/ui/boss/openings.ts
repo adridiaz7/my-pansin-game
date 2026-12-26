@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { BOSS_UI, COLORS } from '../../config';
+import { BOSS_UI } from '../../config';
 import type { BossId } from '../../core/bosses';
 
 /**
@@ -14,8 +14,10 @@ export interface ShutterOpening {
   lift(progress: number): number;
   /** Si al subir se enrolla arriba. */
   rolls: boolean;
-  /** Lo que lleva pegado y se mueve con ella (una cerradura...). Se repinta en cada fotograma. */
-  dress?(g: Phaser.GameObjects.Graphics, progress: number): void;
+  /** La imagen que cuelga de ella (un candado): `x`, `y` es el ojo de la cerradura. */
+  lock?: { x: number; y: number };
+  /** Coloca la llave en cada fotograma; quien no la trae, abre sin ella. */
+  turnKey?(key: Phaser.GameObjects.Image, progress: number): void;
   /** La onomatopeya que sale en un punto: clave de `es.boss.shutter`. */
   word?: { at: number; key: 'clack'; x: number; y: number };
 }
@@ -35,39 +37,19 @@ const COMMON: ShutterOpening = {
   rolls: false,
 };
 
-/** La cerradura, abajo y en el centro: ahí mira todo el mundo. */
-const LOCK = { x: 480, y: 420, radius: 46 };
+/** La cerradura del candado, abajo y en el centro: ahí mira todo el mundo. */
+const LOCK = { x: 480, y: 420 };
 /** La llave entra, gira y, tras una pausa muy digna, la persiana sube sin prisa. */
-const KEY = { inAt: 0.16, turnAt: 0.22, turnedAt: 0.4, riseAt: 0.5 };
+const KEY = { inAt: 0.16, turnAt: 0.22, turnedAt: 0.4, riseAt: 0.5, tilt: 2.3 };
 
-function drawLock(g: Phaser.GameObjects.Graphics, progress: number): void {
-  const { x, y, radius } = LOCK;
-  g.fillStyle(COLORS.ink).fillCircle(x, y, radius + 4);
-  g.fillStyle(COLORS.counterEdge).fillCircle(x, y, radius);
-  g.lineStyle(3, COLORS.ink).strokeCircle(x, y, radius - 9);
-  g.fillStyle(COLORS.ink)
-    .fillCircle(x, y - 6, 9)
-    .fillTriangle(x - 7, y - 2, x + 7, y - 2, x, y + 22);
-
-  if (progress <= 0) return;
-  // La llave llega desde abajo y, metida, se ve su cabeza: gira de tumbada a de pie.
+function turnKey(key: Phaser.GameObjects.Image, progress: number): void {
+  // Llega en diagonal desde abajo hasta meter la punta y gira sobre su eje: de perfil a perfil contrario.
   const enter = ease(progress, 0, KEY.inAt);
   const turn = ease(progress, KEY.turnAt, KEY.turnedAt);
-  g.save();
-  g.translateCanvas(x + (1 - enter) * 190, y + (1 - enter) * 70);
-  g.rotateCanvas((turn * Math.PI) / 2);
-  const ring = (side: number) => {
-    g.fillStyle(COLORS.ink).fillCircle(side * 36, 0, 27);
-    g.fillStyle(COLORS.coin).fillCircle(side * 36, 0, 22);
-    g.fillStyle(COLORS.ink).fillCircle(side * 36, 0, 10);
-    g.fillStyle(COLORS.counterEdge).fillCircle(side * 36, 0, 7);
-  };
-  ring(-1);
-  ring(1);
-  g.fillStyle(COLORS.ink).fillRoundedRect(-26, -15, 52, 30, 8);
-  g.fillStyle(COLORS.coin).fillRoundedRect(-23, -11, 46, 22, 6);
-  g.fillStyle(COLORS.bubble, 0.7).fillRect(-18, -8, 36, 4);
-  g.restore();
+  key
+    .setPosition(LOCK.x + (1 - enter) * 190, LOCK.y + (1 - enter) * 70)
+    .setRotation(KEY.tilt)
+    .setScale(0.5 * Math.cos(turn * Math.PI), 0.5);
 }
 
 /** El alcalde: con su llave, despacio y muy digno. */
@@ -84,7 +66,8 @@ const WITH_KEY: ShutterOpening = {
     return t - Math.sin(t * Math.PI * 8) / 55;
   },
   rolls: true,
-  dress: drawLock,
+  lock: LOCK,
+  turnKey,
   word: { at: KEY.turnedAt, key: 'clack', x: 590, y: 372 },
 };
 

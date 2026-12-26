@@ -3,6 +3,7 @@ import { COLORS } from '../../config';
 import {
   BASKET,
   BUN,
+  createPiece,
   CREAM,
   GOLD,
   INK,
@@ -16,14 +17,13 @@ import {
   paintBasket,
   paintBun,
   paintBurst,
-  paintChain,
   paintHeart,
-  paintLid,
   paintSign,
   paintToilet,
   paintTrash,
   type BinFace,
   type Face,
+  type Piece,
 } from './art';
 import { type Bin, type Bun, type SortEvent, type Sorting } from './logic';
 
@@ -41,10 +41,12 @@ const BLINK_MS = 200;
 const FLIGHT_MS = 200;
 const ENTER_MS = 140;
 const QUEUE_SCALE = 0.42;
-const SIGN_SCALE = 0.34;
+/** La etiqueta y el bollo que lleva: pequeños, para no tapar la boca ni salirse por abajo. */
+const PLATE_SCALE = 0.84;
+const SIGN_SCALE = 0.27;
 const SIDE_X = 112;
 const FLOOR_GAP = 14;
-const TOILET_Y = 96;
+const TOILET_Y = 106;
 const BURST = 88;
 
 interface Loaf {
@@ -52,7 +54,7 @@ interface Loaf {
   box: Container;
   /** Halo y humo, detrás y encima del bollo. */
   halo: Graphics;
-  body: Graphics;
+  body: Piece;
   smoke: Graphics;
   state: 'hidden' | 'queued' | 'current' | 'gone';
 }
@@ -69,14 +71,12 @@ export class SortingView {
   private readonly height: number;
   private readonly root: Container;
   private readonly belt: Graphics;
-  private readonly basket: Graphics;
+  private readonly basket: Piece;
   private readonly basketBox: Container;
-  private readonly trash: Graphics;
+  private readonly trash: Piece;
   private readonly trashBox: Container;
-  private readonly lid: Graphics;
-  private readonly toilet: Graphics | undefined;
+  private readonly toilet: Piece | undefined;
   private readonly toiletBox: Container | undefined;
-  private readonly chain: Graphics | undefined;
   private readonly hints: Container;
   private readonly fx: Container;
   private readonly loaves: Loaf[];
@@ -100,27 +100,23 @@ export class SortingView {
     this.root = this.track(scene.add.container(area.x, area.y));
     this.belt = this.graphics();
 
-    this.basket = this.graphics();
-    const basketSign = this.sign({ id: -1, kind: 'good', look: 'plain' }, 0, -38);
+    this.basket = this.piece();
+    const basketSign = this.sign({ id: -1, kind: 'good', look: 'plain' }, 0, -11);
     this.basketBox = this.container(SIDE_X, floor);
     this.basketBox.add([this.basket, ...basketSign]);
     paintBasket(this.basket, 'calm');
 
-    this.trash = this.graphics();
-    const trashSign = this.sign({ id: -1, kind: 'burnt', look: 'plain' }, 0, -38);
-    this.lid = this.graphics().setPosition(TRASH.width / 2, -TRASH.height);
+    this.trash = this.piece();
+    const trashSign = this.sign({ id: -1, kind: 'burnt', look: 'plain' }, 0, -26);
     this.trashBox = this.container(width - SIDE_X, floor);
-    this.trashBox.add([this.trash, ...trashSign, this.lid]);
+    this.trashBox.add([this.trash, ...trashSign]);
     paintTrash(this.trash, 'calm');
-    paintLid(this.lid);
 
     this.root.add([this.belt, this.basketBox, this.trashBox]);
     if (sorting.hasToilet) {
-      this.toilet = this.graphics();
-      this.chain = this.graphics().setPosition(76, -66);
-      paintChain(this.chain);
+      this.toilet = this.piece();
       this.toiletBox = this.container(width / 2, TOILET_Y);
-      this.toiletBox.add([this.toilet, this.chain]);
+      this.toiletBox.add(this.toilet);
       this.root.add(this.toiletBox);
     }
 
@@ -198,7 +194,6 @@ export class SortingView {
       ease: 'Sine.easeIn',
       onComplete: () => this.land(loaf, bin, correct),
     });
-    if (bin === 'right') this.openLid(FLIGHT_MS + 120);
   }
 
   /** Se acaba: o todos en su sitio, o se ha agotado el tiempo. */
@@ -312,7 +307,7 @@ export class SortingView {
     }
   }
 
-  /** Al váter: se hunde, explota y alguien tira de la cadena. */
+  /** Al váter: se hunde y explota. */
   private flush(loaf: Loaf): void {
     this.playSound('plaf');
     this.tween({
@@ -326,7 +321,6 @@ export class SortingView {
         if (this.toilet) paintToilet(this.toilet, false, true);
         this.burst(this.width / 2, TOILET_Y);
         this.drops(this.width / 2, TOILET_Y, 0x7c9cb0);
-        this.tween({ targets: this.chain, y: -44, duration: 130, delay: 120, yoyo: true });
         this.tween({
           targets: this.toiletBox,
           angle: { from: -6, to: 6 },
@@ -458,17 +452,6 @@ export class SortingView {
     }
   }
 
-  private openLid(forMs: number): void {
-    this.tween({
-      targets: this.lid,
-      angle: 62,
-      duration: 90,
-      hold: forMs,
-      yoyo: true,
-      ease: 'Back.easeOut',
-    });
-  }
-
   private squash(box: Container): void {
     this.tween({ targets: box, scaleX: 1.08, scaleY: 0.9, duration: 80, yoyo: true });
   }
@@ -514,7 +497,7 @@ export class SortingView {
 
   private createLoaf(bun: Bun): Loaf {
     const halo = this.graphics();
-    const body = paintBun(this.graphics(), bun.kind, bun.look);
+    const body = paintBun(this.piece(), bun.kind, bun.look);
     const smoke = this.graphics();
     const box = this.container(0, 0).setVisible(false);
     box.add([halo, body, smoke]);
@@ -522,10 +505,10 @@ export class SortingView {
   }
 
   /** La etiqueta de un cubo: su bollo en pequeño sobre un cartel. */
-  private sign(bun: Bun, x: number, y: number): Graphics[] {
-    const plate = this.graphics().setPosition(x, y);
+  private sign(bun: Bun, x: number, y: number): (Graphics | Piece)[] {
+    const plate = this.graphics().setPosition(x, y).setScale(PLATE_SCALE);
     paintSign(plate, 76);
-    const icon = paintBun(this.graphics(), bun.kind, bun.look).setPosition(x, y);
+    const icon = paintBun(this.piece(), bun.kind, bun.look).setPosition(x, y);
     return [plate, icon.setScale(SIGN_SCALE)];
   }
 
@@ -570,6 +553,10 @@ export class SortingView {
 
   private graphics(): Graphics {
     return this.track(this.scene.add.graphics());
+  }
+
+  private piece(): Piece {
+    return this.track(createPiece(this.scene));
   }
 
   private container(x: number, y: number): Container {

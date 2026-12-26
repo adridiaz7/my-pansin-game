@@ -46,6 +46,13 @@ const CANDIDATES: Readonly<
   pirata: {
     name: 'El pirata',
     tracks: [
+      ['One-eyed Maestro', 'NUEVO. Acordeón, violín y metales: baile de esqueletos, torcido.'],
+      ['Tango de Manzana', 'NUEVO. Tango con acordeón y violín, intenso y dramático.'],
+      ['Southern Gothic', 'NUEVO. Banjos, palmas y coro: oscuro y chulo, de taberna de pantano.'],
+      ["Miri's Magic Dance", 'NUEVO. Acordeón y mandolina: danza lenta y oscura.'],
+      ['Folk Round', 'NUEVO. Violín, flauta y acordeón: hoguera de noche, misterioso.'],
+      ['Duet Musette', 'NUEVO. Solo acordeón y violín, muy lento: el más tristón.'],
+      ['Salty Ditty', 'NUEVO. Pirata de ocho bits, alegre y gamberro.'],
       ['Netherworld Shanty', 'Marcha marinera desafinada, con acordeón.'],
       ['Cattails', 'Acordeón y banjo lánguidos: el más desganado.'],
       ['Captain Scurvy', 'Pirata rápido y absurdo, con sintetizadores.'],
@@ -111,7 +118,7 @@ for (const [id, { name, tracks }] of Object.entries(CANDIDATES)) {
     if (title !== 'Ninguno') {
       const audio = document.createElement('audio');
       audio.controls = true;
-      // Sin precarga: abrir la página no pide los 21 temas.
+      // Sin precarga: abrir la página no pide todos los temas.
       audio.preload = 'none';
       audio.volume = 0.5;
       audio.src = `${SOURCE}${encodeURIComponent(title)}.mp3`;

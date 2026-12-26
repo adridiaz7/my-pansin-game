@@ -91,14 +91,21 @@ function porManchas(marcado, ancho, fn) {
 /**
  * Carga la franja y deja transparente el fondo, también el atrapado entre brazos o tras un cristal.
  * `aire` (ficha): píxeles que sube la franja si el personaje roza el borde de arriba.
+ * `escala` (ficha): encoge la imagen antes de cortar, para que quepa más cuerpo; el fondo rellena los lados.
  */
-async function cargar(imagen, { aire = 0, huecos = true } = {}) {
+async function cargar(imagen, { aire = 0, escala = 1, huecos = true } = {}) {
   const desde = Math.round(ORIGINAL.alto * RECORTE.desde);
   const height = Math.round(ORIGINAL.alto * RECORTE.hasta) - desde;
   const top = desde - aire;
   const width = ORIGINAL.ancho;
-  const data = await sharp(imagen)
-    .resize(ORIGINAL.ancho, ORIGINAL.alto, { fit: 'fill' })
+  const ancho = Math.round(ORIGINAL.ancho * escala);
+  const lado = Math.floor((width - ancho) / 2);
+  const entera = await sharp(imagen)
+    .resize(ancho, Math.round(ORIGINAL.alto * escala), { fit: 'fill' })
+    .extend({ left: lado, right: width - ancho - lado, extendWith: 'copy' })
+    .png()
+    .toBuffer();
+  const data = await sharp(entera)
     .extract({ left: 0, top, width, height })
     .ensureAlpha()
     .raw()
@@ -635,15 +642,19 @@ export async function generarMesa(ficha) {
 // ---------------- Principal ----------------
 /**
  * Genera los estados que tenga la ficha (el tranquilo siempre) y sus `poses`: las que no salen de retocar
- * el gesto, sino de otra imagen con el mismo encuadre.
+ * el gesto, sino de otra imagen con el mismo encuadre. Una pose es la ruta de su imagen, o
+ * `{ imagen, aire }` si roza el borde de arriba más que la tranquila.
  */
 export async function generar(nombre, ficha) {
   const base = await cargar(ficha.imagen, ficha);
   const estados = ESTADOS.filter((e) => e === 'tranquilo' || ficha.estados?.[e]);
-  const poses = Object.entries(ficha.poses ?? {}).map(async ([pose, imagen]) => ({
-    archivo: `${nombre}_${pose}.png`,
-    png: await estiloComic(await cargar(imagen, ficha), ficha.tonos ?? 13),
-  }));
+  const poses = Object.entries(ficha.poses ?? {}).map(async ([pose, valor]) => {
+    const { imagen, ...propio } = typeof valor === 'string' ? { imagen: valor } : valor;
+    return {
+      archivo: `${nombre}_${pose}.png`,
+      png: await estiloComic(await cargar(imagen, { ...ficha, ...propio }), ficha.tonos ?? 13),
+    };
+  });
   return Promise.all([
     ...estados.map(async (estado) => ({
       archivo: `${nombre}_${estado}.png`,

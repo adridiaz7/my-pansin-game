@@ -6,6 +6,7 @@ export const funcionaria: ClientArt = {
     calm: 'funcionaria_tranquilo',
     upset: 'funcionaria_alterado',
     angry: 'funcionaria_enfadado',
+    happy: 'funcionaria_contento',
   },
   sweat: { x: 76, y: 35 },
   smoke: [

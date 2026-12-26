@@ -33,6 +33,7 @@ const gafas = [
 
 export default {
   imagen: 'ref/personajes/abuela_relajada.jpeg',
+  poses: { contento: 'ref/personajes/abuela_contenta.jpeg' },
   tonos: 13,
   proteger: gafas,
   cejas: {

@@ -22,6 +22,7 @@ const entrecejo = trazo('M349,222 Q355,234 349,247', 3.5) + trazo('M368,221 Q363
 
 export default {
   imagen: 'ref/personajes/momia.jpeg',
+  poses: { contento: 'ref/personajes/momia_contenta.jpeg' },
   tonos: 13,
   cejas: {
     trazos: [

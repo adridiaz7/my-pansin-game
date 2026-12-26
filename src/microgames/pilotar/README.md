@@ -57,11 +57,11 @@ puerta), `portazo` (acierto) y `chof` (fallo).
 
 ## Assets
 
-- `assets/pansin_volando.webp` y `assets/pansin_vater.webp`: copias de `historia_pansin_drama` e
-  `historia_pansin_bano`, del propio juego.
-- La puerta, el chorro, las manchas y la sala se dibujan por código.
+Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/pilotar_*.mjs` con
+`node tools/comic.mjs --objeto=<nombre> src/microgames/pilotar/assets`.
 
-**Imágenes pendientes (del autor):** Pansin volando de lado con cara de pánico, y la puerta con patas.
+La puerta en sus cuatro gestos (partida en dintel, hueco y patas para encajar en el hueco de la lógica), la mancha y
+Pansin volando. El Pansin parado y el del váter son copias de dibujos del propio juego. La sala y el chorro van por código.
 
 ## Archivos
 

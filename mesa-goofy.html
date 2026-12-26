@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mesa de efectos de dibujos animados · Pansin (desarrollo)</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 980px;
+        padding: 0 16px 48px;
+        font-family: system-ui, sans-serif;
+        background: #fff7e6;
+        color: #2b1d0e;
+        line-height: 1.4;
+      }
+      #barra {
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        padding: 10px 0;
+        background: #fff7e6;
+        border-bottom: 2px solid #2b1d0e;
+      }
+      #estado {
+        flex-basis: 100%;
+        margin: 0;
+        min-height: 1.4em;
+        color: #6b5a48;
+      }
+      #texto {
+        width: 100%;
+        box-sizing: border-box;
+        font-family: monospace;
+      }
+      fieldset {
+        margin: 14px 0;
+        border: 1px solid #b8a089;
+        border-radius: 8px;
+      }
+      legend {
+        font-weight: 700;
+      }
+      legend small {
+        font-weight: 400;
+        color: #6b5a48;
+      }
+      .opcion {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 3px 0;
+      }
+      .opcion button {
+        flex: none;
+      }
+      button {
+        font: inherit;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Mesa de efectos de dibujos animados</h1>
+    <p>
+      Escucha cada efecto, marca el que más te guste y pulsa «Copiar selección» para pegarla en el
+      chat. «El de ahora» es el que suena hoy en el juego. Otras mesas:
+      <a href="/mesa-sonidos.html">sintéticos</a> · <a href="/mesa-sonidos-reales.html">reales</a> ·
+      <a href="/mesa-intro.html">intro</a>.
+    </p>
+    <main id="mesa">Cargando la mesa…</main>
+    <script type="module" src="/src/dev/mesaGoofy.ts"></script>
+  </body>
+</html>

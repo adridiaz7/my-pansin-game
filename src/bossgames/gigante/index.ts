@@ -8,7 +8,7 @@ import { addText } from '../../ui/text';
 import { ShowView } from '../shared/ShowView';
 import type { ShowStage } from '../shared/show';
 import type { BossGame, BossGameContext, BossGameDefinition } from '../types';
-import { addDie, drawHand, preloadDice } from './art';
+import { addDie, addHand, preloadArt } from './art';
 import { HOARD } from './encore';
 import { createGigante } from './fight';
 import { BOLTS, bugAt, DIE, knobAt, pigeonAt, REACH, returned, RUNES } from './layout';
@@ -281,8 +281,7 @@ function createRoleGame({
 /** Lo que toca ahora, en un dibujo: el dedo de ella empujando el dado hasta el 20. */
 function pushCard(scene: Phaser.Scene): Phaser.GameObjects.Container {
   const die = addDie(scene, 'gold', 36).setPosition(24, 0);
-  const hand = scene.add.graphics().setPosition(-12, 10).setScale(0.34).setRotation(-0.12);
-  drawHand(hand);
+  const hand = addHand(scene).setPosition(-12, 10).setScale(0.34).setRotation(-0.12);
   const number = addText(scene, 24, 0, '20', {
     fontFamily: 'monospace',
     fontStyle: 'bold',
@@ -296,7 +295,7 @@ function pushCard(scene: Phaser.Scene): Phaser.GameObjects.Container {
 
 export const bossGame: BossGameDefinition = {
   rules: es.boss.gigante.rules,
-  preload: preloadDice,
+  preload: preloadArt,
   sounds: [
     'agitar',
     'aire',

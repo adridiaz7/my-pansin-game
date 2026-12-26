@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, botShouldTap, createRun, VARIANTS } from './logic';
-import { RunView } from './view';
+import { RunView, preloadRun } from './view';
 
 /** Cada cuánto suena una zancada. */
 const STEP_SOUND_MS = 280;
@@ -16,8 +16,7 @@ export const saltar: MicrogameDefinition = {
   sounds: ['saltar', 'chof', 'plaf', 'pasos'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadRun,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const run = createRun({ difficulty, variant, durationMs, rng });

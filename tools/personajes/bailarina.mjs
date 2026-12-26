@@ -23,6 +23,7 @@ const entrecejo = trazo('M368,196 Q373,208 369,220', 3) + trazo('M384,195 Q380,2
 /** De serie la boca, bajo el bigote, ya va hacia abajo: al alterarse aprieta los labios. */
 export default {
   imagen: 'ref/personajes/bailarina.jpeg',
+  poses: { contento: 'ref/personajes/bailarina_contenta.jpeg' },
   tonos: 13,
   aire: 14,
   cejas: {

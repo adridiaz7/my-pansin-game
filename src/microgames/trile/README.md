@@ -50,11 +50,10 @@ repite la misma pareja seguida.
 
 ## Assets
 
-`pansin.webp` y `pansin_saluda.webp` son recortes de `historia_pansin_bano` e `historia_pansin_drama`, dibujos
-propios del juego. Los váteres, el chorro y el baño se dibujan por código.
+Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/trile_*.mjs` con
+`node tools/comic.mjs --objeto=<nombre> src/microgames/trile/assets`.
 
-Imágenes pendientes: váter cerrado, tapa suelta, Pansin apretando dentro del váter, Pansin saludando desde
-dentro y salpicón marrón.
+El váter cerrado, el abierto, su tapa, el chorro y la mancha. El baño va por código.
 
 ## Archivos
 

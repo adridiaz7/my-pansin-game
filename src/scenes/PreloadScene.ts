@@ -11,6 +11,7 @@ import { BOSS_GAMES } from '../bossgames/registry';
 import type { PreviewClient } from '../dev/clientFromUrl';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { es } from '../i18n/es';
+import { DENT_TEXTURE, KEY_TEXTURE, LOCK_TEXTURE, SHUTTER_TEXTURE } from '../ui/boss/ShutterView';
 import { BOSS_SPRITES, BOSS_TABLES, BOSS_WORLDS } from '../ui/boss/bosses';
 import { CLIENT_ART } from '../ui/client/clients';
 import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
@@ -43,11 +44,11 @@ const SPRITES = import.meta.glob<string>(
     '../../assets/sprites/{buzo,medio_senor,alien,dibujo,centauro}_*.png',
     '../../assets/sprites/pansin_tranquilo.png',
     '../../assets/sprites/{producto,alcalde}_*.webp',
-    '../../assets/sprites/*_grande{,_mania}.webp',
-    '../../assets/backgrounds/{jefe,mesa,noche,final}_*.webp',
+    '../../assets/sprites/*_grande{,_mania,_gana,_pierde}.webp',
+    '../../assets/backgrounds/{jefe,mesa,noche,final,persiana}_*.webp',
     '../../assets/sprites/pansin_historia.webp',
     '../../assets/sprites/historia_*.webp',
-    '../../assets/sprites/{anoche,menu,final}_*.webp',
+    '../../assets/sprites/{anoche,menu,final,persiana}_*.webp',
     '../../assets/sprites/rollo.webp',
   ],
   { eager: true, query: '?url', import: 'default' },
@@ -102,6 +103,10 @@ export class PreloadScene extends Phaser.Scene {
       ...BOSS_SPRITES.filter((key) => !key.startsWith('alcalde_')),
       ...BOSS_WORLDS,
       ...BOSS_TABLES,
+      SHUTTER_TEXTURE,
+      LOCK_TEXTURE,
+      KEY_TEXTURE,
+      DENT_TEXTURE,
       PANSIN_TEXTURE,
       ...Object.values(PANSIN_POSES),
       LETTER_TEXTURE,

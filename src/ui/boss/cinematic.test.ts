@@ -60,6 +60,11 @@ describe('la persiana', () => {
     expect(landed.sounds).toContain('portazo');
   });
 
+  it('la persiana se asienta y se va el polvo antes del primer golpe', () => {
+    const { bounceMs, dustMs, shakeMs } = BOSS_UI.curtain;
+    expect(silenceMs).toBeGreaterThan(Math.max(bounceMs, dustMs, shakeMs) + 200);
+  });
+
   it('en el silencio no suena nada', () => {
     const { intro } = at(LANDED_AT);
     expect(intro.advance(silenceMs - 1)).toEqual([]);

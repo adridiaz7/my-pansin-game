@@ -22,6 +22,7 @@ const entrecejo = trazo('M366,288 Q371,299 367,311', 3) + trazo('M383,287 Q379,2
 
 export default {
   imagen: 'ref/personajes/funcionaria.jpeg',
+  poses: { contento: 'ref/personajes/funcionaria_contenta.jpeg' },
   aire: 16,
   tonos: 13,
   cejas: {

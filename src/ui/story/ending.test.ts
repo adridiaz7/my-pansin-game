@@ -85,7 +85,10 @@ describe('lo que cambia', () => {
     expect(down.amada).not.toBeNull();
     expect(down.dwarfs.map(({ pose }) => pose)).toEqual(['tired', 'tired', 'tired']);
     expect(endingFrame('full', yes + 400).yes).toBe(1);
-    expect(endingFrame('full', out + 500).pansin!.pose).toBe('drama');
+    expect(endingFrame('full', out + 500).pansin!.pose).toBe('happy');
+    // Con cara de pocos amigos hasta que él contesta.
+    expect(endingFrame('full', yes - 1).amada!.mood).toBe('angry');
+    expect(endingFrame('full', yes).amada!.mood).toBe('happy');
     expect(endingSounds('full', 0, endingEndMs('full'))).toContain('intro.yavoy');
   });
 
@@ -102,6 +105,12 @@ describe('lo que cambia', () => {
     expect(endingFrame('failed', rain - 1).rain).toBe(0);
     expect(endingFrame('failed', endingEndMs('failed')).rain).toBe(1);
     expect(endingFrame('failed', endingEndMs('failed'))).toMatchObject({ box: null, amada: null });
+  });
+
+  it('fallido: Pansin sale tranquilo y, ya bajo la lluvia, se echa a llorar', () => {
+    const { out } = ENDING.failed;
+    expect(endingFrame('failed', out + 500).pansin!.pose).toBe('calm');
+    expect(endingFrame('failed', endingEndMs('failed')).pansin!.pose).toBe('crying');
   });
 });
 

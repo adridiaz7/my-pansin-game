@@ -57,6 +57,20 @@ describe.each(Object.entries(CLIENT_ART))('%s con sus sprites reales', (_name, a
     expect(box.bottom).toBe(image.height - 1);
   });
 
+  it.runIf(art.sprites.happy)('contento: mide lo mismo y llega hasta abajo', async () => {
+    const { data, info } = await sharp(`assets/sprites/${art.sprites.happy}.png`)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height]).toEqual([
+      CLIENT_SPRITE.width * RENDER_SCALE,
+      CLIENT_SPRITE.height * RENDER_SCALE,
+    ]);
+    const box = bounds({ width: info.width, height: info.height, data });
+    expect(box.top).toBeGreaterThanOrEqual(6);
+    expect(box.bottom).toBe(info.height - 1);
+  });
+
   it('los tres ocupan la misma caja (no salta al cambiar) y son distintos', () => {
     const [calm, upset, angry] = MOODS.map((mood) => sprites.get(mood)!);
     expect(bounds(upset!)).toEqual(bounds(calm!));

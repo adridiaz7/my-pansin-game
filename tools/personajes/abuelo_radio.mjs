@@ -22,6 +22,7 @@ const entrecejo = trazo('M353,268 Q359,282 353,297', 4) + trazo('M371,267 Q365,2
 
 export default {
   imagen: 'ref/personajes/abuelo_radio.jpeg',
+  poses: { contento: 'ref/personajes/abuelo_radio_contento.jpeg' },
   tonos: 13,
   cejas: {
     trazos: [
