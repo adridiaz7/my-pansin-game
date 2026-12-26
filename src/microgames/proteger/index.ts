@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { createShield, VARIANTS } from './logic';
-import { ShieldView } from './view';
+import { ShieldView, preloadShield } from './view';
 
 /** A qué distancia de la tarta pone el bot el puntero. */
 const BOT_RADIUS = 100;
@@ -16,8 +16,7 @@ export const proteger: MicrogameDefinition = {
   sounds: ['banoPansin', 'plop', 'rebosar', 'aire', 'plaf'],
   baseDurationMs: 5500,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadShield,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;

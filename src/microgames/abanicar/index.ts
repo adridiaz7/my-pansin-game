@@ -3,7 +3,7 @@ import { es } from '../../i18n/es';
 import { trackHeld } from '../heldPointer';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createFanning, planSweep, VARIANTS, type Point } from './logic';
-import { FanView } from './view';
+import { FanView, preloadFan } from './view';
 
 /** El bot barre como mucho una vez cada tanto: al alcance de una persona. */
 const BOT_WAIT_MS = 320;
@@ -18,8 +18,7 @@ export const abanicar: MicrogameDefinition = {
   sounds: ['aire', 'plop', 'listo', 'banoPansin', 'estornudo', 'chof'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadFan,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;

@@ -1,13 +1,56 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import type { BunKind, BunLook } from './logic';
+import goodUrl from './assets/clasificar_bueno.webp';
+import toastedUrl from './assets/clasificar_tostado.webp';
+import burntUrl from './assets/clasificar_quemado.webp';
+import oddUrl from './assets/clasificar_raro.webp';
+import basketUrl from './assets/clasificar_cesto.webp';
+import trashUrl from './assets/clasificar_cubo.webp';
+import toiletUrl from './assets/clasificar_vater.webp';
 
 /**
- * Dibujo provisional de "¡Clasifica!", por código. Cada función pinta en el origen de su `Graphics`:
- * moverlo, girarlo o aplastarlo es cosa de la vista.
+ * Dibujos de "¡Clasifica!". Bollos, cesto, cubo y váter son imágenes; las caras que cambian y los efectos se
+ * pintan encima por código. Cada pieza es un contenedor: moverla, girarla o aplastarla es cosa de la vista.
  */
 
 type Graphics = Phaser.GameObjects.Graphics;
+type Image = Phaser.GameObjects.Image;
+
+const ART = {
+  good: 'clasificar-bueno',
+  toasted: 'clasificar-tostado',
+  burnt: 'clasificar-quemado',
+  odd: 'clasificar-raro',
+  basket: 'clasificar-cesto',
+  trash: 'clasificar-cubo',
+  toilet: 'clasificar-vater',
+};
+
+export function preloadSorting(scene: Phaser.Scene): void {
+  scene.load.image(ART.good, goodUrl);
+  scene.load.image(ART.toasted, toastedUrl);
+  scene.load.image(ART.burnt, burntUrl);
+  scene.load.image(ART.odd, oddUrl);
+  scene.load.image(ART.basket, basketUrl);
+  scene.load.image(ART.trash, trashUrl);
+  scene.load.image(ART.toilet, toiletUrl);
+}
+
+/** Una imagen y, encima, lo que cambia. */
+export class Piece extends Phaser.GameObjects.Container {
+  readonly image: Image;
+  readonly ink: Graphics;
+
+  constructor(scene: Phaser.Scene) {
+    const image = scene.make.image({ key: ART.good }, false).setScale(0.5);
+    const ink = scene.make.graphics({}, false);
+    super(scene, 0, 0, [image, ink]);
+    this.image = image;
+    this.ink = ink;
+    scene.add.existing(this);
+  }
+}
 
 export const INK = 5;
 export const CREAM = 0xf7dcc0;
@@ -17,77 +60,52 @@ export const SICK = 0x8fae5a;
 export const MUCK = 0x6e4528;
 export const SOOT = 0x444046;
 export const WHITE = 0xfffaf0;
-const CRUST = { plain: 0xc4924f, toasted: 0x8c5a32, sugared: 0xc4924f };
-const CHAR = 0x24150f;
 const WATER = 0x7c9cb0;
-const METAL = 0x8f8b86;
-const METAL_DARK = 0x5e5a5e;
-const WICKER = 0x8c5a32;
+const SICK_TINT = 0xb4d870;
+const SOOT_TINT = 0x8a8088;
 
 /** Media anchura y media altura de un bollo. */
 export const BUN = { rx: 72, ry: 55 };
 
 export type Face = 'calm' | 'scream' | 'cry';
 
+/** El dibujo ya trae la cara tranquila; gritando o llorando, se le pinta otra boca encima. */
 export function paintBun(
-  g: Graphics,
+  piece: Piece,
   kind: BunKind,
   look: BunLook,
   face: Face = 'calm',
   lit = false,
-): Graphics {
-  g.clear();
-  if (kind === 'burnt') paintBurnt(g, look, face);
-  else if (kind === 'good') paintGood(g, look, face);
-  else paintOdd(g, face, lit);
-  return g;
-}
-
-/** Bueno: redondo, liso y sonriente. */
-function paintGood(g: Graphics, look: BunLook, face: Face): void {
-  const { rx, ry } = BUN;
-  g.fillStyle(CRUST[look]).fillEllipse(0, 0, rx * 2, ry * 2);
-  g.fillStyle(WHITE, 0.3).fillEllipse(-22, -30, 58, 20);
-  g.lineStyle(INK, COLORS.ink).strokeEllipse(0, 0, rx * 2, ry * 2);
-  for (const side of [-1, 1]) {
-    g.fillStyle(CREAM).fillCircle(side * 24, -6, 12);
-    g.fillStyle(COLORS.ink).fillCircle(side * 24, -5, 6);
-    g.fillStyle(RED, 0.55).fillEllipse(side * 45, 12, 22, 12);
+): Piece {
+  const { image } = piece;
+  const g = piece.ink.clear();
+  if (kind === 'burnt') {
+    image.setTexture(ART.burnt);
+    if (look === 'sugared') paintIcing(g);
+    if (face !== 'calm') {
+      g.fillStyle(CREAM).fillEllipse(0, 28, 50, 36);
+      g.fillStyle(RED).fillEllipse(0, 29, 38, 25);
+    }
+    return piece;
   }
-  g.lineStyle(INK, COLORS.ink);
-  if (face === 'scream') g.fillStyle(COLORS.ink).fillEllipse(0, 24, 30, 24);
-  else if (face === 'cry') {
-    arc(g, 0, 34, 16, 205, 335);
+  if (kind === 'odd') {
+    // El cuerpo va centrado: la sirena sobresale por arriba.
+    image.setTexture(ART.odd).setOrigin(0.5, 0.63);
+    if (lit) image.clearTint();
+    else image.setTint(0xc8b0b0);
+    if (face !== 'calm') g.fillStyle(COLORS.ink).fillEllipse(0, 34, 46, 26);
+    if (lit) paintRays(g, 0, -80);
+    return piece;
+  }
+  image.setTexture(look === 'toasted' ? ART.toasted : ART.good);
+  if (face === 'calm') return piece;
+  g.fillStyle(COLORS.ink).fillEllipse(0, 24, 58, 34);
+  g.fillStyle(RED).fillEllipse(0, 33, 34, 12);
+  if (face === 'cry') {
     g.fillStyle(WATER);
-    for (const side of [-1, 1]) g.fillEllipse(side * 30, 18, 10, 22);
-  } else arc(g, 0, 10, 20, 25, 155);
-}
-
-/** Quemado: negro, de borde dentado y con los ojos en X. La silueta basta para reconocerlo. */
-function paintBurnt(g: Graphics, look: BunLook, face: Face): void {
-  const { rx, ry } = BUN;
-  const spikes = Array.from({ length: 28 }, (_, i) => {
-    const angle = (i / 28) * Math.PI * 2;
-    const reach = i % 2 === 0 ? 1.1 : 0.84;
-    return new Phaser.Math.Vector2(Math.cos(angle) * rx * reach, Math.sin(angle) * ry * reach);
-  });
-  g.fillStyle(CHAR).fillPoints(spikes, true);
-  g.lineStyle(INK, COLORS.ink).strokePoints(spikes, true, true);
-  g.fillStyle(SOOT).fillCircle(-40, 14, 7).fillCircle(38, -22, 5).fillCircle(30, 28, 6);
-  if (look === 'sugared') paintIcing(g);
-  g.lineStyle(7, CREAM);
-  for (const side of [-1, 1]) {
-    const x = side * 24;
-    g.lineBetween(x - 9, -10, x + 9, 8).lineBetween(x - 9, 8, x + 9, -10);
+    for (const side of [-1, 1]) g.fillEllipse(side * 40, 12, 12, 30);
   }
-  if (face === 'scream') {
-    g.fillStyle(CREAM).fillEllipse(0, 28, 38, 34);
-    g.fillStyle(RED).fillEllipse(0, 29, 28, 24);
-  } else {
-    g.lineStyle(5, CREAM);
-    g.beginPath().moveTo(-22, 30).lineTo(-11, 23).lineTo(0, 30).lineTo(11, 23).lineTo(22, 30);
-    g.strokePath();
-  }
+  return piece;
 }
 
 /** El disfraz: un quemado con glaseado, a ver si cuela. */
@@ -108,89 +126,35 @@ function paintIcing(g: Graphics): void {
     g.fillStyle(color).fillRoundedRect(x, y, 12, 5, 2);
 }
 
-/** El sospechoso: ojos de loco y una sirena. Cambia de color al parpadear. */
-function paintOdd(g: Graphics, face: Face, lit: boolean): void {
-  const { rx, ry } = BUN;
-  g.fillStyle(lit ? GOLD : RED).fillEllipse(0, 0, rx * 2, ry * 2);
-  g.lineStyle(INK, COLORS.ink).strokeEllipse(0, 0, rx * 2, ry * 2);
-  for (const side of [-1, 1]) {
-    g.fillStyle(WHITE).fillCircle(side * 24, -4, 17);
-    g.lineStyle(3, COLORS.ink)
-      .strokeCircle(side * 24, -4, 17)
-      .strokeCircle(side * 24, -4, 9);
-    g.fillStyle(COLORS.ink).fillCircle(side * 24, -4, 3);
-  }
-  if (face === 'scream') g.fillStyle(COLORS.ink).fillEllipse(0, 30, 34, 24);
-  else {
-    g.lineStyle(INK, COLORS.ink).beginPath();
-    g.moveTo(-28, 26).lineTo(-14, 36).lineTo(0, 26).lineTo(14, 36).lineTo(28, 26).strokePath();
-  }
-  paintSiren(g, 0, -ry, lit);
-}
-
-export function paintSiren(g: Graphics, x: number, y: number, lit: boolean): void {
-  g.fillStyle(lit ? WHITE : RED);
-  g.slice(x, y - 6, 20, Math.PI, 0).fillPath();
-  g.lineStyle(4, COLORS.ink);
-  g.beginPath()
-    .arc(x, y - 6, 20, Math.PI, 0)
-    .closePath()
-    .strokePath();
-  g.fillStyle(METAL_DARK).fillRoundedRect(x - 26, y - 8, 52, 12, 4);
-  g.strokeRoundedRect(x - 26, y - 8, 52, 12, 4);
-  if (!lit) return;
+/** Destellos de una sirena encendida. */
+function paintRays(g: Graphics, x: number, y: number): void {
   g.lineStyle(5, GOLD);
   for (const side of [-1, 1]) {
-    g.lineBetween(x + side * 30, y - 16, x + side * 46, y - 22);
-    g.lineBetween(x + side * 24, y - 30, x + side * 34, y - 42);
+    g.lineBetween(x + side * 30, y + 6, x + side * 46, y);
+    g.lineBetween(x + side * 24, y - 8, x + side * 34, y - 20);
   }
 }
 
 export type BinFace = 'calm' | 'happy' | 'burp' | 'sick';
 
 /** El cesto. El origen es el centro de su base; la boca queda a `BASKET.height`. */
-export const BASKET = { width: 180, height: 116 };
+export const BASKET = { height: 128 };
 
-export function paintBasket(g: Graphics, face: BinFace): void {
-  const half = BASKET.width / 2;
-  const top = -BASKET.height;
-  const body = [
-    new Phaser.Math.Vector2(-half, top + 14),
-    new Phaser.Math.Vector2(half, top + 14),
-    new Phaser.Math.Vector2(half - 20, 0),
-    new Phaser.Math.Vector2(-half + 20, 0),
-  ];
-  g.clear().fillStyle(face === 'sick' ? SICK : WICKER);
-  g.fillPoints(body, true);
-  g.lineStyle(INK, COLORS.ink).strokePoints(body, true, true);
-  g.lineStyle(3, MUCK);
-  for (let x = -60; x <= 60; x += 24) g.lineBetween(x, top + 22, x * 0.85, -8);
-  g.fillStyle(CRUST.plain).fillRoundedRect(-half - 4, top, BASKET.width + 8, 18, 9);
-  g.lineStyle(INK, COLORS.ink).strokeRoundedRect(-half - 4, top, BASKET.width + 8, 18, 9);
-  paintFace(g, top + 36, face);
+export function paintBasket(piece: Piece, face: BinFace): void {
+  paintBin(piece, ART.basket, -66, face);
 }
 
-export const TRASH = { width: 144, height: 140 };
+export const TRASH = { height: 150 };
 
-export function paintTrash(g: Graphics, face: BinFace): void {
-  const half = TRASH.width / 2;
-  const top = -TRASH.height;
-  g.clear().fillStyle(face === 'sick' ? SICK : METAL);
-  g.fillRoundedRect(-half, top, TRASH.width, TRASH.height, 14);
-  g.fillStyle(WHITE, 0.25).fillRect(-half + 12, top + 10, 14, TRASH.height - 24);
-  g.lineStyle(3, METAL_DARK);
-  for (const x of [-44, 44]) g.lineBetween(x, top + 12, x, -10);
-  g.lineStyle(INK, COLORS.ink).strokeRoundedRect(-half, top, TRASH.width, TRASH.height, 14);
-  paintFace(g, top + 28, face);
+export function paintTrash(piece: Piece, face: BinFace): void {
+  paintBin(piece, ART.trash, -96, face);
 }
 
-/** La tapa, con el origen en su bisagra: así se abre al girarla. */
-export function paintLid(g: Graphics): void {
-  g.clear().fillStyle(METAL_DARK);
-  g.fillRoundedRect(-TRASH.width - 6, -16, TRASH.width + 12, 18, 8);
-  g.fillRoundedRect(-TRASH.width / 2 - 20, -28, 40, 14, 6);
-  g.lineStyle(INK, COLORS.ink).strokeRoundedRect(-TRASH.width - 6, -16, TRASH.width + 12, 18, 8);
-  g.strokeRoundedRect(-TRASH.width / 2 - 20, -28, 40, 14, 6);
+function paintBin({ image, ink }: Piece, key: string, faceY: number, face: BinFace): void {
+  image.setTexture(key).setOrigin(0.5, 0.97);
+  if (face === 'sick') image.setTint(SICK_TINT);
+  else image.clearTint();
+  paintFace(ink.clear(), faceY, face);
 }
 
 /** Ojos y boca de un cubo, a la altura `y`. */
@@ -225,29 +189,12 @@ export function paintSign(g: Graphics, width: number): void {
 }
 
 /** El váter. El origen es el centro de la taza, donde caen las cosas. */
-export function paintToilet(g: Graphics, lit: boolean, soot: boolean): void {
-  g.clear().lineStyle(INK, COLORS.ink);
-  const tank = soot ? SOOT : WHITE;
-  g.fillStyle(tank).fillRoundedRect(-58, -82, 116, 66, 12);
-  g.strokeRoundedRect(-58, -82, 116, 66, 12);
-  const bowl = [
-    new Phaser.Math.Vector2(-66, 0),
-    new Phaser.Math.Vector2(66, 0),
-    new Phaser.Math.Vector2(34, 34),
-    new Phaser.Math.Vector2(-34, 34),
-  ];
-  g.fillStyle(tank).fillPoints(bowl, true).strokePoints(bowl, true, true);
-  g.fillStyle(WHITE).fillEllipse(0, 0, 140, 34).strokeEllipse(0, 0, 140, 34);
-  g.fillStyle(WATER).fillEllipse(0, 1, 104, 20).strokeEllipse(0, 1, 104, 20);
-  paintSiren(g, 0, -52, lit);
-}
-
-/** La cadena, colgando de la cisterna. */
-export function paintChain(g: Graphics): void {
-  g.lineStyle(3, COLORS.ink).lineBetween(0, 0, 0, 34);
-  for (let y = 6; y <= 30; y += 8) g.fillStyle(GOLD).fillCircle(0, y, 3.5);
-  g.fillStyle(GOLD).fillRoundedRect(-8, 34, 16, 18, 7);
-  g.lineStyle(3, COLORS.ink).strokeRoundedRect(-8, 34, 16, 18, 7);
+export function paintToilet({ image, ink }: Piece, lit: boolean, soot: boolean): void {
+  image.setTexture(ART.toilet).setOrigin(0.5, 0.625).setScale(0.34);
+  if (soot) image.setTint(SOOT_TINT);
+  else image.clearTint();
+  ink.clear();
+  if (lit) paintRays(ink, 0, -92);
 }
 
 export function paintBurst(g: Graphics, radius: number): void {

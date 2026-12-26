@@ -1,31 +1,45 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import type { Cloud, Fanning, Point } from './logic';
+import doorUrl from './assets/abanicar_puerta.webp';
+import laughUrl from './assets/abanicar_nube_rie.webp';
+import scaredUrl from './assets/abanicar_nube_susto.webp';
+import smallUrl from './assets/abanicar_nube_chica.webp';
+import fleeingUrl from './assets/abanicar_nube_huye.webp';
+import briefsUrl from './assets/abanicar_calzoncillo.webp';
+import tangledUrl from './assets/abanicar_calzoncillo_liado.webp';
+import neighbourUrl from './assets/abanicar_vecino.webp';
+import disgustedUrl from './assets/abanicar_vecino_asco.webp';
+import cakesUrl from './assets/abanicar_pasteles.webp';
+import ruinedUrl from './assets/abanicar_pasteles_peste.webp';
 
-/** Dibujo de "¡Abanica!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
+/**
+ * Dibujo de "¡Abanica!": nubes, calzoncillo, vecino, puerta y pasteles son imágenes; el baño, por código.
+ * Lee el estado de la lógica y lo pinta: aquí no se decide nada.
+ */
 
 type Graphics = Phaser.GameObjects.Graphics;
+type Image = Phaser.GameObjects.Image;
+
+const ART = {
+  door: 'abanicar-puerta',
+  laugh: 'abanicar-nube-rie',
+  scared: 'abanicar-nube-susto',
+  small: 'abanicar-nube-chica',
+  fleeing: 'abanicar-nube-huye',
+  briefs: 'abanicar-calzoncillo',
+  tangled: 'abanicar-calzoncillo-liado',
+  neighbour: 'abanicar-vecino',
+  disgusted: 'abanicar-vecino-asco',
+  cakes: 'abanicar-pasteles',
+  ruined: 'abanicar-pasteles-peste',
+};
 
 /** Azulejo claro detrás de todo: sobre la madera, una nube marrón no se vería. */
 const TILE = { face: 0xe4ddc8, joint: 0xc3bba6, wall: 0x7c9cb0, wallShade: 0x66849a };
-const CLOUD = { body: 0x6b4218, shade: 0x54330f, rim: 0xc9bc3a, stink: 0x8a9a2a, shine: 0x8f6428 };
-const SKIN = { calm: 0xecb891, sick: 0x9dbb3e, hair: 0x6e4a30, shirt: 0xb04a34 };
 const SKY = { sky: 0xa8d0e0, cloud: 0xfffaf0, frame: 0x9c5a2c, sill: 0x7a4a30 };
-const DOOR = { face: 0x9c5a2c, panel: 0x844a24, frame: 0xddb66c, knob: 0xe0c060 };
-const CAKE = { plate: 0xa09a92, sponge: 0xd29a52, cream: 0xf7b6b0, cherry: 0xb04a34 };
-const RUINED = { sponge: 0x7a5a2a, cream: 0x8a8a3a, cherry: 0x54330f };
-const BRIEFS = { cloth: 0xfffaf0, band: 0x7c9cb0, heart: 0xc8402c };
 const INK = 5;
-const DOOR_WIDTH = 104;
-/** Contorno de la nube, en radios: cada bola es [x, y, radio] y ninguna se sale de 1. */
-const PUFFS = [
-  [0, 0.04, 0.72],
-  [-0.52, 0.14, 0.45],
-  [0.52, 0.14, 0.45],
-  [-0.3, -0.36, 0.45],
-  [0.28, -0.4, 0.5],
-  [0, 0.42, 0.5],
-] as const;
+const DOOR_WIDTH = 116;
 const GHOST_MS = 320;
 const GAG_MS = 650;
 /** El calzoncillo va un poco por encima del dedo, para que se vea. */
@@ -34,13 +48,30 @@ const REACH = 62;
 /** El vecino se asoma a un lado: en el centro lo taparía el rótulo del resultado. */
 const neighbourX = ({ window: hole }: Fanning) => hole.x + 56;
 
+export function preloadFan(scene: Phaser.Scene): void {
+  scene.load.image(ART.door, doorUrl);
+  scene.load.image(ART.laugh, laughUrl);
+  scene.load.image(ART.scared, scaredUrl);
+  scene.load.image(ART.small, smallUrl);
+  scene.load.image(ART.fleeing, fleeingUrl);
+  scene.load.image(ART.briefs, briefsUrl);
+  scene.load.image(ART.tangled, tangledUrl);
+  scene.load.image(ART.neighbour, neighbourUrl);
+  scene.load.image(ART.disgusted, disgustedUrl);
+  scene.load.image(ART.cakes, cakesUrl);
+  scene.load.image(ART.ruined, ruinedUrl);
+}
+
 export class FanView {
   private readonly back: Graphics;
-  private readonly neighbour: Graphics;
+  private readonly neighbour: Image;
+  private readonly doorArt: Image;
+  /** El aviso encima de la puerta. */
   private readonly door: Graphics;
-  private readonly cakes: Graphics;
-  private readonly clouds: Graphics;
-  private readonly briefs: Graphics;
+  private readonly cakes: Phaser.GameObjects.Container;
+  private readonly clouds: Phaser.GameObjects.Container;
+  private cloudsUsed = 0;
+  private readonly briefs: Image;
   private readonly hint: Graphics;
   private readonly extras: Graphics[] = [];
   private seen = new Map<number, { x: number; y: number; r: number }>();
@@ -60,14 +91,15 @@ export class FanView {
     const graphics = (x = area.x, y = area.y) => scene.add.graphics().setPosition(x, y);
     // El orden en que se crean es el orden en que se pintan.
     this.back = graphics();
-    this.neighbour = graphics(area.x + neighbourX(game), area.y + game.window.height);
+    this.neighbour = scene.add.image(area.x + neighbourX(game), 0, ART.neighbour);
+    this.doorArt = scene.add.image(0, 0, ART.door).setOrigin(0).setFlipX(game.mirrored);
     this.door = graphics();
-    this.cakes = graphics(
+    this.cakes = scene.add.container(
       area.x + (game.cakeX + (game.mirrored ? 0 : game.width)) / 2,
       area.y + game.height - 18,
     );
-    this.clouds = graphics();
-    this.briefs = graphics();
+    this.clouds = scene.add.container(area.x, area.y);
+    this.briefs = scene.add.image(0, 0, ART.briefs);
     this.hint = graphics();
     this.paintBack(game);
     this.paintCakes(game, false);
@@ -132,7 +164,8 @@ export class FanView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    const drawn = [this.back, this.neighbour, this.door, this.cakes, this.clouds];
+    const { back, neighbour, doorArt, door, cakes, clouds } = this;
+    const drawn = [back, neighbour, doorArt, door, cakes, clouds];
     for (const object of [...drawn, this.briefs, this.hint, ...this.extras]) {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
@@ -194,41 +227,17 @@ export class FanView {
     g.lineStyle(INK, COLORS.ink).strokeRoundedRect(3, 3, width - 6, height - 6, 16);
   }
 
-  /** El vecino cotilla. Con la peste dentro, se pone verde. El origen es su barbilla. */
+  /** El vecino cotilla, asomado a la ventana de cintura para arriba. Con la peste dentro, se pone verde. */
   private paintNeighbour(game: Fanning, sick: boolean, timeMs: number): void {
-    const g = this.neighbour.clear();
-    const size = game.window.height / 93;
-    this.neighbour.setScale(size);
-    const skin = sick ? SKIN.sick : SKIN.calm;
+    const bottom = game.window.height - 7;
+    const height = bottom - 12;
     const bob = sick ? 0 : Math.sin(timeMs / 300) * 2;
-    g.fillStyle(SKIN.shirt).fillRoundedRect(-44, -26, 88, 22, { tl: 14, tr: 14, bl: 0, br: 0 });
-    g.lineStyle(3, COLORS.ink).strokeRoundedRect(-44, -26, 88, 22, {
-      tl: 14,
-      tr: 14,
-      bl: 0,
-      br: 0,
-    });
-    g.fillStyle(skin).fillEllipse(0, -46 + bob, 54, 56);
-    g.lineStyle(4, COLORS.ink).strokeEllipse(0, -46 + bob, 54, 56);
-    g.fillStyle(SKIN.hair).fillEllipse(0, -71 + bob, 44, 14);
-    if (sick) {
-      // Ojos en aspa, mofletes hinchados y boca apretada.
-      g.lineStyle(4, COLORS.ink);
-      for (const x of [-12, 12]) {
-        g.lineBetween(x - 6, -58, x + 6, -48).lineBetween(x + 6, -58, x - 6, -48);
-      }
-      g.fillStyle(SKIN.sick).fillCircle(-23, -34, 12).fillCircle(23, -34, 12);
-      g.lineStyle(3, COLORS.ink).strokeCircle(-23, -34, 12).strokeCircle(23, -34, 12);
-      g.lineStyle(5, COLORS.ink).lineBetween(-11, -32, 11, -32);
-      return;
-    }
-    for (const x of [-11, 11]) {
-      g.fillStyle(0xfffaf0).fillCircle(x, -53 + bob, 8);
-      g.fillStyle(COLORS.ink).fillCircle(x, -52 + bob, 3.5);
-    }
-    g.fillStyle(SKIN.hair)
-      .fillEllipse(-10, -35 + bob, 24, 11)
-      .fillEllipse(10, -35 + bob, 24, 11);
+    const art = this.neighbour.setTexture(sick ? ART.disgusted : ART.neighbour);
+    // Gira desde el alféizar; por debajo no asoma nada.
+    const scale = Math.min(0.5, (height / art.height) * 1.35);
+    const shown = (height - bob) / scale;
+    art.setScale(scale).setOrigin(0.5, shown / art.height);
+    art.setY(this.area.y + bottom).setCrop(0, 0, art.width, shown);
   }
 
   private paintDoor(game: Fanning, timeMs: number): void {
@@ -238,23 +247,8 @@ export class FanView {
     const top = game.window.height + 30;
     const height = game.height - top - 8;
     const x = game.mirrored ? game.width - DOOR_WIDTH - 10 : 10;
-    g.fillStyle(DOOR.frame).fillRoundedRect(x, top - 8, DOOR_WIDTH, height + 8, 8);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x, top - 8, DOOR_WIDTH, height + 8, 8);
-    const left = x + 10 + shake;
-    const wide = DOOR_WIDTH - 20;
-    g.fillStyle(DOOR.face).fillRect(left, top, wide, height);
-    g.fillStyle(DOOR.panel).fillRect(left + 12, top + 16, wide - 24, height * 0.36);
-    g.fillStyle(DOOR.panel).fillRect(left + 12, top + height * 0.56, wide - 24, height * 0.34);
-    g.lineStyle(INK, COLORS.ink).strokeRect(left, top, wide, height);
-    // El váter, en un cartelito.
-    const sign = left + wide / 2;
-    g.fillStyle(0xfffaf0).fillRoundedRect(sign - 20, top + 26, 40, 40, 8);
-    g.lineStyle(3, COLORS.ink).strokeRoundedRect(sign - 20, top + 26, 40, 40, 8);
-    g.fillStyle(COLORS.ink).fillRect(sign - 12, top + 32, 8, 18);
-    g.fillEllipse(sign + 3, top + 49, 24, 12).fillRect(sign - 4, top + 52, 10, 10);
-    const knob = game.mirrored ? left + 14 : left + wide - 14;
-    g.fillStyle(DOOR.knob).fillCircle(knob, top + height * 0.5, 8);
-    g.lineStyle(3, COLORS.ink).strokeCircle(knob, top + height * 0.5, 8);
+    this.doorArt.setPosition(this.area.x + x + shake, this.area.y + top - 8);
+    this.doorArt.setDisplaySize(DOOR_WIDTH, height + 8);
     if (!warn) return;
     // Viene otra: admiración gorda encima de la puerta.
     const mark = x + DOOR_WIDTH / 2;
@@ -266,35 +260,19 @@ export class FanView {
 
   /** Bandeja de pasteles, con el origen en el centro de la base. */
   private paintCakes(game: Fanning, ruined: boolean): void {
-    const g = this.cakes.clear();
+    this.cakes.removeAll(true);
     const half = (game.width - (game.mirrored ? game.width - game.cakeX : game.cakeX)) / 2 - 10;
-    const tone = ruined ? RUINED : CAKE;
-    g.fillStyle(CAKE.plate).fillRoundedRect(-half, -10, half * 2, 22, 10);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(-half, -10, half * 2, 22, 10);
-    for (const [at, tall, wide] of [
-      [-0.62, 54, 46],
-      [0.02, 96, 62],
-      [0.64, 62, 46],
-    ] as const) {
-      const x = at * half;
-      const h = ruined ? tall * 0.6 : tall;
-      g.fillStyle(tone.sponge).fillRoundedRect(x - wide / 2, -10 - h, wide, h, 8);
-      g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x - wide / 2, -10 - h, wide, h, 8);
-      g.fillStyle(tone.cream).fillRoundedRect(x - wide / 2 + 3, -13 - h, wide - 6, 18, 8);
-      for (let k = 0; k < 3; k++) {
-        const drop = ruined ? 24 : 9;
-        g.fillCircle(x - wide / 4 + (k * wide) / 4, -h + 5, 7);
-        g.fillRect(x - wide / 4 + (k * wide) / 4 - 4, -h + 3, 8, drop);
-      }
-      g.fillStyle(tone.cherry).fillCircle(x, -20 - h, 10);
-      g.lineStyle(3, COLORS.ink).strokeCircle(x, -20 - h, 10);
-    }
+    const art = this.scene.add.image(0, 12, ruined ? ART.ruined : ART.cakes).setOrigin(0.5, 1);
+    art.setScale(Math.min(0.5, (half * 2) / art.width));
+    this.cakes.add(art);
     if (!ruined) return;
+    const g = this.scene.add.graphics();
+    this.cakes.add(g);
     g.fillStyle(COLORS.ink);
     for (const [x, y] of [
-      [-half * 0.5, -112],
-      [half * 0.45, -128],
-      [half * 0.2, -88],
+      [-half * 0.5, -132],
+      [half * 0.45, -138],
+      [half * 0.1, -128],
     ] as const) {
       g.fillCircle(x, y, 5);
       g.lineStyle(2, COLORS.ink)
@@ -304,41 +282,39 @@ export class FanView {
   }
 
   private paintClouds(game: Fanning, timeMs: number): void {
-    const g = this.clouds.clear();
+    this.cloudsUsed = 0;
+    for (const image of this.clouds.list as Image[]) image.setVisible(false);
     const hole = { x: neighbourX(game), y: game.window.height * 0.5 };
     for (const { x, y, r, atMs } of this.ghosts) {
       const t = (timeMs - atMs) / GHOST_MS;
       const size = r * (1 - t * 0.6);
-      cloudShape(g, x + (hole.x - x) * t * 0.5, Math.max(size, y + (hole.y - y) * t), size, timeMs);
+      const toX = x + (hole.x - x) * t * 0.5;
+      this.cloud(ART.fleeing, toX, Math.max(size, y + (hole.y - y) * t), size, timeMs);
     }
-    for (const cloud of game.clouds) this.paintCloud(g, game, cloud, timeMs);
+    for (const cloud of game.clouds) this.paintCloud(game, cloud, timeMs);
   }
 
-  private paintCloud(g: Graphics, game: Fanning, cloud: Cloud, timeMs: number): void {
+  private paintCloud(game: Fanning, cloud: Cloud, timeMs: number): void {
     const { r } = cloud;
-    const x = cloud.x;
     const y = Phaser.Math.Clamp(cloud.y, r, game.height - r);
-    cloudShape(g, x, y, r, timeMs + cloud.id * 400);
-
-    // Cara: encantada de la vida, o alarmada si la están echando.
+    // Encantada de la vida, o alarmada si la están echando.
     const flying = Math.hypot(cloud.vx, cloud.vy) > 0.15;
-    const u = r / 72;
-    g.lineStyle(Math.max(3, 5 * u), COLORS.ink);
-    if (flying) {
-      for (const dx of [-20, 20]) {
-        g.fillStyle(0xfffaf0).fillCircle(x + dx * u, y - 12 * u, 13 * u);
-        g.fillStyle(COLORS.ink).fillCircle(x + dx * u, y - 12 * u, 4 * u);
-      }
-      g.fillStyle(COLORS.ink).fillEllipse(x, y + 22 * u, 20 * u, 26 * u);
-      return;
+    const key = flying ? ART.scared : r > 50 ? ART.laugh : ART.small;
+    this.cloud(key, cloud.x, y, r, timeMs + cloud.id * 400);
+  }
+
+  /** Una nube que respira. Cabe entera en un círculo de radio `r`. */
+  private cloud(key: string, x: number, y: number, r: number, timeMs: number): void {
+    // Se reaprovechan las imágenes de otros fotogramas; solo se crea una si faltan.
+    let image = this.clouds.list[this.cloudsUsed++] as Image | undefined;
+    if (!image) {
+      image = this.scene.add.image(0, 0, key);
+      this.clouds.add(image);
     }
-    for (const dx of [-20, 20]) {
-      arc(g, x + dx * u, y - 8 * u, 11 * u, Math.PI, Math.PI * 2);
-    }
-    g.fillStyle(COLORS.ink)
-      .slice(x, y + 10 * u, 24 * u, 0, Math.PI, false)
-      .fillPath();
-    g.fillStyle(0xfffaf0).fillRect(x - 9 * u, y + 10 * u, 18 * u, 7 * u);
+    const breathe = 1 + Math.sin(timeMs / 160) * 0.03;
+    image.setTexture(key).setVisible(true).setPosition(x, y);
+    const scale = Math.min(0.5, (r * 2) / image.width);
+    image.setScale(scale * breathe, scale / breathe);
   }
 
   /** El calzoncillo abanicador. Sin dedo todavía, enseña el gesto bajo la nube. */
@@ -358,7 +334,10 @@ export class FanView {
     this.lastFinger = { x, y };
     this.tilt = Phaser.Math.Clamp(this.tilt * 0.75 + speed * 0.008, -0.6, 0.6);
     this.briefs.setPosition(this.area.x + x, this.area.y + y).setRotation(this.tilt);
-    paintBriefs(this.briefs.clear(), game.rubbing, timeMs);
+    const flap = game.rubbing ? 0 : Math.sin(timeMs / 70) * 0.03;
+    // Frotando se hace un gurruño y no abanica.
+    this.briefs.setTexture(game.rubbing ? ART.tangled : ART.briefs);
+    this.briefs.setScale(0.46 * (1 + flap), 0.46 * (1 - flap));
   }
 
   private arrow(g: Graphics, x: number, y: number): void {
@@ -392,95 +371,5 @@ export class FanView {
         this.scene.tweens.add({ targets: g, x: g.x + side * 36, angle: 140, duration: 450 });
       }
     }
-  }
-}
-
-function arc(g: Graphics, x: number, y: number, r: number, from: number, to: number): void {
-  g.beginPath();
-  g.arc(x, y, r, from, to);
-  g.strokePath();
-}
-
-/** Nube con contorno de tinta y borde mostaza. Cabe entera en un círculo de radio `r`. */
-function cloudShape(g: Graphics, x: number, y: number, r: number, timeMs: number): void {
-  const body = Math.max(1, r - 11);
-  const balls = PUFFS.map(([dx, dy, size], i) => {
-    const breathe = 1 + Math.sin(timeMs / 160 + i * 1.7) * 0.05;
-    return [x + dx * body, y + dy * body, size * body * breathe] as const;
-  });
-  for (const [color, grow] of [
-    [COLORS.ink, 10],
-    [CLOUD.rim, 6],
-    [CLOUD.body, 0],
-  ] as const) {
-    g.fillStyle(color);
-    for (const [bx, by, size] of balls) g.fillCircle(bx, by, size + grow);
-  }
-  g.fillStyle(CLOUD.shine).fillCircle(x - body * 0.34, y - body * 0.46, body * 0.18);
-  g.fillStyle(CLOUD.shade);
-  g.fillCircle(x + body * 0.55, y + body * 0.28, body * 0.14);
-  g.fillCircle(x - body * 0.55, y + body * 0.32, body * 0.1);
-}
-
-/** Calzoncillo de corazones. Frotando se hace un gurruño y no abanica. */
-function paintBriefs(g: Graphics, tangled: boolean, timeMs: number): void {
-  const flap = Math.sin(timeMs / 70) * (tangled ? 0 : 4);
-  const points = (
-    tangled
-      ? [
-          [-30, -22],
-          [8, -32],
-          [34, -14],
-          [18, 2],
-          [32, 26],
-          [-2, 18],
-          [-30, 30],
-          [-18, 2],
-        ]
-      : [
-          [-54, -34],
-          [54, -34],
-          [50 + flap, 34],
-          [12, 38 + flap],
-          [0, 4],
-          [-12, 38 - flap],
-          [-50 - flap, 34],
-        ]
-  ).map(([x, y]) => new Phaser.Math.Vector2(x!, y!));
-  g.fillStyle(BRIEFS.cloth).fillPoints(points, true);
-  g.lineStyle(INK, COLORS.ink).strokePoints(points, true, true);
-  if (tangled) {
-    // El elástico retorcido y un par de corazones: se sigue viendo que es el calzoncillo.
-    g.lineStyle(11, COLORS.ink).lineBetween(-27, -20, 30, -13);
-    g.lineStyle(6, BRIEFS.band).lineBetween(-27, -20, 30, -13);
-    g.fillStyle(BRIEFS.heart);
-    for (const [x, y] of [
-      [-12, 4],
-      [13, 12],
-    ] as const) {
-      g.fillCircle(x - 4, y, 5).fillCircle(x + 4, y, 5);
-      g.fillTriangle(x - 9, y + 2, x + 9, y + 2, x, y + 11);
-    }
-    g.lineStyle(4, COLORS.ink);
-    for (const [x, y, r] of [
-      [-34, -40, 9],
-      [38, -36, 11],
-    ] as const) {
-      arc(g, x, y, r, 0, Math.PI * 1.6);
-    }
-    return;
-  }
-  g.fillStyle(BRIEFS.band).fillRect(-54, -34, 108, 13);
-  g.lineStyle(3, COLORS.ink).strokeRect(-54, -34, 108, 13);
-  g.fillStyle(BRIEFS.heart);
-  for (const [x, y] of [
-    [-30, -6],
-    [28, -8],
-    [-32, 20],
-    [32, 18],
-    [0, -12],
-  ] as const) {
-    g.fillCircle(x - 4, y, 5).fillCircle(x + 4, y, 5);
-    g.fillTriangle(x - 9, y + 2, x + 9, y + 2, x, y + 11);
   }
 }

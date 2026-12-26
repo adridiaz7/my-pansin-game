@@ -1,7 +1,7 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createDoor, VARIANTS, type DoorMood } from './logic';
-import { DoorView } from './view';
+import { DoorView, preloadDoor } from './view';
 
 /** Cada cuánto empuja el bot: de 5,5 a 7 veces por segundo, al alcance de una persona. */
 const BOT_WAIT_MS = { 1: 180, 2: 160, 3: 140 };
@@ -16,8 +16,7 @@ export const aguantar: MicrogameDefinition = {
   sounds: ['empujon', 'embestida', 'pestillo', 'abierta'],
   baseDurationMs: BASE_DURATION_MS,
 
-  // Todo se dibuja por código: no hay assets que cargar.
-  preload() {},
+  preload: preloadDoor,
 
   create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const door = createDoor({ difficulty, variant, durationMs, rng });
