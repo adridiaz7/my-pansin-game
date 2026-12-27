@@ -464,7 +464,7 @@ export class ShopScene extends Phaser.Scene {
   /** Lo que grita Pansin durante el día. */
   private connectPansin(bus: EventBus<ShopEvents & DayEvents>): void {
     const { talk } = this;
-    const { robbed, dwarfsAway, clue, paperMissed, streakBroken } = es.day;
+    const { robbedVoice, dwarfsAway, clue, paperMissed, streakBroken } = es.day;
     for (const text of [...Object.values(PANSIN_SHOUTS), paperMissed, streakBroken]) {
       talk.prepare(pansinLine(text));
     }
@@ -476,7 +476,7 @@ export class ShopScene extends Phaser.Scene {
       if (!delivered) talk.say(pansinLine(paperMissed));
     });
     bus.on('dwarfsLeft', ({ clue: found, stolen }) => {
-      talk.say(pansinLine(found ? clue : stolen > 0 ? robbed(stolen) : dwarfsAway));
+      talk.say(pansinLine(found ? clue : stolen > 0 ? robbedVoice : dwarfsAway));
     });
     bus.on('streakChanged', ({ from, to }) => {
       if (to < from) talk.mutter(pansinLine(streakBroken));

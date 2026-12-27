@@ -28,6 +28,8 @@ export const es = {
       'Desde hoy puedes colar a quien te dé la gana. No es muy ético, pero me la suda. Toca a uno de los que esperan.',
     dwarfs: '¿Y ESE SEÑOR\nTAN ALTO?',
     clue: '¡SE LES HA CAÍDO\nUNA PISTA!',
+    /** Lo que se oye: la cifra se queda en el cartel, que cantarla cero a cero no hay quien lo aguante. */
+    robbedVoice: '¡ERAN ELLOS! ¡TE ROBAN!',
     robbed: (coins: number) => `¡ERAN ELLOS!\n¡TE ROBAN ${money(coins)}!`,
     dwarfsAway: '¡ERAN ELLOS!',
     blackout: '¡SE FUE LA LUZ!\n¡Y YO AQUÍ!',
@@ -648,7 +650,7 @@ export const es = {
     dwarfs:
       'Llegaron de noche, antes de que pudiera rellenarle el croissant. Treparon como putas arañas, joder.',
     heard: 'Quise salvar a mi amorcito, pero el lado oscuro ganó esa batalla.',
-    ransom: '¡Y ahora me piden un pastón! 26 millones de peñipuntos…',
+    ransom: '¡Y ahora me piden un pastón! Veintiséis millones de peñipuntos…',
     sevenDays: 'Joder, siete días… y yo sin poder salir del váter.',
     bookEnd: 'Y ya está. Vaya mierda de final.',
     offer: 'Oye, chaval… ¿Te importaría ayudarme?',
@@ -660,7 +662,7 @@ export const es = {
     reputation:
       '¿Ves esto? Es la reputación de la tienda. Si la cagas, se pierde. Y sin papel, nos vamos a la mierda.',
     /** Si cambian el objetivo o la duración (`DAY`), cambia la frase: un test lo recuerda. */
-    goal: '2.000.000 monedas al día… Sí, la inflación está fatal. Tienes 3 minutos, después cerramos. No estoy para tanto trote.',
+    goal: 'Dos millones de monedas al día… Sí, la inflación está fatal. Tienes tres minutos, después cerramos. No estoy para tanto trote.',
     streak:
       '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
     run: 'Ale, pues ya sabes. ¡ME CAGO!',

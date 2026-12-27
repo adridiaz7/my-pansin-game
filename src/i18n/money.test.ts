@@ -12,9 +12,11 @@ describe('el dinero en pantalla', () => {
   });
 
   it('lo que cuenta Pansin es verdad: el rescate y el objetivo del primer día', () => {
-    // Si esto falla, ha cambiado una cifra en `config.ts`: hay que cambiar también la frase.
-    expect(es.story.ransom).toContain(`${money(RANSOM.total).split('.')[0]!} millones`);
-    expect(es.story.goal).toContain(money(DAY.goal));
+    // En palabras, que lo dice en voz alta: si cambia la cifra, cambia la frase.
+    expect(money(RANSOM.total)).toBe('26.000.000');
+    expect(es.story.ransom).toContain('Veintiséis millones');
+    expect(money(DAY.goal)).toBe('2.000.000');
+    expect(es.story.goal).toContain('Dos millones');
   });
 
   it('ninguna frase con dinero enseña la cifra de dentro', () => {
