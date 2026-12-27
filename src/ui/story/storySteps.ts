@@ -102,6 +102,8 @@ export const PANSIN_POSES = {
   belly: 'historia_pansin_barriga',
   /** De cintura para arriba, con el libro en las manos. */
   reading: 'historia_pansin_libro',
+  /** De espaldas, camino del baño. */
+  running: 'historia_pansin_corre',
   toilet: 'historia_pansin_bano',
 };
 export const LETTER_TEXTURE = 'historia_carta';

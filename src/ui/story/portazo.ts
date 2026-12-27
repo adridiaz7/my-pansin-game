@@ -28,7 +28,14 @@ export interface PortazoFrame {
   /** El polvo del golpe, de 0 a 1; `null` si no hay. */
   dust: number | null;
   /** Pansin fuera del baño: cuánto lleva de camino, de 0 a 1, y cuánto levanta los pies. */
-  pansin: { way: number; hop: number; tilt: number; arrived: boolean } | null;
+  pansin: {
+    way: number;
+    hop: number;
+    tilt: number;
+    arrived: boolean;
+    /** Se aleja: se le ve por detrás. */
+    away?: boolean;
+  } | null;
   /** La carta, de su mano al mostrador, de 0 a 1. */
   letter: number;
   /** `at`: dónde se lee, si no es en su sitio junto a la puerta. */

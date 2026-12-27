@@ -52,6 +52,7 @@ export function carreraFrame(ms: number): PortazoFrame {
           hop: running ? Math.abs(Math.sin(stride * Math.PI)) : 0,
           tilt: running ? Math.sin(stride * Math.PI) : squeeze,
           arrived: false,
+          away: ms >= at.run,
         },
     letter: 0,
     words: [

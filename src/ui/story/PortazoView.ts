@@ -187,11 +187,11 @@ export class PortazoView {
   private showPansin(pansin: PortazoFrame['pansin']): void {
     this.pansin.setVisible(pansin !== null);
     if (!pansin) return;
-    const { way, hop, tilt, arrived } = pansin;
+    const { way, hop, tilt, arrived, away } = pansin;
     const to = OUT_OF_BATHROOM.pansin;
     const from = IN_DOORWAY;
     this.pansin
-      .setTexture(arrived ? to.texture : PANSIN_POSES.belly)
+      .setTexture(arrived ? to.texture : away ? PANSIN_POSES.running : PANSIN_POSES.belly)
       .setOrigin(0.5, 1)
       .setPosition(from.x + (to.x - from.x) * way, from.y + (to.y - from.y) * way - hop * 9)
       .setScale((from.scale + (1 - from.scale) * way) / RENDER_SCALE)
