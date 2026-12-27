@@ -14,6 +14,7 @@ const FACES: Readonly<Record<string, Rect & { line: number }>> = {
   pansin_historia: { x: 50, y: 130, width: 150, height: 70, line: 2.2 },
   historia_pansin_drama: { x: 100, y: 130, width: 150, height: 70, line: 2.2 },
   historia_pansin_barriga: { x: 60, y: 130, width: 150, height: 70, line: 2.2 },
+  historia_pansin_libro: { x: 90, y: 150, width: 160, height: 66, line: 2.2 },
   historia_pansin_bano: { x: 100, y: 190, width: 230, height: 100, line: 3 },
 };
 const MOUTH = 0x5a1a16;

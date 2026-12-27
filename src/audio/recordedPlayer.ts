@@ -36,8 +36,8 @@ export function createRecordedPlayer(): RecordedPlayer {
     if (!url) return;
     const response = await fetch(url);
     const buffer = await contextoAudio().decodeAudioData(await response.arrayBuffer());
-    const { volume, lastsS = Infinity, fadeS = 0 } = clip;
-    const window = clipWindow(buffer.getChannelData(0), buffer.sampleRate, volume, lastsS);
+    const { volume, fromS, lastsS = Infinity, fadeS = 0 } = clip;
+    const window = clipWindow(buffer.getChannelData(0), buffer.sampleRate, volume, lastsS, fromS);
     ready.set(name, { buffer, cut: { ...window, lastsS, fadeS } });
   }
 

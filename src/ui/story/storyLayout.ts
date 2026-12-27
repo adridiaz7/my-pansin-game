@@ -69,3 +69,6 @@ export const POINTERS = {
 } as const satisfies Record<string, { light: Rect; hand: Point }>;
 /** El triangulito de seguir, dentro de ese bocadillo. */
 export const LESSON_CUE = { x: 650, y: 378 };
+
+/** El libro que Pansin tiene en las manos: el centro de su lomo por arriba, su ancho y su alto. */
+export const BOOK = { x: 434, y: 265, width: 106, height: 78 };

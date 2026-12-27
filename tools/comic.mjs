@@ -369,6 +369,16 @@ async function alargar(imagen, { lados, vertical, bandas: [izquierda, derecha] }
     .toBuffer();
 }
 
+/** Si un punto cae dentro de un contorno. */
+function dentroDe(puntos, x, y) {
+  let dentro = false;
+  for (let i = 0, j = puntos.length - 1; i < puntos.length; j = i++) {
+    const [[ax, ay], [bx, by]] = [puntos[i], puntos[j]];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) dentro = !dentro;
+  }
+  return dentro;
+}
+
 /** Un trozo de la imagen: [x, y, ancho, alto], de 0 a 1. */
 async function recortar(imagen, [x, y, ancho, alto]) {
   const { width, height } = await sharp(imagen).metadata();
@@ -428,7 +438,8 @@ export async function generarFondo(ficha) {
 /**
  * Un objeto entero, recortado y con contorno por todos lados, al doble de su `ancho` en el juego. Admite
  * `ajustes`, como los fondos. `recorte` ([x, y, ancho, alto], de 0 a 1) usa solo ese trozo de la imagen:
- * para sacar una pieza de una lámina o quitar un borde que sobra.
+ * para sacar una pieza de una lámina o quitar un borde que sobra. `fuera` es un contorno, en píxeles de la
+ * imagen: lo de dentro se quita, para separar dos cosas que se tocan.
  */
 export async function generarObjeto(ficha) {
   const original = await sharp(ficha.imagen).metadata();
@@ -445,6 +456,12 @@ export async function generarObjeto(ficha) {
     .toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   quitarFondo(data, width, height, ficha.huecos ?? false, ficha.tolerancia);
+  if (ficha.fuera) {
+    const [dx, dy] = [Math.round(rx * original.width), Math.round(ry * original.height)];
+    for (let i = 0; i < width * height; i++) {
+      if (dentroDe(ficha.fuera, (i % width) + dx, Math.floor(i / width) + dy)) data[i * 4 + 3] = 0;
+    }
+  }
 
   // Solo la pieza más grande: fuera motas sueltas del fondo. Con `partida`, todas menos las motas: para las
   // siluetas, que sus propias líneas claras parten en trozos.

@@ -1,6 +1,5 @@
 import * as Phaser from 'phaser';
 import bathroomUrl from '../../assets/backgrounds/historia_bano.webp';
-import storyWallUrl from '../../assets/backgrounds/historia_pared.webp';
 import emptyShopUrl from '../../assets/backgrounds/historia_tienda.webp';
 import panel1Url from '../../assets/backgrounds/historia_vineta_1.webp';
 import panel2Url from '../../assets/backgrounds/historia_vineta_2.webp';
@@ -24,7 +23,6 @@ import {
   LETTER_TEXTURE,
   PANSIN_POSES,
   STORY_PANEL_TEXTURES,
-  STORY_WALL_TEXTURE,
 } from '../ui/story/storySteps';
 import { MenuScene } from './MenuScene';
 import { SaveNoticeScene } from './SaveNoticeScene';
@@ -75,7 +73,6 @@ export class PreloadScene extends Phaser.Scene {
     showLoadingRoll(this);
     this.load.image(SHOP_WALL, shopWallUrl);
     this.load.image(SHOP_COUNTER, shopCounterUrl);
-    this.load.image(STORY_WALL_TEXTURE, storyWallUrl);
     this.load.image(EMPTY_SHOP_TEXTURE, emptyShopUrl);
     this.load.image(BATHROOM_TEXTURE, bathroomUrl);
     const panelUrls = [panel1Url, panel2Url, panel3Url];
@@ -102,7 +99,6 @@ export class PreloadScene extends Phaser.Scene {
       ANOCHE_SILHOUETTES.amada,
       ART.facade,
       ART.shoe,
-      ART.book,
       ...Object.values(ART.bedroom),
       ...Object.values(ART.bathroom),
       ...ART.fight,

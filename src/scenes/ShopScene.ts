@@ -104,7 +104,7 @@ import { QueueView } from '../ui/shop/QueueView';
 import { createGuidedOrder } from '../ui/story/guidedOrder';
 import { endingSteps } from '../ui/story/ending';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
-import { SHOP_COUNTER_TEXTURE } from '../ui/story/storySteps';
+import { SHOP_COUNTER_TEXTURE, STORY_STEPS } from '../ui/story/storySteps';
 import { MicrogameScene, openMicrogame } from './MicrogameScene';
 import type { ResultsData } from './ResultsScene';
 import { StoryScene, type GuidedStep, type StoryData } from './StoryScene';
@@ -1260,6 +1260,10 @@ export class ShopScene extends Phaser.Scene {
       } else if (isInside(position, RESTART_CONFIRM.erase)) {
         this.audio.play(MOMENTS.button);
         (this.registry.get('save') as GameSave).erase();
+        // Como una partida nueva: «Anoche» y la historia, que se pueden saltar.
+        const from = STORY_STEPS.findIndex(({ id }) => id === 'anoche');
+        this.registry.set('introSteps', STORY_STEPS.slice(from));
+        this.registry.set('storyPending', true);
         this.startDay(restartCampaign(this.campaign));
       }
       return;

@@ -117,6 +117,12 @@ async function openDoors(page: Page) {
   await expect.poll(async () => (await state(page)).phase).toBe('service');
 }
 
+const storyStep = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { __pansin: { story(): { id: string } | null } }).__pansin.story()?.id,
+  );
+
 test.use({ viewport: { width: 960, height: 540 } });
 
 test('al superar el día se guarda, y al recargar en la evaluación se continúa', async ({
@@ -234,6 +240,10 @@ test('con la semana terminada se puede volver a ver el final', async ({ page }) 
   await tap(page, RESTART_CONFIRM.erase);
   await expect.poll(async () => (await state(page)).day).toBe(1);
   expect(await stored(page)).toBeNull();
+  // Como en cualquier partida nueva: «Anoche» y la historia.
+  await expect.poll(() => storyStep(page)).toBe('anoche');
+  await tap(page, SKIP_BUTTON);
+  await expect.poll(() => storyStep(page)).toBe('entrada');
 });
 
 test('un guardado dañado se copia, se avisa y el juego arranca', async ({ page }) => {

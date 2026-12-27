@@ -9,7 +9,6 @@ export const ART = {
   /** 1248×588 de juego, centrada en la zona segura. */
   facade: 'noche_fachada',
   shoe: 'anoche_zapato',
-  book: 'anoche_libro',
   /** Cada habitación, con la luz encendida y apagada. */
   bedroom: { lit: 'anoche_dormitorio', dark: 'anoche_dormitorio_oscuro' },
   bathroom: { lit: 'anoche_bano', dark: 'anoche_bano_oscuro' },

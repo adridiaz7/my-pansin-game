@@ -31,7 +31,8 @@ export interface PortazoFrame {
   pansin: { way: number; hop: number; tilt: number; arrived: boolean } | null;
   /** La carta, de su mano al mostrador, de 0 a 1. */
   letter: number;
-  words: { id: PortazoWord; amount: number }[];
+  /** `at`: dónde se lee, si no es en su sitio junto a la puerta. */
+  words: { id: PortazoWord; amount: number; at?: { x: number; y: number } }[];
 }
 
 const { at, back, stepMs, noises } = PORTAZO;

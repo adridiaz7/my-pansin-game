@@ -167,8 +167,11 @@ export class PortazoView {
     }
     this.drawDust(frame.dust);
     for (const [id, text] of Object.entries(this.words)) {
-      const amount = Math.max(0, ...words.filter((word) => word.id === id).map((w) => w.amount));
+      const same = words.filter((word) => word.id === id);
+      const amount = Math.max(0, ...same.map((word) => word.amount));
+      const { x, y } = same.find((word) => word.amount === amount)?.at ?? WORDS[id as PortazoWord];
       text
+        .setPosition(x, y)
         .setVisible(amount > 0)
         .setAlpha(amount)
         .setScale(0.6 + 0.4 * amount);

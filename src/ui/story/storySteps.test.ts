@@ -3,6 +3,7 @@ import { DAY, STORY } from '../../config';
 import { es } from '../../i18n/es';
 import { isInside } from '../coords';
 import {
+  BOOK,
   OPTION_BUBBLES,
   OPTION_BUTTONS,
   POINTERS,
@@ -13,14 +14,13 @@ import {
 import { REPUTATION_ROLL } from '../day/reputationRoll';
 import { CHIP } from '../day/chip';
 import {
+  EMPTY_SHOP_COUNTER_Y,
   EMPTY_SHOP_TEXTURE,
   LETTER_TEXTURE,
   PANSIN_POSES,
   READING_LAYERS,
-  SHOP_COUNTER_TEXTURE,
   STORY_PANEL_TEXTURES,
   STORY_STEPS,
-  STORY_WALL_TEXTURE,
   type Layer,
   type StoryStep,
 } from './storySteps';
@@ -49,7 +49,7 @@ describe('el guion de la historia', () => {
       'racha',
       'paciencia',
       'huida',
-      'portazo-final',
+      'carrera',
       'calma',
       'tras-la-puerta-1',
       'tras-la-puerta-2',
@@ -93,8 +93,8 @@ describe('el guion de la historia', () => {
     };
     expect(pose('bano-mira')).toEqual([PANSIN_POSES.toilet]);
     expect(pose('mostrador')).toEqual([PANSIN_POSES.drama]);
-    expect(pose('vuelta')).toEqual([PANSIN_POSES.calm]);
-    expect(pose('oferta')).toEqual([PANSIN_POSES.calm]);
+    expect(pose('vuelta')).toEqual([PANSIN_POSES.reading]);
+    expect(pose('oferta')).toEqual([PANSIN_POSES.reading]);
     expect(pose('huida')).toEqual([PANSIN_POSES.belly]);
   });
 
@@ -110,36 +110,30 @@ describe('el guion de la historia', () => {
     expect(lowered.y).toBeGreaterThan(reading.y);
   });
 
-  it('tras las viñetas sigue en el mostrador: lee el libro, y lo baja al mirarte', () => {
-    const find = (id: string) => STORY_STEPS.find((candidate) => candidate.id === id)!;
-    const book = (id: string) => {
-      const step = find(id);
-      const layers = 'layers' in step ? step.layers : [];
-      expect(layers[0]).toMatchObject({ kind: 'backdrop', texture: EMPTY_SHOP_TEXTURE });
-      return layers.find((layer) => layer.kind === 'book') as Extract<Layer, { kind: 'book' }>;
-    };
+  it('tras las viñetas sigue en el mostrador, con el libro en sus manos', () => {
+    const layersOf = (id: string) =>
+      (STORY_STEPS.find((candidate) => candidate.id === id) as { layers: Layer[] }).layers;
     for (const id of ['vuelta', 'fin-libro', 'oferta', 'a-currar']) {
-      expect(book(id), id).toBeDefined();
-      // Ya había salido del baño: volver a verlo sentado sería un salto.
-      const layers = (find(id) as { layers: Layer[] }).layers;
-      expect(JSON.stringify(layers), id).not.toContain(PANSIN_POSES.toilet);
+      const layers = layersOf(id);
+      expect(layers[0]).toMatchObject({ kind: 'backdrop', texture: EMPTY_SHOP_TEXTURE });
+      // Un solo Pansin y siempre en el mismo sitio.
+      const pansin = layers.filter((layer) => layer.kind === 'sprite');
+      expect(pansin, id).toEqual(layersOf('vuelta').filter((layer) => layer.kind === 'sprite'));
+      expect(pansin, id).toMatchObject([{ texture: PANSIN_POSES.reading }]);
+      // El dibujo está cortado por la cintura: el mostrador tiene que taparlo.
+      const [{ y }] = pansin as [Extract<Layer, { kind: 'sprite' }>];
+      expect(y).toBeGreaterThan(EMPTY_SHOP_COUNTER_Y);
     }
-    expect(book('oferta').fromY).toBe(book('vuelta').y);
-    expect(book('oferta').y).toBeGreaterThan(book('vuelta').y);
+    expect(layersOf('fin-libro').some(({ kind }) => kind === 'turningPage')).toBe(true);
     // El plano se aleja desde la última viñeta, y mientras tanto un toque no se salta el texto.
-    expect(find('vuelta')).toMatchObject({ zoomOut: STORY_PANEL_TEXTURES[2] });
-    expect((find('vuelta') as { guardMs: number }).guardMs).toBeGreaterThan(STORY.zoomOutMs);
+    const back = STORY_STEPS.find(({ id }) => id === 'vuelta') as { guardMs: number };
+    expect(back).toMatchObject({ zoomOut: STORY_PANEL_TEXTURES[2] });
+    expect(back.guardMs).toBeGreaterThan(STORY.zoomOutMs);
   });
 
   it('ni el texto ni las respuestas tapan el libro, y la pregunta no le tapa la cara', () => {
-    for (const step of STORY_STEPS) {
-      if (!('layers' in step)) continue;
-      for (const layer of step.layers) {
-        if (layer.kind !== 'book') continue;
-        expect(layer.y, step.id).toBeLessThan(TEXT_BOX.y);
-        expect(layer.y, step.id).toBeLessThan(OPTION_BUTTONS[0].y);
-      }
-    }
+    expect(BOOK.y + BOOK.height).toBeLessThan(TEXT_BOX.y);
+    expect(BOOK.y + BOOK.height).toBeLessThan(OPTION_BUTTONS[0].y);
     const offer = STORY_STEPS.find((step) => step.kind === 'choice')!;
     // Su silueta no llega a x = 620.
     expect(offer.bubble!.rect.x).toBeGreaterThan(620);
@@ -202,7 +196,7 @@ describe('el guion de la historia', () => {
   it('tras el mostrador, Pansin habla en la tienda de verdad y el mostrador le tapa las piernas', () => {
     for (const [id, wall, counter] of [
       ['mostrador', EMPTY_SHOP_TEXTURE, EMPTY_SHOP_TEXTURE],
-      ['huida', STORY_WALL_TEXTURE, SHOP_COUNTER_TEXTURE],
+      ['huida', EMPTY_SHOP_TEXTURE, EMPTY_SHOP_TEXTURE],
     ]) {
       const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
       const textures = ('layers' in step ? step.layers : []).flatMap((layer) =>

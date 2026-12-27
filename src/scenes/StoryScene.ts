@@ -5,6 +5,7 @@ import { RECORDED_NAMES } from '../audio/recorded';
 import { createTalk, pansinLine, type Talk } from '../audio/talk';
 import {
   ANOCHE,
+  CARRERA,
   AUDIO,
   COLORS,
   DAY,
@@ -34,13 +35,15 @@ import { inkText, lineText } from '../ui/day/panelParts';
 import { remainingText } from '../ui/day/dayText';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
-import { BOOK, BOOK_SCALE, createBook, createPage, drawTurningPage } from '../ui/story/bookArt';
+import { createPage, drawTurningPage } from '../ui/story/bookArt';
 import { drawSkipIcon, placeControls } from '../ui/story/controls';
 import { drawHand } from '../ui/story/hand';
 import { drawShade } from '../ui/story/shade';
 import { portazoFrame, portazoSounds } from '../ui/story/portazo';
 import { PortazoView } from '../ui/story/PortazoView';
+import { carreraFrame, carreraSounds } from '../ui/story/carrera';
 import {
+  BOOK,
   HAND_TIP,
   LESSON_CUE,
   NEXT_CUE,
@@ -99,13 +102,11 @@ export interface StoryData {
 /** De cuántos pasos se va calculando la voz por adelantado. */
 const VOICES_AHEAD = 6;
 
-/** Para encontrar el libro cuando la viñeta encoge hasta él. */
-const BOOK_NAME = 'book';
-
 /** Al cruzar de un decorado a otro sin cortes, el que queda puesto. */
 const LANDS_ON: Readonly<Record<string, string>> = {
   entrada: BATHROOM_TEXTURE,
   portazo: EMPTY_SHOP_TEXTURE,
+  carrera: EMPTY_SHOP_TEXTURE,
 };
 
 /**
@@ -259,6 +260,16 @@ export class StoryScene extends Phaser.Scene {
         endMs: PORTAZO.at.end,
         sounds: portazoSounds,
         show: (ms) => view.show(portazoFrame(ms)),
+        destroy: () => view.destroy(),
+      };
+    }
+    if (id === 'carrera') {
+      const view = new PortazoView(this);
+      return {
+        ms: 0,
+        endMs: CARRERA.at.end,
+        sounds: carreraSounds,
+        show: (ms) => view.show(carreraFrame(ms)),
         destroy: () => view.destroy(),
       };
     }
@@ -517,17 +528,14 @@ export class StoryScene extends Phaser.Scene {
    * El texto no sale hasta que llega.
    */
   private drawZoomOut(texture: string, later: Phaser.GameObjects.GameObject[]): void {
-    const book = this.objects.find((object) => object.name === BOOK_NAME) as
-      Phaser.GameObjects.Container | undefined;
-    if (!book) return;
     const black = this.graphics()
       .fillStyle(COLORS.outline)
       .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
     const page = createPage(this, texture, PANEL_RECT);
     this.objects.push(page);
     const from = { x: page.x, y: page.y };
-    const to = { x: book.x, y: book.y - (BOOK.height * BOOK_SCALE) / 2 };
-    const small = (BOOK.width * BOOK_SCALE) / (PANEL_RECT.width + 80);
+    const to = { x: BOOK.x, y: BOOK.y + BOOK.height / 2 };
+    const small = BOOK.width / (PANEL_RECT.width + 80);
     this.animate(() => {
       const t = Math.min(1, (this.clock.nowMs - this.stepSinceMs) / STORY.zoomOutMs);
       const eased = Phaser.Math.Easing.Sine.InOut(t);
@@ -571,8 +579,8 @@ export class StoryScene extends Phaser.Scene {
       this.turnTo(createPage(this, layer.texture, layer.rect));
       return;
     }
-    if (layer.kind === 'book') {
-      this.drawBook(layer);
+    if (layer.kind === 'turningPage') {
+      this.turnBookPage();
       return;
     }
     if (layer.kind === 'sprite') {
@@ -616,20 +624,12 @@ export class StoryScene extends Phaser.Scene {
     });
   }
 
-  private drawBook({ x, y, fromY, turnPage }: Extract<Layer, { kind: 'book' }>): void {
-    // La hoja, antes que el libro: queda detrás.
-    if (turnPage) {
-      const page = this.graphics().setPosition(x, y).setScale(BOOK_SCALE);
-      const { delayMs, ms } = STORY.pageTurn;
-      this.animate(() => {
-        drawTurningPage(page, (this.clock.nowMs - this.stepSinceMs - delayMs) / ms);
-      });
-    }
-    const book = createBook(this, x, y).setName(BOOK_NAME);
-    this.objects.push(book);
-    if (fromY !== undefined) {
-      this.animate(() => book.setY(fromY + (y - fromY) * this.eased(STORY.slideMs)));
-    }
+  private turnBookPage(): void {
+    const page = this.graphics().setPosition(BOOK.x, BOOK.y);
+    const { delayMs, ms } = STORY.pageTurn;
+    this.animate(() => {
+      drawTurningPage(page, (this.clock.nowMs - this.stepSinceMs - delayMs) / ms);
+    });
   }
 
   private animate(move: () => void): void {

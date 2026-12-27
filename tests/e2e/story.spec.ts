@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ANOCHE, DAY, DAY_UI, SHOP, STORY } from '../../src/config';
+import { ANOCHE, CARRERA, DAY, DAY_UI, SHOP, STORY } from '../../src/config';
 import { es } from '../../src/i18n/es';
 import { money } from '../../src/i18n/money';
 import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
@@ -184,10 +184,10 @@ test('la historia entera: se falla tres veces el pedido, se sirve y empieza el d
   await advance(page, SETTLE_MS);
   await shot(page, '16-huida');
   await tap(page, ANYWHERE);
-  await expect.poll(() => stepId(page)).toBe('portazo-final');
-  await shot(page, '17-portazo-final');
-  // El portazo sigue solo: no hay que tocar en una pantalla en negro.
-  await advance(page, STORY.slamMs);
+  await expect.poll(() => stepId(page)).toBe('carrera');
+  await shot(page, '17-carrera');
+  // La carrera sigue sola hasta la calma.
+  await advance(page, CARRERA.at.end);
   await expect.poll(() => stepId(page)).toBe('calma');
   await playUntil(page, 'campanilla');
   await advance(page, STORY.calm.bellMs);
@@ -299,8 +299,8 @@ test('la calma tras el portazo: no se salta de un toque de más y acaba en el d�
   await startGuidedOrder(page);
   await tap(page, STAND_IN.success);
   await expect.poll(() => stepId(page)).toBe('reputacion');
-  await playUntil(page, 'portazo-final');
-  await advance(page, STORY.slamMs);
+  await playUntil(page, 'carrera');
+  await advance(page, CARRERA.at.end);
   // Un toque de más cae ya en la calma y no cuenta.
   await tap(page, ANYWHERE);
   await expect.poll(() => stepId(page)).toBe('calma');
