@@ -94,7 +94,8 @@ describe('el guion de la historia', () => {
     expect(pose('bano-mira')).toEqual([PANSIN_POSES.toilet]);
     expect(pose('mostrador')).toEqual([PANSIN_POSES.drama]);
     expect(pose('vuelta')).toEqual([PANSIN_POSES.reading]);
-    expect(pose('oferta')).toEqual([PANSIN_POSES.reading]);
+    expect(pose('oferta')).toEqual([PANSIN_POSES.looking, PANSIN_POSES.reading]);
+    expect(pose('a-currar')).toEqual([PANSIN_POSES.looking]);
     expect(pose('huida')).toEqual([PANSIN_POSES.belly]);
   });
 
@@ -116,10 +117,13 @@ describe('el guion de la historia', () => {
     for (const id of ['vuelta', 'fin-libro', 'oferta', 'a-currar']) {
       const layers = layersOf(id);
       expect(layers[0]).toMatchObject({ kind: 'backdrop', texture: EMPTY_SHOP_TEXTURE });
-      // Un solo Pansin y siempre en el mismo sitio.
+      // Siempre en el mismo sitio y con el libro: solo cambian los ojos.
       const pansin = layers.filter((layer) => layer.kind === 'sprite');
-      expect(pansin, id).toEqual(layersOf('vuelta').filter((layer) => layer.kind === 'sprite'));
-      expect(pansin, id).toMatchObject([{ texture: PANSIN_POSES.reading }]);
+      const [first] = layersOf('vuelta').filter((layer) => layer.kind === 'sprite');
+      for (const { texture, x, y } of pansin) {
+        expect({ x, y }, id).toEqual({ x: first!.x, y: first!.y });
+        expect([PANSIN_POSES.reading, PANSIN_POSES.looking]).toContain(texture);
+      }
       // El dibujo está cortado por la cintura: el mostrador tiene que taparlo.
       const [{ y }] = pansin as [Extract<Layer, { kind: 'sprite' }>];
       expect(y).toBeGreaterThan(EMPTY_SHOP_COUNTER_Y);

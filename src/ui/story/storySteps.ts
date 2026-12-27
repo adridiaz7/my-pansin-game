@@ -13,7 +13,7 @@ import { COUNTER_QUESTION, type POINTERS } from './storyLayout';
 
 export type Layer =
   /** `x`, `y`: el centro de su base. Con `fromY`, llega hasta ahí despacio desde esa altura. */
-  | { kind: 'sprite'; texture: string; x: number; y: number; fromY?: number }
+  | { kind: 'sprite'; texture: string; x: number; y: number; fromY?: number; untilMs?: number }
   /** Un fondo de lado a lado; `y` es su borde superior. Con `fromY`, solo lo que queda por debajo. */
   | { kind: 'backdrop'; texture: string; y: number; fromY?: number }
   /** El libro que tiene en las manos; `x`, `y`: el centro de su borde de abajo. */
@@ -102,6 +102,8 @@ export const PANSIN_POSES = {
   belly: 'historia_pansin_barriga',
   /** De cintura para arriba, con el libro en las manos. */
   reading: 'historia_pansin_libro',
+  /** Igual, pero levanta los ojos hacia el jugador. */
+  looking: 'historia_pansin_libro_mira',
   /** De espaldas, camino del baño. */
   running: 'historia_pansin_corre',
   toilet: 'historia_pansin_bano',
@@ -183,6 +185,8 @@ const atCounter = (texture: string, x = OUT_OF_BATHROOM.pansin.x, y = 400): Laye
 
 /** Sigue ahí, leyendo en el libro lo que acaba de contar. Su dibujo acaba en la cintura, tras el mostrador. */
 const READING = atCounter(PANSIN_POSES.reading, 473, 343);
+/** Te mira, sin soltar el libro. */
+const LOOKING = atCounter(PANSIN_POSES.looking, 473, 343);
 
 /** Dónde se ve cada viñeta. */
 export const PANEL_RECT: Rect = { x: 160, y: 26, width: 640, height: 360 };
@@ -246,12 +250,17 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'choice',
     id: 'oferta',
-    layers: READING,
+    // Los dos dibujos solo se distinguen en los ojos: al quitar el de delante, los levanta.
+    layers: [
+      ...LOOKING.slice(0, 2),
+      { ...READING[1]!, untilMs: STORY.lookUpMs } as Layer,
+      ...LOOKING.slice(2),
+    ],
     text: story.offer,
     options: [story.no, story.justBread],
     bubble: { rect: COUNTER_QUESTION },
   },
-  { kind: 'show', id: 'a-currar', layers: READING, text: story.toWork },
+  { kind: 'show', id: 'a-currar', layers: LOOKING, text: story.toWork },
   {
     kind: 'guidedOrder',
     id: 'pedido',

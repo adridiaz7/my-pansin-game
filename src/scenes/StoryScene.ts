@@ -584,13 +584,16 @@ export class StoryScene extends Phaser.Scene {
       return;
     }
     if (layer.kind === 'sprite') {
-      const { x, y, fromY } = layer;
+      const { x, y, fromY, untilMs } = layer;
       const image = this.add
         .image(x, y, layer.texture)
         .setOrigin(0.5, 1)
         .setScale(1 / RENDER_SCALE);
       moveMustache(this, image, () => this.talk.mouth('pansin'));
       this.objects.push(image);
+      if (untilMs !== undefined) {
+        this.animate(() => image.setVisible(this.clock.nowMs - this.stepSinceMs < untilMs));
+      }
       if (fromY !== undefined) {
         this.animate(() => image.setY(fromY + (y - fromY) * this.eased(STORY.slideMs)));
       }

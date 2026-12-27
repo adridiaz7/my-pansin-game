@@ -590,6 +590,8 @@ export const STORY = {
   zoomOutMs: 900,
   /** Lo que tarda Pansin en bajar la carta. */
   slideMs: 700,
+  /** En la oferta, lo que sigue con los ojos en el libro antes de mirarte. */
+  lookUpMs: 450,
   /** Al cambiar de paso: el decorado sale de la oscuridad y el bocadillo sube a su sitio. */
   enter: { sceneMs: 260, bubbleMs: 180, bubblePx: 14, pageMs: 320, pagePx: 90 },
   /** Al explicar la reputación, lo que tarda el rollo de verdad en gastarse antes de volver a empezar. */

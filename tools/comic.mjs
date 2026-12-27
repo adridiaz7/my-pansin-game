@@ -439,7 +439,8 @@ export async function generarFondo(ficha) {
  * Un objeto entero, recortado y con contorno por todos lados, al doble de su `ancho` en el juego. Admite
  * `ajustes`, como los fondos. `recorte` ([x, y, ancho, alto], de 0 a 1) usa solo ese trozo de la imagen:
  * para sacar una pieza de una lámina o quitar un borde que sobra. `fuera` es un contorno, en píxeles de la
- * imagen: lo de dentro se quita, para separar dos cosas que se tocan.
+ * imagen: lo de dentro se quita, para separar dos cosas que se tocan. `parches` pone encima, ya al final,
+ * trozos de otro sprite: así cambia un gesto y lo demás queda idéntico (ver `parchear`).
  */
 export async function generarObjeto(ficha) {
   const original = await sharp(ficha.imagen).metadata();
@@ -523,11 +524,39 @@ export async function generarObjeto(ficha) {
     grosor: ficha.ancho > 300 ? 2.2 : 1,
     ...ficha.ajustes,
   });
-  const imagen = await sharp(out, { raw: { width: w, height: h, channels: 4 } })
+  const entero = await sharp(out, { raw: { width: w, height: h, channels: 4 } })
     .resize(ficha.ancho * 2, alto + SPRITE.margen * 2, { fit: 'fill' })
+    .png()
+    .toBuffer();
+  const imagen = await sharp(await parchear(entero, ficha.parches ?? []))
     .webp({ quality: 90 })
     .toBuffer();
   return { imagen, ampliado: util / caja.width };
+}
+
+/**
+ * Trozos ovalados de otros sprites sobre este, con el borde difuminado. `zona` ([x, y, ancho, alto]) es del otro,
+ * en píxeles de su archivo; `en`, la esquina donde cae aquí.
+ */
+async function parchear(entero, parches) {
+  if (parches.length === 0) return entero;
+  const trozos = parches.map(async ({ sprite, zona: [left, top, width, height], en }) => {
+    const mascara = Buffer.from(
+      `<svg width="${width}" height="${height}"><rect x="1.5" y="1.5" width="${width - 3}" height="${height - 3}" rx="${height * 0.4}" fill="#fff"/></svg>`,
+    );
+    const suave = await sharp(mascara).blur(0.9).toBuffer();
+    const input = await sharp(sprite)
+      .extract({ left, top, width, height })
+      .ensureAlpha()
+      .composite([{ input: suave, blend: 'dest-in' }])
+      .png()
+      .toBuffer();
+    return { input, left: en[0], top: en[1] };
+  });
+  return sharp(entero)
+    .composite(await Promise.all(trozos))
+    .png()
+    .toBuffer();
 }
 
 /** Copia un trozo limpio del dibujo sobre lo que sobra, con el borde difuminado. */
