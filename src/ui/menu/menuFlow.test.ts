@@ -13,12 +13,21 @@ const atMenu = (options: Partial<MenuFlowOptions> = {}) => {
   return menu;
 };
 
+/** El primer toque, y la cámara ya abajo. */
+const comeDown = (menu: ReturnType<typeof flow>) => {
+  menu.advance(GUARD);
+  menu.press(null);
+  expect(menu.phase).toBe('pan');
+  // Mientras baja, los toques no se saltan nada.
+  expect(menu.press(null)).toEqual([]);
+  menu.advance(MENU.panMs);
+};
+
 describe('cuándo sale cada cosa', () => {
   it('sin partida guardada: «Toca», «Anoche» entera, título y menú', () => {
     const menu = flow();
     expect(menu.phase).toBe('toca');
-    menu.advance(GUARD);
-    menu.press(null);
+    comeDown(menu);
     expect(menu.phase).toBe('anoche');
     expect(menu.advance(ANOCHE.at.end - 1)).toEqual([]);
     expect(menu.phase).toBe('anoche');
@@ -30,8 +39,7 @@ describe('cuándo sale cada cosa', () => {
 
   it('con partida guardada: «Toca» y cae el título, sin «Anoche»', () => {
     const menu = flow({ saved: true });
-    menu.advance(GUARD);
-    menu.press(null);
+    comeDown(menu);
     expect(menu.phase).toBe('drop');
   });
 
@@ -43,8 +51,7 @@ describe('cuándo sale cada cosa', () => {
 
   it('en «Anoche» solo SALTAR pasa: al título, y otro toque completa la caída', () => {
     const menu = flow();
-    menu.advance(GUARD);
-    menu.press(null);
+    comeDown(menu);
     menu.press(null);
     expect(menu.action()).toEqual([]);
     expect(menu.phase).toBe('anoche');
@@ -61,8 +68,7 @@ describe('cuándo sale cada cosa', () => {
 
   it('el doble toque que completa la caída no pulsa ningún cartel', () => {
     const menu = flow({ skipAnoche: true });
-    menu.advance(GUARD);
-    menu.press(null);
+    comeDown(menu);
     menu.advance(MENU.tapGuardMs);
     menu.press(null);
     expect(menu.press('story')).toEqual([]);

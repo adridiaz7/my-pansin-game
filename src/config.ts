@@ -757,6 +757,8 @@ export const TITLE_DROP = {
 export const MENU = {
   /** Al cambiar de momento, cuánto se ignoran los toques. */
   tapGuardMs: 350,
+  /** Tras el toque, la cámara baja del cielo a la panadería. */
+  panMs: 1900,
   /** «Historia»: amanece y se lleva el título hacia arriba; la calle se queda para la entrada. */
   dawnMs: 1100,
   fadeMs: 700,

@@ -17,6 +17,7 @@ import { missingImages } from './harness';
 import {
   advance,
   ANYWHERE,
+  comeDown,
   expectPhase,
   frames,
   GUARD_MS,
@@ -99,7 +100,7 @@ async function openWithSave(page: Page) {
 async function firstTap(page: Page) {
   await advance(page, GUARD_MS);
   await tap(page, ANYWHERE);
-  await expect.poll(() => menuPhase(page)).not.toBe('toca');
+  await comeDown(page);
 }
 
 /**

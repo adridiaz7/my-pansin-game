@@ -33,25 +33,26 @@ const STARS = [
   [838, 92, 1.5],
   [915, 232, 2],
 ] as const;
-/** La calle del menú vista hacia arriba: solo asoman la luna y los tejados. Más arriba saldrían las ventanas. */
-const STREET_TOP = 310;
+/** Lo que baja la calle del menú al mirar al cielo: solo asoman la luna y los tejados, sin las ventanas. */
+export const LOOK_UP = 334;
 
-/** La noche del menú. La calle se añade cuando esté cargada. */
-export function createNight(scene: Phaser.Scene): Phaser.GameObjects.Container {
+export function createStars(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   const stars = scene.add.graphics();
   for (const [x, y, r] of STARS) stars.fillStyle(COLORS.flour, 0.6).fillCircle(x, y, r);
-  const night = scene.add.container(0, 0, [stars]);
+  return stars;
+}
+
+/** La noche del menú. La calle se añade cuando esté cargada. */
+function createNight(scene: Phaser.Scene): void {
+  const night = scene.add.container(0, 0, [createStars(scene)]);
   const addStreet = () =>
     night.addAt(
       scene.add
-        .image(GAME_WIDTH / 2, STREET_TOP, ART.facade)
-        .setOrigin(0.5, 0)
+        .image(GAME_WIDTH / 2, GAME_HEIGHT / 2 + LOOK_UP, ART.facade)
         .setScale(1 / RENDER_SCALE),
       0,
     );
-  if (scene.textures.exists(ART.facade)) addStreet();
-  else scene.load.once(`filecomplete-image-${ART.facade}`, addStreet);
-  return night;
+  scene.load.once(`filecomplete-image-${ART.facade}`, addStreet);
 }
 
 /** La barra de carga: un rollo de papel que rueda y va dejando la tira. */

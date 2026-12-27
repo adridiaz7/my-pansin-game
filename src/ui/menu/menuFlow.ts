@@ -7,7 +7,7 @@ import { signItems, type SignId } from './menuLayout';
 import { titleReadyMs } from './titleDrop';
 
 export type MenuPhase =
-  'toca' | 'anoche' | 'drop' | 'menu' | 'confirm' | 'settings' | 'dawn' | 'leaving';
+  'toca' | 'pan' | 'anoche' | 'drop' | 'menu' | 'confirm' | 'settings' | 'dawn' | 'leaving';
 
 export type MenuButton =
   SignId | 'settings' | 'skip' | 'erase' | 'cancel' | 'sound' | 'replay' | 'back';
@@ -34,6 +34,8 @@ export interface MenuFlow {
   readonly phase: MenuPhase;
   /** Lo que lleva el momento actual. */
   readonly phaseMs: number;
+  /** Si al bajar del cielo espera el título y no «Anoche». */
+  readonly toTitle: boolean;
   /** El tiempo del guion del título; sigue corriendo en el menú, así el clavo se balancea. */
   readonly dropMs: number;
   /** Lo que hace que tocaron «Infinito», mientras se menea. */
@@ -48,6 +50,8 @@ export interface MenuFlow {
 export function createMenuFlow({ skipAnoche = false, saved, settled }: MenuFlowOptions): MenuFlow {
   const signs = signItems(saved);
   const ready = titleReadyMs(signs.length);
+  /** Al abrir, directo al título: sin «Anoche». */
+  const toTitle = saved || skipAnoche;
   let phase: MenuPhase = settled ? 'menu' : 'toca';
   let phaseMs = 0;
   let dropMs = settled ? ready : 0;
@@ -123,9 +127,7 @@ export function createMenuFlow({ skipAnoche = false, saved, settled }: MenuFlowO
     }
     if (phaseMs < guardMs) return [];
     if (phase === 'toca') {
-      // Con partida guardada ya se conoce; sin ella, empieza la historia.
-      if (saved || skipAnoche) startDrop();
-      else playAnoche();
+      go('pan');
       return [];
     }
     if (phase === 'drop') {
@@ -143,6 +145,7 @@ export function createMenuFlow({ skipAnoche = false, saved, settled }: MenuFlowO
     get phaseMs() {
       return phaseMs;
     },
+    toTitle,
     get dropMs() {
       return dropMs;
     },
@@ -155,6 +158,13 @@ export function createMenuFlow({ skipAnoche = false, saved, settled }: MenuFlowO
       if (wobbleMs !== null) {
         wobbleMs += dtMs;
         if (wobbleMs >= MENU.wobbleMs) wobbleMs = null;
+      }
+      if (phase === 'pan') {
+        if (phaseMs < MENU.panMs) return [];
+        // Con partida guardada ya se conoce «Anoche»; sin ella, empieza la historia.
+        if (toTitle) startDrop();
+        else playAnoche();
+        return [];
       }
       if (phase === 'anoche') {
         if (phaseMs >= ANOCHE.at.end) endAnoche();
