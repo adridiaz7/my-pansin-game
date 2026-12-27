@@ -26,19 +26,20 @@ export type SignId = 'continue' | 'newGame' | 'story' | 'infinite';
 export const signItems = (saved: boolean): SignId[] =>
   saved ? ['continue', 'newGame', 'infinite'] : ['story', 'infinite'];
 
-/** La columna de carteles, a la izquierda de la casa; el primero, la opción principal, más grande. */
-const SIGNS = { x: 20, main: { width: 240, height: 96 }, rest: { width: 216, height: 88 }, gap: 8 };
-/** Con dos carteles quedan a la altura de la fachada; con tres (partida guardada), llegan más abajo. */
-const SIGNS_BOTTOM = 512;
+/** El poste de los carteles, a la izquierda de la casa: su centro, su grosor y dónde se clava. */
+export const POST = { x: 112, width: 24, bottom: 512, above: 16 };
+/** Los carteles, uno bajo otro; el primero, la opción principal, algo más ancho. */
+const SIGNS = { main: 186, rest: 170, height: 80, gap: 3, bottom: 492 };
+/** La tabla es más baja que la zona que se toca, que es para el dedo. */
+export const BOARD_HEIGHT = 60;
 
+/** Dónde se toca cada cartel. */
 export function signRects(count: number): Rect[] {
-  const { x, main, rest, gap } = SIGNS;
-  let y = SIGNS_BOTTOM - main.height - (count - 1) * (rest.height + gap);
+  const { main, rest, height, gap, bottom } = SIGNS;
+  const top = bottom - count * height - (count - 1) * gap;
   return Array.from({ length: count }, (_, i) => {
-    const { width, height } = i === 0 ? main : rest;
-    const rect = { x: x + (main.width - width) / 2, y, width, height };
-    y += height + gap;
-    return rect;
+    const width = i === 0 ? main : rest;
+    return { x: POST.x - width / 2, y: top + i * (height + gap), width, height };
   });
 }
 
