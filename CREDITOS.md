@@ -31,7 +31,6 @@ Temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licenci
 | Spy Glass | Música de el escritor | Kevin MacLeod | CC BY 4.0 |
 | Minstrel Guild | Música de el gigante | Kevin MacLeod | CC BY 4.0 |
 | One-eyed Maestro | Música de el pirata | Kevin MacLeod | CC BY 4.0 |
-| Cattails | De reserva: fue la música del pirata, ya no suena | Kevin MacLeod | CC BY 4.0 |
 | Mega Hyper Ultrastorm | Música de el informático | Kevin MacLeod | CC BY 4.0 |
 | Enchanted Valley | Música de el dormilón | Kevin MacLeod | CC BY 4.0 |
 | Farting Around | Título y menú | Kevin MacLeod | CC BY 4.0 |

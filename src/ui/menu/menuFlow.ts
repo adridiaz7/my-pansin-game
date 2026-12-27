@@ -7,10 +7,19 @@ import { signItems, type SignId } from './menuLayout';
 import { titleReadyMs } from './titleDrop';
 
 export type MenuPhase =
-  'toca' | 'pan' | 'anoche' | 'drop' | 'menu' | 'confirm' | 'settings' | 'dawn' | 'leaving';
+  | 'toca'
+  | 'pan'
+  | 'anoche'
+  | 'drop'
+  | 'menu'
+  | 'confirm'
+  | 'settings'
+  | 'credits'
+  | 'dawn'
+  | 'leaving';
 
 export type MenuButton =
-  SignId | 'settings' | 'skip' | 'erase' | 'cancel' | 'sound' | 'replay' | 'back';
+  SignId | 'settings' | 'skip' | 'erase' | 'cancel' | 'sound' | 'replay' | 'credits' | 'back';
 
 export type MenuEffect =
   | 'button'
@@ -109,9 +118,14 @@ export function createMenuFlow({ skipAnoche = false, saved, settled }: MenuFlowO
       open('menu');
       return ['button'];
     }
+    if (phase === 'credits') {
+      open('settings');
+      return ['button'];
+    }
     if (phase === 'settings') {
       if (button === 'sound') return ['button', 'toggleSound'];
       if (button === 'replay') playAnoche();
+      else if (button === 'credits') open('credits');
       else if (button === 'back') open('menu');
       else return [];
       return ['button'];
@@ -184,6 +198,7 @@ export function createMenuFlow({ skipAnoche = false, saved, settled }: MenuFlowO
       if (phase === 'menu') return press(signs[0]!);
       if (phase === 'confirm') return press('cancel');
       if (phase === 'settings') return press('back');
+      if (phase === 'credits') return press(null);
       return [];
     },
   };
