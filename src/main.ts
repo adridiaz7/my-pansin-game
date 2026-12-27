@@ -21,6 +21,7 @@ import { createStorage } from './platform/storage';
 import { watchUserGestures } from './platform/userGesture';
 import { watchVisibility } from './platform/visibility';
 import { BootScene } from './scenes/BootScene';
+import { LaterScene } from './scenes/LaterScene';
 import { MenuScene } from './scenes/MenuScene';
 import { MicrogameScene } from './scenes/MicrogameScene';
 import { PreloadScene } from './scenes/PreloadScene';
@@ -91,6 +92,7 @@ const game = new Phaser.Game({
   scene: [
     BootScene,
     PreloadScene,
+    LaterScene,
     MenuScene,
     ShopScene,
     MicrogameScene,
@@ -104,6 +106,9 @@ game.registry.set('input', input);
 game.registry.set('clock', clock);
 game.registry.set('lights', createLights());
 game.registry.set('previewClient', previewClient);
+// Las direcciones de prueba van directas a cualquier sitio: con ellas se carga todo al principio, salvo con
+// `?descargas=1`, que es para probar la espera.
+game.registry.set('loadAll', import.meta.env.DEV && params.size > 0 && !params.has('descargas'));
 const { day: firstDay, durationMs, goal, difficulty, speed = 1, intro = true } = dayParams;
 // Con `?anoche=1`, la historia se queda en el toque y la escena de entrada.
 if (dayParams.anoche) {

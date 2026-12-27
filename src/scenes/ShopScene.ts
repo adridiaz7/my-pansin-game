@@ -105,6 +105,9 @@ import { createGuidedOrder } from '../ui/story/guidedOrder';
 import { endingSteps } from '../ui/story/ending';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
 import { SHOP_COUNTER_TEXTURE, STORY_STEPS } from '../ui/story/storySteps';
+import { SHOUT } from '../ui/fonts';
+import { addText } from '../ui/text';
+import { LATER_READY } from './laterReady';
 import { MicrogameScene, openMicrogame } from './MicrogameScene';
 import type { ResultsData } from './ResultsScene';
 import { StoryScene, type GuidedStep, type StoryData } from './StoryScene';
@@ -254,6 +257,9 @@ export class ShopScene extends Phaser.Scene {
   /** Pansin está explicando la cola elegible: el día espera a que se elija a alguien. */
   private lesson: ChoiceLessonView | undefined;
   private lessonGuardMs = 0;
+  /** El final espera a que se descarguen sus dibujos. */
+  private endingWaits = false;
+  private loadingText: Phaser.GameObjects.Text | undefined;
   /** Tras la historia, cuánto se ignoran los toques sobre la presentación del día. */
   private panelGuardMs = 0;
   /** En el final, si se está preguntando antes de borrar la partida. */
@@ -271,6 +277,8 @@ export class ShopScene extends Phaser.Scene {
     this.bossIntro = this.bossStage = this.cinematic = undefined;
     this.shutter = this.cut = this.missing = undefined;
     this.lesson = undefined;
+    this.loadingText = undefined;
+    this.endingWaits = false;
     this.orderedId = null;
     this.missed = this.shopMusic = false;
     this.hurried.clear();
@@ -353,6 +361,7 @@ export class ShopScene extends Phaser.Scene {
     flow?.advance(gameMs, this.launcher!.busy);
     this.tickBoss(gameMs);
     if (this.inStory) this.tickGuided(gameMs);
+    if (this.endingWaits) this.openEnding();
     this.panelGuardMs = Math.max(0, this.panelGuardMs - gameMs);
     this.drawQueue(gameMs);
 
@@ -978,7 +987,7 @@ export class ShopScene extends Phaser.Scene {
     const flow = this.flow!;
     // El que se está yendo no estorba: se monta ya y cae mientras los clientes siguen quietos.
     const free = !this.launcher?.busy || this.leaving !== undefined;
-    if (flow?.phase === 'bossIntro' && !this.boss && free) this.openBoss();
+    if (flow?.phase === 'bossIntro' && !this.boss && free && this.hasEverything()) this.openBoss();
     if (!this.boss) return;
     const { boss, bossGame, bossIntro, bossView, cinematic, shutter } = this;
     if (flow.phase === 'bossIntro') {
@@ -1158,9 +1167,34 @@ export class ShopScene extends Phaser.Scene {
     this.audio.music(null);
   }
 
+  /** Si los jefes y los finales ya se han descargado (`LaterScene`). Mientras no, lo dice en pantalla. */
+  private hasEverything(): boolean {
+    const ready = this.registry.get(LATER_READY) === true;
+    if (!ready) {
+      this.loadingText ??= addText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, es.loading, {
+        ...SHOUT,
+        fontSize: '40px',
+        color: COLORS.text,
+        stroke: '#1e130f',
+        strokeThickness: 9,
+      })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.panel);
+    } else {
+      this.loadingText?.destroy();
+      this.loadingText = undefined;
+    }
+    return ready;
+  }
+
   /** El final, por el mismo camino que la historia; al acabar o saltarlo, el resumen de la semana. */
   private openEnding(): void {
     this.inStory = true;
+    if (!this.hasEverything()) {
+      this.endingWaits = true;
+      return;
+    }
+    this.endingWaits = false;
     const { pot, clue } = this.campaign;
     const data: StoryData = {
       steps: endingSteps(endingFor(pot, clue), pot, ransomPrice(clue)),

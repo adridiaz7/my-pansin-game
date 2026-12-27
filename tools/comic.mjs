@@ -279,7 +279,7 @@ async function estiloComic(img, tonos) {
   const out = await entintar({ rgb, alfa, tono, w, h }, tonos, ESTILO.personaje);
   return sharp(out, { raw: { width: w, height: h, channels: 4 } })
     .resize(Math.round(SPRITE.ancho * aumento), Math.round(SPRITE.alto * aumento), { fit: 'fill' })
-    .png({ compressionLevel: 9 })
+    .webp({ quality: 92 })
     .toBuffer();
 }
 
@@ -719,13 +719,13 @@ export async function generar(nombre, ficha) {
   const poses = Object.entries(ficha.poses ?? {}).map(async ([pose, valor]) => {
     const { imagen, ...propio } = typeof valor === 'string' ? { imagen: valor } : valor;
     return {
-      archivo: `${nombre}_${pose}.png`,
+      archivo: `${nombre}_${pose}.webp`,
       png: await estiloComic(await cargar(imagen, { ...ficha, ...propio }), ficha.tonos ?? 13),
     };
   });
   return Promise.all([
     ...estados.map(async (estado) => ({
-      archivo: `${nombre}_${estado}.png`,
+      archivo: `${nombre}_${estado}.webp`,
       png: await estiloComic(
         await aplicarEstado(base, ficha, estado),
         ficha.estados?.[estado]?.tonos ?? ficha.tonos ?? 13,

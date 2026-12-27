@@ -39,6 +39,8 @@ const dayReports: Plugin = {
  */
 export default defineConfig({
   plugins: [dayReports],
+  // Rutas relativas: en itch.io el juego no está en la raíz de la web.
+  base: './',
   // Solo las que cuelgan de esta carpeta: con `**/.worktrees/**`, una copia se ignoraría a sí misma.
   server: { watch: { ignored: [`${root}/.worktrees/**`, `${root}/registros/**`] } },
   // Dónde busca las librerías que usa el juego: solo en las páginas de la raíz.
