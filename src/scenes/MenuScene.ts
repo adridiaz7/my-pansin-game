@@ -42,8 +42,7 @@ import { anocheFrame, anocheSounds } from '../ui/story/anoche';
 import { ART } from '../ui/story/anocheLayout';
 import { AnocheView } from '../ui/story/AnocheView';
 import { drawSkipIcon, placeControls } from '../ui/story/controls';
-import { drawHand } from '../ui/story/hand';
-import { drawStars, NIGHT } from '../ui/LoadingRoll';
+import { createNight, NIGHT } from '../ui/LoadingRoll';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
 import { createDawn } from '../ui/story/dawn';
 import { STORY_STEPS } from '../ui/story/storySteps';
@@ -58,15 +57,20 @@ const POP_MS = 320;
 /** De vez en cuando el zapato da un brinco: que se vea que se toca. */
 const HOP = { everyMs: 4200, ms: 420, px: 12 };
 const LACE = 0xf7dcc0;
-/** La mano de «Toca»: dónde toca, cada cuánto y cuánto se retira. */
+/** La mano que invita a tocar: el mismo dibujo que usa el juego del gigante. */
+export const TAP_HAND = 'menu-mano';
+/** Dónde toca, cada cuánto y cuánto se retira. */
 const INVITE = {
   x: GAME_WIDTH / 2,
   y: 225,
-  scale: 1.6,
+  scale: 0.34,
+  /** La punta del dedo en el dibujo, que señala a la derecha: se gira para que señale arriba. */
+  tip: { x: 0.95, y: 0.36 },
+  turn: -Math.PI / 2 - 0.3,
   everyMs: 1500,
   touchMs: 260,
-  lift: 34,
-  reach: 52,
+  lift: 22,
+  reach: 34,
 };
 
 export class MenuScene extends Phaser.Scene {
@@ -80,7 +84,7 @@ export class MenuScene extends Phaser.Scene {
   private title!: TitleView;
   /** «Toca»: la noche de la pantalla de carga, y una mano que da toquecitos. */
   private invite!: Phaser.GameObjects.Container;
-  private hand!: Phaser.GameObjects.Graphics;
+  private hand!: Phaser.GameObjects.Image;
   private ripple!: Phaser.GameObjects.Graphics;
   private skip!: Phaser.GameObjects.Graphics;
   private dawn!: Phaser.GameObjects.Graphics;
@@ -277,12 +281,12 @@ export class MenuScene extends Phaser.Scene {
       ),
     ]);
     this.skip = drawSkipIcon(this, 'top');
-    const stars = this.add.graphics();
-    drawStars(stars);
+    const night = createNight(this);
     this.ripple = this.add.graphics();
-    this.hand = this.add.graphics().setScale(INVITE.scale);
-    drawHand(this.hand);
-    this.invite = this.add.container(0, 0, [cover(NIGHT), stars, this.ripple, this.hand]);
+    const { scale, tip, turn } = INVITE;
+    this.hand = this.add.image(0, 0, TAP_HAND).setOrigin(tip.x, tip.y);
+    this.hand.setScale(scale).setRotation(turn);
+    this.invite = this.add.container(0, 0, [cover(NIGHT), night, this.ripple, this.hand]);
     this.fade = cover(NIGHT);
   }
 

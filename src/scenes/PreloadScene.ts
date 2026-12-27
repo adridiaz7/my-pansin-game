@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import bathroomUrl from '../../assets/backgrounds/historia_bano.webp';
 import emptyShopUrl from '../../assets/backgrounds/historia_tienda.webp';
+import tapHandUrl from '../../assets/sprites/jefe_gigante_mano.webp';
 import panel1Url from '../../assets/backgrounds/historia_vineta_1.webp';
 import panel2Url from '../../assets/backgrounds/historia_vineta_2.webp';
 import panel3Url from '../../assets/backgrounds/historia_vineta_3.webp';
@@ -24,7 +25,7 @@ import {
   PANSIN_POSES,
   STORY_PANEL_TEXTURES,
 } from '../ui/story/storySteps';
-import { MenuScene } from './MenuScene';
+import { MenuScene, TAP_HAND } from './MenuScene';
 import { SaveNoticeScene } from './SaveNoticeScene';
 import { SoundButtonScene } from './SoundButtonScene';
 import { SHOP_COUNTER, SHOP_WALL } from './ShopScene';
@@ -71,6 +72,9 @@ export class PreloadScene extends Phaser.Scene {
       document.body.style.background = background;
     });
     showLoadingRoll(this);
+    // La primera: es el fondo de esta misma pantalla.
+    this.load.image(ART.facade, URLS.get(ART.facade)!);
+    this.load.image(TAP_HAND, tapHandUrl);
     this.load.image(SHOP_WALL, shopWallUrl);
     this.load.image(SHOP_COUNTER, shopCounterUrl);
     this.load.image(EMPTY_SHOP_TEXTURE, emptyShopUrl);
@@ -97,7 +101,6 @@ export class PreloadScene extends Phaser.Scene {
       LETTER_TEXTURE,
       CRUMPLED_LETTER_TEXTURE,
       ANOCHE_SILHOUETTES.amada,
-      ART.facade,
       ART.shoe,
       ...Object.values(ART.bedroom),
       ...Object.values(ART.bathroom),

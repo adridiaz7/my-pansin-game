@@ -1,8 +1,9 @@
 import * as Phaser from 'phaser';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../config';
 import { es } from '../i18n/es';
 import { ROLL_TEXTURE } from './day/reputationRoll';
 import { SHOUT } from './fonts';
+import { ART } from './story/anocheLayout';
 import { addText } from './text';
 
 /** El cielo del menú, para que al llegar a él no cambie el color de golpe. */
@@ -19,25 +20,43 @@ const PERFORATION = 0xcdbfa8;
 const INK_WIDTH = 4;
 /** Cuánto tarda en alcanzar lo que ya se ha cargado: a saltos parecería atascado. */
 const CATCH_UP_MS = 140;
+/** Las estrellas de arriba, donde el dibujo de la calle ya no llega. */
 const STARS = [
-  [90, 70, 2],
-  [205, 150, 1.5],
-  [330, 60, 1.5],
-  [520, 105, 2],
-  [668, 48, 1.5],
-  [790, 135, 2],
-  [890, 78, 1.5],
-  [130, 430, 1.5],
-  [845, 415, 1.5],
+  [62, 52, 1.5],
+  [148, 176, 1.5],
+  [235, 88, 2],
+  [318, 236, 1.5],
+  [412, 42, 1.5],
+  [566, 96, 1.5],
+  [655, 30, 2],
+  [742, 190, 1.5],
+  [838, 92, 1.5],
+  [915, 232, 2],
 ] as const;
+/** La calle del menú vista hacia arriba: solo asoman la luna y los tejados. Más arriba saldrían las ventanas. */
+const STREET_TOP = 310;
 
-export function drawStars(g: Phaser.GameObjects.Graphics): void {
-  for (const [x, y, r] of STARS) g.fillStyle(COLORS.flour, 0.6).fillCircle(x, y, r);
+/** La noche del menú. La calle se añade cuando esté cargada. */
+export function createNight(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const stars = scene.add.graphics();
+  for (const [x, y, r] of STARS) stars.fillStyle(COLORS.flour, 0.6).fillCircle(x, y, r);
+  const night = scene.add.container(0, 0, [stars]);
+  const addStreet = () =>
+    night.addAt(
+      scene.add
+        .image(GAME_WIDTH / 2, STREET_TOP, ART.facade)
+        .setOrigin(0.5, 0)
+        .setScale(1 / RENDER_SCALE),
+      0,
+    );
+  if (scene.textures.exists(ART.facade)) addStreet();
+  else scene.load.once(`filecomplete-image-${ART.facade}`, addStreet);
+  return night;
 }
 
 /** La barra de carga: un rollo de papel que rueda y va dejando la tira. */
 export function showLoadingRoll(scene: Phaser.Scene): void {
-  drawStars(scene.add.graphics());
+  createNight(scene);
   addText(scene, GAME_WIDTH / 2, FLOOR - 104, es.loading, {
     ...SHOUT,
     fontSize: '40px',
