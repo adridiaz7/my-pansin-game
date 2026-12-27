@@ -13,7 +13,6 @@ import type { Clock } from '../core/clock';
 import type { PointerPosition } from '../core/input';
 import { createRng } from '../core/rng';
 import { es } from '../i18n/es';
-import type { Storage } from '../platform/storage';
 import { isInside, type Rect } from '../ui/coords';
 import type { Campaign } from '../ui/day/campaign';
 import { drawBox, inkText, signText } from '../ui/day/panelParts';
@@ -49,7 +48,6 @@ import { STORY_STEPS } from '../ui/story/storySteps';
 import { addText } from '../ui/text';
 import { TEXT } from '../ui/fonts';
 
-export const ANOCHE_SEEN_KEY = 'pansin.anoche.seen';
 /** Tras «Toca», la calle sale del negro en esto. */
 const REVEAL_MS = 300;
 const LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
@@ -95,8 +93,7 @@ export class MenuScene extends Phaser.Scene {
     const saved = this.save.saved;
     this.signs = signItems(saved !== null);
     this.flow = createMenuFlow({
-      seenAnoche:
-        this.registry.get('menuAsked') === true || this.preferences.get(ANOCHE_SEEN_KEY) === '1',
+      skipAnoche: this.registry.get('menuAsked') === true,
       saved: saved !== null,
       settled: this.registry.get('menuWanted') !== true,
     });
@@ -157,10 +154,6 @@ export class MenuScene extends Phaser.Scene {
     return this.registry.get('audio') as GameAudio;
   }
 
-  private get preferences(): Storage {
-    return this.registry.get('preferences') as Storage;
-  }
-
   private play(sounds: string[]): void {
     for (const sound of sounds) this.audio.play(sound);
   }
@@ -207,8 +200,7 @@ export class MenuScene extends Phaser.Scene {
         this.audio.toggleMuted();
         this.audio.play(MOMENTS.button);
         this.panelKey = '';
-      } else if (effect === 'anocheSeen') this.preferences.set(ANOCHE_SEEN_KEY, '1');
-      else if (effect === 'erase') this.save.erase();
+      } else if (effect === 'erase') this.save.erase();
       else if (effect === 'continue') this.resume();
       else this.startStory();
     }

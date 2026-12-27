@@ -194,7 +194,9 @@ test('partida nueva pide confirmación, y hasta entonces no borra nada', async (
   await tap(page, NEW_GAME!);
   await settle(page);
   await tap(page, CONFIRM_BUTTONS.erase);
-  // Amanece antes de la intro.
+  // Primero «Anoche», y amanece antes de la intro.
+  await expect.poll(() => menuPhase(page)).toBe('anoche');
+  await tap(page, SKIP_BUTTON);
   await advance(page, 2500);
   await shopIsOpen(page);
   await expect.poll(() => active(page, 'story')).toBe(true);

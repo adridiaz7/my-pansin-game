@@ -14,8 +14,6 @@ export type MenuButton =
 
 export type MenuEffect =
   | 'button'
-  /** «Anoche» ya se ha visto (o saltado): que se recuerde. */
-  | 'anocheSeen'
   | 'continue'
   | 'erase'
   /** Ha amanecido: a la intro. */
@@ -24,7 +22,8 @@ export type MenuEffect =
   | 'toggleSound';
 
 export interface MenuFlowOptions {
-  seenAnoche: boolean;
+  /** Sin «Anoche» al abrir: solo para las direcciones de prueba. */
+  skipAnoche?: boolean;
   /** Hay partida guardada. */
   saved: boolean;
   /** Entra ya en el menú, con todo caído: las direcciones de prueba con partida guardada. */
@@ -46,13 +45,17 @@ export interface MenuFlow {
   action(): MenuEffect[];
 }
 
-export function createMenuFlow({ seenAnoche, saved, settled }: MenuFlowOptions): MenuFlow {
+export function createMenuFlow({ skipAnoche = false, saved, settled }: MenuFlowOptions): MenuFlow {
   const signs = signItems(saved);
   const ready = titleReadyMs(signs.length);
   let phase: MenuPhase = settled ? 'menu' : 'toca';
   let phaseMs = 0;
   let dropMs = settled ? ready : 0;
   let wobbleMs: number | null = null;
+  /** Ya ha salido desde que se abrió el juego: una partida nueva no la repite. */
+  let anocheShown = false;
+  /** Tras «Anoche» empieza la partida, sin volver al título. */
+  let starting = false;
   /** Cuánto se ignoran los toques desde que empezó este momento. */
   let guardMs = settled ? 0 : MENU.tapGuardMs;
 
@@ -65,9 +68,13 @@ export function createMenuFlow({ seenAnoche, saved, settled }: MenuFlowOptions):
     dropMs = 0;
     go('drop', MENU.tapGuardMs);
   };
-  const endAnoche = (): MenuEffect[] => {
-    startDrop();
-    return ['anocheSeen'];
+  const playAnoche = () => {
+    anocheShown = true;
+    go('anoche');
+  };
+  const endAnoche = () => {
+    if (starting) go('dawn');
+    else startDrop();
   };
   /** Entre pantallas del menú, la guarda contra el doble toque de siempre. */
   const open = (next: MenuPhase) => go(next, DAY_UI.pressGuardMs);
@@ -89,7 +96,9 @@ export function createMenuFlow({ seenAnoche, saved, settled }: MenuFlowOptions):
     }
     if (phase === 'confirm') {
       if (button === 'erase') {
-        go('dawn');
+        starting = true;
+        if (anocheShown) go('dawn');
+        else playAnoche();
         return ['button', 'erase'];
       }
       if (button !== 'cancel') return [];
@@ -98,7 +107,7 @@ export function createMenuFlow({ seenAnoche, saved, settled }: MenuFlowOptions):
     }
     if (phase === 'settings') {
       if (button === 'sound') return ['button', 'toggleSound'];
-      if (button === 'replay') go('anoche');
+      if (button === 'replay') playAnoche();
       else if (button === 'back') open('menu');
       else return [];
       return ['button'];
@@ -107,11 +116,16 @@ export function createMenuFlow({ seenAnoche, saved, settled }: MenuFlowOptions):
   }
 
   function press(button: MenuButton | null): MenuEffect[] {
-    if (phase === 'anoche') return button === 'skip' ? ['button', ...endAnoche()] : [];
+    if (phase === 'anoche') {
+      if (button !== 'skip') return [];
+      endAnoche();
+      return ['button'];
+    }
     if (phaseMs < guardMs) return [];
     if (phase === 'toca') {
-      if (seenAnoche) startDrop();
-      else go('anoche');
+      // Con partida guardada ya se conoce; sin ella, empieza la historia.
+      if (saved || skipAnoche) startDrop();
+      else playAnoche();
       return [];
     }
     if (phase === 'drop') {
@@ -142,7 +156,10 @@ export function createMenuFlow({ seenAnoche, saved, settled }: MenuFlowOptions):
         wobbleMs += dtMs;
         if (wobbleMs >= MENU.wobbleMs) wobbleMs = null;
       }
-      if (phase === 'anoche') return phaseMs >= ANOCHE.at.end ? endAnoche() : [];
+      if (phase === 'anoche') {
+        if (phaseMs >= ANOCHE.at.end) endAnoche();
+        return [];
+      }
       if (phase !== 'toca') dropMs += dtMs;
       if (phase === 'drop' && dropMs >= ready) go('menu', MENU.tapGuardMs);
       if (phase === 'dawn' && phaseMs >= MENU.dawnMs + MENU.fadeMs) {
