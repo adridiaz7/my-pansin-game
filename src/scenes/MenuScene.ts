@@ -42,11 +42,11 @@ import { anocheFrame, anocheSounds } from '../ui/story/anoche';
 import { ART } from '../ui/story/anocheLayout';
 import { AnocheView } from '../ui/story/AnocheView';
 import { drawSkipIcon, placeControls } from '../ui/story/controls';
+import { drawHand } from '../ui/story/hand';
+import { drawStars, NIGHT } from '../ui/LoadingRoll';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
 import { createDawn } from '../ui/story/dawn';
 import { STORY_STEPS } from '../ui/story/storySteps';
-import { addText } from '../ui/text';
-import { TEXT } from '../ui/fonts';
 
 /** Tras «Toca», la calle sale del negro en esto. */
 const REVEAL_MS = 300;
@@ -58,6 +58,16 @@ const POP_MS = 320;
 /** De vez en cuando el zapato da un brinco: que se vea que se toca. */
 const HOP = { everyMs: 4200, ms: 420, px: 12 };
 const LACE = 0xf7dcc0;
+/** La mano de «Toca»: dónde toca, cada cuánto y cuánto se retira. */
+const INVITE = {
+  x: GAME_WIDTH / 2,
+  y: 225,
+  scale: 1.6,
+  everyMs: 1500,
+  touchMs: 260,
+  lift: 34,
+  reach: 52,
+};
 
 export class MenuScene extends Phaser.Scene {
   static readonly KEY = 'menu';
@@ -68,7 +78,10 @@ export class MenuScene extends Phaser.Scene {
   private signs: SignId[] = [];
   private street!: AnocheView;
   private title!: TitleView;
-  private black!: Phaser.GameObjects.Container;
+  /** «Toca»: la noche de la pantalla de carga, y una mano que da toquecitos. */
+  private invite!: Phaser.GameObjects.Container;
+  private hand!: Phaser.GameObjects.Graphics;
+  private ripple!: Phaser.GameObjects.Graphics;
   private skip!: Phaser.GameObjects.Graphics;
   private dawn!: Phaser.GameObjects.Graphics;
   private fade!: Phaser.GameObjects.Graphics;
@@ -264,15 +277,13 @@ export class MenuScene extends Phaser.Scene {
       ),
     ]);
     this.skip = drawSkipIcon(this, 'top');
-    this.black = this.add.container(0, 0, [
-      cover(COLORS.outline),
-      addText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, es.story.tap, {
-        ...TEXT,
-        fontSize: '20px',
-        color: COLORS.text,
-      }).setOrigin(0.5),
-    ]);
-    this.fade = cover(COLORS.outline);
+    const stars = this.add.graphics();
+    drawStars(stars);
+    this.ripple = this.add.graphics();
+    this.hand = this.add.graphics().setScale(INVITE.scale);
+    drawHand(this.hand);
+    this.invite = this.add.container(0, 0, [cover(NIGHT), stars, this.ripple, this.hand]);
+    this.fade = cover(NIGHT);
   }
 
   private draw(): void {
@@ -300,7 +311,8 @@ export class MenuScene extends Phaser.Scene {
     // Con el sol, el título se va hacia arriba y deja la calle libre: la entrada empieza en ella.
     const leaving = Phaser.Math.Clamp((phaseMs - MENU.dawnMs) / MENU.fadeMs, 0, 1);
     if (phase === 'dawn') this.title.lift(leaving ** 2 * GAME_HEIGHT * 1.3);
-    this.black.setVisible(phase === 'toca');
+    this.invite.setVisible(phase === 'toca');
+    if (phase === 'toca') this.drawInvite(phaseMs);
     this.shoeTag.setVisible(phase === 'menu');
     this.skip.setVisible(phase === 'anoche');
     placeControls(this, phase === 'anoche' ? 'top' : undefined);
@@ -311,6 +323,22 @@ export class MenuScene extends Phaser.Scene {
     this.fade.setAlpha(Phaser.Math.Clamp(reveal, 0, 1));
     this.drawPanel();
     this.popSettings();
+  }
+
+  /** La mano baja, toca y suelta una onda; y vuelta a empezar. */
+  private drawInvite(ms: number): void {
+    const { x, y, everyMs, touchMs, lift, reach } = INVITE;
+    const now = ms % everyMs;
+    // Llega deprisa y se retira más despacio.
+    const near = now < touchMs ? (now / touchMs) ** 2 : 1 - (now - touchMs) / (touchMs * 2);
+    this.hand.setPosition(x, y + lift * (1 - Math.max(0, near)));
+    const wave = Phaser.Math.Clamp((now - touchMs) / (everyMs - touchMs), 0, 1);
+    this.ripple.clear();
+    if (wave <= 0) return;
+    for (const late of [0, 0.25]) {
+      const t = Phaser.Math.Clamp((wave - late) / (1 - late), 0, 1);
+      if (t > 0) this.ripple.lineStyle(5, COLORS.flour, 1 - t).strokeCircle(x, y, 10 + reach * t);
+    }
   }
 
   /** Cuánto se levanta el zapato ahora. */

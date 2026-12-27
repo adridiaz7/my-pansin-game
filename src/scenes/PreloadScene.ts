@@ -9,13 +9,11 @@ import shopCounterUrl from '../../assets/backgrounds/tienda_mostrador.webp';
 import shopWallUrl from '../../assets/backgrounds/tienda_pared.webp';
 import { BOSS_GAMES } from '../bossgames/registry';
 import type { PreviewClient } from '../dev/clientFromUrl';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { es } from '../i18n/es';
 import { DENT_TEXTURE, KEY_TEXTURE, LOCK_TEXTURE, SHUTTER_TEXTURE } from '../ui/boss/ShutterView';
 import { BOSS_SPRITES, BOSS_TABLES, BOSS_WORLDS } from '../ui/boss/bosses';
 import { CLIENT_ART } from '../ui/client/clients';
 import { PANSIN_TEXTURE } from '../ui/day/IntroPanel';
-import { ROLL_TEXTURE } from '../ui/day/reputationRoll';
+import { NIGHT, showLoadingRoll } from '../ui/LoadingRoll';
 import { followSafeZone } from '../ui/safeZone';
 import type { GameSave } from '../ui/save/gameSave';
 import { ANOCHE_SILHOUETTES, ART } from '../ui/story/anocheLayout';
@@ -28,14 +26,10 @@ import {
   STORY_PANEL_TEXTURES,
   STORY_WALL_TEXTURE,
 } from '../ui/story/storySteps';
-import { addText } from '../ui/text';
 import { MenuScene } from './MenuScene';
 import { SaveNoticeScene } from './SaveNoticeScene';
 import { SoundButtonScene } from './SoundButtonScene';
 import { SHOP_COUNTER, SHOP_WALL } from './ShopScene';
-import { FONT_FILES, TEXT } from '../ui/fonts';
-
-const BAR = { width: 320, height: 16 };
 
 /** Sprites de la tienda: los de cada cliente y los de cada producto. */
 const SPRITES = import.meta.glob<string>(
@@ -50,7 +44,6 @@ const SPRITES = import.meta.glob<string>(
     '../../assets/sprites/pansin_historia.webp',
     '../../assets/sprites/historia_*.webp',
     '../../assets/sprites/{anoche,menu,final,persiana}_*.webp',
-    '../../assets/sprites/rollo.webp',
   ],
   { eager: true, query: '?url', import: 'default' },
 );
@@ -72,23 +65,14 @@ export class PreloadScene extends Phaser.Scene {
 
   preload(): void {
     followSafeZone(this);
-    const x = (GAME_WIDTH - BAR.width) / 2;
-    const y = GAME_HEIGHT / 2;
-    addText(this, GAME_WIDTH / 2, y - 24, es.loading, {
-      ...TEXT,
-      fontSize: '20px',
-      color: COLORS.text,
-    }).setOrigin(0.5);
-    const bar = this.add.graphics();
-    this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => {
-      bar
-        .clear()
-        .fillStyle(COLORS.counterEdge)
-        .fillRect(x, y, BAR.width * progress, BAR.height);
+    this.cameras.main.setBackgroundColor(NIGHT);
+    // Y lo que quede de página alrededor del juego, hasta que acabe de cargar.
+    const { background } = document.body.style;
+    document.body.style.background = Phaser.Display.Color.IntegerToColor(NIGHT).rgba;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      document.body.style.background = background;
     });
-    for (const { family, url, weight } of FONT_FILES) {
-      this.load.font(family, url, 'woff2', { weight });
-    }
+    showLoadingRoll(this);
     this.load.image(SHOP_WALL, shopWallUrl);
     this.load.image(SHOP_COUNTER, shopCounterUrl);
     this.load.image(STORY_WALL_TEXTURE, storyWallUrl);
@@ -115,7 +99,6 @@ export class PreloadScene extends Phaser.Scene {
       ...Object.values(PANSIN_POSES),
       LETTER_TEXTURE,
       CRUMPLED_LETTER_TEXTURE,
-      ROLL_TEXTURE,
       ANOCHE_SILHOUETTES.amada,
       ART.facade,
       ART.shoe,
