@@ -31,6 +31,8 @@ export interface MusicPlayer {
   duck(on: boolean): void;
   /** Y también mientras se juega un microjuego. */
   focus(on: boolean): void;
+  /** Se acaba el tiempo: el tema se acelera poco a poco, y al quitarlo vuelve a su ritmo. */
+  hurry(on: boolean): void;
 }
 
 export function createMusicPlayer(): MusicPlayer {
@@ -42,6 +44,8 @@ export function createMusicPlayer(): MusicPlayer {
   let ducked = false;
   let playing = false;
   let timer: number | undefined;
+  let rate = 1;
+  let rateTimer: number | undefined;
 
   function fadeTo(target: number, done?: () => void): void {
     clearInterval(timer);
@@ -63,6 +67,22 @@ export function createMusicPlayer(): MusicPlayer {
     if (element && current !== null && !element.paused) fadeTo(level());
   };
 
+  function setRate(value: number): void {
+    rate = value;
+    if (element) element.playbackRate = rate;
+  }
+
+  function rateTo(target: number): void {
+    clearInterval(rateTimer);
+    const { rate: top, ms } = AUDIO.musicHurry;
+    const step = ((top - 1) * FADE_STEP_MS) / ms;
+    rateTimer = window.setInterval(() => {
+      const left = target - rate;
+      setRate(Math.abs(left) <= step ? target : rate + Math.sign(left) * step);
+      if (rate === target) clearInterval(rateTimer);
+    }, FADE_STEP_MS);
+  }
+
   function stop(): void {
     clearInterval(timer);
     clearTimeout(lapTimer);
@@ -76,6 +96,9 @@ export function createMusicPlayer(): MusicPlayer {
   /** Un tema que acaba en silencio no se repite solo: la vuelta siguiente entra al empezar esa cola. */
   function open(url: string, tailS: number | undefined): HTMLAudioElement {
     const lap = new Audio(url);
+    // Más deprisa, pero en su tono.
+    lap.preservesPitch = true;
+    lap.playbackRate = rate;
     lap.loop = tailS === undefined;
     if (tailS === undefined) return lap;
     let next: HTMLAudioElement | undefined;
@@ -91,11 +114,12 @@ export function createMusicPlayer(): MusicPlayer {
           next.volume = lap.volume;
           fading = lap;
           element = next;
+          element.playbackRate = rate;
           next.play().catch(() => {});
           // Si estaba subiendo o bajando, sigue en la nueva.
           fadeTo(level());
         },
-        Math.max(0, leftS * 1000),
+        Math.max(0, (leftS * 1000) / rate),
       );
     });
     return lap;
@@ -137,6 +161,9 @@ export function createMusicPlayer(): MusicPlayer {
     focus(on) {
       playing = on;
       adjust();
+    },
+    hurry(on) {
+      rateTo(on ? AUDIO.musicHurry.rate : 1);
     },
   };
 }

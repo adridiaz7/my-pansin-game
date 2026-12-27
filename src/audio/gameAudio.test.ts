@@ -29,6 +29,12 @@ describe('audio del juego', () => {
     expect(backend.played[0]!.delayMs).toBe(150);
   });
 
+  it('con prisa acelera la música una sola vez, aunque se lo pidan en cada fotograma', () => {
+    const { audio, backend } = setup();
+    for (const on of [false, true, true, true, false, false]) audio.hurry(on);
+    expect(backend.hurries).toEqual([true, false]);
+  });
+
   it('un nombre sin efecto avisa una sola vez y no lanza', () => {
     const { audio, backend, warn } = setup();
     audio.unlock();

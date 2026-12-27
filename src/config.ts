@@ -107,6 +107,8 @@ export const AUDIO = {
   masterVolume: 0.375,
   /** Lo que tarda la música en entrar o en apagarse. */
   musicFadeMs: 700,
+  /** Cuando el reloj avisa: cuánto se acelera la música, sin volverse aguda, y lo que tarda en coger ese ritmo. */
+  musicHurry: { rate: 1.15, ms: 2500 },
   /** A cuánto baja la música mientras alguien habla. */
   musicDuck: 0.4,
   /** Quién se oye por encima de quién (`audio/mix.ts`). */

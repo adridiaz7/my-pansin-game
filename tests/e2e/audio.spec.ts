@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { AUDIO, DAY_UI } from '../../src/config';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import { MUTE_ICON } from '../../src/ui/sound/muteLayout';
 import { openGame, openMicrogame, play } from './harness';
@@ -174,4 +175,44 @@ test.describe('en un móvil apaisado', () => {
     await shot(page, 'movil');
     expect(errors).toEqual([]);
   });
+});
+
+test('la música se acelera cuando avisa el reloj, en su tono, y el jefe empieza a su ritmo', async ({
+  page,
+}) => {
+  test.slow();
+  // Se apunta cada tema que se abre, para poder mirar a qué velocidad va.
+  await page.addInitScript(() => {
+    const songs: HTMLAudioElement[] = [];
+    const Original = window.Audio;
+    Object.assign(window, { songs });
+    window.Audio = function (url?: string) {
+      const song = new Original(url);
+      songs.push(song);
+      return song;
+    } as unknown as typeof Audio;
+  });
+  const errors = await openGame(page, '/?duracion=60&relleno=todo&client=abuela&seed=prisa');
+  const song = () =>
+    page.evaluate(() => {
+      const { songs } = window as unknown as { songs: HTMLAudioElement[] };
+      const last = songs.at(-1);
+      return last && { rate: last.playbackRate, pitch: last.preservesPitch, playing: !last.paused };
+    });
+  await advance(page, 700);
+  await tap(page, 480, 270);
+  await advance(page, 5000);
+  await expect.poll(song).toEqual({ rate: 1, pitch: true, playing: true });
+
+  await advance(page, 60_000 - DAY_UI.hurryMs - 4000);
+  expect((await song())!.rate).toBe(1);
+  await advance(page, 4000);
+  await expect.poll(async () => (await song())!.rate).toBeGreaterThan(1.02);
+  await expect.poll(async () => (await song())!.rate).toBe(AUDIO.musicHurry.rate);
+  expect((await song())!.pitch).toBe(true);
+
+  // Cerrado y sin clientes, viene el jefe: su tema no hereda la prisa.
+  await advance(page, 90_000);
+  await expect.poll(async () => (await song())!.rate).toBe(1);
+  expect(errors).toEqual([]);
 });

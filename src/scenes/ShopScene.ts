@@ -303,6 +303,7 @@ export class ShopScene extends Phaser.Scene {
     this.audio = this.registry.get('audio') as GameAudio;
     this.talk = createTalk(this.audio, () => this.clock.nowMs);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.audio.hurry(false);
       this.quietBoss();
       this.talk.hush();
     });
@@ -412,6 +413,7 @@ export class ShopScene extends Phaser.Scene {
     // La tienda, como en el pedo sísmico, solo se mueve de lado.
     if (this.shutterShake !== null) shakeView(this, { x: this.shutterShake, y: 0 });
     this.playShopMusic();
+    this.audio.hurry(this.inHurry);
     if (flow?.phase === 'results' && !this.resultsShown) this.showResults();
     this.tickTransitions(gameMs);
   }
@@ -442,6 +444,13 @@ export class ShopScene extends Phaser.Scene {
     this.lessonGuardMs = DAY_UI.pressGuardMs;
     this.lesson = new ChoiceLessonView(this, DEPTH.lesson, moment.waiting, this.pansinMouth);
     this.talk.say(pansinLine(es.day.chooseLesson));
+  }
+
+  /** Con el reloj avisando, la música aprieta: en la tienda hasta que se vacía y, con el jefe, al final. */
+  private get inHurry(): boolean {
+    const { day, flow, boss } = this;
+    if (flow?.phase === 'boss') return boss !== undefined && boss.leftMs <= BOSS_UI.hurryMs;
+    return flow?.phase === 'service' && day!.durationMs - day!.elapsedMs <= DAY_UI.hurryMs;
   }
 
   /** De la presentación del día al último cliente. Si después hay jefe, él trae la suya. */
