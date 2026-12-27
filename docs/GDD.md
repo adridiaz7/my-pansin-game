@@ -134,7 +134,7 @@ Pansin da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  Ho
    - Cumplir el objetivo no corta el día: desde ahí empieza la **racha** (§7.2). El día termina después del jefe, o en el acto si la reputación llega a 0.
    - Objetivo cumplido al terminar: día superado. Sin cumplirlo, o con la reputación a 0: día fallido.
    - Entonces llega el **jefe** con su pedido especial (§6.3), y lo que paga **cuenta para el objetivo**: puede salvar el día. No viene si la reputación ha llegado a 0.
-4. **Evaluación.** Pansin puntúa el día (de 1 a 3 estrellas, o una nota absurda; las tres piden 2,25 veces el objetivo, **ajustable**) y anota el dinero aportado al rescate. El resumen sale escrito en un rollo de papel higiénico; si se supera el día, Pansin aplaude, y si no, llora.
+4. **Evaluación.** Pansin puntúa el día (de 1 a 3 estrellas, o una nota absurda; las tres piden 2,25 veces el objetivo, **ajustable**) y anota el dinero aportado al rescate. El resumen sale escrito en un rollo de papel higiénico; si se supera el día, Pansin aplaude, y si no, llora a hipidos y se suena los mocos.
 5. **Mejora** *(aplazada, §8.1)*. Se ofrecen **3 mejoras al azar** y se compra una con el dinero ganado.
 
 **Duración de un día:** 3 minutos de servicio, más el pedido especial **(ajustable)**. El marcador enseña el tiempo que queda y avisa en los últimos 30 segundos. Hay que probarlo para que no se haga pesado; es preferible quedarse corto.
@@ -160,7 +160,7 @@ Pansin da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  Ho
 ### 5.2 Cómo piden
 Tres capas, para que se entienda al instante y tenga gracia:
 1. **Bocadillo con dibujo** del producto. Es lo único imprescindible para jugar.
-2. **Balbuceo** con voz propia del tipo de cliente (tono y velocidad).
+2. **Balbuceo** con voz propia del tipo de cliente: tono, timbre y ritmo base. El ajuste de velocidad es ×1 para todos.
 3. **Una frase corta** absurda o graciosa (opcional, sin texto largo).
 
 ### 5.3 Fallar un pedido
@@ -254,7 +254,7 @@ A la hora de cierre llega el **jefe del día**: un cliente estrella (§5.5) que 
 5. El jefe la abre a su manera y detrás está su mundo.
 6. Se presenta en grande, con su nombre y su frase, y pasa a la izquierda.
 
-El **primer día** hay una pausa antes de la persiana: portazo, un momento de silencio y Pansin se asoma: «Un momento… Aquí falta alguien.».
+El **primer día** hay una pausa antes de la persiana: portazo, un momento de silencio y Pansin se asoma de cuerpo entero, como en el tutorial: «Un momento… Aquí falta alguien.».
 
 Al acabar, la persiana vuelve a caer y sale la evaluación del día.
 
@@ -284,7 +284,7 @@ Al acabar, la persiana vuelve a caer y sale la evaluación del día.
 |---|---|---|---|
 | **Presidente** *(hecho)* | **Esculpir su estatua** a golpes de cincel, donde él ordena | Cambia de opinión y alarga un tenedor para comérsela: manotazo | Tirar de la sábana para inaugurarla |
 | **Bohemio** | **Pollo a la fuga:** los trozos saltan de la sartén y se cazan con el cubo | Su carcajada lo hace saltar todo y llena el cubo de pelos, que hay que quitar | Un pollo entero, frito y ofendido, intenta escapar |
-| **Escritor** | **Tacha la frase:** lo que escribe se cumple. «Entonces cayó un piano»: hay que tachar «piano» antes del punto | Escribe cada vez más rápido, y con personajes que roban la bellota | Escribe «Fin» y hay que añadir «…al» |
+| **Escritor** | **Tacha la frase:** lo que escribe se cumple. «Entonces cayó un piano»: hay que tachar «piano» antes del punto | Escribe cada vez más rápido, y con personajes que roban la bellota, cada uno con su dibujo | Escribe «Fin» y hay que añadir «…al» |
 | **Gigante** | **Partida de rol:** se lanza un dado enorme y el número decide la prueba; un 1 es una pifia horrible | Tira palomas sin cabeza: se cazan y se le devuelven | Su compañera, harta, hace trampas con el dado para ayudar |
 | **Pirata** | **Señales de humo:** él echa el humo y se moldea con el dedo, repasando una silueta de puntos, para pedir chocolate a un barco lejano | El viento deshace los dibujos y su tos añade borrones que hay que limpiar | El otro barco contesta con una señal enorme y obscena, y hay que devolvérsela más grande |
 | **Informático** | **Ramen contra ventanas:** echar los ingredientes en orden mientras se cierran avisos | Las ventanas se multiplican y la X huye del dedo | «¿Seguro que quieres ganar?», con los botones cambiados |

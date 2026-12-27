@@ -32,8 +32,8 @@ export const NEXT_CUE = { x: 812, y: 484 };
 
 /** La pregunta y sus dos respuestas. */
 export const QUESTION_BOX: Rect = { x: 390, y: 180, width: 500, height: 130 };
-/** La pregunta en el baño: a la derecha de Pansin, para no taparle la cara ni el libro. */
-export const BATHROOM_QUESTION: Rect = { x: 636, y: 130, width: 310, height: 140 };
+/** La pregunta tras el mostrador: a la derecha de Pansin, para no taparle la cara ni el libro. */
+export const COUNTER_QUESTION: Rect = { x: 636, y: 130, width: 310, height: 140 };
 /** Las respuestas: tus bocadillos, que salen de abajo, y la zona que se toca de cada uno. */
 export const OPTION_BUBBLES: readonly [Rect, Rect] = [
   { x: 160, y: 432, width: 190, height: 50 },

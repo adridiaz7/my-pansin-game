@@ -97,10 +97,10 @@ export function showPansinPanel(
 
   const buttons = {
     open: [],
-    restart: [[RESTART_BUTTON, es.day.restart]],
+    restart: [[RESTART_BUTTON, es.day.restart, true]],
     confirm: [
-      [RESTART_CONFIRM.erase, es.save.erase],
-      [RESTART_CONFIRM.cancel, es.save.cancel],
+      [RESTART_CONFIRM.erase, es.save.erase, false],
+      [RESTART_CONFIRM.cancel, es.save.cancel, true],
     ],
   } as const;
   if (action === 'open') {
@@ -110,8 +110,8 @@ export function showPansinPanel(
       ),
     );
   }
-  for (const [rect, label] of buttons[action]) {
-    const { back: box, text } = button(scene, rect, label);
+  for (const [rect, label, main] of buttons[action]) {
+    const { back: box, text } = button(scene, rect, label, main);
     objects.push(box, text);
   }
   for (const object of objects) (object as Phaser.GameObjects.Image).setDepth(depth);

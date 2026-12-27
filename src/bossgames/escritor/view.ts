@@ -12,6 +12,7 @@ import {
   addQuill,
   addThief,
   addThing,
+  type Thief,
   LAYER_Y,
   type Piece,
   type Thing,
@@ -62,6 +63,7 @@ export class WriterView {
   private readonly thingArt: Thing;
   private readonly thingName: Phaser.GameObjects.Text;
   private readonly thief: Phaser.GameObjects.Container;
+  private readonly thiefArt: Thief;
   private readonly thiefName: Phaser.GameObjects.Text;
   private readonly loot: Phaser.GameObjects.Graphics;
   private readonly ink: Phaser.GameObjects.Graphics;
@@ -147,12 +149,12 @@ export class WriterView {
     this.thingArt = addThing(scene);
     this.thingName = sticker(24);
     this.thing = scene.add.container(0, 0, [this.thingArt.root, this.thingName]);
-    const critter = addThief(scene);
-    this.thiefName = sticker(17).setPosition(0, 50);
+    this.thiefArt = addThief(scene);
+    this.thiefName = sticker(17).setPosition(0, 60);
     this.loot = graphics();
     this.loot.fillStyle(COLORS.ink).fillRoundedRect(-48, -30, 34, 30, 6);
     this.loot.fillStyle(0xe09a30).fillRoundedRect(-45, -27, 28, 24, 4);
-    this.thief = scene.add.container(0, 0, [critter, this.loot, this.thiefName]);
+    this.thief = scene.add.container(0, 0, [this.thiefArt.image, this.loot, this.thiefName]);
     const paper = graphics();
     drawBox(paper, { x: -62, y: -40, width: 124, height: 80 }, PAPER, 8);
     const al = big(FIN_SIZE).setText(es.boss.escritor.ending).setOrigin(0.5);
@@ -224,12 +226,12 @@ export class WriterView {
   }
 
   fell(word: string): void {
-    this.thingArt.show(word);
-    this.thingName.setText(word.toUpperCase()).setY(word === 'piano' ? -30 : 2);
+    this.thingName.setText(word.toUpperCase()).setY(this.thingArt.show(word));
     this.fallMs = 0;
   }
 
   thiefOut(word: string): void {
+    this.thiefArt.show(word);
     this.thiefName.setText(word);
     this.flee = undefined;
   }

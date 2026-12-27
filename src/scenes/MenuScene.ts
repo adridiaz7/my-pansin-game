@@ -44,6 +44,7 @@ import { ART } from '../ui/story/anocheLayout';
 import { AnocheView } from '../ui/story/AnocheView';
 import { drawSkipIcon, placeControls } from '../ui/story/controls';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
+import { createDawn } from '../ui/story/dawn';
 import { STORY_STEPS } from '../ui/story/storySteps';
 import { addText } from '../ui/text';
 import { TEXT } from '../ui/fonts';
@@ -243,7 +244,7 @@ export class MenuScene extends Phaser.Scene {
         .fillStyle(color)
         .fillRect(LEFT - 24, -24, MAX_GAME_WIDTH + 48, GAME_HEIGHT + 48);
     this.street = new AnocheView(this);
-    this.dawn = cover(MENU.dawnColor).setBlendMode(Phaser.BlendModes.SCREEN);
+    this.dawn = createDawn(this);
     const rects = signRects(this.signs.length);
     const label = (id: SignId): string => {
       if (id === 'continue') {
@@ -313,7 +314,7 @@ export class MenuScene extends Phaser.Scene {
     placeControls(this, phase === 'anoche' ? 'top' : undefined);
 
     const sunrise = phase === 'dawn' ? Math.min(1, phaseMs / MENU.dawnMs) : 0;
-    this.dawn.setAlpha(sunrise * MENU.dawnAlpha);
+    this.dawn.setAlpha(sunrise * MENU.dawn.alpha);
     const reveal = this.fromBlack && phase === 'drop' ? 1 - dropMs / REVEAL_MS : 0;
     this.fade.setAlpha(Phaser.Math.Clamp(reveal, 0, 1));
     this.drawPanel();

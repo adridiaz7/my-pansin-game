@@ -4,7 +4,7 @@ import type { Ending } from '../../core/ransom';
 import type { ProductId } from '../../core/recipes';
 import { es } from '../../i18n/es';
 import type { Rect } from '../coords';
-import { BATHROOM_QUESTION, type POINTERS } from './storyLayout';
+import { COUNTER_QUESTION, type POINTERS } from './storyLayout';
 
 /**
  * El guion de la historia (PLAN, hito 1B) como datos: cambiar un chiste o una pose es cambiar una línea.
@@ -138,15 +138,8 @@ export const READING_LAYERS = inBathroom({ y: LETTER_Y.reading }).flatMap((layer
       : [],
 );
 
-/** Leyendo, el libro alto le tapa el bigote; cuando te ve, lo baja. */
-const BOOK_Y = { reading: 376, lowered: 404 };
-
-/** En el baño, con la puerta abierta, leyendo en el libro lo que acaba de contar. */
-const withBook = (book: { y: number; fromY?: number }): Layer[] => [
-  { kind: 'backdrop', texture: BATHROOM_TEXTURE, y: 0 },
-  { kind: 'sprite', texture: PANSIN_POSES.toilet, x: 480, y: 508 },
-  { kind: 'book', x: 476, ...book },
-];
+/** Leyendo, el libro alto le tapa el bigote; cuando te ve, lo apoya en el mostrador. */
+const BOOK_Y = { reading: 312, lowered: 346 };
 
 /** Con los brazos abiertos la imagen es más ancha: se corrige para que la cabeza no se mueva. */
 const ARMS_OFFSET = -4;
@@ -197,6 +190,14 @@ const lesson = (id: string, text: string, points: Lesson): StoryStep => ({
   text,
   lesson: points,
 });
+
+/** Sigue tras el mostrador, leyendo en el libro lo que acaba de contar. */
+const withBook = (book: { y: number; fromY?: number; turnPage?: boolean }): Layer[] => [
+  ...emptyShop(),
+  { kind: 'sprite', texture: PANSIN_POSES.calm, x: 480, y: OUT_OF_BATHROOM.pansin.y },
+  { kind: 'backdrop', texture: EMPTY_SHOP_TEXTURE, y: 0, fromY: EMPTY_SHOP_COUNTER_Y },
+  { kind: 'book', x: 478, ...book },
+];
 
 /** Dónde se ve cada viñeta. */
 export const PANEL_RECT: Rect = { x: 160, y: 26, width: 640, height: 360 };
@@ -254,10 +255,7 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'fin-libro',
-    layers: [
-      ...withBook({ y: BOOK_Y.reading }).slice(0, 2),
-      { kind: 'book', x: 476, y: BOOK_Y.reading, turnPage: true },
-    ],
+    layers: withBook({ y: BOOK_Y.reading, turnPage: true }),
     text: story.bookEnd,
   },
   {
@@ -266,7 +264,7 @@ export const STORY_STEPS: readonly StoryStep[] = [
     layers: withBook({ y: BOOK_Y.lowered, fromY: BOOK_Y.reading }),
     text: story.offer,
     options: [story.no, story.justBread],
-    bubble: { rect: BATHROOM_QUESTION },
+    bubble: { rect: COUNTER_QUESTION },
   },
   { kind: 'show', id: 'a-currar', layers: withBook({ y: BOOK_Y.lowered }), text: story.toWork },
   {

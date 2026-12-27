@@ -28,7 +28,8 @@ export const signItems = (saved: boolean): SignId[] =>
 
 /** La columna de carteles, a la izquierda de la casa; el primero, la opción principal, más grande. */
 const SIGNS = { x: 20, main: { width: 240, height: 96 }, rest: { width: 216, height: 88 }, gap: 8 };
-const SIGNS_BOTTOM = 536;
+/** Con dos carteles quedan a la altura de la fachada; con tres (partida guardada), llegan más abajo. */
+const SIGNS_BOTTOM = 512;
 
 export function signRects(count: number): Rect[] {
   const { x, main, rest, gap } = SIGNS;

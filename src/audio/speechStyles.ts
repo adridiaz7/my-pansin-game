@@ -63,13 +63,16 @@ export const SPEECH_STYLES: Readonly<Record<VoiceId, SpeechStyle>> = {
   enanos: style('enanos', 8, 310, { tension: 0.7 }),
 };
 
-/** Lo que eligió el autor en la mesa de voces (2026-12-25). Los clientes, con sus valores de partida. */
+/**
+ * Lo que eligió el autor en la mesa de voces (2026-12-25). La velocidad, a 1 en todas desde el 2026-12-27: quiere
+ * que hablen con la misma cadencia. Los clientes, con sus valores de partida.
+ */
 export const VOICE_SETTINGS: Readonly<Partial<Record<VoiceId, VoiceSettings>>> = {
-  alcalde: { velocidad: 1.4, tono: 1 },
-  dormilon: { velocidad: 1.1, tono: 0.8 },
-  bohemio: { velocidad: 1.15, tono: 1.05 },
-  escritor: { velocidad: 1.15, tono: 0.9 },
-  gigante: { velocidad: 0.9, tono: 0.85 },
-  pirata: { velocidad: 1.1, tono: 0.8 },
+  alcalde: { velocidad: 1, tono: 1 },
+  dormilon: { velocidad: 1, tono: 0.8 },
+  bohemio: { velocidad: 1, tono: 1.05 },
+  escritor: { velocidad: 1, tono: 0.9 },
+  gigante: { velocidad: 1, tono: 0.85 },
+  pirata: { velocidad: 1, tono: 0.8 },
   pansin: { velocidad: 1, tono: 1.6 },
 };

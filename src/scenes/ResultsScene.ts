@@ -2,7 +2,14 @@ import * as Phaser from 'phaser';
 import type { GameAudio } from '../audio/gameAudio';
 import { MOMENTS } from '../audio/moments';
 import type { Mouth } from '../audio/talk';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH, STORY_DAYS } from '../config';
+import {
+  COLORS,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  MAX_GAME_WIDTH,
+  RENDER_SCALE,
+  STORY_DAYS,
+} from '../config';
 import type { DaySummary } from '../core/day';
 import { ransomPrice } from '../core/ransom';
 import { es } from '../i18n/es';
@@ -33,9 +40,10 @@ export interface ResultsData {
   onNext(): void;
 }
 
-/** El del final triste le sirve igual para lamentar un mal día. */
-const SAD = 'final_pansin_llora';
-/** Aplaude: las manos separadas y juntas. `head`: dónde tiene la cabeza cada dibujo, para que no baile. */
+/**
+ * Lo que hace Pansin según el día, en dos dibujos que se turnan: aplaude, o llora y se suena los mocos. `head`: dónde
+ * tiene la cabeza cada uno, para que no baile al cambiar.
+ */
 const CLAP = {
   poses: [
     { key: 'final_pansin_aplaude_1', head: 0.51 },
@@ -43,6 +51,18 @@ const CLAP = {
   ],
   everyMs: 150,
 };
+const SOB = {
+  poses: [
+    { key: 'final_pansin_solloza_1', head: 0.5 },
+    { key: 'final_pansin_solloza_2', head: 0.5 },
+  ],
+  /** Lo que llora y lo que se suena. */
+  lastsMs: [2300, 1100] as const,
+  /** Un hipido: sube los hombros de golpe y los suelta. */
+  hiccupMs: 420,
+};
+/** Las lágrimas: de dónde salen, a cada lado de la nariz y desde sus pies, y cómo caen. */
+const TEARS = { x: 19, y: -243, everyMs: 260, fallMs: 700, drop: 120, out: 46, color: 0x9fd4ee };
 
 /** La evaluación de Pansin al cerrar el día. */
 export class ResultsScene extends Phaser.Scene {
@@ -102,16 +122,17 @@ export class ResultsScene extends Phaser.Scene {
     signText(this, right, foot, `${money(summary.potEnd)} / ${money(price)}`, 19).setOrigin(1, 0.5);
     drawBar(back, { x: left, y: foot + 14, width: width - 52, height: 17 }, summary.potEnd / price);
 
-    const pansin = drawPansin(this, PANSIN_AT, passed ? CLAP.poses[0]!.key : SAD, () =>
+    const pansin = drawPansin(this, PANSIN_AT, (passed ? CLAP : SOB).poses[0]!.key, () =>
       data.mouth(),
     );
-    if (passed) this.applaud(pansin, summary.stars === 3 ? 24 : 10);
+    if (!passed) this.sob(pansin);
+    else this.applaud(pansin, summary.stars === 3 ? 24 : 10);
     drawSpeech(this, VERDICT.rect, VERDICT.tail, verdict(summary), 20);
 
     const buttons = resultButtons(report !== undefined);
-    button(this, buttons.repeat, es.day.repeat);
+    button(this, buttons.repeat, es.day.repeat, false);
     button(this, buttons.next, day === STORY_DAYS ? es.day.toEnding : es.day.next);
-    const copy = buttons.copy && button(this, buttons.copy, es.day.copy);
+    const copy = buttons.copy && button(this, buttons.copy, es.day.copy, false);
 
     const audio = this.registry.get('audio') as GameAudio;
     audio.play(summary.outcome === 'passed' ? MOMENTS.dayPassed : MOMENTS.dayFailed);
@@ -123,6 +144,8 @@ export class ResultsScene extends Phaser.Scene {
       if (isInside(position, buttons.repeat)) data.onRepeat();
       else if (isInside(position, buttons.next)) data.onNext();
       else if (buttons.copy && isInside(position, buttons.copy)) {
+        // Se hunde un momento. Los otros dos cambian de pantalla en el acto.
+        this.tweens.add({ targets: [copy!.back, copy!.text], y: '+=4', duration: 70, yoyo: true });
         void copyText(report!, es.day.closeBox).then((result) => {
           if (result === 'copied' && this.scene.isActive()) copy!.text.setText(es.day.copied);
         });
@@ -149,6 +172,43 @@ export class ResultsScene extends Phaser.Scene {
       delay: CLAP.everyMs,
       repeat: claps * 2 - 1,
       callback: () => pose(++beat % 2),
+    });
+  }
+
+  /** Llora a hipidos, con las lágrimas saltando en arco, y de vez en cuando se suena. */
+  private sob(pansin: Phaser.GameObjects.Image): void {
+    const tears = this.add.graphics();
+    const [cry, blow] = SOB.lastsMs;
+    const { x, y, everyMs, fallMs, drop, out, color } = TEARS;
+    const since = this.time.now;
+    const draw = () => {
+      const ms = this.time.now - since;
+      const at = ms % (cry + blow);
+      const crying = at < cry;
+      const { key, head } = SOB.poses[crying ? 0 : 1]!;
+      const beat = Math.abs(Math.sin((at / SOB.hiccupMs) * Math.PI));
+      pansin
+        .setTexture(key)
+        .setOrigin(head, 1)
+        .setScale((1 - 0.012 * beat) / RENDER_SCALE, (1 + 0.02 * beat) / RENDER_SCALE);
+      tears.clear();
+      for (let i = 0; i * everyMs <= fallMs; i++) {
+        const age = (at % everyMs) + i * everyMs;
+        // Las que ya volaban siguen cayendo aunque deje de llorar.
+        const born = at - age;
+        if (born < 0 || born > cry || age > fallMs) continue;
+        const t = age / fallMs;
+        const side = Math.floor(born / everyMs) % 2 ? 1 : -1;
+        const tx = pansin.x + side * (x + out * t);
+        const ty = pansin.y + y + drop * t * t - 22 * Math.sin(t * Math.PI);
+        tears.fillStyle(COLORS.ink).fillCircle(tx, ty, 7.5);
+        tears.fillStyle(color).fillCircle(tx, ty, 5);
+      }
+    };
+    draw();
+    this.events.on(Phaser.Scenes.Events.UPDATE, draw);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.UPDATE, draw);
     });
   }
 

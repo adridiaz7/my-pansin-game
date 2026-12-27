@@ -34,7 +34,7 @@ import { inkText, lineText } from '../ui/day/panelParts';
 import { remainingText } from '../ui/day/dayText';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
-import { BOOK, createBook, createPage, drawTurningPage } from '../ui/story/bookArt';
+import { BOOK, BOOK_SCALE, createBook, createPage, drawTurningPage } from '../ui/story/bookArt';
 import { drawSkipIcon, placeControls } from '../ui/story/controls';
 import { drawHand } from '../ui/story/hand';
 import { drawShade } from '../ui/story/shade';
@@ -539,8 +539,8 @@ export class StoryScene extends Phaser.Scene {
     const page = createPage(this, texture, PANEL_RECT);
     this.objects.push(page);
     const from = { x: page.x, y: page.y };
-    const to = { x: book.x, y: book.y - BOOK.height / 2 };
-    const small = BOOK.width / (PANEL_RECT.width + 80);
+    const to = { x: book.x, y: book.y - (BOOK.height * BOOK_SCALE) / 2 };
+    const small = (BOOK.width * BOOK_SCALE) / (PANEL_RECT.width + 80);
     this.animate(() => {
       const t = Math.min(1, (this.clock.nowMs - this.stepSinceMs) / STORY.zoomOutMs);
       const eased = Phaser.Math.Easing.Sine.InOut(t);
@@ -632,7 +632,7 @@ export class StoryScene extends Phaser.Scene {
   private drawBook({ x, y, fromY, turnPage }: Extract<Layer, { kind: 'book' }>): void {
     // La hoja, antes que el libro: queda detrás.
     if (turnPage) {
-      const page = this.graphics().setPosition(x, y);
+      const page = this.graphics().setPosition(x, y).setScale(BOOK_SCALE);
       const { delayMs, ms } = STORY.pageTurn;
       this.animate(() => {
         drawTurningPage(page, (this.clock.nowMs - this.stepSinceMs - delayMs) / ms);

@@ -502,7 +502,7 @@ export const BOSS_UI = {
   /** Lo que tarda en abrirse la persiana según cómo la abra (`ui/boss/openings.ts`). */
   openMs: { common: 1_100, key: 2_200 },
   /** Al acabar: se ve cómo ha quedado el objeto, vuelve a salir en grande, habla y cae la persiana. */
-  outro: { lookMs: 1_200, enterMs: 300, talkMs: 2_800, closeMs: 900 },
+  outro: { lookMs: 1_200, enterMs: 300, talkMs: 3_200, closeMs: 900 },
   /** El peso de la persiana: rebote, sacudida, onomatopeya de cada golpe y polvo. */
   curtain: { bounceMs: 260, bouncePx: 24, shakePx: 9, shakeMs: 280, burstMs: 280, dustMs: 550 },
   /** Cuando queda menos de esto, el reloj avisa. */
@@ -761,8 +761,8 @@ export const MENU = {
   /** «Historia»: amanece y se lleva el título hacia arriba; la calle se queda para la entrada. */
   dawnMs: 1100,
   fadeMs: 700,
-  dawnColor: 0xf29a5c,
-  dawnAlpha: 0.75,
+  /** El amanecer: cielo azul claro arriba y luz cálida a ras de calle. Un solo color lo teñía todo. */
+  dawn: { sky: 0x3f7fc4, street: 0xf0a868, alpha: 0.62 },
   /** «Infinito», cerrado: cuánto se menea. */
   wobbleMs: 500,
   /** Los ruidos de Pansin: el primero, los huecos entre ellos y lo que dura cada uno. */

@@ -1051,8 +1051,7 @@ export class ShopScene extends Phaser.Scene {
     this.shutter = new ShutterView(this, DEPTH.shutter, OPENINGS[id]);
     // Solo se le echa en falta al primero: después ya se sabe quién viene.
     const first = this.campaign.day === 1 && this.setup.intro;
-    if (first)
-      this.missing = new MissingView(this, DEPTH.client + 0.5, DEPTH.bubble, this.pansinMouth);
+    if (first) this.missing = new MissingView(this, DEPTH.lesson, this.pansinMouth);
     const enterVoice = speechSound(id, cast[id].enter, 'tranquilo');
     this.bossIntro = createBossIntro(
       OPENINGS[id],

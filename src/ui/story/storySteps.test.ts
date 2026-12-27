@@ -14,7 +14,6 @@ import { clientsOn } from '../../core/clients';
 import { REPUTATION_ROLL } from '../day/reputationRoll';
 import { CHIP } from '../day/chip';
 import {
-  BATHROOM_TEXTURE,
   EMPTY_SHOP_TEXTURE,
   LETTER_TEXTURE,
   PANSIN_POSES,
@@ -94,8 +93,8 @@ describe('el guion de la historia', () => {
     };
     expect(pose('bano-mira')).toEqual([PANSIN_POSES.toilet]);
     expect(pose('mostrador')).toEqual([PANSIN_POSES.drama]);
-    expect(pose('vuelta')).toEqual([PANSIN_POSES.toilet]);
-    expect(pose('oferta')).toEqual([PANSIN_POSES.toilet]);
+    expect(pose('vuelta')).toEqual([PANSIN_POSES.calm]);
+    expect(pose('oferta')).toEqual([PANSIN_POSES.calm]);
     expect(pose('huida')).toEqual([PANSIN_POSES.belly]);
   });
 
@@ -111,15 +110,20 @@ describe('el guion de la historia', () => {
     expect(lowered.y).toBeGreaterThan(reading.y);
   });
 
-  it('tras las viñetas lee el libro en el baño, lo baja al mirarte y las viñetas caben dentro', () => {
+  it('tras las viñetas sigue en el mostrador: lee el libro, y lo baja al mirarte', () => {
     const find = (id: string) => STORY_STEPS.find((candidate) => candidate.id === id)!;
     const book = (id: string) => {
       const step = find(id);
       const layers = 'layers' in step ? step.layers : [];
-      expect(layers[0]).toMatchObject({ kind: 'backdrop', texture: BATHROOM_TEXTURE });
+      expect(layers[0]).toMatchObject({ kind: 'backdrop', texture: EMPTY_SHOP_TEXTURE });
       return layers.find((layer) => layer.kind === 'book') as Extract<Layer, { kind: 'book' }>;
     };
-    for (const id of ['vuelta', 'oferta', 'a-currar']) expect(book(id), id).toBeDefined();
+    for (const id of ['vuelta', 'fin-libro', 'oferta', 'a-currar']) {
+      expect(book(id), id).toBeDefined();
+      // Ya había salido del baño: volver a verlo sentado sería un salto.
+      const layers = (find(id) as { layers: Layer[] }).layers;
+      expect(JSON.stringify(layers), id).not.toContain(PANSIN_POSES.toilet);
+    }
     expect(book('oferta').fromY).toBe(book('vuelta').y);
     expect(book('oferta').y).toBeGreaterThan(book('vuelta').y);
     // El plano se aleja desde la última viñeta, y mientras tanto un toque no se salta el texto.
@@ -137,7 +141,7 @@ describe('el guion de la historia', () => {
       }
     }
     const offer = STORY_STEPS.find((step) => step.kind === 'choice')!;
-    // Su silueta en el baño llega hasta x = 620.
+    // Su silueta no llega a x = 620.
     expect(offer.bubble!.rect.x).toBeGreaterThan(620);
     expect(offer.bubble!.rect.x + offer.bubble!.rect.width).toBeLessThanOrEqual(960);
     expect(offer.bubble!.rect.y).toBeGreaterThanOrEqual(SKIP_BUTTON.y + SKIP_BUTTON.height);

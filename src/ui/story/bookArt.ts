@@ -1,5 +1,5 @@
 /**
- * El libro que Pansin lee en el baño, con sus manos encima, y las viñetas como páginas suyas.
+ * El libro que Pansin lee tras el mostrador, con sus manos encima, y las viñetas como páginas suyas.
  */
 import * as Phaser from 'phaser';
 import { COLORS, RENDER_SCALE } from '../../config';
@@ -8,6 +8,8 @@ import { ART } from './anocheLayout';
 
 /** Abierto, visto por fuera. (x, y) de la capa es el centro de su borde de abajo. */
 export const BOOK = { width: 216, height: 188 };
+/** A la escala de Pansin tras el mostrador, que es más pequeño que de cerca. */
+export const BOOK_SCALE = 0.74;
 
 /** Lo que sobresalen las tapas de la página. */
 const COVER = 16;
@@ -41,7 +43,7 @@ export function createBook(
     .setScale(1 / RENDER_SCALE);
   const fingers = scene.add.graphics();
   for (const side of [-1, 1]) drawHand(palms, fingers, side);
-  return scene.add.container(x, y, [palms, cover, fingers]);
+  return scene.add.container(x, y, [palms, cover, fingers]).setScale(BOOK_SCALE);
 }
 
 /** Una mano agarrando el canto: `side` es -1 a la izquierda y 1 a la derecha. */

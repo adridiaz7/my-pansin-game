@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BOSS_UI, DAY_UI, SHOP } from '../../src/config';
+import { speechSound } from '../../src/audio/speech';
 import { es } from '../../src/i18n/es';
 import { readingMs } from '../../src/ui/boss/cinematic';
 import type { ShopScene } from '../../src/scenes/ShopScene';
@@ -24,7 +25,9 @@ type CurtainWindow = Window & {
 const DURATION_MS = 40_000;
 const URL = `/?duracion=${DURATION_MS / 1000}&intro=0&relleno=todo&imprevistos=0&seed=persiana`;
 const { freezeMs, fleeMs, dropMs, silenceMs, knockMs, enterMs } = BOSS_UI.intro;
-const talkMs = readingMs(es.boss.cast.alcalde.enter);
+const { enter } = es.boss.cast.alcalde;
+/** Como en la tienda: lo que tarde en leerse o en decirse, lo que sea más. */
+const talkMs = readingMs(enter, speechSound('alcalde', enter, 'tranquilo').totalS * 1000);
 const OPEN_MS = OPENINGS.alcalde.ms;
 
 const state = (page: Page) =>

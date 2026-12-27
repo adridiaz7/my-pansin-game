@@ -1,9 +1,10 @@
 import * as Phaser from 'phaser';
-import { ANOCHE, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH, MENU, RENDER_SCALE } from '../../config';
+import { ANOCHE, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH, RENDER_SCALE } from '../../config';
 import { es } from '../../i18n/es';
 import { anocheFrame } from './anoche';
 import { comicText } from './anocheArt';
 import { AnocheView } from './AnocheView';
+import { createDawn } from './dawn';
 import type { EntradaFrame, EntradaWord } from './entrada';
 import { EMPTY_SHOP_TEXTURE, READING_LAYERS, PANSIN_POSES } from './storySteps';
 
@@ -44,9 +45,7 @@ export class EntradaView {
         .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
     // La misma calle del título, ya amanecida: así el menú y la historia son un solo plano.
     this.street = new AnocheView(scene);
-    const dawn = cover(MENU.dawnColor)
-      .setBlendMode(Phaser.BlendModes.SCREEN)
-      .setAlpha(MENU.dawnAlpha);
+    const dawn = createDawn(scene);
 
     const layers = (list: typeof READING_LAYERS) =>
       list.map(({ texture, x, y, bottom }) =>
