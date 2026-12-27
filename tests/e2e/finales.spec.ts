@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ENDING } from '../../src/config';
+import { DAY_UI, ENDING } from '../../src/config';
 import { es } from '../../src/i18n/es';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import type { StoryScene } from '../../src/scenes/StoryScene';
+import { resultButtons } from '../../src/ui/day/panelLayout';
+import { endingEndMs } from '../../src/ui/story/ending';
 import { missingImages } from './harness';
 
 /** Los tres finales (GDD §2.1): la calle, la viñeta y el resumen. */
@@ -107,4 +109,30 @@ test('saltar la calle lleva a la viñeta, y saltar la viñeta, al resumen', asyn
   await expect.poll(() => stepId(page)).toBe('final-partial-1');
   await tap(page, 900, 64);
   await expect.poll(() => phase(page)).toBe('weekOver');
+});
+
+test('del resumen del día 7, jefe incluido, se pasa a «Siete noches después» desde el principio', async ({
+  page,
+}) => {
+  test.slow();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?dia=7&duracion=1&bote=3000&jefe=alcalde&relleno=todo&seed=ultimo');
+  await expect.poll(() => phase(page).catch(() => null)).toBe('intro');
+  await page.evaluate(() =>
+    (window as unknown as { __pansin: { playDay(): Promise<void> } }).__pansin.playDay(),
+  );
+  await expect.poll(() => phase(page)).toBe('results');
+  await advance(page, DAY_UI.pressGuardMs + 100);
+  const { next } = resultButtons(true);
+  // Con doble toque, como quien viene con prisa.
+  await tap(page, next.x + next.width / 2, next.y + next.height / 2);
+  await tap(page, next.x + next.width / 2, next.y + next.height / 2);
+  await expect.poll(() => stepId(page)).toBe('final-full');
+  await advance(page, 1200);
+  await page.screenshot({ path: 'tests/e2e/screenshots/final-desde-el-dia-7.png' });
+  expect(await stepId(page)).toBe('final-full');
+  await advance(page, endingEndMs('full'));
+  await expect.poll(() => stepId(page)).toBe('final-full-1');
+  expect(errors).toEqual([]);
 });

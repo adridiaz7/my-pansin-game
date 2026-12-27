@@ -47,7 +47,6 @@ import {
   OPTION_BUBBLES,
   OPTION_BUTTONS,
   OPTION_TAILS,
-  PAIR_SPOTLIGHT,
   POINTERS,
   QUESTION_BOX,
   SPOTLIGHT,
@@ -94,8 +93,6 @@ export interface StoryData {
   onGuidedOrder(step: GuidedStep): void;
   /** true mientras el bocadillo espera a que lo toquen: solo entonces grita Pansin. */
   isWaitingForTap(): boolean;
-  /** Cuántos clientes del pedido guiado se han servido ya: cada uno tiene su pista. */
-  servedCount(): number;
   onFinished(skipped: boolean): void;
 }
 
@@ -124,8 +121,6 @@ export class StoryScene extends Phaser.Scene {
   private talk!: Talk;
   /** Ya se ha dicho la frase del paso. */
   private spoken = false;
-  /** En el pedido guiado, si la pista se veía ya: la dice cada vez que sale. */
-  private hinting = false;
   private lastMs = 0;
   private drawn = '';
   private objects: Phaser.GameObjects.GameObject[] = [];
@@ -137,8 +132,6 @@ export class StoryScene extends Phaser.Scene {
   private hud: { view: Hud; lesson: Lesson } | undefined;
   private hand: Phaser.GameObjects.Graphics | undefined;
   private handY = 0;
-  /** Qué pista está puesta. */
-  private hintIndex = 0;
   private controls: ControlsPlace = 'top';
   /** Lo que se mueve en este paso; van con el reloj del juego, así que la pausa los para. */
   private moves: (() => void)[] = [];
@@ -164,7 +157,7 @@ export class StoryScene extends Phaser.Scene {
     this.cutscene = undefined;
     this.clock = this.registry.get('clock') as Clock;
     this.talk = createTalk(this.audio, () => this.clock.nowMs);
-    this.spoken = this.hinting = false;
+    this.spoken = false;
     this.lastMs = this.clock.nowMs;
     this.drawn = '';
     this.objects = [];
@@ -205,9 +198,9 @@ export class StoryScene extends Phaser.Scene {
     const { step } = this.player;
     if (this.finished || !step || step.kind === 'cutscene') return;
     if (step.kind === 'guidedOrder') {
-      const waiting = this.story.isWaitingForTap();
-      if (waiting && !this.hinting) this.talk.say(pansinLine(step.hints[this.hintIndex]!));
-      this.hinting = waiting;
+      if (this.spoken || !this.story.isWaitingForTap()) return;
+      this.spoken = true;
+      this.talk.say(pansinLine(step.hint));
       return;
     }
     // Con el plano alejándose, el bocadillo aún no se ve.
@@ -221,9 +214,8 @@ export class StoryScene extends Phaser.Scene {
   /** Las de los pasos que vienen, para que estén listas al llegar. */
   private prepareVoices(steps: readonly StoryStep[], from: number): void {
     for (const step of steps.slice(from, from + VOICES_AHEAD)) {
-      const text = 'text' in step ? step.text : undefined;
-      const lines = step.kind === 'guidedOrder' ? step.hints : text ? [text] : [];
-      for (const line of lines) this.talk.prepare(pansinLine(line));
+      const text = step.kind === 'guidedOrder' ? step.hint : 'text' in step && step.text;
+      if (text) this.talk.prepare(pansinLine(text));
     }
   }
 
@@ -359,11 +351,6 @@ export class StoryScene extends Phaser.Scene {
       this.story.onFinished(this.player.skipped);
       return;
     }
-    // Servido uno, la pista del siguiente.
-    if (step.kind === 'guidedOrder' && step.id === this.stepId) {
-      const served = Math.min(this.story.servedCount(), step.hints.length - 1);
-      if (served !== this.hintIndex) this.drawHint(step, served);
-    }
     for (const object of this.hint) {
       (object as Phaser.GameObjects.Image).setVisible(this.story.isWaitingForTap());
     }
@@ -400,7 +387,7 @@ export class StoryScene extends Phaser.Scene {
       this.arrival = { id: step.id, backdrop: LANDS_ON[step.id] ?? '', isNew: false };
       this.drawSkip();
     } else if (step.kind === 'guidedOrder') {
-      this.drawHint(step, 0);
+      this.drawHint(step.hint);
       this.drawSkip();
       this.story.onGuidedOrder(step);
     } else {
@@ -679,16 +666,9 @@ export class StoryScene extends Phaser.Scene {
     return this.hand;
   }
 
-  /** La pista del cliente número `index`: a quién mirar, dónde tocar y lo que dice Pansin. */
-  private drawHint({ clients, hints }: GuidedStep, index: number): void {
-    for (const object of this.hint) object.destroy();
-    this.hintIndex = index;
-    const content = hints[index]!;
-    const waiting = clients.length - index > 1;
-    const lights = [
-      drawShade(this, waiting ? PAIR_SPOTLIGHT : SPOTLIGHT),
-      this.drawPointer(HAND_TIP),
-    ];
+  /** La pista del pedido guiado: a quién mirar, dónde tocar y lo que dice Pansin. */
+  private drawHint(content: string): void {
+    const lights = [drawShade(this, SPOTLIGHT), this.drawPointer(HAND_TIP)];
     const pansin = this.drawTeacher();
     moveMustache(this, pansin, () => this.talk.mouth('pansin'));
     const back = this.add.graphics();

@@ -8,7 +8,7 @@ import { contextoAudio, SAMPLE_RATE } from './zzfxRender';
 export interface SpeechPlayer {
   prepare(key: string, sound: LayeredSound): void;
   /** Si aún se está calculando, suena en cuanto esté, salvo que antes se calle. */
-  say(key: string): void;
+  say(key: string, onStart?: () => void): void;
   hush(): void;
   /** Más bajito mientras se juega. */
   focus(on: boolean): void;
@@ -20,7 +20,7 @@ export function createSpeechPlayer(onDone: () => void): SpeechPlayer {
   const pending = new Map<number, string>();
   let worker: Worker | undefined;
   let nextId = 0;
-  let wanted: string | undefined;
+  let wanted: { key: string; onStart: (() => void) | undefined } | undefined;
   let source: AudioBufferSourceNode | undefined;
   let output: GainNode | undefined;
   let playing = false;
@@ -34,7 +34,7 @@ export function createSpeechPlayer(onDone: () => void): SpeechPlayer {
     source = undefined;
   }
 
-  function start(buffer: AudioBuffer): void {
+  function start(buffer: AudioBuffer, onStart?: () => void): void {
     const ctx = contextoAudio();
     if (!output) {
       // La salida general ya lleva el volumen de los efectos: aquí se cambia por el de las voces.
@@ -53,6 +53,9 @@ export function createSpeechPlayer(onDone: () => void): SpeechPlayer {
     };
     now.start();
     source = now;
+    // Una sola vez.
+    wanted = undefined;
+    onStart?.();
   }
 
   function received({ data }: MessageEvent<RenderResponse>): void {
@@ -62,7 +65,7 @@ export function createSpeechPlayer(onDone: () => void): SpeechPlayer {
     const buffer = contextoAudio().createBuffer(1, data.samples.length, SAMPLE_RATE);
     buffer.copyToChannel(data.samples, 0);
     ready.set(key, buffer);
-    if (wanted === key) start(buffer);
+    if (wanted?.key === key) start(buffer, wanted.onStart);
   }
 
   return {
@@ -76,11 +79,11 @@ export function createSpeechPlayer(onDone: () => void): SpeechPlayer {
       pending.set(request.id, key);
       worker.postMessage(request);
     },
-    say(key) {
+    say(key, onStart) {
       hush();
-      wanted = key;
+      wanted = { key, onStart };
       const buffer = ready.get(key);
-      if (buffer) start(buffer);
+      if (buffer) start(buffer, onStart);
     },
     hush,
     focus(on) {

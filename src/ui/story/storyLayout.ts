@@ -61,9 +61,6 @@ export const TEACHER_TAIL: Point = { x: 758, y: 352 };
 export const TEACHER_BOX: Rect = { x: 210, y: 256, width: 465, height: 146 };
 export const SHOUT_BOX: Rect = { x: 270, y: 290, width: 400, height: 84 };
 
-/** En la práctica, los dos clientes. */
-export const PAIR_SPOTLIGHT: Rect = { x: 92, y: 8, width: 404, height: 112 };
-
 /** El tutorial sobre el marcador de verdad: qué se ilumina y dónde señala la mano, desde abajo. */
 export const POINTERS = {
   reputation: { light: { x: 6, y: 8, width: 82, height: 92 }, hand: { x: 47, y: 104 } },

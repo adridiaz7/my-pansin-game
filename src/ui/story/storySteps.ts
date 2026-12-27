@@ -85,13 +85,13 @@ export type StoryStep =
       /** Dónde va la pregunta, si no es en el sitio de siempre. */
       bubble?: Bubble;
     }
-  /** Pedidos de verdad, con la tienda debajo. Una pista por cliente. */
+  /** Un pedido de verdad, con la tienda debajo. */
   | {
       kind: 'guidedOrder';
       id: string;
-      clients: readonly ClientTypeId[];
+      client: ClientTypeId;
       product: ProductId;
-      hints: readonly string[];
+      hint: string;
     };
 
 /** Pansin de cuerpo entero. Las tres de pie miden lo mismo, para que no dé saltos al cambiar. */
@@ -270,9 +270,9 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'guidedOrder',
     id: 'pedido',
-    clients: ['abuela'],
+    client: 'abuela',
     product: 'pan_rebanadas',
-    hints: [story.hint],
+    hint: story.hint,
   },
   lesson('reputacion', story.reputation, {
     points: 'reputation',
@@ -293,11 +293,10 @@ export const STORY_STEPS: readonly StoryStep[] = [
     streak: 3,
   }),
   {
-    kind: 'guidedOrder',
-    id: 'practica',
-    clients: ['monja', 'luchador'],
-    product: 'pan_rebanadas',
-    hints: story.practice,
+    kind: 'show',
+    id: 'paciencia',
+    layers: inShop(),
+    text: story.patience,
   },
   {
     kind: 'show',

@@ -7,16 +7,16 @@ import { createOrderRunner, type StepRequest } from '../shop/orderRunner';
 import { createGuidedOrder } from './guidedOrder';
 
 /** La tienda y el camarero de verdad; el lanzador solo apunta lo que se le pide. */
-function setup(customers = 1) {
+function setup() {
   const bus = createEventBus<ShopEvents>();
   const shop = createShop({
     bus,
     rng: createRng('guiado'),
     canChooseCustomer: false,
-    clientTypes: customers === 1 ? ['abuela'] : ['monja', 'luchador'],
+    clientTypes: ['abuela'],
     products: ['pan_rebanadas'],
   });
-  const guided = createGuidedOrder(shop, bus, customers);
+  const guided = createGuidedOrder(shop, bus);
   const launched: StepRequest[] = [];
   const launcher = {
     busy: false,
@@ -95,40 +95,5 @@ describe('el pedido guiado', () => {
     t.start();
     expect(t.guided.resolveStep(999, false)).toBe(false);
     expect(t.finish(true)).toBe('done');
-  });
-});
-
-describe('la práctica, con dos clientes', () => {
-  const pair = () => {
-    const t = setup(2);
-    t.start();
-    return t;
-  };
-
-  it('ya están los dos y no entra nadie más', () => {
-    const t = pair();
-    expect(t.shop.customers.map(({ type }) => type).sort()).toEqual(['luchador', 'monja']);
-    t.runner.tick(60_000);
-    expect(t.shop.customers).toHaveLength(2);
-  });
-
-  it('se les agria la cara, pero nunca se van', () => {
-    const t = pair();
-    expect(t.shop.customers.every(({ mood }) => mood === 'calm')).toBe(true);
-    t.runner.tick(10 * 60_000);
-    expect(t.shop.customers.some(({ mood }) => mood === 'angry')).toBe(true);
-    expect(t.shop.customers.every(({ patienceRatio }) => patienceRatio > 0.1)).toBe(true);
-  });
-
-  it('servido el primero, pasa el segundo; y con él se acaba', () => {
-    const t = pair();
-    t.runner.tick(60_000);
-    expect(t.finish(false)).toBe('retry');
-    expect(t.finish(true)).toBe('done');
-    expect(t.shop.customers).toHaveLength(1);
-    t.start();
-    expect(t.finish(true)).toBe('done');
-    expect(t.served).toHaveLength(2);
-    expect(t.shop.customers).toEqual([]);
   });
 });

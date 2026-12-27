@@ -39,7 +39,8 @@ export interface AudioBackend {
   stopAll(): void;
   /** Va calculando una frase para que esté lista al pedirla. */
   prepareSpeech(key: string, sound: LayeredSound): void;
-  say(key: string): void;
+  /** `onStart`: empieza a oírse; si aún se estaba calculando, tarda. */
+  say(key: string, onStart?: () => void): void;
   hush(): void;
   /** Pone o reanuda un tema; `null` lo apaga. */
   playMusic(title: string | null): void;
@@ -59,8 +60,11 @@ export interface GameAudio {
   cut(): void;
   /** Prepara lo que dirá alguien. `undefined` (una voz sin conectar) no hace nada. */
   prepareSpeech(key: string, sound: LayeredSound | undefined): void;
-  /** Dice algo ya preparado, callando a quien hablara. */
-  say(key: string): void;
+  /**
+   * Dice algo ya preparado, callando a quien hablara. `onStart`: empieza a oírse. Sin sonido se avisa en
+   * el acto, para que la boca se mueva igual.
+   */
+  say(key: string, onStart?: () => void): void;
   hush(): void;
   /** Se está jugando un microjuego: que se oiga lo que hace el jugador. */
   focus(on: boolean): void;
@@ -158,9 +162,9 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
       prepared.add(key);
       backend.prepareSpeech(key, sound);
     },
-    say(key) {
-      if (muted || !unlocked || !prepared.has(key)) return;
-      backend.say(key);
+    say(key, onStart) {
+      if (muted || !unlocked || !prepared.has(key)) return onStart?.();
+      backend.say(key, onStart);
     },
     hush() {
       backend.hush();
@@ -229,7 +233,10 @@ export function createSilentBackend() {
     load: (name: string) => void backend.loaded.push(name),
     stopAll: () => void backend.stops++,
     prepareSpeech: (key: string) => void backend.prepared.push(key),
-    say: (key: string) => void backend.said.push(key),
+    say: (key: string, onStart?: () => void) => {
+      backend.said.push(key);
+      onStart?.();
+    },
     hush: () => void backend.hushes++,
     playMusic: (title: string | null) => void (backend.playing = title),
     pauseMusic: () => void (backend.playing = null),

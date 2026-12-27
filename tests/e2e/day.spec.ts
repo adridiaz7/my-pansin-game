@@ -20,7 +20,7 @@ import { unlockedOn } from '../../src/core/unlocks';
 import { es } from '../../src/i18n/es';
 import { daySeed, repeatDay, startCampaign, type Campaign } from '../../src/ui/day/campaign';
 import { RESTART_BUTTON, RESTART_CONFIRM, resultButtons } from '../../src/ui/day/panelLayout';
-import { BUBBLE } from '../../src/ui/shop/queueLayout';
+import { BUBBLE, slotRect } from '../../src/ui/shop/queueLayout';
 import { SKIP_BUTTON } from '../../src/ui/story/storyLayout';
 import { offeredProducts, openGame, skipEnding } from './harness';
 
@@ -368,6 +368,11 @@ test('sin papel: los rollos se lanzan tocándolos, y si no llegan se gasta el de
     hud: { big: es.day.paper },
   });
   await shot(page, '15-sin-papel');
+  // Ni el cliente, ni su bocadillo, ni tocar fuera, ni las teclas se saltan el encargo.
+  for (const at of [center(BUBBLE), center(slotRect(0)), { x: 900, y: 500 }]) await tap(page, at);
+  for (const key of ['Space', 'Enter', 'Escape', 'KeyA']) await page.keyboard.press(key);
+  await advance(page, 300);
+  expect(await state(page)).toMatchObject({ ordering: null, paperLeft: PAPER.rolls });
   for (let i = 0; i < PAPER.rolls; i++) {
     await tap(page, center(paperRect(i, PAPER.rolls)));
     // Tocar dos veces el mismo no cuenta doble.

@@ -656,11 +656,7 @@ export const es = {
     justBread: 'Solo quiero comprar una baguette',
     toWork: 'Me la suda, a currar.',
     hint: '¡Toca aquí, joder!',
-    /** La práctica con dos clientes: antes del primero y antes del segundo. */
-    practice: [
-      'Ahora vienen dos. Al que espera se le va poniendo roja la cara. Si se cabrea, se pira.',
-      'Se está cabreando. ¡Corre, que se pira!',
-    ],
+    patience: 'Al que espera se le va poniendo roja la cara. Si se cabrea, se pira.',
     reputation:
       '¿Ves esto? Es la reputación de la tienda. Si la cagas, se pierde. Y sin papel, nos vamos a la mierda.',
     /** Si cambian el objetivo o la duración (`DAY`), cambia la frase: un test lo recuerda. */

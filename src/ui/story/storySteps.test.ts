@@ -10,7 +10,6 @@ import {
   STORY_CONTROLS,
   TEXT_BOX,
 } from './storyLayout';
-import { clientsOn } from '../../core/clients';
 import { REPUTATION_ROLL } from '../day/reputationRoll';
 import { CHIP } from '../day/chip';
 import {
@@ -48,7 +47,7 @@ describe('el guion de la historia', () => {
       'reputacion',
       'objetivo',
       'racha',
-      'practica',
+      'paciencia',
       'huida',
       'portazo-final',
       'calma',
@@ -74,6 +73,7 @@ describe('el guion de la historia', () => {
       '¿Ves esto? Es la reputación de la tienda. Si la cagas, se pierde. Y sin papel, nos vamos a la mierda.',
       '2.000.000 monedas al día… Sí, la inflación está fatal. Tienes 3 minutos, después cerramos. No estoy para tanto trote.',
       '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
+      'Al que espera se le va poniendo roja la cara. Si se cabrea, se pira.',
       'Ale, pues ya sabes. ¡ME CAGO!',
       'Mi pobre Eloise, qué pena más grande.',
       'Ella me hacía el café por las mañanas. Negro como su bigote.',
@@ -187,21 +187,16 @@ describe('el guion de la historia', () => {
     expect(offer).toMatchObject({ options: ['No, la verdad', 'Solo quiero comprar una baguette'] });
   });
 
-  it('se aprende sirviendo: primero la abuela sola y luego dos a la vez', () => {
-    const guided = STORY_STEPS.filter((step) => step.kind === 'guidedOrder');
-    expect(guided).toEqual([
+  it('se aprende sirviendo un solo pedido, el de la abuela', () => {
+    expect(STORY_STEPS.filter((step) => step.kind === 'guidedOrder')).toEqual([
       {
         kind: 'guidedOrder',
         id: 'pedido',
-        clients: ['abuela'],
+        client: 'abuela',
         product: 'pan_rebanadas',
-        hints: [es.story.hint],
+        hint: es.story.hint,
       },
-      expect.objectContaining({ id: 'practica', product: 'pan_rebanadas' }),
     ]);
-    for (const { clients, hints } of guided) expect(hints).toHaveLength(clients.length);
-    // Los de la práctica ya salen el primer día.
-    for (const type of guided[1]!.clients) expect(clientsOn(1)).toContain(type);
   });
 
   it('tras el mostrador, Pansin habla en la tienda de verdad y el mostrador le tapa las piernas', () => {

@@ -805,11 +805,3 @@ export const PORTAZO = {
   /** Frente a la puerta cerrada. */
   camera: { x: 836, y: 215, zoom: 2.6 },
 };
-
-/** El segundo pedido de la historia: dos a la vez, para ver qué le pasa al que espera. */
-export const PRACTICE = {
-  /** La paciencia corre más que en un día, para que dé tiempo a verle cambiar la cara… */
-  patienceSpeed: 2,
-  /** …pero se para aquí: enfadado, y sin llegar a irse. */
-  patienceFloor: 0.2,
-};

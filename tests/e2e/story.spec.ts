@@ -174,33 +174,12 @@ test('la historia entera: se falla tres veces el pedido, se sirve y empieza el d
   await advance(page, SETTLE_MS);
   await shot(page, '15-reputacion');
   await tap(page, ANYWHERE);
-  for (const id of ['objetivo', 'racha']) {
+  for (const id of ['objetivo', 'racha', 'paciencia']) {
     await expect.poll(() => stepId(page)).toBe(id);
     await advance(page, SETTLE_MS);
     await shot(page, `15-${id}`);
     await tap(page, ANYWHERE);
   }
-  // La práctica: dos a la vez. Se les agria la cara, pero no se van por mucho que se tarde.
-  await expect.poll(() => stepId(page)).toBe('practica');
-  await advance(page, 3000);
-  await expect.poll(async () => (await shop(page)).bubble).toBe(true);
-  await shot(page, '15-practica-1');
-  await advance(page, 5 * 60_000);
-  const pair = (await shop(page)).customers;
-  expect(pair).toHaveLength(2);
-  expect(pair.some(({ mood }) => mood === 'angry')).toBe(true);
-  await tap(page, center(BUBBLE));
-  await expect.poll(() => microgamePhase(page)).toBe('playing');
-  await tap(page, STAND_IN.success);
-  await expect
-    .poll(async () => {
-      await advance(page, 400);
-      const { bubble, ordering, customers } = await shop(page);
-      return bubble && ordering === null && customers.length === 1;
-    })
-    .toBe(true);
-  await shot(page, '15-practica-2');
-  await serveAll(page, 'practica');
   await expect.poll(() => stepId(page)).toBe('huida');
   await advance(page, SETTLE_MS);
   await shot(page, '16-huida');

@@ -3,6 +3,9 @@ import type { InputManager } from '../ui/InputManager';
 import { viewedInput } from '../ui/scopedInput';
 import type { MicrogameScene } from '../scenes/MicrogameScene';
 import type { ShopScene } from '../scenes/ShopScene';
+import { PAPER } from '../config';
+import type { Rect } from '../ui/coords';
+import { paperRect } from '../ui/shop/paperLayout';
 import { BUBBLE } from '../ui/shop/queueLayout';
 
 /** Un fotograma simulado. */
@@ -26,8 +29,8 @@ export async function playDay(game: Phaser.Game): Promise<void> {
   const input = game.registry.get('input') as InputManager;
   const frame = () =>
     new Promise<void>((done) => game.events.once(Phaser.Core.Events.POST_STEP, done));
-  const tap = () => {
-    const position = { x: BUBBLE.x + BUBBLE.width / 2, y: BUBBLE.y + BUBBLE.height / 2 };
+  const tap = ({ x, y, width, height }: Rect = BUBBLE) => {
+    const position = { x: x + width / 2, y: y + height / 2 };
     input.pointerDown({ ...position, pointerId: 1 });
     input.pointerUp({ ...position, pointerId: 1 });
   };
@@ -37,14 +40,16 @@ export async function playDay(game: Phaser.Game): Promise<void> {
   await frame();
 
   for (let i = 0; i < MAX_STEPS; i++) {
-    const { phase, ordering, bubble } = shop().snapshot();
+    const { phase, ordering, bubble, paperLeft } = shop().snapshot();
     if (phase === 'results') break;
     const active = game.scene.isActive('microgame');
     if (phase === 'intro' || phase === 'bossIntro') tap();
     else if (active && microgame().phase === 'playing') {
       microgame().instance!.testHooks.playToWin(viewedInput(input, microgame().plan.view));
     } else if (phase === 'boss') shop().bossGame?.playToWin(input);
-    else if (phase === 'service' && ordering === null && bubble) tap();
+    else if (phase === 'service' && ordering === null && paperLeft > 0) {
+      tap(paperRect(paperLeft - 1, PAPER.rolls));
+    } else if (phase === 'service' && ordering === null && bubble) tap();
 
     shop().tick(STEP_MS);
     if (active) microgame().tick();
