@@ -662,7 +662,7 @@ export const es = {
     reputation:
       '¿Ves esto? Es la reputación de la tienda. Si la cagas, se pierde. Y sin papel, nos vamos a la mierda.',
     /** Si cambian el objetivo o la duración (`DAY`), cambia la frase: un test lo recuerda. */
-    goal: 'Dos millones de monedas al día… Sí, la inflación está fatal. Tienes tres minutos, después cerramos. No estoy para tanto trote.',
+    goal: 'Dos millones de peñipuntos al día… Sí, la inflación está fatal. Tienes tres minutos, después cerramos. No estoy para tanto trote.',
     streak:
       '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
     run: 'Ale, pues ya sabes. ¡ME CAGO!',

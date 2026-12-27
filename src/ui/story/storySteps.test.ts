@@ -71,7 +71,7 @@ describe('el guion de la historia', () => {
       'Oye, chaval… ¿Te importaría ayudarme?',
       'Me la suda, a currar.',
       '¿Ves esto? Es la reputación de la tienda. Si la cagas, se pierde. Y sin papel, nos vamos a la mierda.',
-      'Dos millones de monedas al día… Sí, la inflación está fatal. Tienes tres minutos, después cerramos. No estoy para tanto trote.',
+      'Dos millones de peñipuntos al día… Sí, la inflación está fatal. Tienes tres minutos, después cerramos. No estoy para tanto trote.',
       '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
       'Al que espera se le va poniendo roja la cara. Si se cabrea, se pira.',
       'Ale, pues ya sabes. ¡ME CAGO!',
