@@ -38,16 +38,11 @@ const line = (width: number, ...values: number[]): Shape => ({
 const cut = (shape: Shape): Shape => ({ ...shape, cut: true });
 
 export interface Art {
-  /** El color de la carta; en el sueño, todos salen del mismo. */
-  color: number;
   shapes: readonly Shape[];
-  /** Adornos que solo se ven en la carta: rayas de tinta y ojos. */
-  detail?: readonly Shape[];
 }
 
 export const BODY_ART: Readonly<Record<Body, Art>> = {
   cruasan: {
-    color: 0xe0a040,
     // Una media luna de cinco bollos, cada vez más pequeños, con las puntas hacia abajo.
     shapes: [
       ellipse(0, -6, 19, 27),
@@ -59,15 +54,8 @@ export const BODY_ART: Readonly<Record<Body, Art>> = {
       poly(49, 10, 50, 36, 36, 26, 30, 18),
       cut(ellipse(0, 36, 25, 20)),
     ],
-    detail: [
-      line(3, -13, -27, -18, -8, -14, 13),
-      line(3, 13, -27, 18, -8, 14, 13),
-      line(3, -31, -15, -34, 2, -29, 18),
-      line(3, 31, -15, 34, 2, 29, 18),
-    ],
   },
   tetera: {
-    color: 0x6f9fb0,
     shapes: [
       ellipse(0, 10, 32, 30),
       poly(20, 4, 52, -26, 55, -18, 30, 24),
@@ -76,28 +64,22 @@ export const BODY_ART: Readonly<Record<Body, Art>> = {
       circle(0, -32, 8),
       poly(-20, 34, 20, 34, 24, 44, -24, 44),
     ],
-    detail: [line(3, -20, -13, 20, -13)],
   },
   pez: {
-    color: 0xd97a5a,
     shapes: [
       ellipse(-10, 0, 36, 26),
       poly(18, 0, 50, -30, 42, 0, 50, 30),
       poly(-20, -22, 4, -40, 8, -20),
     ],
-    detail: [circle(-30, -6, 4), line(3, -16, -18, -10, 0, -16, 18)],
   },
   calcetin: {
-    color: 0xc95c8a,
     shapes: [
       poly(-20, -46, 14, -46, 14, 6, -20, 12),
       line(32, -3, 4, -6, 24, 30, 32),
       circle(31, 31, 16),
     ],
-    detail: [line(4, -20, -32, 14, -32), line(4, -20, -22, 14, -22)],
   },
   paraguas: {
-    color: 0x8a6fb0,
     shapes: [
       poly(-52, 0, -46, -22, -30, -38, 0, -46, 30, -38, 46, -22, 52, 0),
       cut(circle(-35, 8, 14)),
@@ -105,10 +87,8 @@ export const BODY_ART: Readonly<Record<Body, Art>> = {
       cut(circle(35, 8, 14)),
       line(7, 0, -52, 0, 36, -6, 46, -18, 44, -20, 34),
     ],
-    detail: [line(3, -17, -5, 0, -44), line(3, 17, -5, 0, -44)],
   },
   cactus: {
-    color: 0x6f9a4a,
     shapes: [
       line(24, 0, 38, 0, -36),
       circle(0, -36, 12),
@@ -118,10 +98,8 @@ export const BODY_ART: Readonly<Record<Body, Art>> = {
       circle(30, -30, 7),
       poly(-24, 32, 24, 32, 17, 50, -17, 50),
     ],
-    detail: [line(3, 0, -34, 0, 30), line(3, -22, 32, 22, 32)],
   },
   pato: {
-    color: 0xe8c840,
     shapes: [
       ellipse(6, 20, 40, 26),
       circle(-18, -18, 22),
@@ -129,20 +107,16 @@ export const BODY_ART: Readonly<Record<Body, Art>> = {
       poly(30, 4, 52, -8, 44, 24),
       poly(-30, -4, -6, -4, 4, 14, -26, 14),
     ],
-    detail: [circle(-22, -24, 4), line(3, 2, 14, 16, 30, 34, 16)],
   },
   zapato: {
-    color: 0xa0603a,
     shapes: [
       poly(-46, -30, -16, -30, -8, -6, 20, 2, 46, 8, 52, 22, 52, 30, -46, 30),
       circle(40, 20, 12),
       poly(-46, 28, -22, 28, -22, 42, -46, 42),
       poly(-22, 28, 52, 28, 50, 36, -22, 36),
     ],
-    detail: [line(3, -20, -14, -4, -20), line(3, -14, -4, 2, -10), line(3, -46, 28, 52, 28)],
   },
   llave: {
-    color: 0xd8b040,
     shapes: [
       circle(-28, 0, 24),
       cut(circle(-28, 0, 11)),
@@ -152,25 +126,20 @@ export const BODY_ART: Readonly<Record<Body, Art>> = {
     ],
   },
   seta: {
-    color: 0xc0503a,
     shapes: [
       ellipse(0, -10, 48, 34),
       cut(poly(-56, 0, 56, 0, 56, 30, -56, 30)),
       poly(-15, -2, 15, -2, 21, 44, -21, 44),
     ],
-    detail: [circle(-22, -22, 7), circle(8, -32, 6), circle(26, -14, 5)],
   },
   sombrero: {
-    color: 0x5a5a6a,
     shapes: [
       poly(-28, -40, 28, -40, 24, 22, -24, 22),
       ellipse(0, -40, 28, 7),
       ellipse(0, 25, 52, 10),
     ],
-    detail: [line(8, -23, 10, 23, 10)],
   },
   gafas: {
-    color: 0x4a8a8a,
     shapes: [
       circle(-27, 6, 23),
       circle(27, 6, 23),
@@ -183,6 +152,7 @@ export const BODY_ART: Readonly<Record<Body, Art>> = {
   },
 };
 
+/** De qué color es lo que une cada añadido con el objeto: el de su dibujo. */
 export const PART_COLOR: Readonly<Record<Part, number>> = {
   patas: 0xd98a30,
   alas: 0x9cc0d0,
@@ -249,13 +219,19 @@ interface Crown {
   spread: number;
 }
 
-function crownOf(body: readonly Shape[]): Crown {
+export function crownOf(body: readonly Shape[]): Crown {
   const { left, right, top } = boundsOf(body);
   let [from, to] = [Infinity, -Infinity];
   for (let x = left; x <= right; x++)
     for (let y = top; y <= top + 14; y += 2)
       if (covers(body, x, y)) [from, to] = [Math.min(from, x), Math.max(to, x)];
   return { x: (from + to) / 2, spread: Math.min(1, Math.max(0.6, (to - from) / 48)) };
+}
+
+/** Lo que ocupa cada mitad de un añadido: la izquierda y la derecha. */
+export function sidesOf(shapes: readonly Shape[]): ReturnType<typeof boundsOf>[] {
+  const half = shapes.length / 2;
+  return [shapes.slice(0, half), shapes.slice(half)].map(boundsOf);
 }
 
 /** El añadido solo, para su carta: con el hueco de un cuerpo imaginario en medio. */
@@ -291,7 +267,7 @@ function surface(
 }
 
 /** Lo que une cada añadido con el objeto, para que ninguno flote aunque la forma no llegue hasta él. */
-function joints(part: Part, body: readonly Shape[]): Shape[] {
+export function joints(part: Part, body: readonly Shape[]): Shape[] {
   const { left, right, top, bottom } = boundsOf(body);
   const middle = (top + bottom) / 2;
   const join = (width: number, x: number, y: number, to: Point) =>

@@ -10,6 +10,7 @@ import {
   CLOUD_COLOR,
   addClock,
   addJar,
+  CARD_ART_SCALE,
   cardTexture,
   addCloud,
   addCoin,
@@ -142,7 +143,7 @@ export class SleeperView {
     this.coinLabel = sticker(15).setPosition(COIN.x, COIN.y + COIN.r + 16);
     this.cards = Array.from({ length: MAX_CARDS }, () => {
       const back = graphics();
-      const picture = scene.add.image(0, -12, '__DEFAULT').setScale(1 / RENDER_SCALE);
+      const picture = scene.add.image(0, -12, '__DEFAULT').setScale(CARD_ART_SCALE);
       const name = text(15).setY(52);
       return { box: scene.add.container(0, 0, [back, picture, name]), back, picture, name };
     });
@@ -272,7 +273,7 @@ export class SleeperView {
       this.dealMs = 0;
       this.wrong = undefined;
       this.deal(dream.cards);
-      const key = dreamTexture(this.scene, dream.answer, DREAM_SCALE);
+      const key = dreamTexture(this.scene, dream.answer);
       this.sharp.setTexture(key).setScale(1 / RENDER_SCALE);
       if (dream.answer.length > 1 && !this.twisted) {
         this.twisted = true;

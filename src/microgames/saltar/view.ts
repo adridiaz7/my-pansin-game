@@ -10,6 +10,7 @@ import puddleUrl from './assets/saltar_charco.webp';
 import shoeUrl from './assets/saltar_zapatilla.webp';
 import wheelUrl from './assets/saltar_rueda.webp';
 import saddleUrl from './assets/saltar_sillin.webp';
+import floorUrl from './assets/saltar_suelo.webp';
 
 /**
  * Dibujo de "¡Salta!": la baguette, sus zapatillas y el monociclo son imágenes; brazos, piernas, charcos y
@@ -25,13 +26,12 @@ const ART = {
   puddle: 'saltar-charco',
   wheel: 'saltar-rueda',
   saddle: 'saltar-sillin',
+  floor: 'saltar-suelo',
 };
 
 const CRUMB = 0xf7dcc0;
 const CRUST_SHADE = 0x9a6a36;
-const FLOOR = 0x7a5436;
 const FLOOR_EDGE = 0xddb66c;
-const SEAM = 0x4f3220;
 /** Los charcos: marrón con brillo claro, para que canten sobre el suelo. */
 const POO = 0x5e3416;
 const POO_LIGHT = 0x96602e;
@@ -89,12 +89,14 @@ export function preloadRun(scene: Phaser.Scene): void {
   scene.load.image(ART.puddle, puddleUrl);
   scene.load.image(ART.wheel, wheelUrl);
   scene.load.image(ART.saddle, saddleUrl);
+  scene.load.image(ART.floor, floorUrl);
 }
 
 export class RunView {
   private readonly scale: number;
   private readonly floorY: number;
   private readonly feetX: number;
+  private readonly boards: Phaser.GameObjects.TileSprite;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly mud: Stamps;
   /** Lo que se mueve en los charcos: burbujas y tufo. */
@@ -124,6 +126,11 @@ export class RunView {
     this.scale = area.height / DESIGN_HEIGHT;
     this.floorY = area.bottom - FLOOR_UP * this.scale;
     this.feetX = area.x + FEET_X;
+    const deep = area.bottom - this.floorY - 6;
+    this.boards = scene.add
+      .tileSprite(area.x + 4, this.floorY, area.width - 8, deep, ART.floor)
+      .setOrigin(0);
+    this.boards.setTileScale(deep / this.boards.texture.getSourceImage().height);
     this.ground = scene.add.graphics();
     this.mud = new Stamps(scene);
     this.puddles = scene.add.graphics();
@@ -215,6 +222,7 @@ export class RunView {
 
   destroy(): void {
     const objects = [
+      this.boards,
       this.ground,
       this.mud.layer,
       this.puddles,
@@ -236,13 +244,8 @@ export class RunView {
     const { x, width, bottom } = this.area;
     const [left, right] = [x + 4, x + width - 4];
     const g = this.ground.clear();
-    g.fillStyle(FLOOR).fillRect(left, this.floorY, right - left, bottom - this.floorY - 6);
-    g.lineStyle(3, SEAM);
-    // Las juntas pasan a la misma velocidad que los charcos: así se ve que corre.
-    for (let at = 80 - (distance % 80); at < right - left; at += 80) {
-      const lean = Math.min(at, 22);
-      g.lineBetween(left + at, this.floorY + 6, left + at - lean, bottom - 8);
-    }
+    // Las tablas pasan a la misma velocidad que los charcos: así se ve que corre.
+    this.boards.tilePositionX = distance / this.boards.tileScaleX;
     g.lineStyle(6, FLOOR_EDGE).lineBetween(left, this.floorY, right, this.floorY);
     g.lineStyle(INK_WIDTH, COLORS.ink).lineBetween(left, this.floorY - 3, right, this.floorY - 3);
     g.lineStyle(INK_WIDTH, COLORS.ink).strokeRect(

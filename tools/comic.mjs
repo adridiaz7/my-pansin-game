@@ -369,15 +369,30 @@ async function alargar(imagen, { lados, vertical, bandas: [izquierda, derecha] }
     .toBuffer();
 }
 
+/** Un trozo de la imagen: [x, y, ancho, alto], de 0 a 1. */
+async function recortar(imagen, [x, y, ancho, alto]) {
+  const { width, height } = await sharp(imagen).metadata();
+  return sharp(imagen)
+    .extract({
+      left: Math.round(x * width),
+      top: Math.round(y * height),
+      width: Math.round(ancho * width),
+      height: Math.round(alto * height),
+    })
+    .png()
+    .toBuffer();
+}
+
 /**
  * Un fondo: la franja que pide su ficha, al doble de su tamaño en el juego y sin transparencia.
  * Opcional en la ficha: `lados` recorta esa parte del ancho por cada lado, `estilo` usa otra fuerza y
  * `ajustes` cambia alguno de sus valores solo en esa imagen. Con `borde`, la imagen se alarga antes
- * reflejando sus orillas (ver `alargar`).
+ * reflejando sus orillas (ver `alargar`). Con `recorte`, sale de ese trozo de una lámina, como los objetos.
  */
 export async function generarFondo(ficha) {
   const [ancho, alto] = [ficha.ancho * 2, ficha.alto * 2];
-  const fuente = ficha.borde ? await alargar(ficha.imagen, ficha.borde) : ficha.imagen;
+  const entera = ficha.borde ? await alargar(ficha.imagen, ficha.borde) : ficha.imagen;
+  const fuente = ficha.recorte ? await recortar(entera, ficha.recorte) : entera;
   const original = await sharp(fuente).metadata();
   const left = Math.round(original.width * (ficha.lados ?? 0));
   const width = original.width - left * 2;

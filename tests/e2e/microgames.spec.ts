@@ -147,6 +147,8 @@ for (const id of ids) {
       test('el bot gana con todos los productos y variantes, y siempre igual con la misma semilla', async ({
         page,
       }) => {
+        // Son muchas partidas seguidas: con varias ventanas a la vez no caben en el tiempo normal.
+        test.slow();
         const errors = await openGame(page);
         const microgame = (await listMicrogames(page)).find((item) => item.id === id)!;
         const { variants } = microgame;

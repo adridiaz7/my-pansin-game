@@ -157,9 +157,7 @@ test('la pausa la para', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('con partida guardada no sale al abrir ni al continuar', async ({
-  page,
-}) => {
+test('con partida guardada no sale al abrir ni al continuar', async ({ page }) => {
   await page.goto('/?historia=0&seed=preparar');
   await page.evaluate(() =>
     localStorage.setItem(
