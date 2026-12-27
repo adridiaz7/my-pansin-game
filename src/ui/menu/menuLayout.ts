@@ -51,6 +51,9 @@ export const CONFIRM_BUTTONS: { erase: Rect; cancel: Rect } = {
   cancel: { x: 580, y: 336, width: 240, height: 88 },
 };
 
+/** La hoja de los créditos. */
+export const CREDITS_PANEL: Rect = { x: 80, y: 26, width: 800, height: 488 };
+
 /** El zapato que ella perdió guarda los ajustes. Se toca entero, con margen para el dedo. */
 export const SHOE_BUTTON: Rect = { x: 430, y: 440, width: 100, height: 96 };
 /** Su etiqueta, al lado, y la boca del zapato: de ahí sale todo. */
@@ -58,9 +61,11 @@ export const SHOE_TAG: Rect = { x: 526, y: 494, width: 84, height: 28 };
 export const SHOE_MOUTH = { x: 462, y: 476 };
 
 /** Lo que sale del zapato, atado a él con cordones. */
-export const SETTINGS_BUTTONS: { sound: Rect; replay: Rect; back: Rect } = {
+export const SETTINGS_BUTTONS: { sound: Rect; replay: Rect; credits: Rect; back: Rect } = {
   sound: { x: 176, y: 290, width: 240, height: 96 },
   replay: { x: 546, y: 292, width: 224, height: 92 },
+  // Cuelga del de «Anoche».
+  credits: { x: 563, y: 398, width: 190, height: 82 },
   // El cartel cuadrado y pequeño.
   back: { x: 429, y: 246, width: 104, height: 88 },
 };

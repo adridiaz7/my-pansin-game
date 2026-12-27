@@ -173,6 +173,21 @@ describe('las opciones', () => {
     expect(menu.dropMs).toBe(0);
   });
 
+  it('los créditos se abren desde los ajustes, y cualquier toque o el Espacio vuelve a ellos', () => {
+    for (const leave of ['press', 'action'] as const) {
+      const menu = atMenu();
+      menu.press('settings');
+      menu.advance(GUARD);
+      menu.press('credits');
+      expect(menu.phase).toBe('credits');
+      // La guarda contra el doble toque.
+      expect(menu.press(null)).toEqual([]);
+      menu.advance(GUARD);
+      expect(leave === 'press' ? menu.press(null) : menu.action()).toEqual(['button']);
+      expect(menu.phase).toBe('settings');
+    }
+  });
+
   it('los botones de otra pantalla no hacen nada', () => {
     const menu = atMenu();
     expect(menu.press('erase')).toEqual([]);

@@ -3,13 +3,16 @@ import type { MoodState } from '../core/patience';
 import type { ClientArt } from '../ui/client/clientArt';
 
 /** Todos los dibujos de assets/sprites: un personaje nuevo aparece aquí sin tocar código. */
-const FILES = import.meta.glob<string>('../../assets/sprites/*.png', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+const FILES = import.meta.glob<string>(
+  '../../assets/sprites/*_{tranquilo,alterado,enfadado,contento}.webp',
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  },
+);
 const URLS = new Map(
-  Object.entries(FILES).map(([path, url]) => [path.split('/').pop()!.replace('.png', ''), url]),
+  Object.entries(FILES).map(([path, url]) => [path.split('/').pop()!.replace('.webp', ''), url]),
 );
 
 const SUFFIX: Record<MoodState, string> = {

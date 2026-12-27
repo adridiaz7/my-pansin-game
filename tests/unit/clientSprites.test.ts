@@ -36,7 +36,7 @@ describe.each(Object.entries(CLIENT_ART))('%s con sus sprites reales', (_name, a
 
   beforeAll(async () => {
     for (const mood of MOODS) {
-      const { data, info } = await sharp(`assets/sprites/${art.sprites[mood]}.png`)
+      const { data, info } = await sharp(`assets/sprites/${art.sprites[mood]}.webp`)
         .ensureAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true });
@@ -58,7 +58,7 @@ describe.each(Object.entries(CLIENT_ART))('%s con sus sprites reales', (_name, a
   });
 
   it.runIf(art.sprites.happy)('contento: mide lo mismo y llega hasta abajo', async () => {
-    const { data, info } = await sharp(`assets/sprites/${art.sprites.happy}.png`)
+    const { data, info } = await sharp(`assets/sprites/${art.sprites.happy}.webp`)
       .ensureAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true });

@@ -63,15 +63,19 @@ describe('los carteles', () => {
   });
 
   it('los ajustes salen del zapato sin taparlo, y el zapato se toca donde está', () => {
-    const { sound, replay, back } = SETTINGS_BUTTONS;
+    const { sound, replay, credits, back } = SETTINGS_BUTTONS;
     for (const [a, b] of [
       [sound, replay],
       [sound, back],
       [replay, back],
+      [credits, sound],
+      [credits, replay],
+      [credits, back],
     ] as const) {
       expect(overlap(a, b)).toBe(false);
     }
-    for (const rect of [sound, replay, back]) expect(overlap(rect, SHOE_BUTTON)).toBe(false);
+    for (const rect of [sound, replay, credits, back])
+      expect(overlap(rect, SHOE_BUTTON)).toBe(false);
     expect(shoe.x).toBeGreaterThanOrEqual(SHOE_BUTTON.x);
     expect(shoe.x + shoe.width).toBeLessThanOrEqual(SHOE_BUTTON.x + SHOE_BUTTON.width);
     for (const column of signs) {

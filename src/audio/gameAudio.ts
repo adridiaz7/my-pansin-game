@@ -45,6 +45,8 @@ export interface AudioBackend {
   /** Pone o reanuda un tema; `null` lo apaga. */
   playMusic(title: string | null): void;
   pauseMusic(): void;
+  /** Acelera el tema que suene, o lo devuelve a su ritmo. */
+  hurryMusic(on: boolean): void;
   /** Con un microjuego en marcha, las voces y la música se apartan. */
   focus(on: boolean): void;
 }
@@ -70,6 +72,8 @@ export interface GameAudio {
   focus(on: boolean): void;
   /** El tema que debe sonar, o `null`. En silencio o en pausa se recuerda y vuelve al quitarlos. */
   music(title: string | null): void;
+  /** Se acaba el tiempo: la música va más deprisa. Se puede llamar en cada fotograma. */
+  hurry(on: boolean): void;
   /** Con la pestaña oculta o el móvil en vertical. */
   setPaused(paused: boolean): void;
   readonly muted: boolean;
@@ -96,6 +100,7 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
   let unlocked = false;
   let paused = false;
   let track: string | null = null;
+  let hurried = false;
   const unknown = new Set<string>();
   const prepared = new Set<string>();
   const held = new Set<HeldSound>();
@@ -177,6 +182,11 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
       track = title;
       syncMusic();
     },
+    hurry(on) {
+      if (on === hurried) return;
+      hurried = on;
+      backend.hurryMusic(on);
+    },
     setPaused(value) {
       if (value === paused) return;
       paused = value;
@@ -240,6 +250,9 @@ export function createSilentBackend() {
     hush: () => void backend.hushes++,
     playMusic: (title: string | null) => void (backend.playing = title),
     pauseMusic: () => void (backend.playing = null),
+    /** Las veces que ha cambiado de ritmo, y cómo quedó cada una. */
+    hurries: [] as boolean[],
+    hurryMusic: (on: boolean) => void backend.hurries.push(on),
     focused: false,
     focus: (on: boolean) => void (backend.focused = on),
   };

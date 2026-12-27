@@ -54,6 +54,7 @@ export function createWebAudioBackend(): AudioBackend {
     hush,
     playMusic: music.play,
     pauseMusic: music.pause,
+    hurryMusic: music.hurry,
     focus(on) {
       speech.focus(on);
       music.focus(on);

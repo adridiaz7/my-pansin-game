@@ -25,6 +25,7 @@ import {
 } from '../ui/menu/menuFlow';
 import {
   CONFIRM_BUTTONS,
+  CREDITS_PANEL,
   SETTINGS_BUTTONS,
   SHOE_BUTTON,
   SHOE_MOUTH,
@@ -144,7 +145,7 @@ export class MenuScene extends Phaser.Scene {
     else if (phase !== 'toca') {
       this.play(titleSounds(dropMs, this.flow.dropMs, this.signs.length));
     }
-    if (['menu', 'confirm', 'settings'].includes(this.flow.phase)) {
+    if (['menu', 'confirm', 'settings', 'credits'].includes(this.flow.phase)) {
       const sound = this.noises.advance(gameMs);
       if (sound) this.play([sound]);
     }
@@ -176,7 +177,7 @@ export class MenuScene extends Phaser.Scene {
     const { phase, dropMs } = this.flow;
     if (phase === 'dawn' && !this.dawning) this.audio.play('intro.amanece');
     this.dawning = phase === 'dawn';
-    const showing = ['drop', 'menu', 'confirm', 'settings'].includes(phase);
+    const showing = ['drop', 'menu', 'confirm', 'settings', 'credits'].includes(phase);
     this.audio.music(showing && dropMs >= TITLE_MUSIC_MS ? MENU_MUSIC : null);
   }
 
@@ -386,7 +387,7 @@ export class MenuScene extends Phaser.Scene {
   /** La confirmación de «Partida nueva» y los ajustes, sobre la calle oscurecida. */
   private drawPanel(): void {
     const { phase } = this.flow;
-    const key = phase === 'confirm' || phase === 'settings' ? phase : '';
+    const key = phase === 'confirm' || phase === 'settings' || phase === 'credits' ? phase : '';
     if (key === this.panelKey) return;
     this.panelKey = key;
     for (const object of this.panel) object.destroy();
@@ -398,6 +399,10 @@ export class MenuScene extends Phaser.Scene {
       .graphics()
       .fillStyle(COLORS.outline, 0.72)
       .fillRect(LEFT, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
+    if (key === 'credits') {
+      this.panel = [shade, ...this.creditsSheet()];
+      return;
+    }
     const laces = this.add.graphics();
     const heading = key === 'confirm' ? QUESTION_BOX : SETTINGS_TITLE;
     const back = this.add.graphics();
@@ -411,7 +416,7 @@ export class MenuScene extends Phaser.Scene {
       heading.width - 40,
     );
     const { erase, cancel } = CONFIRM_BUTTONS;
-    const { sound, replay, back: leave } = SETTINGS_BUTTONS;
+    const { sound, replay, credits, back: leave } = SETTINGS_BUTTONS;
     const buttons =
       key === 'confirm'
         ? [
@@ -427,11 +432,13 @@ export class MenuScene extends Phaser.Scene {
               21,
             ),
             createSign(this, ART.signs.wavy, replay, es.menu.replay, 19),
+            // Detrás del de «Anoche», que es de donde cuelga.
+            createSign(this, ART.signs.wavy, credits, es.menu.credits, 19),
             createSign(this, ART.signs.small, leave, es.menu.back, 17),
           ];
     this.panel = [shade, laces, ...buttons, back, text];
     if (key === 'settings') {
-      const rects = [sound, replay, leave];
+      const rects = [sound, replay, credits, leave];
       buttons.forEach((sign, i) => {
         sign.setData({ at: { x: sign.x, y: sign.y }, bottom: rects[i]!.height + 40 });
       });
@@ -439,6 +446,23 @@ export class MenuScene extends Phaser.Scene {
       const shoe = anocheFrame(ANOCHE.at.end).shoe!;
       this.panel.push(this.add.image(shoe.x, shoe.y, ART.shoe).setOrigin(0.5, 1).setScale(0.5));
     }
-    // El fundido, siempre por encima.
+  }
+
+  /** De quién es lo que no es nuestro. */
+  private creditsSheet(): Phaser.GameObjects.GameObject[] {
+    const { x, y, width, height } = CREDITS_PANEL;
+    const back = this.add.graphics();
+    drawBox(back, CREDITS_PANEL, COLORS.bubble);
+    const line = (at: number, content: string, size: number) =>
+      inkText(this, x + width / 2, y + at, content, size, width - 70);
+    const { music, sounds, rest, close } = es.credits;
+    return [
+      back,
+      line(34, es.menu.credits, 28),
+      line(135, music, 17),
+      line(266, sounds, 16),
+      line(380, rest, 16),
+      line(height - 28, close, 17),
+    ];
   }
 }
