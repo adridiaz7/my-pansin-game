@@ -4,12 +4,19 @@ import type { AudioBackend } from './gameAudio';
 import { createMusicPlayer } from './musicPlayer';
 import { createRecordedPlayer } from './recordedPlayer';
 import { createSpeechPlayer } from './speechPlayer';
-import { activarAudio, ajustarVolumen, pararTodo, reproducirVariante } from './reproduccion';
+import {
+  activarAudio,
+  ajustarVolumen,
+  mantenerVariante,
+  pararTodo,
+  reproducirVariante,
+} from './reproduccion';
 
 export function createWebAudioBackend(): AudioBackend {
   ajustarVolumen(AUDIO.masterVolume * DEFAULT_SETTINGS.sfxVolume);
   const music = createMusicPlayer();
-  const speech = createSpeechPlayer();
+  // Al acabar de hablar, la música vuelve a su sitio.
+  const speech = createSpeechPlayer(() => music.duck(false));
   const recorded = createRecordedPlayer();
   const hush = () => {
     speech.hush();
@@ -20,12 +27,19 @@ export function createWebAudioBackend(): AudioBackend {
       // Si el navegador aún no lo permite, se volverá a intentar con el gesto siguiente.
       activarAudio().catch(() => {});
     },
-    play({ source, rate, delayMs }) {
+    play({ source, rate, delayMs, role }) {
       const delayS = delayMs / 1000;
-      if (source.kind === 'zzfx') reproducirVariante(source.variant, rate, delayS);
-      else if (!recorded.play(source.name, rate, delayS) && source.fallback) {
-        reproducirVariante(source.fallback, rate, delayS);
+      if (source.kind === 'zzfx') reproducirVariante(source.variant, rate, delayS, role);
+      else if (!recorded.play(source.name, rate, delayS, role) && source.fallback) {
+        reproducirVariante(source.fallback, rate, delayS, role);
       }
+    },
+    hold(source) {
+      if (source.kind === 'zzfx') return mantenerVariante(source.variant);
+      const held = recorded.hold(source.name);
+      if (held) return held;
+      if (source.fallback) return mantenerVariante(source.fallback);
+      return { setRate: () => {}, stop: () => {} };
     },
     stopAll() {
       pararTodo();
@@ -40,5 +54,9 @@ export function createWebAudioBackend(): AudioBackend {
     hush,
     playMusic: music.play,
     pauseMusic: music.pause,
+    focus(on) {
+      speech.focus(on);
+      music.focus(on);
+    },
   };
 }

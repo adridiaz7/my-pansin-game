@@ -7,6 +7,9 @@ import bakedUrl from './assets/barra_dorada.webp';
 import mouthUrl from './assets/horno_boca.webp';
 import muffinUrl from './assets/magdalena_cruda.webp';
 import cakeUrl from './assets/tarta_cruda.webp';
+import { Stamps } from '../stamps';
+import smokeUrl from '../assets/humo.webp';
+import wispUrl from '../assets/humo_voluta.webp';
 
 /**
  * Dibujo de "Hornear": un horno de piedra con una pieza con cara en cada boca. Lee la lógica y la pinta:
@@ -26,8 +29,6 @@ const PALETTE = {
   flame: 0xb04a34,
   flameCore: 0xe0c060,
   dough: 0xf7dcc0,
-  smoke: 0xa09a92,
-  smokeDark: 0x5e5a5e,
   tongue: 0xb04a34,
 };
 
@@ -87,8 +88,13 @@ const LOOKS: Partial<Record<ProductId, Look>> = {
 /** Productos que sabe preparar: los que tienen aspecto. */
 export const PRODUCTS = Object.keys(LOOKS) as ProductId[];
 
+/** Fuera de `TEXTURES`: no son del horno, y no se recortan. */
+const SMOKE = { puff: ['hornear-humo', smokeUrl], wisp: ['hornear-voluta', wispUrl] } as const;
+
 export function preloadOven(scene: Phaser.Scene): void {
-  for (const [key, url] of Object.values(TEXTURES)) scene.load.image(key, url);
+  for (const [key, url] of [...Object.values(TEXTURES), ...Object.values(SMOKE)]) {
+    scene.load.image(key, url);
+  }
 }
 
 /** Copia de la imagen que solo conserva la masa: teñida encima de la entera, el molde no cambia. */
@@ -123,7 +129,7 @@ export class OvenView {
   private readonly breads: Bread[];
   private readonly front: Graphics;
   private readonly effects: Graphics;
-  private readonly smoke: Graphics;
+  private readonly smoke: Stamps;
   private readonly xs: number[];
   private readonly taken: boolean[];
   private readonly look: Look;
@@ -172,7 +178,7 @@ export class OvenView {
     this.breads = this.xs.map((x) => this.addBread(x));
     this.front = scene.add.graphics();
     this.effects = scene.add.graphics();
-    this.smoke = scene.add.graphics();
+    this.smoke = new Stamps(scene);
     this.root = scene.add
       .container(area.centerX, area.centerY, [
         wall,
@@ -181,7 +187,7 @@ export class OvenView {
         ...this.breads.map((bread) => bread.body),
         this.front,
         this.effects,
-        this.smoke,
+        this.smoke.layer,
       ])
       .setScale(scale);
   }
@@ -229,7 +235,7 @@ export class OvenView {
         return;
       }
       if (piece.state === 'burnt')
-        puffs(this.effects, this.xs[i]!, this.size.y - this.size.height / 2);
+        puffs(this.smoke, this.xs[i]!, this.size.y - this.size.height / 2);
       const guilty = piece.state === 'burnt' || piece.complaintMs === 0;
       this.drawBread(
         i,
@@ -255,7 +261,10 @@ export class OvenView {
     this.destroyed = true;
     for (const { body } of this.breads) this.scene.tweens.killTweensOf(body);
     this.root.destroy();
-    for (const key of [...Object.values(TEXTURES).map(([name]) => name), DOUGH_CUT]) {
+    for (const key of [
+      ...Object.values({ ...TEXTURES, ...SMOKE }).map(([name]) => name),
+      DOUGH_CUT,
+    ]) {
       if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
     }
   }
@@ -519,7 +528,7 @@ function alarm(g: Graphics, x: number, timeMs: number): void {
 }
 
 /** Nube que tapa una boca entera. */
-function cloud(g: Graphics, x: number, timeMs: number): void {
+function cloud(smoke: Stamps, x: number, timeMs: number): void {
   const puffsAt = [
     [-70, 24, 54],
     [0, 4, 62],
@@ -528,39 +537,21 @@ function cloud(g: Graphics, x: number, timeMs: number): void {
     [0, 96, 70],
     [68, 108, 56],
   ] as const;
-  const place = ([dx, dy, radius]: readonly [number, number, number], i: number) =>
-    [x + dx + Math.sin(timeMs / 130 + i) * 5, dy + Math.cos(timeMs / 170 + i) * 4, radius] as const;
-  // Primero todos los bordes y después los rellenos: queda un solo contorno.
-  puffsAt.forEach((puff, i) => {
-    const [cx, cy, radius] = place(puff, i);
-    g.fillStyle(COLORS.ink).fillCircle(cx, cy, radius + INK);
+  puffsAt.forEach(([dx, dy, radius], i) => {
+    const at = {
+      x: x + dx + Math.sin(timeMs / 130 + i) * 5,
+      y: dy + Math.cos(timeMs / 170 + i) * 4,
+    };
+    const angle = i * 60 + Math.sin(timeMs / 400 + i) * 8;
+    smoke.put(SMOKE.puff[0], at.x, at.y, radius * 2.3, radius * 2.2, { angle });
   });
-  puffsAt.forEach((puff, i) => {
-    const [cx, cy, radius] = place(puff, i);
-    g.fillStyle(PALETTE.smoke).fillCircle(cx, cy, radius);
-  });
-  g.lineStyle(INK, PALETTE.smokeDark);
-  for (const [dx, dy] of [
-    [-48, 50],
-    [30, 34],
-    [6, 112],
-  ] as const) {
-    g.beginPath();
-    g.arc(x + dx, dy, 20, Math.PI * 0.1, Math.PI * 1.1).strokePath();
-  }
 }
 
 /** Humo negro sobre una pieza quemada. */
-function puffs(g: Graphics, x: number, top: number): void {
-  for (const [dx, dy, radius] of [
-    [-58, 4, 20],
-    [-30, -26, 26],
-    [46, -4, 22],
-    [62, -42, 16],
-  ] as const) {
-    g.fillStyle(PALETTE.smokeDark).fillCircle(x + dx, top + dy, radius);
-    g.lineStyle(4, COLORS.ink).strokeCircle(x + dx, top + dy, radius);
-  }
+function puffs(smoke: Stamps, x: number, top: number): void {
+  smoke.put(SMOKE.wisp[0], x - 34, top - 14, 62, 80);
+  smoke.put(SMOKE.wisp[0], x + 48, top - 24, 48, 62);
+  smoke.put(SMOKE.puff[0], x + 6, top - 4, 46, 44);
 }
 
 function mix(from: number, to: number, amount: number): number {

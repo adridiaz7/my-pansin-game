@@ -111,6 +111,29 @@ describe('la persiana', () => {
   });
 });
 
+describe('el primer jefe', () => {
+  const { closedMs, missingMs } = BOSS_UI.intro;
+  const first = () => createBossIntro(opening, guard, talkMs, true);
+
+  it('da el portazo, calla un momento, Pansin cae en que falta alguien y sigue lo de siempre', () => {
+    const intro = first();
+    expect(intro.advance(1)).toEqual(['portazo']);
+    expect(intro.frame).toMatchObject({ stage: 'closed', missing: 0, fleeMs: 0, curtain: null });
+    expect(intro.advance(closedMs - 2)).toEqual([]);
+    expect(intro.frame.stage).toBe('closed');
+    intro.advance(1 + missingMs / 2);
+    expect(intro.frame).toMatchObject({ stage: 'missing', missing: 1, shake: 0 });
+    intro.advance(missingMs / 2);
+    expect(intro.frame).toMatchObject({ stage: 'freeze', missing: 0 });
+    expect(intro.advance(freezeMs)).toEqual(['empujon', 'pasos']);
+    expect(intro.frame.stage).toBe('flee');
+  });
+
+  it('también se salta de un toque', () => {
+    expect(tapAfter(first(), guard)).toBe('big');
+  });
+});
+
 describe('su presentación', () => {
   it('entra en grande, sin oscurecer nada, y habla cuando ya ha llegado', () => {
     const { intro, frame } = at(BIG_AT + enterMs / 2);

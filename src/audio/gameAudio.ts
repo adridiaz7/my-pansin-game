@@ -7,6 +7,7 @@ import type { Rng } from '../core/rng';
 import type { Storage } from '../platform/storage';
 import type { LayeredSound } from './layers';
 import type { RecordedSound } from './recorded';
+import { roleOf, type SoundRole } from './mix';
 import { resolveSound, type SoundSource } from './seleccion';
 import { pitchVariation } from './sfx';
 
@@ -15,12 +16,23 @@ export interface PlayedSound {
   /** Velocidad de reproducción: la variación de tono. */
   readonly rate: number;
   readonly delayMs: number;
+  /** Para qué sirve: decide su volumen. */
+  readonly role: SoundRole;
+}
+
+/** Un sonido que sigue hasta que se le para. */
+export interface HeldSound {
+  /** Más de 1, más agudo y más rápido. */
+  setRate(rate: number): void;
+  stop(): void;
 }
 
 export interface AudioBackend {
   /** Los navegadores lo tienen suspendido hasta que el usuario hace algo. */
   resume(): void;
   play(sound: PlayedSound): void;
+  /** Lo repite sin cortes hasta que se pare. Siempre es una acción. */
+  hold(source: SoundSource): HeldSound;
   /** Va preparando un sonido grabado o por capas. */
   load(name: string, sound: RecordedSound): void;
   /** Corta los efectos y las voces. */
@@ -32,11 +44,15 @@ export interface AudioBackend {
   /** Pone o reanuda un tema; `null` lo apaga. */
   playMusic(title: string | null): void;
   pauseMusic(): void;
+  /** Con un microjuego en marcha, las voces y la música se apartan. */
+  focus(on: boolean): void;
 }
 
 export interface GameAudio {
   /** Nunca lanza: un nombre sin efecto solo avisa. */
-  play(name: string, delayMs?: number): void;
+  play(name: string, delayMs?: number, role?: SoundRole): void;
+  /** Suena sin parar hasta `stop`; al pausar el juego se corta y no vuelve. */
+  hold(name: string): HeldSound;
   /** Prepara los grabados y los hechos por capas; los de ZzFX no lo necesitan. */
   load(names: readonly string[]): void;
   /** Corta lo que esté sonando, menos la música: al saltarse una escena. */
@@ -46,6 +62,8 @@ export interface GameAudio {
   /** Dice algo ya preparado, callando a quien hablara. */
   say(key: string): void;
   hush(): void;
+  /** Se está jugando un microjuego: que se oiga lo que hace el jugador. */
+  focus(on: boolean): void;
   /** El tema que debe sonar, o `null`. En silencio o en pausa se recuerda y vuelve al quitarlos. */
   music(title: string | null): void;
   /** Con la pestaña oculta o el móvil en vertical. */
@@ -67,6 +85,8 @@ export interface GameAudioDeps {
   warn?(message: string): void;
 }
 
+const NOTHING_HELD: HeldSound = { setRate: () => {}, stop: () => {} };
+
 export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps): GameAudio {
   let muted = storage.get(MUTE_KEY) === '1';
   let unlocked = false;
@@ -74,6 +94,10 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
   let track: string | null = null;
   const unknown = new Set<string>();
   const prepared = new Set<string>();
+  const held = new Set<HeldSound>();
+  const releaseAll = () => {
+    for (const sound of [...held]) sound.stop();
+  };
 
   /** Deja la música como toca según el silencio, la pausa y el gesto. */
   function syncMusic(): void {
@@ -82,7 +106,7 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
   }
 
   return {
-    play(name, delayMs = 0) {
+    play(name, delayMs = 0, role = roleOf(name)) {
       const resolved = resolveSound(name);
       if (!resolved) {
         if (!unknown.has(name)) warn?.(`No hay ningún efecto de sonido llamado "${name}"`);
@@ -93,9 +117,30 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
       if (muted || !unlocked) return;
       const rate = AUDIO.repetitive.includes(name) ? pitchVariation(rng) : 1;
       try {
-        backend.play({ source: resolved.source, rate, delayMs });
+        backend.play({ source: resolved.source, rate, delayMs, role });
       } catch (error) {
         warn?.(`El sonido "${name}" no se ha podido reproducir: ${String(error)}`);
+      }
+    },
+    hold(name) {
+      const source = resolveSound(name)?.source;
+      if (!source) warn?.(`No hay ningún efecto de sonido llamado "${name}"`);
+      if (!source || muted || paused || !unlocked) return NOTHING_HELD;
+      try {
+        const playing = backend.hold(source);
+        const sound: HeldSound = {
+          setRate: (rate) => {
+            if (held.has(sound)) playing.setRate(rate);
+          },
+          stop: () => {
+            if (held.delete(sound)) playing.stop();
+          },
+        };
+        held.add(sound);
+        return sound;
+      } catch (error) {
+        warn?.(`El sonido "${name}" no se ha podido reproducir: ${String(error)}`);
+        return NOTHING_HELD;
       }
     },
     load(names) {
@@ -105,6 +150,7 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
       }
     },
     cut() {
+      releaseAll();
       backend.stopAll();
     },
     prepareSpeech(key, sound) {
@@ -119,6 +165,9 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
     hush() {
       backend.hush();
     },
+    focus(on) {
+      backend.focus(on);
+    },
     music(title) {
       if (title === track) return;
       track = title;
@@ -127,6 +176,7 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
     setPaused(value) {
       if (value === paused) return;
       paused = value;
+      if (paused) releaseAll();
       syncMusic();
     },
     get muted() {
@@ -136,6 +186,7 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
       muted = !muted;
       if (muted) {
         storage.set(MUTE_KEY, '1');
+        releaseAll();
         backend.stopAll();
       } else {
         storage.remove(MUTE_KEY);
@@ -155,6 +206,8 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
 export function createSilentBackend() {
   const backend = {
     played: [] as PlayedSound[],
+    /** Los que se mantienen ahora mismo, con su velocidad. */
+    held: [] as { source: SoundSource; rate: number }[],
     resumes: 0,
     stops: 0,
     loaded: [] as string[],
@@ -165,6 +218,14 @@ export function createSilentBackend() {
     playing: null as string | null,
     resume: () => void backend.resumes++,
     play: (sound: PlayedSound) => void backend.played.push(sound),
+    hold: (source: SoundSource) => {
+      const sound = { source, rate: 1 };
+      backend.held.push(sound);
+      return {
+        setRate: (rate: number) => void (sound.rate = rate),
+        stop: () => void backend.held.splice(backend.held.indexOf(sound), 1),
+      };
+    },
     load: (name: string) => void backend.loaded.push(name),
     stopAll: () => void backend.stops++,
     prepareSpeech: (key: string) => void backend.prepared.push(key),
@@ -172,6 +233,8 @@ export function createSilentBackend() {
     hush: () => void backend.hushes++,
     playMusic: (title: string | null) => void (backend.playing = title),
     pauseMusic: () => void (backend.playing = null),
+    focused: false,
+    focus: (on: boolean) => void (backend.focused = on),
   };
   return backend;
 }

@@ -7,6 +7,7 @@ import { INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
 import { FENCE_ART, SHEEP_ART } from './art';
 import { SHEEP, type Flock } from './encore';
+import { SHOUT } from '../../ui/fonts';
 
 /** Dónde pisa la oveja dibujada, en tanto por uno de su alto: su posición es el cuerpo. */
 const HOOVES = 0.59;
@@ -44,8 +45,7 @@ export class SheepView {
 
   private sticker(size: number, color = '#f7dcc0'): Phaser.GameObjects.Text {
     return addText(this.scene, 0, 0, '', {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: `${size}px`,
       color,
     })

@@ -1,5 +1,8 @@
 import * as Phaser from 'phaser';
+import { Stamps } from '../stamps';
+import spoutUrl from './assets/proteger_boca.webp';
 import { COLORS } from '../../config';
+import { createWall, loadWall } from '../wall';
 import { WARN_MS, type Shield, type Splash } from './logic';
 import doorUrl from './assets/proteger_puerta.webp';
 import brollyUrl from './assets/proteger_paraguas.webp';
@@ -22,12 +25,15 @@ const ART = {
   inverted: 'proteger-paraguas-reves',
   scared: 'proteger-tarta-susto',
   relieved: 'proteger-tarta-feliz',
+  spout: 'proteger-boca',
 };
 type Point = { x: number; y: number };
 
 /** Papel pintado azul: el marrón de los salpicones se ve de lejos. */
-const WALL = { face: 0x7c9cb0, stripe: 0x6d8da2, counter: 0x9c5a2c, edge: 0xddb66c };
-const PIPE = { body: 0x8a7a6a, shine: 0xa09a92 };
+const WALL = { face: 0x8fb2c8, counter: 0x9c5a2c, edge: 0xddb66c };
+const PIPE = { body: 0x6e6660, shine: 0x9a918a };
+/** La boca que va a escupir. */
+const SWOLLEN = 0xd9b070;
 const DOOR_FRAME = 0xddb66c;
 const GUNK = { body: 0x6b4218, rim: 0xc9bc3a, shine: 0x9c7a34 };
 const SKIN = 0xecb891;
@@ -50,7 +56,9 @@ const SPLAT_MS = 320;
 const PASS_MS = 110;
 
 export function preloadShield(scene: Phaser.Scene): void {
+  loadWall(scene, 'paper');
   scene.load.image(ART.door, doorUrl);
+  scene.load.image(ART.spout, spoutUrl);
   scene.load.image(ART.brolly, brollyUrl);
   scene.load.image(ART.inverted, invertedUrl);
   scene.load.image(ART.scared, scaredUrl);
@@ -58,7 +66,10 @@ export function preloadShield(scene: Phaser.Scene): void {
 }
 
 export class ShieldView {
+  private readonly wall: Phaser.GameObjects.Image;
   private readonly back: Graphics;
+  private readonly spouts: Stamps;
+  /** El aviso y lo que gotea, sobre las bocas. */
   private readonly nozzles: Graphics;
   private readonly doorArt: Image;
   /** La tarta y el paraguas llevan su imagen y, encima, la porquería. */
@@ -84,8 +95,15 @@ export class ShieldView {
     this.centre = { x: area.x + game.cake.x, y: area.y + game.cake.y };
     const graphics = ({ x, y }: Point = area) => scene.add.graphics().setPosition(x, y);
     // El orden en que se crean es el orden en que se pintan.
+    const { width, height } = game;
+    this.wall = scene.add.existing(
+      createWall(scene, { paper: 'paper', tint: WALL.face, width, height, inset: 3, radius: 16 }),
+    );
+    this.wall.setPosition(area.x, area.y);
     this.back = graphics();
     this.doorArt = scene.add.image(0, 0, ART.door).setOrigin(0);
+    this.spouts = new Stamps(scene);
+    this.spouts.layer.setPosition(area.x, area.y);
     this.nozzles = graphics();
     this.cakeArt = scene.add.image(0, 48, ART.scared).setOrigin(0.5, 1).setScale(0.38);
     this.stains = graphics({ x: 0, y: 0 });
@@ -123,7 +141,6 @@ export class ShieldView {
     this.finished = true;
     this.hint.clear();
     this.drops.clear();
-    this.nozzles.clear();
     this.paintNozzles(game);
     if (game.result!.success) this.fling(game);
     else this.ruin(game);
@@ -133,8 +150,19 @@ export class ShieldView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    const { back, doorArt, nozzles, cake, brolly, drops, hint, extras } = this;
-    for (const object of [back, doorArt, nozzles, cake, brolly, drops, hint, ...extras]) {
+    const { wall, back, doorArt, nozzles, cake, brolly, drops, hint, extras } = this;
+    for (const object of [
+      wall,
+      back,
+      doorArt,
+      this.spouts.layer,
+      nozzles,
+      cake,
+      brolly,
+      drops,
+      hint,
+      ...extras,
+    ]) {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
     }
@@ -156,9 +184,6 @@ export class ShieldView {
   private paintBack(game: Shield): void {
     const g = this.back.clear();
     const { width, height, spouts } = game;
-    g.fillStyle(WALL.face).fillRoundedRect(3, 3, width - 6, height - 6, 16);
-    g.fillStyle(WALL.stripe);
-    for (let x = 60; x < width - 60; x += 88) g.fillRect(x, 6, 34, height - 40);
     g.fillStyle(WALL.counter).fillRect(5, height - 34, width - 10, 29);
     g.fillStyle(WALL.edge).fillRect(5, height - 34, width - 10, 7);
     g.lineStyle(3, COLORS.ink).lineBetween(5, height - 34, width - 5, height - 34);
@@ -202,6 +227,7 @@ export class ShieldView {
   /** Antes de escupir, la boquilla se hincha, tiembla y gotea. */
   private paintNozzles(game: Shield): void {
     const g = this.nozzles.clear();
+    this.spouts.clear();
     const now = game.elapsedMs;
     for (const angle of game.spouts) {
       const mouth = this.nozzle(game, angle);
@@ -215,9 +241,12 @@ export class ShieldView {
       if (swell) {
         g.lineStyle(5, COLORS.timer).strokeCircle(x, mouth.y, r + 8 + Math.sin(now / 50) * 2);
       }
-      g.fillStyle(swell ? GUNK.rim : PIPE.shine).fillCircle(x, mouth.y, r);
-      g.lineStyle(4, COLORS.ink).strokeCircle(x, mouth.y, r);
-      g.fillStyle(swell ? GUNK.body : COLORS.ink).fillCircle(x, mouth.y, r * 0.55);
+      // La boca mira hacia dentro: abajo o, en las de los lados, hacia el centro.
+      const angle90 = angle === 165 ? -90 : angle === 15 ? 90 : 0;
+      this.spouts.put(ART.spout, x, mouth.y, r * 2.3, r * 2.8, {
+        angle: angle90,
+        tint: swell ? SWOLLEN : 0xffffff,
+      });
       if (swell) drop(g, x, mouth.y + r + 4 + swell * 6, 4 + swell * 3);
     }
   }

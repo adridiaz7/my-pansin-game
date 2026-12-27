@@ -48,7 +48,7 @@ Con apagón la luz se queda fija en el centro (`BLACKOUT.fixed`), porque el dedo
 ## Assets
 
 En `assets/`: las cuatro caras de la mula, los croissants y la horquilla, sacados de `ref/objetos/` con las fichas
-de `tools/objetos/`. La goma, la valla, el humo y el escupitajo se dibujan por código.
+de `tools/objetos/`. La goma, el humo y el escupitajo se dibujan por código.
 
 ## Archivos
 

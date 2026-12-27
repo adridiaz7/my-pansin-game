@@ -54,10 +54,10 @@ export const cobrar: MicrogameDefinition = {
       }),
       input.on('pointerUp', (data) => {
         if (ended || change.activePointer !== data.pointerId) return;
-        const { total, sneezes } = change;
+        const { sneezes } = change;
         change.release(data.pointerId, local(data), data.cancelled);
         if (change.sneezes > sneezes) playSound('estornudo');
-        else if (change.total !== total) playSound('moneda_soltar');
+        else playSound('moneda_soltar');
         refresh();
       }),
     ];

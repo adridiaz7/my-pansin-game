@@ -65,6 +65,8 @@ describe('preparar un microjuego', () => {
     expect(base).toBe(6000);
     expect(planMicrogame(definition, { ...order, difficulty: 3 }).durationMs).toBeLessThan(base);
     expect(planMicrogame(definition, { ...order, speed: 2 }).durationMs).toBe(base / 2);
+    const capped = { ...definition, maxSpeed: 1.25 };
+    expect(planMicrogame(capped, { ...order, speed: 2 }).durationMs).toBe(base / 1.25);
   });
 
   it('sortea todas las variantes, y siempre la misma con la misma semilla', () => {

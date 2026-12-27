@@ -1,14 +1,18 @@
 import * as Phaser from 'phaser';
 import type { GameAudio } from '../audio/gameAudio';
 import { MOMENTS } from '../audio/moments';
+import type { Mouth } from '../audio/talk';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH, STORY_DAYS } from '../config';
 import type { DaySummary } from '../core/day';
 import { ransomPrice } from '../core/ransom';
 import { es } from '../i18n/es';
+import { money } from '../i18n/money';
 import { copyText, removeTextBox } from '../platform/clipboard';
 import { isInside } from '../ui/coords';
 import { resultButtons } from '../ui/day/panelLayout';
-import { button, drawBox, inkText } from '../ui/day/panelParts';
+import { button, inkText, signText } from '../ui/day/panelParts';
+import { drawBar, drawCoin, drawPansin, drawSpeech, drawToiletPaper } from '../ui/day/paperArt';
+import { PANSIN_AT, resultRows, SHEET, VERDICT } from '../ui/day/resultsLayout';
 import { verdict } from '../ui/day/dayText';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone } from '../ui/safeZone';
@@ -19,6 +23,8 @@ export interface ResultsData {
   /** Si se tiene la pista de los enanos, sea de hoy o de otro día. */
   clue: boolean;
   bossName: string;
+  /** La boca de Pansin mientras da su veredicto. */
+  mouth(): Mouth | null;
   /** Resumen copiable; solo en desarrollo. */
   report?: string;
   /** false mientras no se atiende a los toques. */
@@ -27,7 +33,16 @@ export interface ResultsData {
   onNext(): void;
 }
 
-const PANEL = { x: 160, y: 40, width: 640, height: 460 };
+/** El del final triste le sirve igual para lamentar un mal día. */
+const SAD = 'final_pansin_llora';
+/** Aplaude: las manos separadas y juntas. `head`: dónde tiene la cabeza cada dibujo, para que no baile. */
+const CLAP = {
+  poses: [
+    { key: 'final_pansin_aplaude_1', head: 0.51 },
+    { key: 'final_pansin_aplaude_2', head: 0.535 },
+  ],
+  everyMs: 150,
+};
 
 /** La evaluación de Pansin al cerrar el día. */
 export class ResultsScene extends Phaser.Scene {
@@ -38,40 +53,60 @@ export class ResultsScene extends Phaser.Scene {
   create(data: ResultsData): void {
     followSafeZone(this);
     const { day, summary, report, clue } = data;
+    const passed = summary.outcome === 'passed';
     const back = this.add.graphics();
     back
-      .fillStyle(COLORS.ink, 0.6)
+      .fillStyle(COLORS.outline, 0.45)
       .fillRect(-(MAX_GAME_WIDTH - GAME_WIDTH) / 2, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
-    drawBox(back, PANEL, COLORS.bubble);
+    drawToiletPaper(back, SHEET);
 
-    const middle = GAME_WIDTH / 2;
-    const outcome = summary.outcome === 'passed' ? es.day.passed : es.day.failed;
-    inkText(this, middle, 84, `${es.day.title(day)} · ${outcome}`, 32);
-    this.drawStars(summary.stars, 134);
-    const lost = summary.lostByPatience + summary.lostByRetries;
-    inkText(this, middle, 188, es.day.earned(summary.earned, summary.goal), 22);
-    inkText(this, middle, 222, es.day.served(summary.served, summary.perfect, lost), 18);
-    const notes = [
-      es.day.ransom(summary.potEnd, ransomPrice(clue)),
-      ...(summary.clue ? [es.day.clueFound] : []),
-      ...(summary.stolen > 0 ? [es.day.stolen(summary.stolen)] : []),
-    ];
-    inkText(this, middle, 250, notes.join(' · '), 18);
-    // Sin objetivo cumplido no hay racha que contar.
-    if (summary.outcome === 'passed') {
-      inkText(
-        this,
-        middle,
-        278,
-        es.day.streakSummary(summary.streakBest, summary.streakEarned),
-        18,
-      );
-    }
-    if (summary.boss) {
-      const { pieces, total, coins } = summary.boss;
-      inkText(this, middle, 306, es.boss.summary(data.bossName, pieces, total, coins), 18);
-    }
-    inkText(this, middle, 350, verdict(summary), 20, 540);
+    // De arriba abajo, de lo que más importa a lo que menos.
+    const { x, y, width, height } = SHEET;
+    const middle = x + width / 2;
+    const [left, right] = [x + 26, x + width - 26];
+    signText(
+      this,
+      middle,
+      y + 46,
+      `${es.day.title(day)} · ${passed ? es.day.passed : es.day.failed}`,
+      34,
+    );
+    this.drawStars(summary.stars, middle, y + 96);
+    const earned = signText(this, middle - 8, y + 152, money(summary.earned), 44);
+    drawCoin(back, earned.x - earned.width / 2 - 24, earned.y, 16);
+    inkText(
+      this,
+      earned.x + earned.width / 2 + 10,
+      earned.y + 6,
+      es.day.ofGoal(summary.goal),
+      19,
+    ).setOrigin(0, 0.5);
+
+    const rows = resultRows(summary, data.bossName);
+    const line = (label: string, value: string, from: number, at: number, wide: number) => {
+      inkText(this, from, at, label, 16).setOrigin(0, 0.5);
+      signText(this, from + wide, at, value, 19).setOrigin(1, 0.5);
+      back.lineStyle(1.5, COLORS.ink, 0.2).lineBetween(from, at + 12, from + wide, at + 12);
+    };
+    const [people, cash] = [rows.filter((row) => !row.money), rows.filter((row) => row.money)];
+    const gap = 16;
+    const column = (width - 52 - gap * (people.length - 1)) / people.length;
+    people.forEach(({ label, value }, i) => {
+      line(label, value, left + i * (column + gap), y + 196, column);
+    });
+    cash.forEach(({ label, value }, i) => line(label, value, left, y + 222 + i * 25, width - 52));
+
+    const price = ransomPrice(clue);
+    const foot = y + height - 40;
+    inkText(this, left, foot, es.day.ransomLabel, 17).setOrigin(0, 0.5);
+    signText(this, right, foot, `${money(summary.potEnd)} / ${money(price)}`, 19).setOrigin(1, 0.5);
+    drawBar(back, { x: left, y: foot + 14, width: width - 52, height: 17 }, summary.potEnd / price);
+
+    const pansin = drawPansin(this, PANSIN_AT, passed ? CLAP.poses[0]!.key : SAD, () =>
+      data.mouth(),
+    );
+    if (passed) this.applaud(pansin, summary.stars === 3 ? 24 : 10);
+    drawSpeech(this, VERDICT.rect, VERDICT.tail, verdict(summary), 20);
 
     const buttons = resultButtons(report !== undefined);
     button(this, buttons.repeat, es.day.repeat);
@@ -99,16 +134,35 @@ export class ResultsScene extends Phaser.Scene {
     });
   }
 
-  private drawStars(stars: number, y: number): void {
+  /** Palmada a palmada, con un botecito en cada una. Con las tres estrellas, el doble de rato. */
+  private applaud(pansin: Phaser.GameObjects.Image, claps: number): void {
+    const pose = (index: number) => {
+      const { key, head } = CLAP.poses[index]!;
+      pansin
+        .setTexture(key)
+        .setOrigin(head, 1)
+        .setY(PANSIN_AT.y - index * 5);
+    };
+    let beat = 0;
+    pose(0);
+    this.time.addEvent({
+      delay: CLAP.everyMs,
+      repeat: claps * 2 - 1,
+      callback: () => pose(++beat % 2),
+    });
+  }
+
+  private drawStars(stars: number, middle: number, y: number): void {
     const g = this.add.graphics();
     for (let i = 0; i < 3; i++) {
-      const x = GAME_WIDTH / 2 + (i - 1) * 64;
+      const x = middle + (i - 1) * 58;
+      const big = i === 1 ? 1.2 : 1;
       const points = Array.from({ length: 10 }, (_, k) => {
         const angle = (k / 10) * Math.PI * 2 - Math.PI / 2;
-        const radius = k % 2 ? 11 : 26;
+        const radius = (k % 2 ? 10 : 23) * big;
         return new Phaser.Math.Vector2(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
       });
-      g.fillStyle(i < stars ? COLORS.timer : COLORS.bubble).fillPoints(points, true);
+      g.fillStyle(i < stars ? COLORS.timer : 0xeadfc8).fillPoints(points, true);
       g.lineStyle(3, COLORS.ink).strokePoints(points, true, true);
     }
   }

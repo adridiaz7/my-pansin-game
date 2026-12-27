@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ANOCHE, DAY, DAY_UI, SHOP, STORY } from '../../src/config';
 import { es } from '../../src/i18n/es';
+import { money } from '../../src/i18n/money';
 import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import type { StoryScene } from '../../src/scenes/StoryScene';
@@ -97,6 +98,16 @@ async function open(page: Page, url = '/?relleno=todo&seed=historia') {
 const SETTLE_MS = STORY.tapGuardMs + STORY.soundStaggerMs * 6;
 
 /** Toca hasta llegar a un paso, guardando una captura de cada uno. */
+/** Sirve a todos los de un pedido guiado, con los sustitutos. */
+async function serveAll(page: Page, id: string) {
+  while ((await stepId(page)) === id) {
+    await advance(page, 400);
+    const { bubble, ordering } = await shop(page);
+    if (bubble && ordering === null) await tap(page, center(BUBBLE));
+    else if ((await microgamePhase(page)) === 'playing') await tap(page, STAND_IN.success);
+  }
+}
+
 async function playUntil(page: Page, target: string, prefix?: string) {
   for (let i = STORY_STEPS.findIndex(({ id }) => id === 'toca'); ; i++) {
     const current = (await stepId(page))!;
@@ -106,6 +117,8 @@ async function playUntil(page: Page, target: string, prefix?: string) {
     if (step.kind === 'show' && step.autoMs !== undefined) {
       // Avanza solo.
       await advance(page, step.autoMs);
+    } else if (step.kind === 'guidedOrder') {
+      await serveAll(page, current);
     } else if (step.kind === 'cutscene') {
       // Corre sola: se deja llegar al final. Tiene su propio test (anoche.spec.ts).
       await advance(page, ANOCHE.at.end);
@@ -167,14 +180,35 @@ test('la historia entera: se falla tres veces el pedido, se sirve y empieza el d
     await shot(page, `15-${id}`);
     await tap(page, ANYWHERE);
   }
+  // La práctica: dos a la vez. Se les agria la cara, pero no se van por mucho que se tarde.
+  await expect.poll(() => stepId(page)).toBe('practica');
+  await advance(page, 3000);
+  await expect.poll(async () => (await shop(page)).bubble).toBe(true);
+  await shot(page, '15-practica-1');
+  await advance(page, 5 * 60_000);
+  const pair = (await shop(page)).customers;
+  expect(pair).toHaveLength(2);
+  expect(pair.some(({ mood }) => mood === 'angry')).toBe(true);
+  await tap(page, center(BUBBLE));
+  await expect.poll(() => microgamePhase(page)).toBe('playing');
+  await tap(page, STAND_IN.success);
+  await expect
+    .poll(async () => {
+      await advance(page, 400);
+      const { bubble, ordering, customers } = await shop(page);
+      return bubble && ordering === null && customers.length === 1;
+    })
+    .toBe(true);
+  await shot(page, '15-practica-2');
+  await serveAll(page, 'practica');
   await expect.poll(() => stepId(page)).toBe('huida');
   await advance(page, SETTLE_MS);
   await shot(page, '16-huida');
   await tap(page, ANYWHERE);
   await expect.poll(() => stepId(page)).toBe('portazo-final');
-  await advance(page, SETTLE_MS);
   await shot(page, '17-portazo-final');
-  await tap(page, ANYWHERE);
+  // El portazo sigue solo: no hay que tocar en una pantalla en negro.
+  await advance(page, STORY.slamMs);
   await expect.poll(() => stepId(page)).toBe('calma');
   await playUntil(page, 'campanilla');
   await advance(page, STORY.calm.bellMs);
@@ -287,9 +321,8 @@ test('la calma tras el portazo: no se salta de un toque de más y acaba en el d�
   await tap(page, STAND_IN.success);
   await expect.poll(() => stepId(page)).toBe('reputacion');
   await playUntil(page, 'portazo-final');
-  await advance(page, SETTLE_MS);
-  // Dos toques seguidos: el segundo cae ya en la calma y no cuenta.
-  await tap(page, ANYWHERE);
+  await advance(page, STORY.slamMs);
+  // Un toque de más cae ya en la calma y no cuenta.
   await tap(page, ANYWHERE);
   await expect.poll(() => stepId(page)).toBe('calma');
   await advance(page, STORY.calm.fadeMs);
@@ -323,7 +356,9 @@ for (const target of ['toca', 'oferta', 'pedido']) {
     await tap(page, center(SKIP_BUTTON));
     await expect.poll(async () => (await shop(page)).phase).toBe('intro');
     expect(await story(page)).toBeNull();
-    expect(await shopTexts(page)).toContain(`${es.day.goal(DAY.goal)}\n\n${es.day.openings[0]!}`);
+    expect(await shopTexts(page)).toEqual(
+      expect.arrayContaining([money(DAY.goal), es.day.openings[0]!]),
+    );
     if (target === 'toca') await shot(page, '19-saltada');
     expect(errors).toEqual([]);
   });

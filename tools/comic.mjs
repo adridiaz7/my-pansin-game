@@ -1,5 +1,6 @@
 // Convierte las imágenes de personajes, fondos y objetos al estilo cómic retro (GUIA-ARTE §4).
 // Uso: node tools/comic.mjs <personaje|todos> [carpeta-salida=assets/sprites] [--hoja=<ruta.png>]
+//        --aumento=1.7: sprites mayores, para verlos de cerca (sin pasar de 3, que ya ampliaría)
 //      node tools/comic.mjs --fondo=<fondo> [carpeta-salida=assets/backgrounds]
 //      node tools/comic.mjs --objeto=<objeto> [carpeta-salida=assets/objects]
 //      node tools/comic.mjs --mesa=<mesa> [carpeta-salida=assets/backgrounds]
@@ -26,6 +27,9 @@ const RECORTE = { desde: 0.032, hasta: 0.593 };
 const ORIGINAL = { ancho: 832, alto: 1248 };
 /** Sprite final: el doble de su tamaño en el juego (132×108), con sitio para el contorno. */
 export const SPRITE = { ancho: 264, alto: 216, margen: 8 };
+
+/** Cuántas veces mayor que el sprite de la tienda sale el personaje. */
+const aumento = Number(process.argv.find((a) => a.startsWith('--aumento='))?.split('=')[1] ?? 1);
 
 const TINTA = [30, 19, 15];
 
@@ -274,7 +278,7 @@ async function estiloComic(img, tonos) {
 
   const out = await entintar({ rgb, alfa, tono, w, h }, tonos, ESTILO.personaje);
   return sharp(out, { raw: { width: w, height: h, channels: 4 } })
-    .resize(SPRITE.ancho, SPRITE.alto, { fit: 'fill' })
+    .resize(Math.round(SPRITE.ancho * aumento), Math.round(SPRITE.alto * aumento), { fit: 'fill' })
     .png({ compressionLevel: 9 })
     .toBuffer();
 }
@@ -427,11 +431,14 @@ export async function generarObjeto(ficha) {
   const { width, height } = info;
   quitarFondo(data, width, height, ficha.huecos ?? false, ficha.tolerancia);
 
-  // Solo la pieza más grande: fuera motas sueltas del fondo.
+  // Solo la pieza más grande: fuera motas sueltas del fondo. Con `partida`, todas menos las motas: para las
+  // siluetas, que sus propias líneas claras parten en trozos.
   const visible = Uint8Array.from({ length: width * height }, (_, i) => data[i * 4 + 3] && 1);
   let pieza = [];
   porManchas(visible, width, (mancha) => {
-    if (mancha.length > pieza.length) pieza = mancha;
+    if (ficha.partida) {
+      if (mancha.length > width * height * 0.0004) pieza = pieza.concat(mancha);
+    } else if (mancha.length > pieza.length) pieza = mancha;
   });
   const mascara = Buffer.alloc(width * height);
   let [x0, y0, x1, y1] = [width, height, 0, 0];

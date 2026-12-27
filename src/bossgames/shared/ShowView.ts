@@ -2,18 +2,24 @@
  * Lo que se ve del intermedio y del bis, igual para todos los jefes: el jefe en grande con su bocadillo,
  * el «¡Otra!» y la cuenta del extra. Los textos y el dibujo de lo que viene se los da cada juego.
  */
+import { drawBubble } from '../../ui/bubble';
 import * as Phaser from 'phaser';
+import type { GameAudio } from '../../audio/gameAudio';
+import { createTalk, type Line, type Talk } from '../../audio/talk';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
 import type { BossId } from '../../core/bosses';
 import { BOSS_ART } from '../../ui/boss/bosses';
 import { BOSS_SCALE, BOSS_SEAT, bossSway, posed } from '../../ui/boss/BossView';
-import { drawBox, inkText } from '../../ui/day/panelParts';
+import { drawBox, inkText, signText } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
 import type { Show } from './show';
+import { SHOUT } from '../../ui/fonts';
 
 export interface ShowTexts {
   /** La gran carcajada (o lo que sea su gag). */
   gag: string;
+  /** Lo que puede decir en el intermedio: se preparan todas, para que hable a la vez que se lee. */
+  lines: readonly string[];
   /** Qué toca hacer en el final. */
   next: string;
   skip: string;
@@ -49,8 +55,8 @@ export class ShowView {
   private readonly total: Phaser.GameObjects.Text;
   private readonly seconds: Phaser.GameObjects.Text;
   private readonly bar: Phaser.GameObjects.Graphics;
+  private readonly talk: Talk;
   private timeMs = 0;
-  private shakeMs = 0;
   private popMs = 0;
   private extra = 0;
   private startMs = 0;
@@ -65,11 +71,12 @@ export class ShowView {
     /** El dibujo que acompaña a «qué toca ahora», centrado en (0, 0) y de unos 100×100. */
     art?: Phaser.GameObjects.Container,
   ) {
+    this.talk = createTalk(scene.registry.get('audio') as GameAudio, () => this.timeMs);
+    for (const line of texts.lines) this.talk.prepare(this.voice(line));
     const graphics = () => scene.add.graphics();
     const sticker = (x: number, y: number, size: number, color = GOLD, text = '') =>
       addText(scene, x, y, text, {
-        fontFamily: 'monospace',
-        fontStyle: 'bold',
+        ...SHOUT,
         fontSize: `${size}px`,
         color,
         align: 'center',
@@ -88,14 +95,8 @@ export class ShowView {
     this.gag = sticker(SPEECH.x + SPEECH.width / 2, 128, 46, GOLD, texts.gag);
 
     const bubble = graphics();
-    const tail = { x: SPEECH.x + SPEECH.width, y: SPEECH.y + 58 };
-    bubble
-      .fillStyle(COLORS.ink)
-      .fillTriangle(tail.x - 6, tail.y - 18, tail.x + 40, tail.y + 6, tail.x - 6, tail.y + 24);
-    drawBox(bubble, SPEECH, COLORS.bubble, 24);
-    bubble
-      .fillStyle(COLORS.bubble)
-      .fillTriangle(tail.x - 6, tail.y - 11, tail.x + 28, tail.y + 5, tail.x - 6, tail.y + 17);
+    const tail = { x: SPEECH.x + SPEECH.width + 44, y: SPEECH.y + 66 };
+    drawBubble(bubble, SPEECH, { tail });
     this.line = inkText(
       scene,
       SPEECH.x + SPEECH.width / 2,
@@ -125,9 +126,9 @@ export class ShowView {
 
     const board = graphics();
     drawBox(board, { x: -170, y: -34, width: 340, height: 78 }, COLORS.bubble, 14);
-    this.total = inkText(scene, 0, -12, '', 28);
+    this.total = signText(scene, 0, -12, '', 28);
     this.bar = graphics();
-    this.seconds = inkText(scene, BAR.width / 2 - 4, 22, '', 18);
+    this.seconds = signText(scene, BAR.width / 2 - 4, 22, '', 18);
     this.counter = scene.add.container(COUNTER.x, COUNTER.y, [
       board,
       this.total,
@@ -155,13 +156,22 @@ export class ShowView {
   /** La frase del intermedio. */
   say(line: string): void {
     this.line.setText(line);
+    this.talk.say(this.voice(line));
+  }
+
+  private voice(text: string): Line {
+    return { who: this.id, text, mood: 'tranquilo' };
   }
 
   update(dtMs: number, leftMs: number): void {
     const { show } = this;
     const paused = show.stage === 'intermission' || show.stage === 'announce';
-    // Solo tiembla el intermedio: ni la pelea ni el bis heredan la sacudida.
-    if (show.stage !== this.stage) this.scene.cameras.main.shakeEffect.reset();
+    // Las sacudidas de la pelea no pasan al intermedio ni al bis.
+    if (show.stage !== this.stage) {
+      this.scene.cameras.main.shakeEffect.reset();
+      // Saltado a media frase, se calla.
+      if (this.stage === 'intermission') this.talk.hush();
+    }
     this.stage = show.stage;
     this.timeMs += dtMs;
     const { stage, stageMs, rules } = show;
@@ -178,27 +188,19 @@ export class ShowView {
     this.counter.setVisible(stage === 'encore');
     this.skip.setVisible(show.skippable).setAlpha(0.8 + 0.2 * Math.sin(this.timeMs / 160));
 
-    if (paused) this.drawBoss(dtMs, stageMs, stage);
+    if (paused) this.drawBoss(stageMs, stage);
     else this.drawCounter(dtMs, show.extra, rules.encore.maxCoins, leftMs);
   }
 
-  private drawBoss(dtMs: number, stageMs: number, stage: Show['stage']): void {
+  private drawBoss(stageMs: number, stage: Show['stage']): void {
     const enter = Math.min(1, stageMs / 250);
     // En el «¡Otra!», primero se deja ver lo que se acaba de ganar.
     this.root.setAlpha(stage === 'announce' ? Math.min(1, stageMs / 400) : 1);
-    // Se ríe: sube y baja a golpes, y con él la pantalla. En el anuncio del bis, no.
-    const laugh = stage === 'intermission' ? Math.abs(Math.sin(this.timeMs / 75)) : 0;
+    // Quieto, salvo su balanceo de siempre: aquí se está leyendo lo que viene.
     posed(this.boss, BOSS_ART[this.id], 'speech', BIG_X + (1 - enter) * 340).setY(
-      BOSS_SEAT.y + bossSway(this.timeMs) + laugh * 9,
+      BOSS_SEAT.y + bossSway(this.timeMs),
     );
-    if (stage === 'intermission') {
-      this.shakeMs -= dtMs;
-      if (this.shakeMs <= 0) {
-        this.shakeMs = 1_100;
-        this.scene.cameras.main.shake(550, 0.012);
-      }
-    }
-    this.gag.setScale(1 + 0.14 * laugh).setRotation(Math.sin(this.timeMs / 130) * 0.05);
+    this.gag.setScale(0.6 + 0.4 * enter).setRotation(-0.04);
 
     if (stage === 'announce') {
       this.shout

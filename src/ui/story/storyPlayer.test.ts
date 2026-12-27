@@ -16,7 +16,13 @@ const STEPS: StoryStep[] = [
   },
   { kind: 'show', id: 'texto', layers: [], text: 'hola' },
   { kind: 'choice', id: 'oferta', layers: [], text: '¿?', options: ['a', 'b'] },
-  { kind: 'guidedOrder', id: 'pedido', client: 'abuela', product: 'pan_rebanadas', hint: 'toca' },
+  {
+    kind: 'guidedOrder',
+    id: 'pedido',
+    clients: ['abuela'],
+    product: 'pan_rebanadas',
+    hints: ['toca'],
+  },
   { kind: 'show', id: 'fin', layers: [] },
 ];
 

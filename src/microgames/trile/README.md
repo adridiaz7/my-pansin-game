@@ -53,7 +53,7 @@ repite la misma pareja seguida.
 Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/trile_*.mjs` con
 `node tools/comic.mjs --objeto=<nombre> src/microgames/trile/assets`.
 
-El váter cerrado, el abierto, su tapa, el chorro y la mancha. El baño va por código.
+El váter cerrado, el abierto, su tapa, el chorro y la mancha. El baño es el de `wall.ts`.
 
 ## Archivos
 

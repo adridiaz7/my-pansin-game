@@ -3,6 +3,7 @@ import { ACTION_BUTTON, COLORS } from '../config';
 import { es } from '../i18n/es';
 import type { InputManager } from './InputManager';
 import { addText } from './text';
+import { TEXT } from './fonts';
 
 const PRESSED_MS = 100;
 
@@ -11,7 +12,7 @@ export function addActionButton(scene: Phaser.Scene, input: InputManager): void 
   const { x, y, width, height } = ACTION_BUTTON;
   const background = scene.add.graphics();
   const label = addText(scene, x + width / 2, y + height / 2, es.actionButton, {
-    fontFamily: 'monospace',
+    ...TEXT,
     fontSize: '28px',
     color: COLORS.text,
   }).setOrigin(0.5);

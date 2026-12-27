@@ -7,22 +7,25 @@ import plateUrl from './assets/decorar_plato.webp';
 import candleUrl from './assets/decorar_vela.webp';
 import flameUrl from './assets/decorar_llama.webp';
 import cakeUrl from './assets/tarta_ancha.webp';
+import { Stamps } from '../stamps';
+import cherryUrl from './assets/decorar_guinda.webp';
+import creamUrl from './assets/decorar_crema.webp';
+import puffUrl from './assets/decorar_profiterol.webp';
+import splatUrl from './assets/decorar_pegote.webp';
 
 /** Dibujo de "¡Decora!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
 
 const PALETTE = {
-  cream: 0xb04a34,
-  creamShine: 0xd38f6a,
+  /** Los goterones, del color de la crema dibujada. */
+  cream: 0xe08f90,
   guide: 0xf7dcc0,
-  filling: 0x7a2a20,
-  dough: 0xc4924f,
-  doughShine: 0xe8bf7c,
-  chocolate: 0x4a2618,
   tongue: 0xb04a34,
   star: 0xe0c060,
 };
 const INK = 5;
-const CREAM = 15;
+/** Cada golpe de crema y lo que hay hasta el siguiente: se solapan y parecen un solo trazo. */
+const CREAM = { size: 40, gap: 17 };
+const SPLAT_SIZE = 58;
 /** Lo que dura el enfado tras un pegote. */
 const ANNOYED_MS = 600;
 /** Sin avanzar este tiempo, se le pasa la risa. */
@@ -33,13 +36,9 @@ const GIGGLE_MS = 180;
  */
 const BAG = { size: 90, tip: { x: 7, y: 82 }, left: 3, right: 79, up: 78, down: 4 };
 
-/**
- * La torre no tiene imagen todavía: se dibuja por código, como la que se apila en Equilibrar (un
- * profiterol sobre otro, con gorro de chocolate y algo torcida), pero más ancha para que quepa el trazo.
- * De abajo arriba: centro y medio ancho de cada uno.
- */
+/** La torre: un profiterol sobre otro, algo torcida. De abajo arriba: centro y medio ancho de cada uno. */
 const TOWER = {
-  height: 44,
+  height: 116,
   puffs: [
     { x: 0, y: 316, half: 86 },
     { x: 9, y: 252, half: 77 },
@@ -62,7 +61,21 @@ const BAG_TEXTURE = { key: 'decorar-manga', url: bagUrl };
 const PLATE = { key: 'decorar-plato', url: plateUrl, flat: 0.42, side: 280 };
 const CANDLE = { key: 'decorar-vela', url: candleUrl };
 const FLAME = { key: 'decorar-llama', url: flameUrl };
-const TEXTURES = [...Object.values(PASTRIES), BAG_TEXTURE, PLATE, CANDLE, FLAME];
+const CHERRY_ART = { key: 'decorar-guinda', url: cherryUrl };
+const CREAM_ART = { key: 'decorar-crema', url: creamUrl };
+const PUFF_ART = { key: 'decorar-profiterol', url: puffUrl };
+const SPLAT_ART = { key: 'decorar-pegote', url: splatUrl };
+const TEXTURES = [
+  CHERRY_ART,
+  CREAM_ART,
+  PUFF_ART,
+  SPLAT_ART,
+  ...Object.values(PASTRIES),
+  BAG_TEXTURE,
+  PLATE,
+  CANDLE,
+  FLAME,
+];
 
 /** Cara de cada pastel: altura de los ojos, separación y tamaño (en diseño). */
 const FACES = {
@@ -89,9 +102,11 @@ export class PipingView {
   private readonly lean: Phaser.GameObjects.Container;
   private readonly turn: Phaser.GameObjects.Container;
   /** Los profiteroles de la torre; vacío en los demás. */
-  private readonly pile: Phaser.GameObjects.Graphics;
+  private readonly pile: Phaser.GameObjects.Image[];
   private readonly candles: Phaser.GameObjects.Image[];
-  private readonly cream: Phaser.GameObjects.Graphics;
+  /** La guía a trazos y, encima, la crema. */
+  private readonly guide: Phaser.GameObjects.Graphics;
+  private readonly cream: Stamps;
   private readonly face: Phaser.GameObjects.Graphics;
   private readonly tip: Phaser.GameObjects.Graphics;
   private readonly bag: Phaser.GameObjects.Image;
@@ -125,11 +140,14 @@ export class PipingView {
       );
     }
     this.lean = scene.add.container(0, 0, [this.turn]);
-    this.pile = scene.add.graphics();
+    this.pile = (product === 'torre_profiteroles' ? TOWER.puffs : []).map(() =>
+      scene.add.image(0, 0, PUFF_ART.key),
+    );
     this.candles = (product === 'tarta' ? CANDLES.xs : []).map(() =>
       scene.add.image(0, 0, CANDLE.key).setOrigin(0.5, 0.93),
     );
-    this.cream = scene.add.graphics();
+    this.guide = scene.add.graphics();
+    this.cream = new Stamps(scene);
     this.face = scene.add.graphics();
     this.tip = scene.add.graphics();
     this.bag = scene.add
@@ -180,13 +198,14 @@ export class PipingView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    const drawn = [this.plate, this.lean, this.pile, ...this.candles, this.cream, this.face];
+    const drawn = [this.plate, this.lean, ...this.pile, ...this.candles, this.guide, this.face];
     drawn.push(this.tip);
     for (const object of [...drawn, this.bag, ...this.extras]) {
       this.scene.tweens.killTweensOf(object);
       // Un contenedor destruye también lo que lleva dentro.
       object.destroy();
     }
+    this.cream.destroy();
     for (const { key } of TEXTURES) {
       if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
     }
@@ -204,59 +223,22 @@ export class PipingView {
     return new Phaser.Math.Vector2(this.area.x + point.x, this.area.y + point.y);
   }
 
-  private shape(
-    g: Phaser.GameObjects.Graphics,
-    piping: Piping,
-    color: number,
-    points: readonly (readonly [number, number])[],
-    outline = true,
-  ): void {
-    const placed = points.map(([x, y]) => this.place(piping, x, y));
-    g.fillStyle(color).fillPoints(placed, true);
-    if (outline) g.lineStyle(INK, COLORS.ink).strokePoints(placed, true, true);
-  }
-
   private drawPastry(piping: Piping): void {
     this.placePlate(piping);
     this.leanPastry(piping);
     this.placeCandles(piping);
-    if (this.product === 'torre_profiteroles') this.drawTower(this.pile.clear(), piping);
+    this.placeTower(piping);
   }
 
-  /** De abajo arriba, como se apilan. Se mece con `toScreen`, igual que la crema. */
-  private drawTower(g: Phaser.GameObjects.Graphics, piping: Piping): void {
-    const { height, puffs } = TOWER;
-    for (const { x, y, half } of puffs) {
-      // Elipse (o un trozo) en medidas del profiterol: 1 es su medio ancho o su medio alto.
-      const arc = (dx: number, dy: number, size: number, grow = 0, turn = Math.PI * 2) =>
-        Array.from({ length: 25 }, (_, k) => {
-          const a = -(k / 24) * turn;
-          return [
-            x + dx * half + Math.cos(a) * (half * size + grow),
-            y + dy * height + Math.sin(a) * (height * size + grow),
-          ] as const;
-        });
-      // La silueta abombada: primero en tinta y algo mayor, y encima la masa.
-      for (const [color, grow] of [
-        [COLORS.ink, INK],
-        [PALETTE.dough, 0],
-      ] as const) {
-        this.shape(g, piping, color, arc(0, 0, 1, grow), false);
-        for (const side of [-0.55, 0.55]) {
-          this.shape(g, piping, color, arc(side, 0.22, 0.66, grow), false);
-        }
-      }
-      // El gorro de chocolate y sus goterones.
-      this.shape(g, piping, PALETTE.chocolate, arc(0, 0, 0.98, 0, Math.PI), false);
-      for (const [dx, drop] of [
-        [-0.72, 0.28],
-        [-0.25, 0.14],
-        [0.3, 0.32],
-        [0.74, 0.16],
-      ] as const) {
-        this.shape(g, piping, PALETTE.chocolate, arc(dx, drop - 0.2, 0.2), false);
-      }
-    }
+  /** Se mece con `toScreen`, igual que la crema. */
+  private placeTower(piping: Piping): void {
+    this.pile.forEach((puff, i) => {
+      const { x, y, half } = TOWER.puffs[i]!;
+      const at = this.place(piping, x, y);
+      puff
+        .setPosition(at.x, at.y)
+        .setDisplaySize(half * 2.15 * piping.scale, TOWER.height * piping.scale);
+    });
   }
 
   /**
@@ -292,7 +274,8 @@ export class PipingView {
 
   /** La guía a trazos, los pegotes, la crema puesta y la marca de la punta. */
   private drawTrace(piping: Piping, distance: number, guide: boolean): void {
-    const g = this.cream.clear();
+    const g = this.guide.clear();
+    this.cream.clear();
     const { path, length } = piping;
     const done = Math.round((distance / length) * (path.length - 1));
     const points = path.map(({ x, y }) => this.place(piping, x, y));
@@ -316,28 +299,24 @@ export class PipingView {
       const at = this.place(piping, blob.x, blob.y);
       const x = Phaser.Math.Clamp(at.x, this.area.x + 30, this.area.right - 30);
       const y = Phaser.Math.Clamp(at.y, this.area.y + 30, this.area.bottom - 30);
-      const drops = [
-        [0, 0, 16],
-        [15, 7, 9],
-        [-13, 9, 7],
-        [5, -15, 6],
-      ] as const;
-      g.fillStyle(COLORS.ink);
-      for (const [dx, dy, r] of drops) g.fillCircle(x + dx, y + dy, r + 4);
-      g.fillStyle(PALETTE.cream);
-      for (const [dx, dy, r] of drops) g.fillCircle(x + dx, y + dy, r);
+      const size = SPLAT_SIZE * piping.scale;
+      this.cream.put(SPLAT_ART.key, x, y, size, size, { angle: blob.x * 7 });
     }
 
-    if (done > 0) {
-      const piped = points.slice(0, done + 1);
-      g.fillStyle(COLORS.ink);
-      for (const p of piped) g.fillCircle(p.x, p.y, CREAM + 4);
-      g.fillStyle(PALETTE.cream);
-      for (const p of piped) g.fillCircle(p.x, p.y, CREAM);
-      // Estrías de boquilla rizada.
-      g.fillStyle(PALETTE.creamShine);
-      for (let i = 2; i < piped.length; i += 5) g.fillCircle(piped[i]!.x - 3, piped[i]!.y - 5, 4);
-    }
+    if (done > 0) this.pipeCream(points.slice(0, done + 1), piping.scale);
+  }
+
+  /** Un golpe de crema cada pocos píxeles, y siempre uno en la punta. */
+  private pipeCream(points: readonly Point[], scale: number): void {
+    const size = CREAM.size * scale;
+    let travelled = Infinity;
+    points.forEach((point, i) => {
+      const before = points[i - 1] ?? point;
+      travelled += Math.hypot(point.x - before.x, point.y - before.y);
+      if (travelled < CREAM.gap * scale && i < points.length - 1) return;
+      travelled = 0;
+      this.cream.put(CREAM_ART.key, point.x, point.y, size, size, { angle: i * 23 });
+    });
   }
 
   /** Dónde está la boquilla: en el dedo, o esperando en la punta de la crema. */
@@ -413,12 +392,10 @@ export class PipingView {
   private dropCherry(piping: Piping): void {
     const to = this.place(piping, 0, CHERRY.y[this.product]);
     const r = CHERRY.radius * piping.scale;
-    const g = this.extra(to.x, this.area.y + r + 6);
-    g.fillStyle(PALETTE.filling).fillCircle(0, 0, r);
-    g.fillStyle(PALETTE.cream).fillCircle(-3, -3, r - 5);
-    g.fillStyle(0xffffff, 0.8).fillCircle(-8, -8, 5);
-    g.lineStyle(INK, COLORS.ink).strokeCircle(0, 0, r);
-    g.lineBetween(2, -r + 2, 14, -r - 4);
+    // El ancla, en el centro de la bola: el rabito va aparte.
+    const g = this.scene.add.image(to.x, this.area.y + r * 3, CHERRY_ART.key).setOrigin(0.48, 0.67);
+    g.setScale((r * 2.5) / g.width);
+    this.extras.push(g);
     this.scene.tweens.add({ targets: g, y: to.y, duration: 380, ease: 'Bounce.easeOut' });
   }
 

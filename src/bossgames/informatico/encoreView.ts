@@ -7,6 +7,7 @@ import { addText } from '../../ui/text';
 import { TITLE_BARS, WINDOW } from './art';
 import type { Notice } from './encore';
 import { centerOf } from './layout';
+import { SHOUT, TEXT } from '../../ui/fonts';
 
 /** Lo que tarda en abrirse, en irse y lo que se ve lo ganado. */
 const GROW_MS = 140;
@@ -58,8 +59,7 @@ export class CascadeView {
     this.leave(notice.id);
     const at = centerOf(notice);
     const art = addText(this.scene, at.x, at.y, text, {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: '34px',
       color: '#e0c060',
     })
@@ -81,8 +81,7 @@ export class CascadeView {
     g.lineStyle(2, COLORS.ink).lineBetween(x + 4, y + 26, x + width - 4, y + 26);
     const text = (at: number, value: string, color: string) =>
       addText(this.scene, 0, at, value, {
-        fontFamily: 'monospace',
-        fontStyle: 'bold',
+        ...TEXT,
         fontSize: '11px',
         color,
         align: 'center',

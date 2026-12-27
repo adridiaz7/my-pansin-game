@@ -29,7 +29,7 @@ type SaveWindow = Window & {
 
 const KEY = 'pansin.save';
 /** Con partida: «Continuar» (o «Ver el final») y «Partida nueva». */
-const [CONTINUE, NEW_GAME] = signRects(4);
+const [CONTINUE, NEW_GAME] = signRects(3);
 const GAME = {
   version: 2,
   day: 3,
@@ -275,6 +275,8 @@ test('sin almacenamiento se avisa y se juega igual', async ({ page }) => {
 });
 
 test('las direcciones de prueba no leen ni escriben la partida', async ({ page }) => {
+  // Abre la página entera cuatro veces: con el equipo cargado no cabe en el tiempo normal.
+  test.slow();
   const raw = JSON.stringify(GAME);
   await openWith(page, raw, '/?historia=0&dia=5&bote=10&duracion=1');
   await shopIsOpen(page);

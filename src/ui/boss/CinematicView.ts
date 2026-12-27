@@ -1,8 +1,9 @@
+import { drawBubble } from '../bubble';
 import * as Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
 import type { BossId } from '../../core/bosses';
 import { es } from '../../i18n/es';
-import { drawBox, inkText } from '../day/panelParts';
+import { drawBox, inkText, signText } from '../day/panelParts';
 import { BOSS_ART, type BossPose } from './bosses';
 import { BOSS_SCALE, BOSS_SEAT, bossSway, posed } from './BossView';
 import type { CinematicFrame, IntroFrame } from './cinematic';
@@ -46,15 +47,8 @@ export class CinematicView {
       .setScale(BOSS_SCALE);
 
     const bubble = scene.add.graphics();
-    const tail = { x: SPEECH.x + SPEECH.width, y: SPEECH.y + 86 };
-    // El rabito, hacia su boca: primero la tinta y, tras la caja, el relleno que tapa el borde.
-    bubble
-      .fillStyle(COLORS.ink)
-      .fillTriangle(tail.x - 6, tail.y - 18, tail.x + 40, tail.y + 6, tail.x - 6, tail.y + 24);
-    drawBox(bubble, SPEECH, COLORS.bubble, 24);
-    bubble
-      .fillStyle(COLORS.bubble)
-      .fillTriangle(tail.x - 6, tail.y - 11, tail.x + 28, tail.y + 5, tail.x - 6, tail.y + 17);
+    const tail = { x: SPEECH.x + SPEECH.width + 46, y: SPEECH.y + 96 };
+    drawBubble(bubble, SPEECH, { tail });
     const [speechX, speechY] = [SPEECH.x + SPEECH.width / 2, SPEECH.y + SPEECH.height / 2];
     this.line = inkText(scene, speechX, speechY, '', LINE.size, SPEECH.width - 50);
     this.speech = scene.add.container(0, 0, [bubble, this.line]);
@@ -69,7 +63,7 @@ export class CinematicView {
     this.plaque = scene.add
       .container(PLAQUE.x + PLAQUE.width / 2, PLAQUE.y + PLAQUE.height / 2, [
         sign,
-        inkText(scene, 0, 0, es.boss.cast[id].name, 38),
+        signText(scene, 0, 0, es.boss.cast[id].name, 38),
       ])
       .setRotation(-0.04);
 
@@ -79,7 +73,7 @@ export class CinematicView {
     this.rules = scene.add.container(0, 0, [
       board,
       inkText(scene, centerX, RULES.y + 90, rules, 22, RULES.width - 60),
-      inkText(scene, centerX, RULES.y + 190, es.boss.start, 20),
+      signText(scene, centerX, RULES.y + 190, es.boss.start, 20),
     ]);
 
     this.root = scene.add

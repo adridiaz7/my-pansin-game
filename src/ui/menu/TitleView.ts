@@ -3,11 +3,12 @@ import * as Phaser from 'phaser';
 import { COLORS, RENDER_SCALE, TITLE_DROP } from '../../config';
 import { es } from '../../i18n/es';
 import type { Rect } from '../coords';
-import { drawBox, inkText } from '../day/panelParts';
+import { drawBox, signText } from '../day/panelParts';
 import { ART } from '../story/anocheLayout';
 import { addText } from '../text';
 import { PLANKS, type PlankId, type SignId } from './menuLayout';
 import type { TitleDropFrame } from './titleDrop';
+import { SHOUT } from '../fonts';
 
 /** Las letras de cada tablón; en SHITTY, más abajo, que arriba está el clavo. */
 const LETTERS: Record<PlankId, { size: number; y: number }> = {
@@ -62,7 +63,7 @@ function createClosedSign(scene: Phaser.Scene, rect: Rect): Phaser.GameObjects.C
   sign.add([
     woodText(scene, 0, CHAIN + rect.height / 2 - 14, es.menu.infinite, 26),
     tag,
-    inkText(scene, 0, bottom - height / 2, es.menu.closed, 13),
+    signText(scene, 0, bottom - height / 2, es.menu.closed, 15),
   ]);
   return sign;
 }
@@ -76,8 +77,7 @@ function woodText(
   size: number,
 ): Phaser.GameObjects.Text {
   return addText(scene, x, y, content, {
-    fontFamily: 'monospace',
-    fontStyle: 'bold',
+    ...SHOUT,
     fontSize: `${size}px`,
     color: '#f7dcc0',
     stroke: '#1e130f',
@@ -164,6 +164,11 @@ export class TitleView {
       .setAlpha(frame.fart)
       .setScale(0.6 + 0.4 * frame.fart);
     this.drawDust(frame);
+  }
+
+  /** Lo sube entero, tras `show`. */
+  lift(px: number): void {
+    this.root.y -= px;
   }
 
   /** Nubes de cómic por debajo de cada tablón que acaba de dar: salen hacia fuera y se encogen. */

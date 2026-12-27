@@ -3,9 +3,16 @@
  * tiempos están en `config.ts` y dibujarlo es cosa de `AnocheView`.
  */
 import { ANOCHE, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
-import { CARRY, SHOE } from './anocheLayout';
+import { BEDROOM, CARRY, DOOR, HEADS, SHOE } from './anocheLayout';
 
 export type AnocheWord = 'crickets' | 'cramp' | 'fart' | 'steps' | 'flush';
+
+/** Un enano entrando: corre por la calle, trepa y se deja caer dentro. `y`: por dónde pisa. */
+export interface Climber {
+  x: number;
+  y: number;
+  stage: 'run' | 'climb' | 'in';
+}
 
 export interface AnocheFrame {
   ms: number;
@@ -23,6 +30,10 @@ export interface AnocheFrame {
     /** Cuánto se encoge por el retortijón. */
     hunch: number;
   };
+  /** Cada enano mientras entra, o `null`. */
+  climbers: (Climber | null)[];
+  /** Cuánta luz sale por la puerta. */
+  door: number;
   /** Cuánto ha asomado cada cabezón; se pasa de 1 al salir. */
   dwarfs: [number, number, number];
   /** Lo que hace que salieron las estrellitas, o `null`. */
@@ -31,8 +42,8 @@ export interface AnocheFrame {
   yes: number;
   no: number;
   words: { id: AnocheWord; amount: number }[];
-  /** `x`: el centro de la comitiva. */
-  carry: { x: number } | null;
+  /** `x`: el centro de la comitiva. `depth`: 0 en el umbral, 1 ya en la calle. */
+  carry: { x: number; depth: number } | null;
   /** `fall`: de 0 (se le sale del pie) a 1 (en el suelo). */
   shoe: { x: number; y: number; fall: number } | null;
 }
@@ -82,14 +93,37 @@ function pansin(ms: number): AnocheFrame['pansin'] {
   return { pose: rise > 0 ? 'belly' : 'toilet', rise, hunch };
 }
 
-/** De fuera por la derecha a fuera por la izquierda, frenando mientras pasan por delante de casa. */
+const OUT_LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
+/** Los agarres de la subida: a tirones, no como un ascensor. */
+const HOLDS = 5;
+
+function climber(ms: number, i: number): Climber | null {
+  const { runMs, upMs, inMs } = ANOCHE.climb;
+  const inside = at.dwarfs[i]! - inMs;
+  const up = inside - upMs;
+  const start = up - runMs;
+  if (ms < start || ms >= at.dwarfs[i]!) return null;
+  const x = BEDROOM.x + HEADS[i]!.x;
+  const sill = BEDROOM.y + BEDROOM.height;
+  if (ms < up) {
+    const from = OUT_LEFT - 60;
+    return { x: from + (x - from) * part(ms, start, runMs), y: CARRY.groundY, stage: 'run' };
+  }
+  if (ms < inside) {
+    const holds = part(ms, up, upMs) * HOLDS;
+    const height = (Math.floor(holds) + smooth(holds % 1)) / HOLDS;
+    return { x, y: CARRY.groundY + (sill - CARRY.groundY) * height, stage: 'climb' };
+  }
+  return { x, y: sill + CARRY.climberHeight * part(ms, inside, inMs) ** 2, stage: 'in' };
+}
+
+/** De la puerta a fuera por la izquierda, sin prisa al principio: pesa. */
 function carryX(ms: number): number {
-  const side = (MAX_GAME_WIDTH - GAME_WIDTH) / 2 + CARRY.halfLength;
   const path = [
-    [at.carry, GAME_WIDTH + side],
-    [at.slow, 580],
+    [at.carry, DOOR.x + DOOR.width / 2],
+    [at.slow, 440],
     [at.leave, 300],
-    [at.gone, -side],
+    [at.gone, OUT_LEFT - CARRY.halfLength],
   ] as const;
   const next = path.findIndex(([time]) => ms < time);
   const [fromMs, fromX] = path[next - 1]!;
@@ -110,6 +144,8 @@ export function anocheFrame(ms: number): AnocheFrame {
     bedroomLight: 1 - part(ms, at.lightsOut, LIGHT_MS),
     windowShake: cramping ? Math.sin(ms / 22) * 3.5 : 0,
     pansin: pansin(ms),
+    climbers: HEADS.map((_, i) => climber(ms, i)),
+    door: part(ms, at.carry - LIGHT_MS, LIGHT_MS) * (1 - part(ms, at.slow + 200, LIGHT_MS)),
     dwarfs: [dwarf(first!), dwarf(second!), dwarf(third!)],
     stars: ms >= at.lightsOut + 150 && ms < at.standUp ? ms - at.lightsOut - 150 : null,
     shout: shown(ms, at.shout, at.standUp + POP_MS),
@@ -118,7 +154,10 @@ export function anocheFrame(ms: number): AnocheFrame {
     words: WORDS.map(([id, from, to]) => ({ id, amount: shown(ms, from, to) })).filter(
       ({ amount }) => amount > 0,
     ),
-    carry: ms >= at.carry && ms < at.gone ? { x: carryX(ms) } : null,
+    carry:
+      ms >= at.carry && ms < at.gone
+        ? { x: carryX(ms), depth: smooth(part(ms, at.carry, at.slow - at.carry)) }
+        : null,
     shoe:
       ms < at.shoe
         ? null
@@ -140,16 +179,23 @@ const CUES: readonly { at: number; sound: string }[] = [
   { at: 1, sound: 'intro.noche' },
   { at: at.cramp, sound: 'intro.tripas' },
   { at: at.fart, sound: 'intro.pedo' },
-  ...at.dwarfs.map((ms) => ({ at: ms, sound: 'intro.asoman' })),
+  ...at.dwarfs.flatMap((ms) => [
+    { at: ms - ANOCHE.climb.inMs - ANOCHE.climb.upMs - ANOCHE.climb.runMs, sound: 'pasos' },
+    { at: ms, sound: 'intro.asoman' },
+  ]),
   { at: at.lightsOut, sound: 'intro.luz' },
-  // Las estrellitas: no pueden con ella.
-  { at: at.lightsOut + 350, sound: 'intro.chichon' },
+  // La refriega, sin parar hasta que él se levanta: no pueden con ella.
+  { at: at.lightsOut + 150, sound: 'intro.pelea' },
+  { at: at.shout, sound: 'intro.pansiiin' },
   { at: at.standUp, sound: 'intro.yavoy' },
   { at: at.growl, sound: 'intro.tripas' },
   { at: at.sit, sound: 'intro.suspiro' },
   { at: at.no, sound: 'intro.novoy' },
   { at: at.relief, sound: 'intro.pedo' },
-  { at: at.carry, sound: 'intro.huida' },
+  { at: at.carry, sound: 'intro.portazo' },
+  { at: at.carry, sound: 'pasos' },
+  // El camino es más largo que una carrera: otra.
+  { at: at.carry + ANOCHE.runSoundMs, sound: 'pasos' },
   { at: at.shoe + ANOCHE.shoeFallMs, sound: 'intro.zapato' },
 ].sort((a, b) => a.at - b.at);
 

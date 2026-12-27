@@ -2,6 +2,7 @@
 import type * as Phaser from 'phaser';
 import { COLORS, RENDER_SCALE } from '../../config';
 import { es } from '../../i18n/es';
+import { money } from '../../i18n/money';
 import type { Point } from '../../ui/coords';
 import { drawBox, INK_TEXT } from '../../ui/day/panelParts';
 import { addText } from '../../ui/text';
@@ -35,6 +36,7 @@ import {
 } from './layout';
 import { SLEEPER, type Dream, type Sleeper, type Thing } from './logic';
 import { dreamShapes, raster } from './shapes';
+import { SHOUT, TEXT } from '../../ui/fonts';
 
 /** Los bloques del sueño, de gordos a finos, en unidades de la silueta. */
 const LEVELS = [23, 18, 13, 9, 6];
@@ -110,14 +112,16 @@ export class SleeperView {
     const graphics = () => scene.add.graphics();
     const text = (size: number, color = INK_TEXT) =>
       addText(scene, 0, 0, '', {
-        fontFamily: 'monospace',
-        fontStyle: 'bold',
+        ...TEXT,
         fontSize: `${size}px`,
         color,
         align: 'center',
       }).setOrigin(0.5);
     const sticker = (size: number, color = '#f7dcc0') =>
-      text(size, color).setStroke(INK_TEXT, size > 30 ? 10 : 6);
+      text(size, color)
+        .setFontFamily(SHOUT.fontFamily)
+        .setFontStyle(SHOUT.fontStyle)
+        .setStroke(INK_TEXT, size > 30 ? 10 : 6);
 
     this.cloud = addCloud(scene, CLOUD);
     // Las burbujitas que van hacia él: es su sueño.
@@ -338,7 +342,7 @@ export class SleeperView {
     const worth = Math.round((SLEEPER.reward * value) / SLEEPER.total);
     this.coin.setVisible(outcome === null);
     this.coinArt.setVisible(outcome === null);
-    this.coinText.setVisible(outcome === null).setText(`+${worth}`);
+    this.coinText.setVisible(outcome === null).setText(`+${money(worth)}`);
     this.coinLabel.setVisible(outcome === null).setText(es.boss.dormilon.worth);
   }
 

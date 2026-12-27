@@ -130,7 +130,7 @@ test('Pansin presenta el día y nada avanza hasta que se abre', async ({ page })
   await expect.poll(async () => (await state(page)).phase).toBe('service');
   await advance(page, SHOP.firstArrivalMs + 2000);
   await expect.poll(async () => (await state(page)).bubble).toBe(true);
-  expect((await state(page)).hud).toMatchObject({ money: '0 / 60' });
+  expect((await state(page)).hud).toMatchObject({ money: '0' });
   expect(errors).toEqual([]);
 });
 
@@ -316,7 +316,7 @@ test('el día 7 acaba en hora punta: cartel, propinas dobles y la cola llena', a
 
 test('el día 4 se va la luz a ratos, y se puede seguir jugando', async ({ page }) => {
   const errors = await openGame(page, '/?intro=0&seed=luz&dia=4&client=abuela&duracion=60');
-  await advance(page, 17_000);
+  await advance(page, 14_000);
   expect((await state(page)).dark).toBe(false);
   await advance(page, 1_100);
   expect(await state(page)).toMatchObject({ dark: true, hud: { big: es.day.blackout } });

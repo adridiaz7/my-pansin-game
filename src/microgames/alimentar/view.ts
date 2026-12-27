@@ -7,6 +7,7 @@ import openUrl from './assets/mula_abierta.webp';
 import goodUrl from './assets/croissant.webp';
 import spatUrl from './assets/croissant_escupido.webp';
 import burntUrl from './assets/croissant_quemado.webp';
+import fenceUrl from './assets/alimentar_valla.webp';
 import forkUrl from './assets/tirachinas.webp';
 import { positionAt, RADIUS, type Croissant, type Shot, type Sling, type Vector } from './logic';
 
@@ -40,6 +41,7 @@ export function preloadSling(scene: Phaser.Scene): void {
   for (const { key, url } of [...Object.values(MULE), ...Object.values(CROISSANT), SPAT, FORK]) {
     scene.load.image(key, url);
   }
+  scene.load.image(FENCE, fenceUrl);
 }
 
 const INK = 5;
@@ -69,11 +71,15 @@ const ARROW_ANGLE = Math.PI * 0.8;
 /** Los aciertos, arriba y hacia el centro: con el apagón, las esquinas no se ven. */
 const HUD = { fromCenter: -170, gap: 66, y: 34 };
 
+const FENCE = 'alimentar-valla';
+/** La penumbra del establo, entre los tablones. */
+const STABLE = 0x2a1a12;
+
 export class SlingView {
   private readonly root: Container;
   private readonly back: Graphics;
   private readonly mule: Image;
-  private readonly fence: Graphics;
+  private readonly fence: Phaser.GameObjects.Container;
   private readonly fork: Image;
   private readonly guide: Graphics;
   private readonly band: Graphics;
@@ -98,7 +104,7 @@ export class SlingView {
     this.root = this.track(scene.add.container(area.x, area.y));
     this.back = this.graphics();
     this.mule = this.image(MULE.closed.key);
-    this.fence = this.graphics();
+    this.fence = createFence(scene, sling.mouthX, sling.mouthBaseY, area);
     this.fork = this.image(FORK.key).setOrigin(FORK.x, FORK.y);
     this.fork.setPosition(sling.anchor.x, sling.anchor.y - 16);
     this.guide = this.graphics();
@@ -118,7 +124,6 @@ export class SlingView {
     this.root.add([this.pouch, this.flying, this.fx, this.hud, ...this.eaten, this.splat]);
 
     paintGround(this.back, area.width, area.height, sling.anchor.x, sling.mouthX);
-    paintFence(this.fence, sling.mouthX, sling.mouthBaseY, area);
     paintSplat(this.splat);
   }
 
@@ -372,40 +377,26 @@ function paintGround(g: Graphics, width: number, height: number, fork: number, m
   for (let x = 24; x < width - 24; x += 38) g.lineBetween(x, height - 6, x + 14, height - 12);
 }
 
-/** La valla del establo: tapa el corte del cuello, y la cabeza asoma por encima. */
-function paintFence(
-  g: Graphics,
+/** La valla del establo: con lo oscuro de detrás, tapa el corte del cuello; la cabeza asoma por encima. */
+function createFence(
+  scene: Phaser.Scene,
   mouthX: number,
   mouthY: number,
   area: { width: number; height: number },
-): void {
+): Phaser.GameObjects.Container {
   const left = mouthX + 70;
   const right = Math.min(area.width - 12, left + 170);
   const floor = area.height - 6;
-  const plank = (x: number, y: number, w: number, h: number, color: number) => {
-    g.fillStyle(color).fillRoundedRect(x, y, w, h, 5);
-    g.lineStyle(INK, COLORS.ink).strokeRoundedRect(x, y, w, h, 5);
-  };
   const top = mouthY - 14;
-  for (let i = 0; top + 14 + i * 36 < floor - 10; i++) {
-    const y = top + 14 + i * 36;
-    plank(
-      left + 6,
-      y,
-      right - left - 12,
-      Math.min(30, floor - y),
-      i % 2 ? PALETTE.woodDark : PALETTE.wood,
-    );
-    // Vetas.
-    g.lineStyle(2, COLORS.ink, 0.35);
-    g.lineBetween(left + 40, y + 11, left + 84, y + 11).lineBetween(
-      left + 78,
-      y + 19,
-      left + 128,
-      y + 19,
-    );
-  }
-  for (const x of [left, right - 24]) plank(x, top, 24, floor - top, PALETTE.wood);
+  const [width, height] = [right - left, floor - top];
+  const back = scene.add
+    .graphics()
+    .fillStyle(STABLE)
+    .fillRect(left + 14, top + 16, width - 28, height - 24);
+  const fence = scene.add
+    .image((left + right) / 2, (top + floor) / 2, FENCE)
+    .setDisplaySize(width + 10, height + 6);
+  return scene.add.container(0, 0, [back, fence]);
 }
 
 function paintSmoke(g: Graphics, { x, y }: Vector, timeMs: number): void {

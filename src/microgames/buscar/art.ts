@@ -196,23 +196,26 @@ export function thoughtArt(scene: Phaser.Scene, sought: Sought): Phaser.GameObje
 }
 
 /** Lo que se pone en la cara: el objeto si lo encuentra y el remedio si no. */
-const WORN: Record<Sought, Record<'happy' | 'failed', { id: ArtId; y: number; scale: number }>> = {
+const WORN: Record<
+  Sought,
+  Record<'happy' | 'failed', { id: ArtId; x?: number; y: number; scale: number }>
+> = {
   glasses: {
-    happy: { id: 'glasses', y: -8, scale: 0.5 },
-    failed: { id: 'eggs', y: -8, scale: 0.46 },
+    happy: { id: 'glasses', x: -8, y: 6, scale: 0.4 },
+    failed: { id: 'eggs', x: -8, y: 6, scale: 0.36 },
   },
   teeth: {
-    happy: { id: 'teeth', y: 52, scale: 0.36 },
-    failed: { id: 'corn', y: 40, scale: 0.36 },
+    happy: { id: 'teeth', x: -10, y: 36, scale: 0.24 },
+    failed: { id: 'corn', x: -10, y: 36, scale: 0.26 },
   },
   // Al cuello: el rosario, o una ristra de salchichas.
   rosary: {
-    happy: { id: 'rosary', y: 82, scale: 0.4 },
-    failed: { id: 'sausages', y: 82, scale: 0.4 },
+    happy: { id: 'rosary', y: 58, scale: 0.4 },
+    failed: { id: 'sausages', y: 58, scale: 0.4 },
   },
   mask: {
-    happy: { id: 'mask', y: 0, scale: 0.5 },
-    failed: { id: 'boxers', y: -34, scale: 0.5 },
+    happy: { id: 'mask', x: -3, y: -22, scale: 0.44 },
+    failed: { id: 'boxers', x: -3, y: -48, scale: 0.44 },
   },
 };
 
@@ -223,6 +226,6 @@ export function wornArt(
   mood: Mood,
 ): Phaser.GameObjects.Image | undefined {
   if (mood === 'seeking') return undefined;
-  const { id, y, scale } = WORN[sought][mood];
-  return image(scene, id, 1, scale).setY(y);
+  const { id, x = 0, y, scale } = WORN[sought][mood];
+  return image(scene, id, 1, scale).setPosition(x, y);
 }

@@ -9,6 +9,7 @@ import clownPiedUrl from './assets/payaso_entartado.webp';
 import clownThrowsUrl from './assets/payaso_lanza.webp';
 import clownLaughsUrl from './assets/payaso_rie.webp';
 import pieAngryUrl from './assets/tarta_enfadada.webp';
+import splatUrl from './assets/esquivar_nata.webp';
 import pieUrl from './assets/tarta_nata.webp';
 import type { Dodge } from './logic';
 
@@ -19,8 +20,6 @@ import type { Dodge } from './logic';
 
 const PALETTE = {
   white: 0xfff6ea,
-  /** La nata que salpica por detrás: más oscura, para que la cara se distinga. */
-  creamShade: 0xe4cfa8,
   red: 0xb04a34,
   yellow: 0xe0c060,
   crust: 0xc4924f,
@@ -32,6 +31,8 @@ const FACE_R = 50;
 const PIE_R = 44;
 /** Ancho de la tarta dibujada, sin su margen: así mide `PIE_R` a escala 1. */
 const PIE_ART = 216;
+/** El estallido de nata. Por detrás de una cara va algo más oscuro, para que se distinga. */
+const SPLAT = { key: 'esquivar-nata', url: splatUrl, shade: 0xeedcc0 };
 /** El payaso: altura de su nariz, y su mano en alto desde ella. */
 const CLOWN = { y: 100, handX: 84, handY: -18 };
 
@@ -61,7 +62,7 @@ const PIE = { key: 'esquivar-tarta', url: pieUrl };
 const ANGRY_PIE = { key: 'esquivar-tarta-enfadada', url: pieAngryUrl };
 
 export function preloadDodge(scene: Phaser.Scene): void {
-  const all = [...Object.values(CLOWNS), ...Object.values(FACES), PIE, ANGRY_PIE];
+  const all = [...Object.values(CLOWNS), ...Object.values(FACES), PIE, ANGRY_PIE, SPLAT];
   for (const { key, url } of all) scene.load.image(key, url);
 }
 
@@ -75,7 +76,7 @@ export class DodgeView {
   private readonly mark: G;
   private readonly face: Image;
   private readonly pie: Image;
-  private readonly extras: G[] = [];
+  private readonly extras: (G | Image)[] = [];
   private stained = 0;
   private destroyed = false;
 
@@ -96,7 +97,7 @@ export class DodgeView {
   }
 
   draw(dodge: Dodge): void {
-    const { phase, progress, elapsedMs } = dodge;
+    const { phase, progress } = dodge;
     const flying = phase === 'flight' || phase === 'back';
     this.drawArrows(dodge);
     this.drawCounter(dodge);
@@ -113,7 +114,10 @@ export class DodgeView {
       this.stained = landed;
       const x = this.x(dodge.aimX, 70);
       const y = this.area.y + dodge.height - 34 * dodge.scale;
-      drawSplat(this.stains, x, y, 34 * dodge.scale, 0.45, elapsedMs);
+      const size = 92 * dodge.scale;
+      const stain = this.scene.add.image(x, y, SPLAT.key).setDisplaySize(size, size * 0.42);
+      this.scene.children.moveAbove(stain.setDepth(this.stains.depth), this.stains);
+      this.extras.push(stain);
     }
   }
 
@@ -133,9 +137,9 @@ export class DodgeView {
     const y = this.area.y + (won ? CLOWN.y : dodge.height / s - 138) * s;
 
     // La nata estalla por detrás de quien la recibe, que da un respingo.
-    const burst = this.extra(x, y).setScale(s);
-    drawSplat(burst, 0, 0, won ? 72 : 78, 1, 0, PALETTE.creamShade);
-    this.pop(burst, 0.3 * s, s);
+    const burst = this.scene.add.image(x, y, SPLAT.key).setTint(SPLAT.shade);
+    this.extras.push(burst);
+    this.pop(burst, 0.2 * s, (won ? 0.47 : 0.6) * s);
     const hit = won ? this.clown : this.face;
     burst.setDepth(hit.depth);
     this.scene.children.moveBelow(burst, hit);
@@ -214,7 +218,7 @@ export class DodgeView {
     this.scene.tweens.add({ targets: target, ...config });
   }
 
-  private pop(target: G, from: number, to: number): void {
+  private pop(target: G | Image, from: number, to: number): void {
     target.setScale(from);
     this.tween(target, { scale: to, duration: 220, ease: 'Back.easeOut' });
   }
@@ -372,30 +376,3 @@ export class DodgeView {
 
 /** Escala del sprite para que la tarta mida `k` veces su radio normal. */
 const pieScale = (k: number) => (k * PIE_R * 2) / PIE_ART;
-
-/** Un manchurrón de nata con contorno. */
-function drawSplat(
-  g: G,
-  x: number,
-  y: number,
-  r: number,
-  flat: number,
-  seed: number,
-  color = PALETTE.white,
-): void {
-  const blobs = [
-    [0, 0, 0.82],
-    [-0.75, -0.35, 0.42],
-    [0.7, -0.45, 0.36],
-    [0.85, 0.3, 0.4],
-    [-0.8, 0.45, 0.34],
-    [0.1, 0.8, 0.42],
-    [-0.1, -0.85, 0.3],
-  ] as const;
-  const turn = seed % 2 ? -1 : 1;
-  g.fillStyle(COLORS.ink);
-  for (const [bx, by, k] of blobs)
-    g.fillCircle(x + turn * bx * r, y + by * r * flat, r * k * flat + 4);
-  g.fillStyle(color);
-  for (const [bx, by, k] of blobs) g.fillCircle(x + turn * bx * r, y + by * r * flat, r * k * flat);
-}

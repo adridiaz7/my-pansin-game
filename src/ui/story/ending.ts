@@ -3,7 +3,7 @@
  * se ve en cada instante y qué suena entre dos. Sin Phaser; los tiempos están en `config.ts` y dibujarlo
  * es cosa de `EndingView`.
  */
-import { ENDING, GAME_WIDTH, MAX_GAME_WIDTH, STORY } from '../../config';
+import { ANOCHE, ENDING, GAME_WIDTH, MAX_GAME_WIDTH, STORY } from '../../config';
 import type { Ending } from '../../core/ransom';
 import { es } from '../../i18n/es';
 import type { AnocheFrame } from './anoche';
@@ -26,8 +26,6 @@ export interface EndingFrame {
   street: AnocheFrame;
   /** El cartel, de 0 a 1; como todos los textos. */
   card: number;
-  /** Cuánta luz sale por la puerta. */
-  door: number;
   pansin: (Walker & { pose: 'calm' | 'belly' | 'happy' | 'crying'; holding: boolean }) | null;
   /** `fall`: 1 cuando ya está en el suelo. */
   sack: { x: number; fall: number } | null;
@@ -144,6 +142,8 @@ function dwarfs(ending: Ending, ms: number): EndingFrame['dwarfs'] {
 
 /** Las ventanas de «Anoche»: arriba no hay nadie, y abajo solo cuando él está en el baño. */
 function street(ending: Ending, ms: number, cramping: boolean): AnocheFrame {
+  const opened = (from: number, to: number) =>
+    part(ms, from - LIGHT_MS, LIGHT_MS) * (1 - part(ms, to, LIGHT_MS));
   const { out } = ENDING[ending];
   const { carry, dropped, yes } = ENDING.full;
   const answering = ending === 'full' && ms >= yes;
@@ -159,6 +159,8 @@ function street(ending: Ending, ms: number, cramping: boolean): AnocheFrame {
       rise: answering ? smooth(part(ms, yes, 160)) : 0,
       hunch: cramping ? 1 : 0,
     },
+    climbers: [],
+    door: Math.max(opened(at.out, at.toilet - 200), part(ms, out - LIGHT_MS, LIGHT_MS)),
     dwarfs: [0, 0, 0],
     stars: null,
     shout: 0,
@@ -167,7 +169,10 @@ function street(ending: Ending, ms: number, cramping: boolean): AnocheFrame {
     words: [],
     carry:
       ending === 'full' && ms >= carry && ms < dropped
-        ? { x: start + (AMADA_X - start) * smooth(part(ms, carry, dropped - carry - 300)) }
+        ? {
+            x: start + (AMADA_X - start) * smooth(part(ms, carry, dropped - carry - 300)),
+            depth: 1,
+          }
         : null,
     shoe: null,
   };
@@ -179,13 +184,10 @@ export function endingFrame(ending: Ending, ms: number): EndingFrame {
   const { box } = ENDING.partial;
   const full = ending === 'full';
   const cramping = ms >= at.toilet + 300 && ms < at.toilet + 1300;
-  const opened = (from: number, to: number) =>
-    part(ms, from - LIGHT_MS, LIGHT_MS) * (1 - part(ms, to, LIGHT_MS));
   return {
     ms,
     street: street(ending, ms, cramping),
     card: shown(ms, 200, at.out + 800),
-    door: Math.max(opened(at.out, at.toilet - 200), part(ms, out - LIGHT_MS, LIGHT_MS)),
     pansin: pansin(ending, ms),
     sack: ms >= at.drop && ms < flee ? { x: SACK_X, fall: part(ms, at.drop, FALL_MS) } : null,
     box: ending === 'partial' && ms >= box ? { x: SACK_X, fall: part(ms, box, FALL_MS) } : null,
@@ -219,39 +221,51 @@ const COINS: Cue[] = Array.from({ length: 6 }, (_, i) => ({
   sound: 'moneda',
 }));
 
+/** Una pisada por vaivén de `EndingView`, que da uno cada 220 ms. */
+const STEP_MS = 220;
+const steps = (from: number, lasts: number): Cue[] =>
+  Array.from({ length: Math.floor(lasts / STEP_MS) }, (_, i) => ({
+    at: from + i * STEP_MS,
+    sound: 'paso',
+  }));
+
 const COMMON: Cue[] = [
   { at: 1, sound: 'intro.noche' },
-  { at: at.out, sound: 'intro.pasos' },
+  ...steps(at.out, at.drop - at.out - 200),
+  { at: at.run, sound: 'pasos' },
   { at: at.drop + FALL_MS, sound: 'intro.zapato' },
   { at: at.cramp, sound: 'intro.tripas' },
   { at: at.toilet + 400, sound: 'intro.pedo' },
-  { at: at.dwarfs, sound: 'intro.huida' },
+  { at: at.dwarfs, sound: 'pasos' },
   ...COINS,
 ];
 
 const OWN: Record<Ending, Cue[]> = {
   full: [
-    { at: ENDING.full.carry, sound: 'intro.huida' },
+    { at: ENDING.full.carry, sound: 'pasos' },
+    { at: ENDING.full.carry + ANOCHE.runSoundMs, sound: 'pasos' },
     { at: ENDING.full.dropped + 60, sound: 'intro.chichon' },
+    { at: ENDING.full.shout, sound: 'intro.pansiiin' },
     { at: ENDING.full.yes, sound: 'intro.yavoy' },
-    { at: ENDING.full.out, sound: 'intro.pasos' },
+    ...steps(ENDING.full.out, WALK_MS),
   ],
   partial: [
     { at: ENDING.partial.back, sound: 'intro.asoman' },
     { at: ENDING.partial.box + FALL_MS, sound: 'intro.zapato' },
-    { at: ENDING.partial.out, sound: 'intro.pasos' },
+    ...steps(ENDING.partial.out, WALK_MS),
   ],
   failed: [
     { at: ENDING.failed.rain, sound: 'final.lluvia' },
-    { at: ENDING.failed.out, sound: 'intro.pasos' },
+    ...steps(ENDING.failed.out, WALK_MS),
     { at: ENDING.failed.out + 1700, sound: 'intro.suspiro' },
   ],
 };
 
 /** Lo que suena después de `fromMs` y hasta `toMs`, incluido. */
 export function endingSounds(ending: Ending, fromMs: number, toMs: number): string[] {
-  const flee: Cue = { at: ENDING[ending].flee, sound: 'intro.huida' };
-  return [...COMMON, flee, ...OWN[ending]]
+  const flee: Cue = { at: ENDING[ending].flee, sound: 'pasos' };
+  const verdict: Cue = { at: at.verdict + 100, sound: `final.enanos.${ending}` };
+  return [...COMMON, verdict, flee, ...OWN[ending]]
     .sort((a, b) => a.at - b.at)
     .filter((cue) => cue.at > fromMs && cue.at <= toMs)
     .map(({ sound }) => sound);

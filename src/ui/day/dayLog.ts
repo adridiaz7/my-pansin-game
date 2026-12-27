@@ -31,6 +31,7 @@ export interface StepRecord {
   playedMs: number;
   durationMs: number;
   difficulty: Difficulty;
+  speed: number;
   /** Empezó o acabó sin luz. */
   dark?: boolean;
   /** Acabó con la pantalla temblando. */
@@ -118,7 +119,7 @@ export function createDayLog(header: DayLogHeader): DayLog {
         ...steps.map(
           (record) =>
             `  ${seconds(record.atMs)}s ${record.step} ${record.product} c${record.customerId} ` +
-            `${RESULT[`${record.success}`]} ${seconds(record.playedMs)}/${seconds(record.durationMs)}s n${record.difficulty}${record.dark ? ' a oscuras' : ''}${record.shaking ? ' temblando' : ''}`,
+            `${RESULT[`${record.success}`]} ${seconds(record.playedMs)}/${seconds(record.durationMs)}s n${record.difficulty} x${record.speed.toFixed(2)}${record.dark ? ' a oscuras' : ''}${record.shaking ? ' temblando' : ''}`,
         ),
       ].join('\n');
     },

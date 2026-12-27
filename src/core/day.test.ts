@@ -753,6 +753,21 @@ describe('día: los tres enanos cabezones', () => {
     });
   });
 
+  it('pueden volver: la pista de una visita no la borra la otra, y lo robado se suma', () => {
+    const twice = [2_000, 40_000].map((fromMs): DayEvent => ({
+      kind: 'dwarfs',
+      fromMs,
+      toMs: fromMs + 1,
+    }));
+    const { day, events } = setup({ agenda: twice, pot: POT, durationMs: 90_000 });
+    advanceUntil(day, () => events('dwarfsLeft').length === 2 || day.summary !== null);
+    expect(events('dwarfsLeft')).toEqual([
+      { clue: false, stolen: DWARFS.steals },
+      { clue: false, stolen: DWARFS.steals },
+    ]);
+    expect(day.pot).toBe(POT + day.earned - 2 * DWARFS.steals);
+  });
+
   it('si se hartan de esperar, también; y el bote nunca queda en negativo', () => {
     const { day, events } = setup({ agenda });
     advanceUntil(day, () => events('dwarfsLeft').length > 0);

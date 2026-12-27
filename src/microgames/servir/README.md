@@ -47,7 +47,7 @@ Si la partida dura menos de 3,15 s (la jornada va deprisa), el café cae más r�
 
 | Nombre | Cuándo |
 |---|---|
-| `chorro` | Al empezar a caer café. |
+| `llenar` | Sin parar mientras cae el café; sube de tono según se llena la taza. |
 | `rebosar` | Al pasarse. |
 | `listo` | Al acertar. |
 
@@ -56,7 +56,7 @@ Si la partida dura menos de 3,15 s (la jornada va deprisa), el café cae más r�
 Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/servir_*.mjs` con
 `node tools/comic.mjs --objeto=<nombre> src/microgames/servir/assets`.
 
-La cafetera y la taza. El café, el chorro y las marcas van por código: su forma cambia con lo que se sirve.
+La cafetera, la taza y el vapor. El café, el chorro y las marcas van por código: su forma cambia con lo que se sirve.
 
 ## Archivos
 

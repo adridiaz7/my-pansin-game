@@ -7,8 +7,10 @@ import trayUrl from './assets/cobrar_bandeja.webp';
 import buttonUrl from './assets/cobrar_boton.webp';
 import copperUrl from './assets/cobrar_cobre.webp';
 import handUrl from './assets/cobrar_mano.webp';
+import gloveUrl from './assets/cobrar_guante.webp';
 import goldUrl from './assets/cobrar_oro.webp';
 import silverUrl from './assets/cobrar_plata.webp';
+import { TEXT } from '../../ui/fonts';
 
 /**
  * Dibujo de "¡Cobra!": la manaza con su billetón, las monedas, el botón y la bandeja son imágenes; las
@@ -20,6 +22,7 @@ const ART = {
   button: 'cobrar-boton',
   copper: 'cobrar-cobre',
   hand: 'cobrar-mano',
+  glove: 'cobrar-guante',
   gold: 'cobrar-oro',
   silver: 'cobrar-plata',
 };
@@ -79,6 +82,7 @@ export function preloadChange(scene: Phaser.Scene): void {
   scene.load.image(ART.button, buttonUrl);
   scene.load.image(ART.copper, copperUrl);
   scene.load.image(ART.hand, handUrl);
+  scene.load.image(ART.glove, gloveUrl);
   scene.load.image(ART.gold, goldUrl);
   scene.load.image(ART.silver, silverUrl);
 }
@@ -95,7 +99,8 @@ export class ChangeView {
   private readonly goal: Text;
   private readonly bill: Text;
   private readonly spray: Graphics;
-  private readonly finger: Graphics;
+  /** El guante que enseña qué arrastrar; su ancla es la punta del dedo. */
+  private readonly finger: Phaser.GameObjects.Image;
   private readonly tokens = new Map<string, Token>();
   private readonly extras: (Graphics | Text | Token['root'])[] = [];
   private ghost: Token | undefined;
@@ -123,7 +128,12 @@ export class ChangeView {
     this.slash = this.text(0, 0, '/', 60, '#7c7876').setDepth(3);
     this.goal = this.text(0, 0, '', 84, '#1e130f').setDepth(3);
     this.spray = scene.add.graphics().setDepth(20);
-    this.finger = scene.add.graphics().setDepth(22);
+    this.finger = scene.add
+      .image(0, 0, ART.glove)
+      .setOrigin(0.41, 0.04)
+      .setScale(0.5)
+      .setDepth(22)
+      .setVisible(false);
   }
 
   draw(change: Change, timeMs: number): void {
@@ -154,7 +164,7 @@ export class ChangeView {
     // Antes de dar por terminado, la moneda que ha cerrado la cuenta tiene que verse en su sitio.
     this.draw(change, this.sneezeAtMs + SHAKE.ms);
     this.finished = true;
-    this.finger.clear();
+    this.finger.setVisible(false);
     this.spray.clear();
     this.ghost?.root.setVisible(false);
     this.drawTicket(change, !success, success);
@@ -219,8 +229,7 @@ export class ChangeView {
 
   private text(x: number, y: number, content: string, size: number, color: string): Text {
     return addText(this.scene, x, y, content, {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...TEXT,
       fontSize: `${size}px`,
       color,
     }).setOrigin(0.5);
@@ -370,8 +379,9 @@ export class ChangeView {
    * sale siempre de en medio y con una moneda sin cifra, así no regala la respuesta.
    */
   private drawGhost(change: Change, timeMs: number): void {
-    const g = this.finger.clear();
-    if (this.grabbed || change.coins.length === 0) {
+    const hidden = this.grabbed || change.coins.length === 0;
+    this.finger.setVisible(!hidden);
+    if (hidden) {
       this.ghost?.root.setVisible(false);
       return;
     }
@@ -390,14 +400,10 @@ export class ChangeView {
     this.ghost.root.setPosition(x, y).setDepth(19).setAlpha(0.6).setVisible(true);
 
     // La mano que señala, con el índice sobre la moneda.
-    const fx = Math.min(x + 30, this.area.right - 60);
-    const fy = Math.min(y + 10, this.area.bottom - 74);
-    const part = (px: number, py: number, w: number, h: number, r: number) => {
-      g.fillStyle(PALETTE.white).fillRoundedRect(fx + px, fy + py, w, h, r);
-      g.lineStyle(4, COLORS.ink).strokeRoundedRect(fx + px, fy + py, w, h, r);
-    };
-    part(-11, 0, 22, 46, 11);
-    part(-18, 30, 56, 40, 16);
+    this.finger.setPosition(
+      Math.min(x + 12, this.area.right - 44),
+      Math.min(y + 10, this.area.bottom - 84),
+    );
   }
 
   private token(value: number, radius: number): Token {

@@ -19,8 +19,12 @@ describe('la agenda del día', () => {
   });
 
   it('los apagones duran lo suyo', () => {
-    const events = agenda({ blackouts: true });
-    expect(events).toHaveLength(BLACKOUT.startFractions.length);
+    const events = agenda({ blackouts: 3 });
+    expect(events).toHaveLength(3);
+    expect(events[0]!.fromMs).toBeCloseTo(BLACKOUT.start.first * durationMs);
+    expect(events[2]!.fromMs).toBeCloseTo(BLACKOUT.start.last * durationMs);
+    expect(events[1]!.fromMs).toBeGreaterThan(events[0]!.toMs);
+    expect(events[2]!.toMs).toBeLessThan(durationMs);
     for (const { fromMs, toMs } of events) {
       expect(toMs - fromMs).toBeCloseTo(BLACKOUT.lengthFraction * durationMs);
     }
@@ -52,10 +56,26 @@ describe('la agenda del día', () => {
     expect(first.size).toBe(2);
   });
 
-  it('los enanos entran una vez, a su hora', () => {
-    const [event, ...rest] = agenda({ dwarfs: true });
-    expect(event).toMatchObject({ kind: 'dwarfs', fromMs: DWARFS.at * durationMs });
-    expect(rest).toEqual([]);
+  it('los enanos entran las veces que toque, a sus horas', () => {
+    for (const visits of [1, 2]) {
+      const events = agenda({ dwarfs: visits });
+      expect(events.map(({ kind }) => kind)).toEqual(Array(visits).fill('dwarfs'));
+      events.forEach(({ fromMs }, i) => expect(fromMs).toBe(DWARFS.at[i]! * durationMs));
+    }
+  });
+
+  it('con el día 7 entero caben todas las sorpresas sin pisarse, antes de la hora punta', () => {
+    for (let i = 0; i < 100; i++) {
+      const events = agenda({ quakes: 3, papers: 2, rush: true }, `s${i}`);
+      expect(events).toHaveLength(6);
+      const [rush, ...surprises] = events.reverse();
+      surprises.reverse();
+      expect(rush!.kind).toBe('rush');
+      surprises.forEach((event, n) => {
+        const limitMs = surprises[n + 1]?.fromMs ?? rush!.fromMs;
+        expect(event.toMs).toBeLessThanOrEqual(limitMs + 1);
+      });
+    }
   });
 
   it('para probarlos, la hora punta y el apagón pueden durar todo el día', () => {

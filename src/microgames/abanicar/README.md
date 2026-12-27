@@ -56,4 +56,4 @@ No usa el botón de acción. Solo cuenta el primer dedo.
 Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/abanicar_*.mjs` con
 `node tools/comic.mjs --objeto=<nombre> src/microgames/abanicar/assets`.
 
-La nube en sus cuatro gestos, el calzoncillo, los pasteles, el vecino y la puerta. La sala y el viento van por código.
+La nube en sus cuatro gestos, el calzoncillo, los pasteles, el vecino y la puerta. La pared es la de `wall.ts`; la ventana y el viento van por código.

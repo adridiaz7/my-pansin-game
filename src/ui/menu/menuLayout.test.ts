@@ -3,7 +3,14 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
 import type { Rect } from '../coords';
 import { MUTE_BUTTON } from '../sound/muteLayout';
 import { BATHROOM, DOOR, SHOE } from '../story/anocheLayout';
-import { CONFIRM_BUTTONS, PLANKS, SETTINGS_BUTTONS, signItems, signRects } from './menuLayout';
+import {
+  CONFIRM_BUTTONS,
+  PLANKS,
+  SETTINGS_BUTTONS,
+  SHOE_BUTTON,
+  signItems,
+  signRects,
+} from './menuLayout';
 import { plankPoint, titleDropFrame } from './titleDrop';
 
 const overlap = (a: Rect, b: Rect) =>
@@ -21,13 +28,14 @@ const buttons = [
   ...signs.flat(),
   ...Object.values(CONFIRM_BUTTONS),
   ...Object.values(SETTINGS_BUTTONS),
+  SHOE_BUTTON,
 ];
 
 describe('los carteles', () => {
-  it('sin partida: Historia, Infinito y Ajustes; con ella, continuar manda', () => {
-    expect(signItems(false)).toEqual(['story', 'infinite', 'settings']);
-    expect(signItems(true)).toEqual(['continue', 'newGame', 'infinite', 'settings']);
-    expect(signRects(4)[0]!.height).toBeGreaterThan(signRects(4)[1]!.height);
+  it('sin partida, Historia e Infinito; con ella, continuar manda', () => {
+    expect(signItems(false)).toEqual(['story', 'infinite']);
+    expect(signItems(true)).toEqual(['continue', 'newGame', 'infinite']);
+    expect(signRects(3)[0]!.height).toBeGreaterThan(signRects(3)[1]!.height);
   });
 
   it('todo lo que se toca es de dedo, está en la zona segura y no tapa el silencio', () => {
@@ -51,14 +59,31 @@ describe('los carteles', () => {
   });
 
   it('«Sí, borrar» no cae donde estaba «Partida nueva»', () => {
-    expect(overlap(CONFIRM_BUTTONS.erase, signRects(4)[1]!)).toBe(false);
+    expect(overlap(CONFIRM_BUTTONS.erase, signRects(3)[1]!)).toBe(false);
+  });
+
+  it('los ajustes salen del zapato sin taparlo, y el zapato se toca donde está', () => {
+    const { sound, replay, back } = SETTINGS_BUTTONS;
+    for (const [a, b] of [
+      [sound, replay],
+      [sound, back],
+      [replay, back],
+    ] as const) {
+      expect(overlap(a, b)).toBe(false);
+    }
+    for (const rect of [sound, replay, back]) expect(overlap(rect, SHOE_BUTTON)).toBe(false);
+    expect(shoe.x).toBeGreaterThanOrEqual(SHOE_BUTTON.x);
+    expect(shoe.x + shoe.width).toBeLessThanOrEqual(SHOE_BUTTON.x + SHOE_BUTTON.width);
+    for (const column of signs) {
+      for (const rect of column) expect(overlap(rect, SHOE_BUTTON)).toBe(false);
+    }
   });
 });
 
 describe('el título en reposo', () => {
   it('no tapa el baño, la puerta, el zapato ni los carteles', () => {
     for (let ms = 30_000; ms < 33_000; ms += 100) {
-      const { planks } = titleDropFrame(ms, 4);
+      const { planks } = titleDropFrame(ms, 3);
       for (const id of ['pansin', 'bakery', 'shitty'] as const) {
         const { width, height } = PLANKS[id];
         const corners = [

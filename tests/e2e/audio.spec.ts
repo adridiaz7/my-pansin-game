@@ -127,7 +127,7 @@ test('los sonidos de un microjuego llegan al reproductor', async ({ page }) => {
     seed: 'audio',
   });
   expect((await play(page, { bot: true })).result?.success).toBe(true);
-  expect(await sounds(page)).toEqual(expect.arrayContaining(['chorro-2', 'listo-1', 'acierto']));
+  expect(await sounds(page)).toEqual(expect.arrayContaining(['llenar', 'listo-1', 'acierto']));
   expect(errors).toEqual([]);
 });
 
@@ -142,7 +142,7 @@ test('las onomatopeyas de la historia suenan al aparecer', async ({ page }) => {
       return step();
     })
     .toBe('anoche');
-  // La escena de entrada va antes: su SALTAR lleva a los ruidos en negro.
+  // La escena de entrada va antes: su SALTAR lleva a la entrada a la tienda.
   await expect
     .poll(async () => {
       if ((await step()) === 'anoche') {
@@ -154,8 +154,8 @@ test('las onomatopeyas de la historia suenan al aparecer', async ({ page }) => {
       }
       return step();
     })
-    .toBe('negro');
-  await expect.poll(() => sounds(page)).toContain('intro.pasos');
+    .toBe('entrada');
+  await expect.poll(() => sounds(page)).toContain('intro.paso');
 });
 
 test.describe('en un móvil apaisado', () => {

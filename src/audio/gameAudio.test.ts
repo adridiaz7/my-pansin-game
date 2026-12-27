@@ -3,7 +3,7 @@ import { AUDIO } from '../config';
 import { createRng } from '../core/rng';
 import { createMemoryStorage } from '../platform/storage';
 import { createGameAudio, createSilentBackend, MUTE_KEY } from './gameAudio';
-import { BOSS_MUSIC, MUSIC_GAIN } from './music';
+import { BOSS_MUSIC, MUSIC_GAIN, SHOP_MUSIC } from './music';
 import { PITCH_VARIATION } from './sfx';
 import { speechSound } from './speech';
 
@@ -52,6 +52,17 @@ describe('audio del juego', () => {
     });
   });
 
+  it('cada sonido lleva su papel: las escenas por su nombre, y las acciones las dice quien juega', () => {
+    const { audio, backend } = setup();
+    audio.unlock();
+    audio.play('intro.pedo');
+    audio.play('moneda');
+    audio.play('corte', 0, 'action');
+    expect(backend.played.map(({ role }) => role)).toEqual(['scene', 'event', 'action']);
+    audio.focus(true);
+    expect(backend.focused).toBe(true);
+  });
+
   it('prepara también los elegidos de dibujos animados', () => {
     const { audio, backend } = setup();
     audio.load(['tocarBoton', 'apagon']);
@@ -97,10 +108,36 @@ describe('audio del juego', () => {
     expect(backend.playing).toBeNull();
   });
 
+  it('un sonido mantenido sigue hasta que se le para, y ni la pausa ni el silencio lo dejan colgado', () => {
+    const { audio, backend } = setup();
+    audio.hold('llenar').setRate(2);
+    expect(backend.held).toEqual([]);
+    audio.unlock();
+    const pouring = audio.hold('llenar');
+    pouring.setRate(1.4);
+    expect(backend.held).toMatchObject([{ rate: 1.4 }]);
+    pouring.stop();
+    pouring.stop();
+    expect(backend.held).toEqual([]);
+    for (const silence of [
+      () => audio.setPaused(true),
+      () => audio.toggleMuted(),
+      () => audio.cut(),
+    ]) {
+      const { stop } = audio.hold('llenar');
+      expect(backend.held).toHaveLength(1);
+      silence();
+      expect(backend.held).toEqual([]);
+      stop();
+      audio.setPaused(false);
+      if (audio.muted) audio.toggleMuted();
+    }
+  });
+
   it('los volúmenes de la música son de temas que existen', () => {
     // Un título mal escrito no fallaría: solo sonaría demasiado fuerte.
     for (const title of Object.keys(MUSIC_GAIN)) {
-      expect(Object.values(BOSS_MUSIC)).toContain(title);
+      expect([...Object.values(BOSS_MUSIC), SHOP_MUSIC]).toContain(title);
       expect(MUSIC_GAIN[title]).toBeLessThanOrEqual(1);
     }
   });

@@ -6,6 +6,12 @@ import { allMicrogames } from '../../src/microgames/registry';
 vi.mock('phaser', () => ({}));
 
 describe('sonidos de los microjuegos del registro', () => {
+  it('ninguno es mudo: toda acción del jugador tiene que sonar', () => {
+    expect(allMicrogames.filter(({ sounds }) => sounds.length === 0).map(({ id }) => id)).toEqual(
+      [],
+    );
+  });
+
   it('todos los declarados en `sounds` tienen efecto en el catálogo', () => {
     const missing = allMicrogames.flatMap(({ id, sounds }) =>
       sounds.filter((name) => !resolveSound(name)).map((name) => `${id}: ${name}`),

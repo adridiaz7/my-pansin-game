@@ -33,6 +33,7 @@ import { MenuScene } from './MenuScene';
 import { SaveNoticeScene } from './SaveNoticeScene';
 import { SoundButtonScene } from './SoundButtonScene';
 import { SHOP_COUNTER, SHOP_WALL } from './ShopScene';
+import { FONT_FILES, TEXT } from '../ui/fonts';
 
 const BAR = { width: 320, height: 16 };
 
@@ -74,7 +75,7 @@ export class PreloadScene extends Phaser.Scene {
     const x = (GAME_WIDTH - BAR.width) / 2;
     const y = GAME_HEIGHT / 2;
     addText(this, GAME_WIDTH / 2, y - 24, es.loading, {
-      fontFamily: 'monospace',
+      ...TEXT,
       fontSize: '20px',
       color: COLORS.text,
     }).setOrigin(0.5);
@@ -85,6 +86,9 @@ export class PreloadScene extends Phaser.Scene {
         .fillStyle(COLORS.counterEdge)
         .fillRect(x, y, BAR.width * progress, BAR.height);
     });
+    for (const { family, url, weight } of FONT_FILES) {
+      this.load.font(family, url, 'woff2', { weight });
+    }
     this.load.image(SHOP_WALL, shopWallUrl);
     this.load.image(SHOP_COUNTER, shopCounterUrl);
     this.load.image(STORY_WALL_TEXTURE, storyWallUrl);
@@ -116,6 +120,12 @@ export class PreloadScene extends Phaser.Scene {
       ART.facade,
       ART.shoe,
       ART.book,
+      ...Object.values(ART.bedroom),
+      ...Object.values(ART.bathroom),
+      ...ART.fight,
+      ...ART.dwarf.steps,
+      ART.dwarf.peek,
+      ART.carried,
       ...Object.values(ART.planks),
       ...Object.values(ART.signs),
     ])

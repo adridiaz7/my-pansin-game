@@ -31,7 +31,7 @@ Tienes una semana para reunir el dinero del rescate de su amada, secuestrada por
 
 ## 2. Historia
 
-- **Pansin** es el dueño de la panadería. Sufre **diarrea explosiva aguda**, entre otras dolencias que se irán sumando (ver §9.2), y pasa mucho tiempo en el baño. Por eso contrata a un **aprendiz**: el jugador.
+- **Pansin** es el dueño de la panadería. Sufre **diarrea explosiva aguda**, entre otras dolencias que se irán sumando (ver §9.2), y pasa mucho tiempo en el baño. No busca a nadie: pilla al primer cliente que entra a por una baguette, el jugador, y le obliga a trabajar de **aprendiz**.
 - Una **banda criminal** ha secuestrado a la **amada de Pansin**. Exigen un rescate de **2600 monedas** en **7 días**.
 - La única forma de reunir el dinero es que la panadería funcione. Si la **reputación** baja, se gana menos dinero.
 - Cada día Pansin marca un objetivo, comenta el servicio (cuando no está en el baño) y evalúa al aprendiz al cierre.
@@ -45,7 +45,7 @@ El final lo decide el **dinero total reunido** al terminar el día 7 frente al r
 | **Rescate parcial** | 60–99 % | Desenlace agridulce o cómico La banda la devuelve "por partes": primero, el zapato. |
 | **Rescate fallido** | < 60 % | No la recuperan. Final triste, contado con humor. |
 
-**El rescate es fijo: 2600 monedas.** Todo lo demás (objetivos, paga del jefe, duración del día) se ajusta a esa cifra. La regla: **cumplir justo el objetivo los siete días da el rescate parcial;** para el completo hay que ganar más.
+**El rescate es fijo: 2600 monedas** (en pantalla, 26.000.000: todo el dinero se ve multiplicado por 10.000, por la inflación). Todo lo demás (objetivos, paga del jefe, duración del día) se ajusta a esa cifra. La regla: **cumplir justo el objetivo los siete días da el rescate parcial;** para el completo hay que ganar más.
 
 **Objetivo de equilibrio:** los tres finales deben poder conseguirse. Un jugador medio en su primera partida debería quedar cerca del rescate parcial.
 
@@ -61,6 +61,8 @@ Los tres empiezan igual. Pansin saca el saco a la puerta, le rugen las tripas y 
 
 Las demás frases son provisionales.
 
+**Versión larga** *(aprobada el 2026-12-26, sin hacer)*: antes de la calle, siete estampas rápidas, una por noche, con el bote creciendo y los jefes que hayan salido; Pansin ensaya ante el espejo lo que le dirá a ella; y los enanos cuentan más despacio, hasta que uno se pierde y vuelve a empezar.
+
 ### 2.2 Escena de entrada: «Anoche»
 Unos 25 segundos, en un solo plano: la fachada de la panadería de noche. Sale entera la primera vez que se abre el juego, acaba en el menú (§2.3) y se puede saltar siempre.
 
@@ -70,13 +72,18 @@ Unos 25 segundos, en un solo plano: la fachada de la panadería de noche. Sale e
 |---|---|---|
 | 0–3 | La calle con luna. Dos ventanas encendidas: arriba, el dormitorio, con la silueta enorme de la amada; abajo, el baño, con Pansin sentado | Grillos. Cartel: «Anoche» |
 | 3–6 | Pansin se encoge y tiembla su ventana | Retortijón y pedo |
-| 6–10 | En el dormitorio asoman tres cabezones, uno a uno, cada cual más gordo | Tres pasitos |
+| 4–10 | Tres enanos llegan corriendo, trepan por la fachada y se cuelan por la ventana del dormitorio. Uno a uno, asoman sus cabezones | Tres pasitos |
 | 10–13 | Se apaga esa luz. A oscuras, estrellitas: los enanos no pueden con ella | Ella: «¡PANSIIIN!» |
 | 13–17 | Pansin se levanta de golpe, le rugen las tripas, duda y se vuelve a sentar | «¡YA VOY!», rugido, «…No voy.» bajito y pedo |
-| 17–20 | Tres sombras cruzan la calle con ella a hombros, encantada. Se le cae un zapato delante de la puerta | Pasitos a la carrera |
+| 17–20 | Se abre la puerta y salen los tres con ella a hombros, encantada. Se van por la calle y se le cae un zapato delante de la puerta | Portazo y pasitos a la carrera |
 | 20–25 | Silencio. Cae el título sobre la fachada, tablón a tablón, y se queda el menú (§2.3) | Tres golpes |
 
 El **zapato** vuelve en el rescate parcial: es lo primero que devuelven (§2.1).
+
+**Versión larga** *(aprobada el 2026-12-26, sin hacer)*: de 21 a unos 40 segundos.
+- **Antes:** Pansin y su amada cenan lentejas a contraluz. Ella le da un beso, él corre al baño y se apaga la cocina.
+- **Durante:** los enanos no llegan a la ventana y se suben uno encima de otro. Uno llama al timbre sin querer: «¡OCUPADO!».
+- **Después:** Pansin sale tarde, encuentra la carta y mira la calle vacía. Lo rompe un retortijón.
 
 ### 2.3 Título y menú principal
 **El juego se llama «Pansin's Shitty Bakery»**, en inglés para que sea más absurdo. Pansin va sin tilde: viene de «Pansingluten».
@@ -89,7 +96,7 @@ El **zapato** vuelve en el rescate parcial: es lo primero que devuelven (§2.1).
 **El menú** es ese mismo plano: la ventana del baño sigue encendida, con Pansin sentado, que de vez en cuando suelta un ruido y tiembla; el zapato, en la puerta. Las opciones son carteles de madera que caen después, más pequeños y rápidos:
 - **Historia:** amanece y empieza la intro. Con partida guardada, «Continuar, día N» y «Partida nueva».
 - **Infinito:** a la vista, con el cartel «Cerrado por obras» hasta que exista.
-- **Ajustes:** sonido y volver a ver «Anoche».
+- **Ajustes:** dentro del zapato que ella perdió. Al tocarlo salen de él, atados con cordones: sonido y volver a ver «Anoche».
 
 La primera vez se ve la escena entera; las siguientes, un toque y cae el título directamente.
 
@@ -127,7 +134,7 @@ Pansin da el objetivo  →  Servicio (clientes + microjuegos + eventos)  →  Ho
    - Cumplir el objetivo no corta el día: desde ahí empieza la **racha** (§7.2). El día termina después del jefe, o en el acto si la reputación llega a 0.
    - Objetivo cumplido al terminar: día superado. Sin cumplirlo, o con la reputación a 0: día fallido.
    - Entonces llega el **jefe** con su pedido especial (§6.3), y lo que paga **cuenta para el objetivo**: puede salvar el día. No viene si la reputación ha llegado a 0.
-4. **Evaluación.** Pansin puntúa el día (de 1 a 3 estrellas, o una nota absurda; las tres piden 2,25 veces el objetivo, **ajustable**) y anota el dinero aportado al rescate.
+4. **Evaluación.** Pansin puntúa el día (de 1 a 3 estrellas, o una nota absurda; las tres piden 2,25 veces el objetivo, **ajustable**) y anota el dinero aportado al rescate. El resumen sale escrito en un rollo de papel higiénico; si se supera el día, Pansin aplaude, y si no, llora.
 5. **Mejora** *(aplazada, §8.1)*. Se ofrecen **3 mejoras al azar** y se compra una con el dinero ganado.
 
 **Duración de un día:** 3 minutos de servicio, más el pedido especial **(ajustable)**. El marcador enseña el tiempo que queda y avisa en los últimos 30 segundos. Hay que probarlo para que no se haga pesado; es preferible quedarse corto.
@@ -247,6 +254,8 @@ A la hora de cierre llega el **jefe del día**: un cliente estrella (§5.5) que 
 5. El jefe la abre a su manera y detrás está su mundo.
 6. Se presenta en grande, con su nombre y su frase, y pasa a la izquierda.
 
+El **primer día** hay una pausa antes de la persiana: portazo, un momento de silencio y Pansin se asoma: «Un momento… Aquí falta alguien.».
+
 Al acabar, la persiana vuelve a caer y sale la evaluación del día.
 
 | Jefe | Pide | Manía |
@@ -356,7 +365,7 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 | **Cobrar** | ¡COBRA! | Un cliente paga con un billete enorme: juntar el cambio exacto |
 | **Aguantar la puerta** | ¡AGUANTA! | Machacar para cerrar la puerta del baño mientras Pansin empuja desde dentro, sin parar o a embestidas |
 
-**Tercera tanda** *(elegidos por el autor el 2026-12-24, sin hacer)*. El **día** es el primero en que pueden salir **(ajustable)** y sigue la escalada de absurdo (§8.3):
+**Tercera tanda** *(elegidos por el autor el 2026-12-24)*. El **día** es el primero en que pueden salir **(ajustable)** y sigue la escalada de absurdo (§8.3):
 
 | Imprevisto | Instrucción | Mecánica | Variante | Día |
 |---|---|---|---|---|
@@ -369,6 +378,18 @@ Microjuegos que **no son pasos de una receta**: a veces, uno irrumpe antes de un
 | **Pansin cohete** | ¡PILÓTALO! | Pansin sale propulsado: mantener para acelerar hacia el puntero y meterlo por la puerta del baño | La puerta huye | 7 |
 | **Trile de váteres** | ¿DÓNDE ESTÁ? | Seguir con la vista tres váteres que se cambian de sitio y tocar el de Pansin | Los váteres saltan | 7 |
 | **Baguette a la fuga** | ¡SALTA! | Tocar para que la baguette con patas salte los charcos marrones; dos caídas y se pierde | A mitad se sube siempre a un monociclo | 7 |
+
+**Cuarta y última tanda** *(elegidos por el autor el 2026-12-26)*. Con ella se cierran los microjuegos:
+
+| Imprevisto | Instrucción | Mecánica | Variante | Día |
+|---|---|---|---|---|
+| **Papel, por favor** | ¡DESENROLLA! | Pansin pide papel a gritos: girar el rollo en círculos, sin ir tan deprisa que se rompa | Papel de una capa: se rompe con mirarlo | 2 |
+| **Barba de moho** | ¡AFEITA! | Frotar para quitarle la barba de moho a un pan sin cortarle la boca | Tiene cosquillas y se mueve | 2 |
+| **Glu, glu** | ¡DESATASCA! | Bombear arriba y abajo hasta que salga; si se para, se vuelve a hundir | Lo que atasca es un enano: se agarra y al final sale volando | 4 |
+| **Fontanería fina** | ¡CONECTA! | Girar tuberías para que lo del váter llegue a la alcantarilla y no a la tarta | Una se afloja y se gira sola | 4 |
+| **La colada de Pansin** | ¡ORDENA! | Arrastrar los calzoncillos tendidos para ordenarlos de más limpio a peor | Uno se mancha más mientras se ordenan | 4 |
+| **Coro de culos** | ¡REPITE! | Cuatro culos cantan a pedos: repetir la melodía tocándolos en orden | Uno desafina y cambia de sitio | 6 |
+| **Foto de familia** | ¡FOTO! | Disparar cuando los tres clientes sonríen y nadie se tira un pedo | Pansin se cuela por detrás sin pantalones | 6 |
 
 - **Que se vean los nuevos:** en un día salen unos 4 o 5 imprevistos, así que los del último desbloqueo salen antes que los demás. Si no, los del día 7 apenas se verían.
 - **Repetición:** el mismo imprevisto puede salir varias veces en un día.
@@ -422,9 +443,9 @@ A lo largo de los 7 días se desbloquean **microjuegos**, **clientes**, **receta
 
 | Día | Novedades |
 |---|---|
-| 1 | Cola estricta (por orden de llegada), productos de 1 y 2 pasos y pocos clientes. Sirve de tutorial jugando, sin textos. |
+| 1 | Cola estricta (por orden de llegada), productos de 1 y 2 pasos y pocos clientes. La historia del principio enseña antes el marcador y la paciencia, con una práctica de dos clientes. |
 | 2 | Nuevos clientes. Primer evento positivo. |
-| 3 | **Cola elegible:** se puede hacer pasar antes a un cliente de la cola. Hora punta. |
+| 3 | **Cola elegible:** se puede hacer pasar antes a un cliente de la cola. La primera vez que hay alguien esperando, el tiempo se para y Pansin lo explica; sigue al colar a uno. Hora punta. |
 | 4 | **Tareas en segundo plano** (el horno, que se quema si te olvidas). Primer sabotaje absurdo. |
 | 5 | **Pedidos compuestos** (dos productos). Primer cliente "estrella" ligado a la historia. |
 | 6 | **Colas más largas y clientes que se cuelan solos.** Aparición importante de un cliente estrella. |
@@ -441,6 +462,17 @@ A lo largo de los 7 días se desbloquean **microjuegos**, **clientes**, **receta
 
 ### 8.4 Dificultad
 Sube por **velocidad** (música y microjuegos), **pedidos más complejos** (variantes difíciles y compuestos) y **eventos**.
+
+**La curva que se busca:** que cueste cada vez más y que el agobio de verdad llegue a partir de la mitad de la semana, el día 4.
+
+**El ritmo sigue al jugador** *(en pruebas)*. Todo **(ajustable)**:
+- Desde el tercer pedido perfecto, cada uno acelera los microjuegos, hasta el tope del día: ×1,1 el día 1, ×1,35 el día 4 y ×1,5 el día 7.
+- Fallar un paso, o que se vaya por impaciencia el cliente del mostrador, quita la mitad de lo acumulado.
+- Con el ritmo alto, los huecos de la cola se llenan antes.
+- Fallar un imprevisto no lo frena, igual que no rompe la racha (§7.2).
+- Desde el día 4 sale además una parte mayor de microjuegos de nivel 2: del 40 % al 70 %.
+
+La velocidad fija para todos se descartó: en la simulación hundía a quien está aprendiendo, y quien domina el juego apenas lo notaba.
 
 ---
 
@@ -466,6 +498,18 @@ Sube por **velocidad** (música y microjuegos), **pedidos más complejos** (vari
 | **Los tres enanos** *(hecho)* | Vienen disfrazados de señor alto. Con un pedido perfecto sueltan una pista que rebaja el rescate un 10 %; si no, roban 40 monedas del bote **(ajustable)**. |
 
 Durante un sabotaje, los fallos castigan menos (§7.3).
+
+**Por días** *(pedido por el autor el 2026-12-26)*: una vez que un suceso aparece, sigue saliendo los días siguientes y se repite dentro del día. Veces por día, **ajustables**:
+
+| Día | Temblor | Sin papel | Apagón | Enanos | Hora punta |
+|---|---|---|---|---|---|
+| 1 | — | — | — | — | — |
+| 2 | 3 | — | — | — | — |
+| 3 | 2 | 2 | — | — | — |
+| 4 | 2 | 1 | 3 | — | — |
+| 5 | 3 | 2 | 2 | — | — |
+| 6 | 2 | 2 | 2 | 2 | — |
+| 7 | 3 | 2 | 3 | 1 | Sí |
 
 #### 9.1.2 Eventos positivos
 | Evento | Efecto |
@@ -517,12 +561,13 @@ Pansin **no está siempre en pantalla**. Sus intervenciones dan vida a la tienda
 - **Interfaz mínima con información bajo demanda:**
   - Siempre visibles: la paciencia (la cara de cada cliente) y la reputación.
   - El resto aparece cuando cambia ("+5 🪙" flotando) o en pausa: dinero, objetivo y hora.
+- **Mezcla:** manda lo que hace el jugador. Las acciones de los microjuegos suenan por encima de los avisos, y las voces y la música se apartan mientras se juega.
 - **Música:**
   - **Capas dinámicas:** la misma canción suma instrumentos según la presión.
   - **Temas por situación:** día normal, hora punta, eventos, pedido especial y Pansin en el baño.
   - Tempo al compás de la intensidad.
 - **Sonido:** balbuceo propio para cada tipo de cliente y para Pansin, y efectos con variación de tono.
-- **Textos:** siempre cortos. Nada de tutoriales que haya que leer: se aprende jugando.
+- **Textos:** siempre cortos. Nada de tutoriales que haya que leer: se aprende jugando, con una frase de Pansin y una mano que señala.
 
 ---
 

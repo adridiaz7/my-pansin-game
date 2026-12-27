@@ -109,6 +109,17 @@ export const AUDIO = {
   musicFadeMs: 700,
   /** A cuánto baja la música mientras alguien habla. */
   musicDuck: 0.4,
+  /** Quién se oye por encima de quién (`audio/mix.ts`). */
+  mix: {
+    /** Lo fuerte que deben oírse todas las acciones de los microjuegos, y cuánto se les puede tocar. */
+    actionLoudness: 0.36,
+    actionGain: { min: 0.85, max: 2.2 },
+    /** Clientes, monedas, botones. */
+    eventGain: 0.8,
+    /** A cuánto bajan las voces y la música con un microjuego en marcha. */
+    voiceWhilePlaying: 0.5,
+    musicWhilePlaying: 0.7,
+  },
   /** Se repiten mucho: cada vez suenan con un tono ligeramente distinto, para no cansar. */
   repetitive: [
     'moneda_coger',
@@ -122,6 +133,11 @@ export const AUDIO = {
     'encajar',
     'empujon',
     'tocarBoton',
+    'corte',
+    'masa',
+    'crema',
+    'sacar',
+    'paso',
   ],
   /** Lo que ocurre a la vez se escalona para que no se pise. */
   delayMs: { customer: 250, coins: 500, streak: 700, goal: 900, story: 180 },
@@ -177,6 +193,9 @@ export const SHOP = {
   firstArrivalMs: 1_000,
   /** Espera entre una llegada y la siguiente. */
   arrivalIntervalMs: { min: 6_000, max: 10_000 },
+  /** Con el ritmo alto (`TEMPO`), lo que tarda el siguiente mientras haya menos de `hotQueue` clientes. */
+  hotArrivalIntervalMs: { min: 3_000, max: 5_000 },
+  hotQueue: 3,
 };
 
 /** Imprevistos (GDD §6.7). */
@@ -204,6 +223,13 @@ export const UNLOCK_DAY = {
     pilotar: 7,
     trile: 7,
     saltar: 7,
+    desenrollar: 2,
+    afeitar: 2,
+    desatascar: 4,
+    conectar: 4,
+    ordenar: 4,
+    repetir: 6,
+    foto: 6,
   },
   products: {
     pan_rebanadas: 1,
@@ -253,17 +279,35 @@ export const DAY = {
 
 /**
  * La semana (GDD §8.3): lo que cambia de un día a otro. El objetivo sube poco porque con más microjuegos
- * difíciles se gana menos: jugando igual de bien, el día 7 da casi un tercio menos que el 1. El ritmo de llegadas
- * no cambia: acelerarlo solo hacía perder clientes.
+ * difíciles se gana menos. Los tres primeros días son para aprender; desde el 4, `tempo` aprieta de verdad.
+ * Cada suceso sale varias veces el día que se estrena y ya no desaparece; el último día salen todos.
+ * El ritmo de llegadas solo cambia para quien va lanzado: acelerarlo para todos hacía perder clientes.
  */
 export const WEEK: readonly DayPlan[] = [
-  { goal: DAY.goal, hardShare: 0 },
-  { goal: 205, hardShare: 0.1, quakes: 1 },
-  { goal: 210, hardShare: 0.2, quakes: 1, papers: 1 },
-  { goal: 220, hardShare: 0.25, blackouts: true },
-  { goal: 230, hardShare: 0.3, quakes: 2, papers: 1 },
-  { goal: 240, hardShare: 0.4, quakes: 1, dwarfs: true },
-  { goal: 260, hardShare: 0.6, quakes: 1, papers: 1, rush: true },
+  { goal: DAY.goal, hardShare: 0, tempo: { from: 1, to: 1.1 } },
+  { goal: 205, hardShare: 0.1, tempo: { from: 1, to: 1.15 }, quakes: 3 },
+  { goal: 210, hardShare: 0.2, tempo: { from: 1, to: 1.2 }, quakes: 2, papers: 2 },
+  { goal: 220, hardShare: 0.4, tempo: { from: 1, to: 1.35 }, quakes: 2, papers: 1, blackouts: 3 },
+  { goal: 230, hardShare: 0.5, tempo: { from: 1.05, to: 1.4 }, quakes: 3, papers: 2, blackouts: 2 },
+  {
+    goal: 240,
+    hardShare: 0.6,
+    tempo: { from: 1.05, to: 1.45 },
+    quakes: 2,
+    papers: 2,
+    blackouts: 2,
+    dwarfs: 2,
+  },
+  {
+    goal: 260,
+    hardShare: 0.7,
+    tempo: { from: 1.05, to: 1.5 },
+    quakes: 3,
+    papers: 2,
+    blackouts: 3,
+    dwarfs: 1,
+    rush: true,
+  },
 ];
 
 export interface DayPlan {
@@ -271,17 +315,28 @@ export interface DayPlan {
   goal: number;
   /** Parte de los microjuegos que sale en el nivel 2, de 0 a 1; el resto, en el 1. El 3 no se usa aún. */
   hardShare: number;
+  /** Velocidad de los microjuegos al abrir, y hasta dónde sube encadenando pedidos perfectos. */
+  tempo: { from: number; to: number };
   /** Si el día acaba en hora punta. */
   rush?: boolean;
-  /** Si se va la luz a ratos. */
-  blackouts?: boolean;
+  /** Cuántas veces se va la luz. */
+  blackouts?: number;
   /** Cuántos pedos sísmicos. */
   quakes?: number;
   /** Cuántas veces se queda Pansin sin papel. */
   papers?: number;
-  /** Si vienen los tres enanos cabezones. */
-  dwarfs?: boolean;
+  /** Cuántas veces vienen los tres enanos cabezones. */
+  dwarfs?: number;
 }
+
+/** El ritmo que sigue al jugador (`core/tempo.ts`). Cuánto aprieta cada día está en `WEEK`. */
+export const TEMPO = {
+  /** Pedidos perfectos desde los que acelera, y con cuántos llega al tope. */
+  hotFrom: 3,
+  fullAt: 8,
+  /** Tope con la hora punta incluida: por encima hay microjuegos que no dan tiempo. */
+  maxSpeed: 1.6,
+};
 
 /** La hora punta: el último tramo del día, hasta que se va el último cliente (GDD §9.1). */
 export const RUSH = {
@@ -315,9 +370,9 @@ export const PAPER = {
 
 /** Los tres enanos cabezones, disfrazados de señor alto. */
 export const DWARFS = {
-  /** En qué fracción de la jornada entran. */
-  at: 0.4,
-  /** Lo que se llevan del bote si el pedido no sale perfecto. */
+  /** En qué fracción de la jornada entra cada visita. */
+  at: [0.4, 0.75],
+  /** Lo que se llevan del bote, en cada visita, si el pedido no sale perfecto. */
   steals: 40,
 };
 
@@ -343,8 +398,8 @@ export const QUAKE = {
 
 /** El apagón (GDD §9): solo se ve un círculo de luz. Los tiempos son fracciones de la jornada. */
 export const BLACKOUT = {
-  /** A los 54 y a los 117 s de los 180. */
-  startFractions: [0.3, 0.65],
+  /** Se reparten por igual entre estas dos fracciones: con tres, a los 45, 95 y 144 s de los 180. */
+  start: { first: 0.25, last: 0.8 },
   /** 15 s. */
   lengthFraction: 1 / 12,
   /** Lo que tarda en volver la luz. */
@@ -361,6 +416,8 @@ export const BLACKOUT = {
     'clasificar',
     'ensartar',
     'abanicar',
+    'desenrollar',
+    'afeitar',
   ] as readonly string[],
   /**
    * Aquí el dedo se aleja de lo que hay que mirar: la luz se queda en el centro, con el radio que hace falta
@@ -372,6 +429,11 @@ export const BLACKOUT = {
     proteger: 560,
     esconder: 540,
     esquivar: 540,
+    desatascar: 360,
+    conectar: 540,
+    ordenar: 560,
+    repetir: 560,
+    foto: 540,
   } as Readonly<Record<string, number>>,
   /** Cuánto tapa. En táctil menos, porque para mirar hay que tocar, y tocar es jugar. */
   alpha: { mouse: 0.9, touch: 0.8 },
@@ -420,6 +482,9 @@ export const BOSS_UI = {
    * reglas. Se puede saltar tocando.
    */
   intro: {
+    /** Solo el primer día, y antes que nada: portazo, silencio y Pansin cae en que falta alguien. */
+    closedMs: 1_400,
+    missingMs: 2_600,
     freezeMs: 350,
     fleeMs: 650,
     dropMs: 350,
@@ -524,9 +589,11 @@ export const STORY = {
   zoomOutMs: 900,
   /** Lo que tarda Pansin en bajar la carta. */
   slideMs: 700,
-  /** Al entrar en la tienda, cuánto se acerca la vista y en cuánto tiempo. */
-  approach: { zoom: 0.08, ms: 6000 },
-  /** Al explicar la reputación, lo que tarda el rollo en gastarse antes de volver a empezar. */
+  /** Lo que se ve en negro un portazo: después, sigue solo. */
+  slamMs: 1100,
+  /** Al cambiar de paso: el decorado sale de la oscuridad y el bocadillo sube a su sitio. */
+  enter: { sceneMs: 260, bubbleMs: 180, bubblePx: 14, pageMs: 320, pagePx: 90 },
+  /** Al explicar la reputación, lo que tarda el rollo de verdad en gastarse antes de volver a empezar. */
   rollDrainMs: 2600,
 };
 
@@ -549,7 +616,7 @@ export const ANOCHE = {
     no: 15_400,
     /** Y, ya sentado, el pedo. */
     relief: 16_300,
-    /** Entran las sombras, frenan delante de la casa, arrancan otra vez y se han ido. */
+    /** Se abre la puerta y salen con ella, ya están en la calle, arrancan y se han ido. */
     carry: 17_200,
     slow: 18_000,
     leave: 19_400,
@@ -558,9 +625,72 @@ export const ANOCHE = {
     /** Silencio, y enlaza con el título (`TITLE_DROP`). */
     end: 21_000,
   },
+  /** Antes de asomar, cada enano llega corriendo, trepa por la fachada y se cuela por la ventana. */
+  climb: { runMs: 900, upMs: 1100, inMs: 260 },
+  /** Lo que dura el sonido de una carrera, para encadenar otra. */
+  runSoundMs: 1450,
   /** Entre paso y paso de los enanos a la carrera. */
   stepMs: 240,
   shoeFallMs: 420,
+};
+
+/** La entrada a la tienda: del título hasta Pansin, andando. En qué milisegundo pasa cada cosa. */
+export const ENTRADA = {
+  stepMs: 640,
+  walks: {
+    toShop: { from: 300, steps: 4 },
+    inside: { from: 4000, steps: 2 },
+    toBathroom: { from: 9300, steps: 5 },
+  },
+  at: {
+    /** Se abre la puerta de la calle, y se cruza. */
+    door: 3000,
+    enter: 3600,
+    lookLeft: 5400,
+    lookRight: 7100,
+    /** Se abre la del baño, y ahí está. */
+    open: 12_900,
+    bathroom: 13_450,
+    end: 16_200,
+  },
+  /** Lo que tarda en girar la cabeza, y en asentarse el plano del baño. */
+  lookMs: 900,
+  settleMs: 1600,
+  /** Los ruidos, desde que se entra: casi pegados, y más seguidos al acercarse. Está en un buen apuro. */
+  noises: [
+    { at: 3250, sound: 'bell' },
+    { at: 3900, sound: 'cramp' },
+    { at: 4650, sound: 'fart' },
+    { at: 5350, sound: 'plop' },
+    { at: 6000, sound: 'cramp' },
+    { at: 6700, sound: 'fart' },
+    { at: 7350, sound: 'plop' },
+    { at: 7950, sound: 'fart' },
+    { at: 8600, sound: 'cramp' },
+    { at: 9200, sound: 'fart' },
+    { at: 9800, sound: 'plop' },
+    { at: 10_350, sound: 'fart' },
+    { at: 10_900, sound: 'cramp' },
+    { at: 11_450, sound: 'fart' },
+    { at: 11_950, sound: 'plop' },
+    { at: 12_450, sound: 'fart' },
+    { at: 13_600, sound: 'cramp' },
+    { at: 14_150, sound: 'fart' },
+    { at: 14_700, sound: 'plop' },
+    { at: 15_200, sound: 'fart' },
+  ] as const,
+  /** Adónde mira la cámara, en cada decorado. */
+  cameras: {
+    street: { door: { x: 480, y: 430, zoom: 2.2 }, through: { x: 480, y: 440, zoom: 3.6 } },
+    shop: {
+      middle: { x: 480, y: 262, zoom: 1.5 },
+      left: { x: 290, y: 245, zoom: 1.5 },
+      right: { x: 670, y: 245, zoom: 1.5 },
+      door: { x: 836, y: 215, zoom: 2.6 },
+      through: { x: 836, y: 215, zoom: 3.6 },
+    },
+    bathroom: { x: 480, y: 260, zoom: 1.3 },
+  },
 };
 
 /** Los finales (GDD §2.1): la misma calle, siete noches después. En qué milisegundo pasa cada cosa. */
@@ -628,9 +758,11 @@ export const TITLE_DROP = {
 export const MENU = {
   /** Al cambiar de momento, cuánto se ignoran los toques. */
   tapGuardMs: 350,
-  /** «Historia»: amanece y funde a negro. */
+  /** «Historia»: amanece y se lleva el título hacia arriba; la calle se queda para la entrada. */
   dawnMs: 1100,
   fadeMs: 700,
+  dawnColor: 0xf29a5c,
+  dawnAlpha: 0.75,
   /** «Infinito», cerrado: cuánto se menea. */
   wobbleMs: 500,
   /** Los ruidos de Pansin: el primero, los huecos entre ellos y lo que dura cada uno. */
@@ -639,4 +771,45 @@ export const MENU = {
     gapMs: [6000, 11_000] as const,
     lastsMs: 900,
   },
+};
+
+/**
+ * El portazo en las narices y la salida del baño (PLAN, T1B.39), sin cortes: la puerta se cierra, se oye
+ * el apuro detrás, se abre, y se retrocede con él hasta el mostrador.
+ */
+export const PORTAZO = {
+  at: {
+    /** El golpe: hasta aquí la puerta se viene encima. */
+    slam: 240,
+    open: 4400,
+    /** Sale corriendo y llega a su sitio, con los brazos en alto. */
+    out: 4500,
+    arrive: 6000,
+    end: 6500,
+  },
+  /** Se retrocede a pasos cortos: viene derecho hacia ti. */
+  back: { from: 4650, steps: 3 },
+  stepMs: 450,
+  wordMs: 1000,
+  shakeMs: 450,
+  dustMs: 900,
+  /** `jolt`: cuánto se sacude la puerta con cada golpe de dentro. */
+  noises: [
+    { at: 240, word: 'slam', sound: 'intro.portazo', jolt: 1 },
+    { at: 1000, word: 'flush', sound: 'intro.cisterna', jolt: 0 },
+    { at: 1750, word: 'fart', sound: 'intro.pedo', jolt: 0 },
+    { at: 2350, word: 'crash', sound: 'intro.chichon', jolt: 0.5 },
+    { at: 2950, word: 'cramp', sound: 'intro.tripas', jolt: 0 },
+    { at: 3500, word: 'crash', sound: 'derrumbe', jolt: 0.7 },
+  ] as const,
+  /** Frente a la puerta cerrada. */
+  camera: { x: 836, y: 215, zoom: 2.6 },
+};
+
+/** El segundo pedido de la historia: dos a la vez, para ver qué le pasa al que espera. */
+export const PRACTICE = {
+  /** La paciencia corre más que en un día, para que dé tiempo a verle cambiar la cara… */
+  patienceSpeed: 2,
+  /** …pero se para aquí: enfadado, y sin llegar a irse. */
+  patienceFloor: 0.2,
 };

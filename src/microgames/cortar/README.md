@@ -33,7 +33,7 @@ La duración base es de 4 s (`MICROGAME.durationByDifficulty`: 4,0 / 4,0 / 3,6 s
 - `logic.ts`: reglas y geometría, sin Phaser, en coordenadas de la zona. Tests en `logic.test.ts`.
 - `view.ts`: dibujo. `index.ts`: contrato y bot.
 - Imágenes en `assets/` (salen de `tools/objetos`, con `tools/comic.mjs`): `hogaza.webp`, `tabla.webp` y `cuchillo.webp`.
-- Pendientes: sonidos (cuchillazo, rebanada, error, saltito).
+- Suenan cada rebanada y cada corte malo. Pendiente: el saltito.
 
 ## Cómo se dibuja
 - **Trozos:** cada uno es una textura propia, pintada en un lienzo al haber un corte: la hogaza recortada por

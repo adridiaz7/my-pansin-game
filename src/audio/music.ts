@@ -9,7 +9,7 @@ export const BOSS_MUSIC: Readonly<Record<BossId, string>> = {
   bohemio: 'Vadodora',
   escritor: 'Spy Glass',
   gigante: 'Minstrel Guild',
-  pirata: 'Cattails',
+  pirata: 'One-eyed Maestro',
   informatico: 'Mega Hyper Ultrastorm',
   dormilon: 'Enchanted Valley',
 };
@@ -17,13 +17,18 @@ export const BOSS_MUSIC: Readonly<Record<BossId, string>> = {
 /** La sintonía: el título y el menú. */
 export const MENU_MUSIC = 'Farting Around';
 
+/** El día a día de la tienda. Se calla cuando llega el jefe, que trae la suya. */
+export const SHOP_MUSIC = 'Goblin Tinker Soldier Spy';
+
 /**
  * Cuánto se baja cada tema para que todos suenen parecido: unos vienen grabados mucho más fuertes que
  * otros. Los que no están se quedan igual.
  */
 export const MUSIC_GAIN: Readonly<Record<string, number>> = {
+  // De fondo: se oye durante minutos y no debe tapar los avisos.
+  [SHOP_MUSIC]: 0.6,
   Vadodora: 0.5,
   'Minstrel Guild': 0.5,
-  Cattails: 0.65,
+  'One-eyed Maestro': 0.6,
   'Mega Hyper Ultrastorm': 0.5,
 };

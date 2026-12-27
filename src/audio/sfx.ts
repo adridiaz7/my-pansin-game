@@ -1030,6 +1030,29 @@ export const SFX_EFECTOS: readonly SfxEffect[] = [
       },
     ],
   ]),
+  fx(
+    'llenar',
+    'La taza se llena',
+    'Servir: sin parar mientras cae el café, y más agudo cuanto más llena.',
+    [
+      [
+        'Glu-glu seguido',
+        {
+          volume: 0.35,
+          frequency: 230,
+          modulation: 9,
+          sustain: 0.6,
+          tremolo: 0.6,
+          repeatTime: 0.1,
+        },
+      ],
+      ['Grifo', { volume: 0.25, frequency: 420, shape: 4, noise: 0.6, sustain: 0.6, filter: 1500 }],
+      [
+        'Motorcito',
+        { volume: 0.3, frequency: 120, shape: 2, modulation: 14, sustain: 0.6, release: 0.02 },
+      ],
+    ],
+  ),
   fx('rebosar', 'Rebosar', 'Servir: el café se sale de la taza.', [
     [
       'Chof de taza',
@@ -1161,6 +1184,274 @@ export const SFX_EFECTOS: readonly SfxEffect[] = [
       { volume: 0.5, frequency: 300, slide: 3, shape: 4, noise: 0.4, attack: 0.05, release: 0.3 },
     ],
     ['Bisagra corta', { volume: 0.45, frequency: 520, slide: 6, shape: 2, release: 0.15 }],
+  ]),
+  fx('corte', 'Corte', 'Cortar: cada rebanada. Se repite: con variación de tono.', [
+    ['Tajo seco', { volume: 0.5, frequency: 900, shape: 4, noise: 0.5, slide: -8, release: 0.09 }],
+    ['Filo', { volume: 0.45, frequency: 1800, shape: 2, slide: -20, attack: 0.01, release: 0.12 }],
+    ['Corteza', { volume: 0.55, frequency: 260, shape: 4, noise: 1, bitCrush: 0.2, release: 0.14 }],
+  ]),
+  fx('masa', 'Golpe de masa', 'Amasar: cada golpe. Se repite mucho: con variación de tono.', [
+    ['Palmada blanda', { volume: 0.5, frequency: 150, shape: 4, noise: 0.5, release: 0.07 }],
+    ['Bola de goma', { volume: 0.5, frequency: 190, slide: -6, sustain: 0.02, release: 0.09 }],
+    ['Golpe hondo', { volume: 0.6, frequency: 85, shape: 1, slide: -1, release: 0.12 }],
+  ]),
+  fx('crema', 'Crema', 'Decorar: mientras sale la crema. Se repite mucho.', [
+    ['Chorrito', { volume: 0.3, frequency: 320, shape: 4, noise: 0.3, attack: 0.02, release: 0.1 }],
+    ['Burbujita', { volume: 0.35, frequency: 260, slide: 7, sustain: 0.02, release: 0.08 }],
+    ['Manga floja', { volume: 0.35, frequency: 110, shape: 2, repeatTime: 0.03, release: 0.12 }],
+  ]),
+  fx('sacar', 'Sacar del horno', 'Hornear: cada pieza que sale en su punto.', [
+    ['Sale volando', { volume: 0.45, frequency: 300, slide: 12, sustain: 0.03, release: 0.12 }],
+    ['Bandeja', { volume: 0.45, frequency: 700, modulation: 30, release: 0.2 }],
+    ['Clin', { volume: 0.4, frequency: 1200, pitchJump: 500, pitchJumpTime: 0.05, release: 0.18 }],
+  ]),
+  fx('paso', 'Un paso', 'Cada pisada de Pansin, al ritmo de sus pies.', [
+    ['Pisada', { volume: 0.4, frequency: 120, shape: 4, noise: 0.9, release: 0.05 }],
+    ['Zapato', { volume: 0.4, frequency: 210, shape: 1, slide: -5, release: 0.06 }],
+    ['Zapatilla', { volume: 0.4, frequency: 480, shape: 2, slide: -14, release: 0.06 }],
+  ]),
+  fx('culo1', 'Culo grave', 'Repetir: lo que canta ese culo.', [
+    [
+      'Trompeta',
+      {
+        volume: 0.5,
+        frequency: 98,
+        shape: 2,
+        repeatTime: 0.03,
+        tremolo: 0.4,
+        sustain: 0.18,
+        release: 0.1,
+      },
+    ],
+    [
+      'Bocina',
+      {
+        volume: 0.4,
+        frequency: 98,
+        shape: 5,
+        shapeCurve: 0.5,
+        sustain: 0.16,
+        release: 0.12,
+        slide: -0.3,
+      },
+    ],
+    [
+      'Globo',
+      { volume: 0.5, frequency: 98, shape: 1, noise: 0.1, sustain: 0.2, release: 0.08, slide: 0.2 },
+    ],
+  ]),
+  fx('culo2', 'Culo tenor', 'Repetir: lo que canta ese culo.', [
+    [
+      'Trompeta',
+      {
+        volume: 0.5,
+        frequency: 131,
+        shape: 2,
+        repeatTime: 0.03,
+        tremolo: 0.4,
+        sustain: 0.18,
+        release: 0.1,
+      },
+    ],
+    [
+      'Bocina',
+      {
+        volume: 0.4,
+        frequency: 131,
+        shape: 5,
+        shapeCurve: 0.5,
+        sustain: 0.16,
+        release: 0.12,
+        slide: -0.3,
+      },
+    ],
+    [
+      'Globo',
+      {
+        volume: 0.5,
+        frequency: 131,
+        shape: 1,
+        noise: 0.1,
+        sustain: 0.2,
+        release: 0.08,
+        slide: 0.2,
+      },
+    ],
+  ]),
+  fx('culo3', 'Culo alto', 'Repetir: lo que canta ese culo.', [
+    [
+      'Trompeta',
+      {
+        volume: 0.5,
+        frequency: 175,
+        shape: 2,
+        repeatTime: 0.03,
+        tremolo: 0.4,
+        sustain: 0.18,
+        release: 0.1,
+      },
+    ],
+    [
+      'Bocina',
+      {
+        volume: 0.4,
+        frequency: 175,
+        shape: 5,
+        shapeCurve: 0.5,
+        sustain: 0.16,
+        release: 0.12,
+        slide: -0.3,
+      },
+    ],
+    [
+      'Globo',
+      {
+        volume: 0.5,
+        frequency: 175,
+        shape: 1,
+        noise: 0.1,
+        sustain: 0.2,
+        release: 0.08,
+        slide: 0.2,
+      },
+    ],
+  ]),
+  fx('culo4', 'Culo soprano', 'Repetir: lo que canta ese culo.', [
+    [
+      'Trompeta',
+      {
+        volume: 0.5,
+        frequency: 233,
+        shape: 2,
+        repeatTime: 0.03,
+        tremolo: 0.4,
+        sustain: 0.18,
+        release: 0.1,
+      },
+    ],
+    [
+      'Bocina',
+      {
+        volume: 0.4,
+        frequency: 233,
+        shape: 5,
+        shapeCurve: 0.5,
+        sustain: 0.16,
+        release: 0.12,
+        slide: -0.3,
+      },
+    ],
+    [
+      'Globo',
+      {
+        volume: 0.5,
+        frequency: 233,
+        shape: 1,
+        noise: 0.1,
+        sustain: 0.2,
+        release: 0.08,
+        slide: 0.2,
+      },
+    ],
+  ]),
+  fx('culo5', 'Culo desafinado', 'Repetir: el culo que desafina.', [
+    [
+      'Trompeta',
+      {
+        volume: 0.5,
+        frequency: 155,
+        shape: 2,
+        repeatTime: 0.03,
+        tremolo: 0.4,
+        sustain: 0.18,
+        release: 0.1,
+        slide: -1.2,
+      },
+    ],
+    [
+      'Bocina',
+      {
+        volume: 0.4,
+        frequency: 155,
+        shape: 5,
+        shapeCurve: 0.5,
+        sustain: 0.16,
+        release: 0.12,
+        slide: -2,
+      },
+    ],
+    [
+      'Globo',
+      {
+        volume: 0.5,
+        frequency: 155,
+        shape: 1,
+        noise: 0.1,
+        sustain: 0.2,
+        release: 0.08,
+        slide: -1.6,
+      },
+    ],
+  ]),
+  fx('foto', 'Disparo de la cámara', 'Foto: cada disparo.', [
+    [
+      'Clic',
+      {
+        volume: 0.5,
+        frequency: 1500,
+        shape: 4,
+        noise: 0.6,
+        release: 0.05,
+        pitchJump: -700,
+        pitchJumpTime: 0.03,
+      },
+    ],
+    [
+      'Flash de magnesio',
+      { volume: 0.5, frequency: 500, shape: 4, noise: 1, slide: -4, release: 0.3 },
+    ],
+    [
+      'Cámara de juguete',
+      {
+        volume: 0.45,
+        frequency: 900,
+        shape: 1,
+        pitchJump: 400,
+        pitchJumpTime: 0.06,
+        release: 0.14,
+      },
+    ],
+  ]),
+  fx('rasgar', 'Papel roto', 'Desenrollar: el papel se rompe.', [
+    [
+      'Rasgón',
+      {
+        volume: 0.55,
+        frequency: 700,
+        shape: 4,
+        noise: 1,
+        repeatTime: 0.02,
+        tremolo: 0.5,
+        sustain: 0.12,
+        release: 0.12,
+      },
+    ],
+    [
+      'Tela',
+      { volume: 0.5, frequency: 300, shape: 4, noise: 0.8, slide: 5, attack: 0.03, release: 0.25 },
+    ],
+    [
+      'Cremallera',
+      {
+        volume: 0.4,
+        frequency: 240,
+        shape: 2,
+        slide: 12,
+        repeatTime: 0.02,
+        sustain: 0.1,
+        release: 0.1,
+      },
+    ],
   ]),
 ];
 

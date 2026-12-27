@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import type { HeldSound } from '../audio/gameAudio';
 import type { InputSource, SimulatedInput } from '../core/input';
 import type { ProductId } from '../core/recipes';
 import type { Rng } from '../core/rng';
@@ -34,6 +35,8 @@ interface BaseDefinition {
   sounds: readonly string[];
   /** Duración a dificultad 1. */
   baseDurationMs: number;
+  /** Hasta qué velocidad se puede ganar, si acelerar solo le quita tiempo; sin él, no hay tope. */
+  maxSpeed?: number;
   /** Pedido especial de fin de jornada (más largo). */
   isBoss?: boolean;
   /** Tempo, si va al ritmo de la música. */
@@ -76,6 +79,8 @@ export interface MicrogameContext {
   durationMs: number;
   /** Hace sonar uno de los declarados en `sounds`. Hasta la T1.13 no se oye nada. */
   playSound(name: string): void;
+  /** Uno de los declarados, sin parar hasta que se pare (al cerrar, se para solo). */
+  holdSound(name: string): HeldSound;
 }
 
 export interface StepContext extends MicrogameContext {

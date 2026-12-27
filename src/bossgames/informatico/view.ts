@@ -29,6 +29,7 @@ import {
   centerOf,
 } from './layout';
 import { INGREDIENTS, RAMEN, type Ingredient, type Popup, type Ramen } from './logic';
+import { SHOUT, TEXT } from '../../ui/fonts';
 
 type G = Phaser.GameObjects.Graphics;
 type Text = Phaser.GameObjects.Text;
@@ -112,14 +113,16 @@ export class RamenView {
     const graphics = () => scene.add.graphics();
     const text = (size: number, color = INK_TEXT) =>
       addText(scene, 0, 0, '', {
-        fontFamily: 'monospace',
-        fontStyle: 'bold',
+        ...TEXT,
         fontSize: `${size}px`,
         color,
         align: 'center',
       }).setOrigin(0.5);
     const sticker = (size: number, color = '#f7dcc0') =>
-      text(size, color).setStroke(INK_TEXT, size > 30 ? 10 : 6);
+      text(size, color)
+        .setFontFamily(SHOUT.fontFamily)
+        .setFontStyle(SHOUT.fontStyle)
+        .setStroke(INK_TEXT, size > 30 ? 10 : 6);
     const icon = (ingredient: Ingredient) =>
       scene.add.container(0, 0, [addIngredient(scene, ingredient)]);
     const names = es.boss.informatico.names;

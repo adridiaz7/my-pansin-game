@@ -5,6 +5,7 @@ import { es } from '../../i18n/es';
 import { addText } from '../text';
 import { BOSS_ART, drawingFor, type BossArt, type BossPose } from './bosses';
 import { drawStatue } from './statue';
+import { SHOUT } from '../fonts';
 
 /** Los archivos van al doble de su tamaño en el juego. */
 export const BOSS_SCALE = 0.5;
@@ -56,8 +57,7 @@ export class BossView {
       .setScale(BOSS_SCALE)
       .setDepth(depth + 1);
     this.shout = addText(scene, STATUE.x + 100, 60, es.boss.cast[options.id].quirk, {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: '28px',
       color: '#e0c060',
       stroke: '#1e130f',

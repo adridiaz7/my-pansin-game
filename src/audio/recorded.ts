@@ -6,7 +6,12 @@
  * del archivo al descargarlo. Mientras no esté, suena su sustituto sintético.
  */
 import type { Curve, LayeredSound, Layer, Mode } from './layers';
+import type { Mood, VoiceId } from './voices';
+import { FIGHT } from './goofySfx';
 import { speechSound } from './speech';
+import { SPEECH_STYLES } from './speechStyles';
+import { speakText } from './textVoice';
+import { es } from '../i18n/es';
 
 export interface Clip {
   readonly kind: 'clip';
@@ -38,6 +43,14 @@ const layered = (seed: string, volume: number, layers: readonly Layer[]): Layere
   kind: 'layered',
   sound: { seed, volume, layers },
 });
+
+/** Lo que se dice en las escenas que corren solas: suena como un ruido más. */
+const says = (who: VoiceId, text: string, mood: Mood): Layered => ({
+  kind: 'layered',
+  sound: speechSound(who, text, mood).sound,
+});
+/** Ella, llamándole a voces: una soprano que alarga las sílabas. */
+const AMADA = { ...SPEECH_STYLES.opera, rate: 2.4 };
 
 const PAN: readonly Mode[] = [
   [520, 0.35, 1],
@@ -86,8 +99,17 @@ export const RECORDED = {
       ],
     },
   ]),
-  'intro.yavoy': { kind: 'layered', sound: speechSound('pansin', '¡YA VOY!', 'alterado').sound },
-  'intro.novoy': { kind: 'layered', sound: speechSound('pansin', 'No voy.', 'tranquilo').sound },
+  /** Ella contra los tres cabezones, a oscuras. */
+  'intro.pelea': { kind: 'layered', sound: FIGHT },
+  'intro.pansiiin': {
+    kind: 'layered',
+    sound: speakText(AMADA, 'A', es.anoche.shout, 'alterado').sound,
+  },
+  'intro.yavoy': says('pansin', es.anoche.yes, 'alterado'),
+  'intro.novoy': says('pansin', es.anoche.no, 'tranquilo'),
+  'final.enanos.full': says('enanos', es.finale.full.verdict, 'alterado'),
+  'final.enanos.partial': says('enanos', es.finale.partial.verdict, 'tranquilo'),
+  'final.enanos.failed': says('enanos', es.finale.failed.verdict, 'enfadado'),
   'intro.suspiro': clip('799579', 0.5, { lastsS: 1.6, fadeS: 0.3, fallback: 'suspiro' }),
   'intro.huida': clip('316924', 0.5, { lastsS: 3.2, fadeS: 0.6, fallback: 'pasos' }),
   'intro.zapato': clip('411198', 0.55, { lastsS: 0.9, fadeS: 0.15, fallback: 'plop' }),
@@ -102,6 +124,20 @@ export const RECORDED = {
   ]),
   'intro.amanece': clip('649270', 0.5, { lastsS: 2.4, fadeS: 0.8 }),
   'intro.pasos': clip('119914', 0.55, { lastsS: 1.7, fadeS: 0.2, fallback: 'pasos' }),
+  /** Uno suelto, el del jugador al andar por la tienda: tacón y punta sobre madera. */
+  'intro.paso': layered('paso-suelto', 0.42, [
+    {
+      kind: 'knock',
+      durationS: 0.3,
+      gain: 1,
+      hits: [
+        [0, 1],
+        [0.07, 0.45],
+      ],
+      modes: SOFT,
+    },
+    { kind: 'knock', durationS: 0.2, gain: 0.3, hits: [[0, 1]], modes: BOARD },
+  ]),
   'intro.campanilla': clip('494565', 0.5, { lastsS: 2.5, fadeS: 0.8, fallback: 'campanilla' }),
   'intro.plof': clip('771698', 0.6, { lastsS: 2.2, fadeS: 0.2, fallback: FLUSH }),
   'intro.carta': clip('426816', 0.5, { lastsS: 1.2, fadeS: 0.2 }),

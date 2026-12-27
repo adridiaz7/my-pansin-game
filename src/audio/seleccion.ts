@@ -39,6 +39,12 @@ export const CHOICES: Readonly<Partial<Record<string, string>>> = {
   tocarBoton: 'tocarBoton-goofy-1',
   finDiaSuperado: 'finDiaSuperado-goofy-1',
   finDiaNoSuperado: 'finDiaNoSuperado-goofy-3',
+  // Del mismo catálogo, propuestos: falta que los elija el autor en `/mesa-goofy.html`.
+  corte: 'corte-goofy-1',
+  masa: 'masa-goofy-1',
+  crema: 'crema-goofy-1',
+  sacar: 'sacar-goofy-1',
+  paso: 'paso-goofy-1',
   // Sintéticos de `sfx.ts`.
   apagon: 'apagon-2',
   encontrar: 'encontrar-1',
@@ -57,11 +63,21 @@ export const CHOICES: Readonly<Partial<Record<string, string>>> = {
   coger: 'coger-1',
   cerrar: 'cerrar-3',
   chorro: 'chorro-2',
-  rebosar: 'rebosar-2',
+  // Hechos a posta para el café; el autor los deja a nuestro criterio (2026-12-26).
+  llenar: 'llenar-goofy-1',
+  rebosar: 'rebosar-goofy-1',
   listo: 'listo-1',
   empujon: 'empujon-3',
   embestida: 'embestida-3',
   abierta: 'abierta-1',
+  // De los siete últimos imprevistos: propuestos, a falta de que los oiga el autor.
+  culo1: 'culo1-1',
+  culo2: 'culo2-1',
+  culo3: 'culo3-1',
+  culo4: 'culo4-1',
+  culo5: 'culo5-1',
+  foto: 'foto-1',
+  rasgar: 'rasgar-1',
 };
 
 export type SoundSource =

@@ -1,13 +1,15 @@
+import { drawBubble } from '../../bubble';
 import * as Phaser from 'phaser';
 import { COLORS, RENDER_SCALE } from '../../../config';
 import { createRng } from '../../../core/rng';
 import { STATUE_PARTS, type Sculpture, type StatuePart } from '../../../core/sculpture';
 import { es } from '../../../i18n/es';
 import type { Point } from '../../coords';
-import { drawBox, inkText } from '../../day/panelParts';
+import { inkText } from '../../day/panelParts';
 import { addText } from '../../text';
 import type { Dove } from './encore';
 import { BANDS, BIS_STATUE, FIST, handAt, markAt, STATUE, STATUE_IMAGE } from './layout';
+import { SHOUT } from '../../fonts';
 
 const TEXTURE = 'alcalde_estatua';
 const CHOCOLATE = { dark: 0x4a2819, mid: 0x6b3a22, light: 0x9e6038, shine: 0xc98d5c };
@@ -142,19 +144,12 @@ export class SculptureView {
       .setVisible(false);
     this.dust = scene.add.graphics();
     this.bubble = scene.add.graphics();
-    const { x, y, width } = ORDER;
-    this.bubble
-      .fillStyle(COLORS.ink)
-      .fillTriangle(x + 2, y + 34, x + 2, y + 78, MOUTH.x + 30, MOUTH.y - 34);
-    drawBox(this.bubble, ORDER, COLORS.bubble, 18);
-    this.bubble
-      .fillStyle(COLORS.bubble)
-      .fillTriangle(x + 6, y + 41, x + 6, y + 70, MOUTH.x + 42, MOUTH.y - 40);
+    const { x, width } = ORDER;
+    drawBubble(this.bubble, ORDER, { tail: { x: MOUTH.x + 34, y: MOUTH.y - 36 } });
     this.orderText = inkText(scene, x + width / 2, 0, '', 21, width - 24);
     this.notText = inkText(scene, x + width / 2, 0, '', 21, width - 24).setColor('#b0321f');
     this.shoutText = addText(scene, STATUE.x, 220, '', {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: '44px',
       color: '#e0c060',
       stroke: '#1e130f',
@@ -218,8 +213,7 @@ export class SculptureView {
   /** Una paloma espantada: se va volando hacia arriba y deja lo que vale. */
   shooed(at: Point, dir: number, gain: string): void {
     const label = addText(this.scene, at.x, at.y, gain, {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: '28px',
       color: '#e0c060',
       stroke: '#1e130f',

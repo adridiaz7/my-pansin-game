@@ -23,7 +23,7 @@ describe('cuándo sale cada cosa', () => {
     expect(menu.advance(ANOCHE.at.end - 1)).toEqual([]);
     expect(menu.advance(1)).toEqual(['anocheSeen']);
     expect(menu.phase).toBe('drop');
-    menu.advance(titleReadyMs(3));
+    menu.advance(titleReadyMs(2));
     expect(menu.phase).toBe('menu');
   });
 
@@ -55,7 +55,7 @@ describe('cuándo sale cada cosa', () => {
     menu.advance(MENU.tapGuardMs);
     menu.press(null);
     expect(menu.phase).toBe('menu');
-    expect(menu.dropMs).toBeGreaterThanOrEqual(titleReadyMs(3));
+    expect(menu.dropMs).toBeGreaterThanOrEqual(titleReadyMs(2));
   });
 
   it('el doble toque que completa la caída no pulsa ningún cartel', () => {

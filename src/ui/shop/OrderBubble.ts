@@ -1,10 +1,10 @@
+import { drawBubble } from '../bubble';
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { RECIPES, type ProductId } from '../../core/recipes';
 import { productIcon } from './productIcons';
 import { BUBBLE } from './queueLayout';
 
-const BORDER = 3;
 const DOT = { radius: 4, gap: 14 };
 
 /**
@@ -24,18 +24,7 @@ export class OrderBubble {
     const { x, y, width, height } = BUBBLE;
     const [left, top] = [-width / 2, -height / 2];
     const back = scene.add.graphics();
-    back.fillStyle(COLORS.ink).fillRoundedRect(left, top, width, height, 18);
-    back.fillTriangle(left + 2, -4, left - 14, 14, left + 2, 18);
-    back
-      .fillStyle(COLORS.bubble)
-      .fillRoundedRect(
-        left + BORDER,
-        top + BORDER,
-        width - BORDER * 2,
-        height - BORDER * 2,
-        18 - BORDER,
-      );
-    back.fillTriangle(left + BORDER + 1, 0, left - 8, 11, left + BORDER + 1, 13);
+    drawBubble(back, { x: left, y: top, width, height }, { tail: { x: left - 16, y: 14 } });
     this.dots = scene.add.graphics();
     this.container = scene.add
       .container(x + width / 2, y + height / 2, [back, this.dots])

@@ -19,6 +19,13 @@ export const INCIDENT_IDS = [
   'pilotar',
   'trile',
   'saltar',
+  'desenrollar',
+  'afeitar',
+  'desatascar',
+  'conectar',
+  'ordenar',
+  'repetir',
+  'foto',
 ] as const;
 export type IncidentId = (typeof INCIDENT_IDS)[number];
 

@@ -6,6 +6,7 @@ import { remainingText } from '../day/dayText';
 import { createRollView } from '../day/reputationRoll';
 import { addText } from '../text';
 import { paperRect, ROLL, rollX } from './paperLayout';
+import { SHOUT } from '../fonts';
 
 /** Vuelan hacia arriba, a la izquierda: por ahí queda el baño. */
 const FLIGHT = { ms: 450, to: { x: 60, y: -80 }, spin: 9 };
@@ -19,8 +20,7 @@ export class PaperView {
 
   constructor(scene: Phaser.Scene, depth: number, total: number) {
     this.label = addText(scene, GAME_WIDTH / 2, 200, '', {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: '34px',
       color: COLORS.text,
       stroke: '#1e130f',

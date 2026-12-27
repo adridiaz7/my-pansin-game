@@ -1,4 +1,4 @@
-import { MICROGAME, RUSH, type MicrogameZone } from '../../config';
+import { MICROGAME, RUSH, TEMPO, type MicrogameZone } from '../../config';
 import type { Attempt } from '../../core/shop';
 import { createRng } from '../../core/rng';
 import { planMicrogame, type MicrogameOrder } from '../../microgames/launch';
@@ -26,6 +26,7 @@ export interface StepReport {
   playedMs: number;
   durationMs: number;
   difficulty: Difficulty;
+  speed: number;
 }
 
 /** Un nivel fijo, o la parte de los pasos (de 0 a 1) que sale en el nivel 2. */
@@ -48,6 +49,8 @@ export interface MicrogameLauncherOptions {
   seed: string;
   difficulty: StepDifficulty;
   speed: number;
+  /** El ritmo al que va el jugador (`core/tempo.ts`); multiplica a `speed`. */
+  tempo?(): number;
   /** Por defecto, la de la tienda. */
   zone?: MicrogameZone;
   /** Si es hora punta: los pasos de `RUSH.level3` salen en el nivel 3, salvo con un nivel fijo. */
@@ -68,6 +71,7 @@ export function createMicrogameLauncher({
   difficulty,
   speed,
   zone = 'normal',
+  tempo = () => 1,
   isRush = () => false,
   open,
   stop,
@@ -97,7 +101,9 @@ export function createMicrogameLauncher({
       const order: MicrogameOrder = {
         product: attempt.product,
         difficulty: level,
-        speed: rush && level !== 3 ? speed * RUSH.speed : speed,
+        // A los de nivel 3 no se les suma nada: ya se acaban con décimas de sobra.
+        speed:
+          level === 3 ? speed : speed * Math.min(TEMPO.maxSpeed, tempo() * (rush ? RUSH.speed : 1)),
         zone,
         seed: `${seed}/intento-${attempt.id}`,
       };
@@ -123,6 +129,7 @@ export function createMicrogameLauncher({
               playedMs,
               durationMs,
               difficulty: order.difficulty,
+              speed: order.speed,
             });
             return resultStyle(settle(success));
           },

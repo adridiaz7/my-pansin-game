@@ -52,4 +52,4 @@ Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/saltar_*.
 `node tools/comic.mjs --objeto=<nombre> src/microgames/saltar/assets`.
 
 La barra en sus cuatro gestos, la zapatilla y el monociclo, que se arma con la rueda y el sillín. Las piernas, el
-suelo y los charcos van por código.
+suelo y las burbujas de los charcos van por código.

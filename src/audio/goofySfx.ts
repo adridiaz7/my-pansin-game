@@ -190,6 +190,31 @@ const knock = (
   durationS = (hits.at(-1)?.[0] ?? 0) + modes[0]![1] * 4.5,
 ): KnockLayer => ({ kind: 'knock', at, durationS, gain, hits, modes });
 
+/** Tragos seguidos, todos iguales: `from` y `to` son los tonos de cada «glu». */
+const gulps = (count: number, everyS: number, from: number, to: number): Layer[] => {
+  const durationS = count * everyS;
+  const phase = (t: number) => (t % everyS) / everyS;
+  const pulse = (t: number) => Math.sin(Math.PI * phase(t)) ** 1.5;
+  const points = count * 16;
+  return [
+    {
+      kind: 'tone',
+      durationS,
+      gain: 1,
+      frequency: curve(durationS, (t) => from * (to / from) ** phase(t), points),
+      envelope: curve(durationS, pulse, points),
+    },
+    {
+      kind: 'noise',
+      durationS,
+      gain: 0.28,
+      cutoff: [[0, to * 3.2]],
+      q: 1.2,
+      envelope: curve(durationS, (t) => 0.5 + 0.5 * pulse(t), points),
+    },
+  ];
+};
+
 /** Tono que resbala de un punto a otro en muy poco: ¡pop!, ¡plop!, ¡pío! */
 const chirp = (at: number, durationS: number, from: number, to: number, gain = 1): Layer => ({
   kind: 'tone',
@@ -775,7 +800,107 @@ export const GOOFY_EFFECTS: readonly GoofyEffect[] = [
       ],
     ],
   ]),
+  effect('corte', 'Corte', 'Cortar: cada rebanada', [
+    ['¡Zas! y tabla', 0.6, [splash(0, 0.09, 6000, 1800), knock(0.07, WOOD)]],
+    ['Espada de juguete', 0.5, [chirp(0, 0.1, 2600, 900), knock(0.06, BELL, [[0, 1]], 0.4)]],
+    ['Serrucho rápido', 0.55, [reed(0, 0.16, slide(0.16, 120, 210, 90), RUBBER)]],
+  ]),
+  effect('masa', 'Golpe de masa', 'Amasar: cada golpe', [
+    ['Bofetón blando', 0.6, [splash(0, 0.07, 1400, 300), knock(0, BONGO, [[0, 1]], 0.8)]],
+    ['Barriga', 0.6, [knock(0, WOOD), ...boing(0.01, 0.13, 110, 20, 0.3)]],
+    ['Goma apretada', 0.5, [reed(0, 0.09, slide(0.09, 420, 620), RUBBER)]],
+  ]),
+  effect('crema', 'Crema', 'Decorar: mientras sale la crema', [
+    ['Pedorreta de manga', 0.4, [fart(0, 0.16, slide(0.16, 95, 130), 0.2)]],
+    ['Burbujas de nata', 0.4, [bubbles(0, 0.18, 300, 900, 40)]],
+    ['Chorrito', 0.35, [splash(0, 0.15, 1500, 700), chirp(0, 0.12, 260, 420, 0.5)]],
+  ]),
+  effect('sacar', 'Sacar del horno', 'Hornear: cada pieza en su punto', [
+    ['¡Pop! y bandeja', 0.5, [chirp(0, 0.06, 450, 1300), knock(0.05, PAN, [[0, 1]], 0.4)]],
+    ['Tostadora', 0.55, [knock(0, COWBELL), ...boing(0.02, 0.25, 300, 24)]],
+    ['Silbidito', 0.45, whistle(0, 0.18, [700, 1700])],
+  ]),
+  effect('paso', 'Un paso', 'Cada pisada de Pansin', [
+    ['Bongo', 0.55, [knock(0, BONGO)]],
+    ['Zapato de payaso', 0.45, [reed(0, 0.07, slide(0.07, 380, 560), RUBBER)]],
+    ['Chancla', 0.5, [splash(0, 0.05, 2600, 900), knock(0.03, COCONUT, [[0, 1]], 0.6)]],
+  ]),
+  // Se repite en bucle: dura justo ocho tragos, y empieza y acaba en silencio para que no se note.
+  effect('llenar', 'La taza se llena', 'Servir: sin parar mientras cae el café', [
+    ['Glu-glú de garrafa', 0.42, gulps(8, 0.115, 210, 360)],
+    ['Pajita en el batido', 0.4, gulps(12, 0.075, 320, 420)],
+    ['Garganta de camello', 0.45, gulps(5, 0.18, 130, 300)],
+  ]),
+  effect('rebosar', 'Rebosar', 'Algo se sale: el café, el váter, una tubería', [
+    [
+      'Resbalón, ¡chof! y goteo',
+      0.6,
+      [
+        ...whistle(0, 0.28, [1300, 420]),
+        splash(0.26, 0.4, 2400, 300, 1),
+        bubbles(0.32, 0.6, 250, 1100, 26, 0.7),
+        fart(0.7, 0.3, slide(0.3, 90, 60), 0.35, 0.6),
+      ],
+    ],
+    [
+      'Pato mojado',
+      0.55,
+      [splash(0, 0.35, 2000, 400), reed(0.1, 0.25, slide(0.25, 380, 210), DUCK)],
+    ],
+    [
+      'Cubo volcado',
+      0.6,
+      [knock(0, PAN), splash(0.04, 0.5, 1800, 250), bubbles(0.2, 0.5, 200, 800)],
+    ],
+  ]),
 ];
+
+const FIGHT_S = 2.8;
+/**
+ * La refriega de «Anoche»: la amada contra los tres cabezones, a oscuras. Una nube de pelea de dibujos, sin
+ * un hueco: debajo, el revuelo; encima, trompazos, muelles, sartenazos, bocinas y cuacs.
+ */
+export const FIGHT: LayeredSound = {
+  seed: 'pelea-anoche',
+  volume: 0.55,
+  layers: [
+    // El revuelo: ropa y aire que van y vienen.
+    {
+      kind: 'noise',
+      durationS: FIGHT_S,
+      gain: 0.4,
+      cutoff: curve(FIGHT_S, (t) => 900 + 600 * Math.sin(2 * Math.PI * 5.5 * t), 160),
+      q: 1.4,
+      envelope: [
+        [0, 0],
+        [0.05, 1],
+        [FIGHT_S - 0.25, 0.9],
+        [FIGHT_S, 0],
+      ],
+    },
+    // Pisotones y puñetazos, atropellados.
+    knock(0.02, BONGO, scramble(23, 0.13, 0.095), 0.75),
+    knock(0.16, COCONUT, [
+      [0, 1],
+      [0.52, 0.8],
+      [0.6, 1],
+      [1.35, 1],
+      [1.43, 0.7],
+      [2.15, 1],
+    ]),
+    ...boing(0.24, 0.35, 190, 19, 0.5),
+    reed(0.5, 0.16, slide(0.16, 330, 230), DUCK, 0.7),
+    knock(0.82, PAN, [[0, 1]], 0.8),
+    ...whistle(0.9, 0.32, [600, 1900]),
+    reed(1.2, 0.14, slide(0.14, 300, 290), HORN, 0.7),
+    ...boing(1.42, 0.4, 260, 23, 0.55),
+    reed(1.72, 0.12, slide(0.12, 520, 820), RUBBER, 0.6),
+    ...whistle(1.85, 0.3, [1700, 420]),
+    knock(2.14, PAN, [[0, 1]], 0.9, 0.65),
+    fart(2.24, 0.28, slide(0.28, 130, 80), 0.3, 0.7),
+    reed(2.5, 0.2, slide(0.2, 380, 250), DUCK, 0.6),
+  ],
+};
 
 /** La receta de una variante de ese efecto. */
 export const findGoofy = (effectId: string, variantId: string): LayeredSound | undefined =>

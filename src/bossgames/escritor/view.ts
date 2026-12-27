@@ -18,6 +18,7 @@ import {
 } from './art';
 import { ACORN, ENDING, LINE_Y, PAGE, thiefAt, wordBoxes } from './layout';
 import { WRITER, type Line, type Writer } from './logic';
+import { SHOUT } from '../../ui/fonts';
 
 const PAPER = 0xf4ead8;
 const RULE = 0xd6c6ab;
@@ -27,6 +28,8 @@ const FIN_SIZE = 58;
 const POP_MS = 300;
 /** En qué punto del final acaba de escribirse el «Fin». */
 const FIN_AT = (3 * WRITER.finale.letterMs) / (3 * WRITER.finale.letterMs + WRITER.finale.dotMs);
+/** Su manuscrito: todas las letras del mismo ancho, que es como se calcula dónde cae cada palabra. */
+const TYPEWRITER = { fontFamily: 'monospace', fontStyle: 'bold' };
 const SHOUT_MS = 800;
 const FALL_MS = 380;
 const SPLASH_MS = 700;
@@ -95,13 +98,14 @@ export class WriterView {
     const graphics = () => scene.add.graphics();
     const big = (size: number, color = INK_TEXT) =>
       addText(scene, 0, 0, '', {
-        fontFamily: 'monospace',
-        fontStyle: 'bold',
+        ...TYPEWRITER,
         fontSize: `${size}px`,
         color,
       });
     const sticker = (size: number, color = '#f7dcc0') =>
       big(size, color)
+        .setFontFamily(SHOUT.fontFamily)
+        .setFontStyle(SHOUT.fontStyle)
         .setStroke(INK_TEXT, size > 30 ? 10 : 6)
         .setOrigin(0.5);
 

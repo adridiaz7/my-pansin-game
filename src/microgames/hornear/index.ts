@@ -11,13 +11,13 @@ export const hornear: MicrogameDefinition = {
   usesActionButton: false,
   needsFullWidth: true,
   variants: VARIANTS.length,
-  sounds: [],
+  sounds: ['sacar', 'error'],
   products: PRODUCTS,
   baseDurationMs: BASE_DURATION_MS,
 
   preload: preloadOven,
 
-  create({ scene, difficulty, product, variant, durationMs, rng, input, area }) {
+  create({ scene, difficulty, product, variant, durationMs, rng, input, area, playSound }) {
     const oven = createOven({ difficulty, variant, durationMs, rng });
     const view = new OvenView(scene, area, product, oven.pieces.length);
     view.draw(oven, 0);
@@ -40,7 +40,11 @@ export const hornear: MicrogameDefinition = {
       if (!started || ended) return;
       const mouth = view.targets.findIndex((target) => target.contains(x, y));
       if (mouth < 0) return;
+      const { mistakes } = oven;
+      const wasOut = oven.pieces[mouth]!.state === 'out';
       oven.takeOut(mouth);
+      if (oven.mistakes > mistakes) playSound('error');
+      else if (!wasOut && oven.pieces[mouth]!.state === 'out') playSound('sacar');
       refresh();
     });
 

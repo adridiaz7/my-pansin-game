@@ -5,7 +5,7 @@ import { RESTART_BUTTON, RESTART_CONFIRM, resultButtons } from '../day/panelLayo
 import { CONFIRM_BUTTONS, SETTINGS_BUTTONS, signRects } from '../menu/menuLayout';
 import { paperRect } from '../shop/paperLayout';
 import { BUBBLE, slotRect } from '../shop/queueLayout';
-import { OPTION_BUTTONS, SKIP_BUTTON } from '../story/storyLayout';
+import { CONTROL_RADIUS, OPTION_BUTTONS, STORY_CONTROLS, TEXT_BOX } from '../story/storyLayout';
 import { MUTE_BUTTON, MUTE_ICON } from './muteLayout';
 
 const overlap = (a: Rect, b: Rect) =>
@@ -28,19 +28,39 @@ describe('botón de silencio', () => {
       BUBBLE,
       ...[0, 1, 2, 3].map(slotRect),
       ...[0, 1, 2, 3].map((i) => paperRect(i, 4)),
-      SKIP_BUTTON,
-      ...OPTION_BUTTONS,
       RESTART_BUTTON,
       RESTART_CONFIRM.erase,
       RESTART_CONFIRM.cancel,
       ...Object.values(resultButtons(true)),
+      ...signRects(2),
       ...signRects(3),
-      ...signRects(4),
       ...Object.values(CONFIRM_BUTTONS),
       ...Object.values(SETTINGS_BUTTONS),
     ];
     for (const rect of touchable) {
       expect(overlap(MUTE_BUTTON, rect), JSON.stringify(rect)).toBe(false);
+    }
+  });
+
+  it('en la historia va pegado al de saltar: cada uno con su zona, sin pisar nada que se toque', () => {
+    for (const { mute, skip } of Object.values(STORY_CONTROLS)) {
+      expect(skip.icon.x - mute.icon.x).toBeLessThan(60);
+      expect(skip.icon.y).toBe(mute.icon.y);
+      expect(overlap(mute.zone, skip.zone)).toBe(false);
+      for (const { zone, icon } of [mute, skip]) {
+        expect(Math.min(zone.width, zone.height)).toBeGreaterThanOrEqual(80);
+        expect(zone.x + zone.width).toBeLessThanOrEqual(GAME_WIDTH);
+        expect(zone.y + zone.height).toBeLessThanOrEqual(GAME_HEIGHT);
+        expect(icon.x - CONTROL_RADIUS).toBeGreaterThanOrEqual(zone.x);
+        expect(icon.x + CONTROL_RADIUS).toBeLessThanOrEqual(zone.x + zone.width);
+      }
+    }
+    const { mute, skip } = STORY_CONTROLS.top;
+    for (const { zone } of [mute, skip]) {
+      const { full, withButton } = MICROGAME_AREA.normal;
+      for (const rect of [full, withButton, BUBBLE, slotRect(0), TEXT_BOX, ...OPTION_BUTTONS]) {
+        expect(overlap(zone, rect), JSON.stringify(rect)).toBe(false);
+      }
     }
   });
 

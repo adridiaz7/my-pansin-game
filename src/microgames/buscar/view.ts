@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { itemArt, lostArt, thoughtArt, tipArt, wornArt } from './art';
-import { drawFace, type Mood } from './faces';
+import { ownerArt, type Mood } from './faces';
 import { ITEM, type LostKind, type Search, type Sought } from './logic';
 
 /** Dibujo de "¡Busca!". Lee el estado de la lógica y lo pinta: aquí no se decide nada. */
@@ -43,7 +43,6 @@ export class SearchView {
   private readonly lost: Phaser.GameObjects.Image[] = [];
   /** El personaje: su dibujo y, encima, lo que se ponga. Se menean juntos. */
   private readonly face: Phaser.GameObjects.Container;
-  private readonly headArt: G;
   private readonly tries: G;
   private readonly burst: G;
   private readonly goneAt = new Map<number, number>();
@@ -86,8 +85,9 @@ export class SearchView {
     });
 
     this.head = { x: area.x + corner.x + corner.width / 2, y: area.y + corner.height - 128 };
-    this.headArt = scene.add.graphics();
-    this.face = this.keep(scene.add.container(this.head.x, this.head.y, [this.headArt]));
+    this.face = this.keep(
+      scene.add.container(this.head.x, this.head.y, [ownerArt(scene, search.sought)]),
+    );
     this.tries = this.add();
     this.burst = this.add();
   }
@@ -123,7 +123,7 @@ export class SearchView {
     });
 
     const mood: Mood = result ? (result.success ? 'happy' : 'failed') : 'seeking';
-    if (mood !== this.mood) this.drawFace(search.sought, mood);
+    if (mood !== this.mood) this.dress(search.sought, mood);
     this.face.setPosition(this.head.x + wiggle, this.head.y);
     this.drawTries(search);
     this.drawBurst(search, shake);
@@ -190,9 +190,9 @@ export class SearchView {
     this.keep(thoughtArt(this.scene, sought)).setPosition(at.x, at.y);
   }
 
-  private drawFace(sought: Sought, mood: Mood): void {
+  /** Al acabar se pone lo que ha encontrado, sea lo suyo o no. */
+  private dress(sought: Sought, mood: Mood): void {
     this.mood = mood;
-    drawFace(this.headArt.clear(), sought, mood);
     const worn = wornArt(this.scene, sought, mood);
     if (worn) this.face.add(worn);
     if (mood !== 'happy') return;

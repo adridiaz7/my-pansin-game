@@ -1,7 +1,7 @@
 # Prompts de imágenes — Pansín
 
 > Listos para copiar y pegar. Las reglas y sus porqués están en `docs/GUIA-ARTE.md` §4.3.
-> Contiene personajes (§1–7), objetos (§8), fondos (§9), microjuegos (§10), intro (§11), jefes (§12), la segunda tanda de microjuegos (§13), la segunda ronda de clientes (§14) y la tercera tanda de microjuegos (§15). Se amplía según se añaden cosas al juego.
+> Contiene personajes (§1–7), objetos (§8), fondos (§9), microjuegos (§10), intro (§11), jefes (§12), la segunda tanda de microjuegos (§13), la segunda ronda de clientes (§14) la tercera tanda de microjuegos (§15) y el repaso final (§16). Se amplía según se añaden cosas al juego.
 
 ## Cómo usarlos (personajes)
 1. Abre un **chat nuevo** en Gemini por cada personaje.
@@ -4730,6 +4730,507 @@ Neutral white balance: no sepia tint, no film grain, no paper texture. Horizonta
 3:2 aspect ratio.
 ```
 
+## 16. Repaso final (2026-12-26)
+
+Lo que aún se dibuja por código y se nota al lado de lo demás, visto en las capturas de todo el juego. Son 16 imágenes. **Estado (2026-12-26): de la 16.1 a la 16.13, montadas en el juego; faltan 16.14, 16.15 y 16.16.** **A** hace falta; **B** mejora mucho, pero se puede jugar sin ella. Se adjunta `ref/personajes/pansin.png` y se guardan en `ref/objetos/` (las dos paredes, en `ref/fondos/`).
+
+| # | Imagen | Dónde sale | Prioridad |
+|---|---|---|---|
+| 16.1 | Ventana del dormitorio, encendida y apagada | «Anoche», menú y finales | A |
+| 16.2 | Ventana del baño, encendida y apagada | «Anoche», menú y finales | A |
+| 16.3 | Nube de pelea | «Anoche», a oscuras | A |
+| 16.4 | Enanos porteadores, en sombra | «Anoche» y el final bueno | A |
+| 16.5 | Ella en volandas, en sombra | «Anoche» y el final bueno | A |
+| 16.6 | Pan con cara | ¡AFEITA! | A |
+| 16.7 | Moho, navaja y brocha | ¡AFEITA! | A |
+| 16.8 | Desatascador | ¡DESATASCA! | A |
+| 16.9 | Tuberías y alcantarilla | ¡CONECTA! | A |
+| 16.10 | Coro de espaldas | ¡REPITE! | A |
+| 16.11 | Pansin pide papel | ¡DESENROLLA! | A |
+| 16.12 | Pared de azulejos | Fondo de abanicar, trile, desenrollar, desatascar, conectar y afeitar | B |
+| 16.13 | Pared de papel pintado | Fondo de aguantar, proteger, pilotar, foto y repetir | B |
+| 16.14 | Freidora y cubo de pollo | Juego del bohemio | B |
+| 16.15 | Muebles sueltos | Alimentar (valla), espantar (tabla), proteger (cañería) y tutoriales (mano) | B |
+| 16.16 | Los tres que han perdido algo | ¡BUSCA! | B |
+
+**No necesitan imagen nueva:** ¡ORDENA! y ¡FOTO! ya tienen todo. **Se quedan por código a propósito:** paneles, bocadillos, botones, barras, flechas, letras, lluvia y contadores, porque cambian de tamaño o se animan.
+
+### 16.1 Ventana del dormitorio, encendida y apagada
+Guardar como `ventana_dormitorio.jpeg`
+
+**Comprueba:** las dos con el mismo encuadre exacto; sin marco ni gente: el marco es el de la fachada.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Two views of exactly the same bedroom, seen from the street through a wide window, one
+above the other. Top: at night with a warm oil lamp on, golden glow on the wall, ochre
+curtains tied at both sides, the top of a wooden headboard at the bottom. Bottom: the
+same room with the lamp off, dark blue moonlight, the same curtains and headboard barely
+visible. The center is empty, with low contrast, because silhouettes go on top.
+
+Framing: two horizontal rectangles of the same size, about twice as wide as tall,
+stacked with a wide light grey (#D8D8D8) band between them. No window frame, no people,
+no text.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Square image, 1:1
+aspect ratio.
+```
+
+### 16.2 Ventana del baño, encendida y apagada
+Guardar como `ventana_bano.jpeg`
+
+**Comprueba:** lo mismo que la anterior.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Two views of exactly the same small old bathroom, seen from the street through a window,
+one above the other. Top: at night with a warm bulb on, golden glow on cream wall tiles,
+short ochre curtains at both sides, a hanging toilet paper roll at one side. Bottom: the
+same bathroom with the light off, dark blue moonlight, everything barely visible. The
+center is empty, with low contrast, because a silhouette goes on top.
+
+Framing: two horizontal rectangles of the same size, about 1.6 times as wide as tall,
+stacked with a wide light grey (#D8D8D8) band between them. No window frame, no people,
+no text.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Square image, 1:1
+aspect ratio.
+```
+
+### 16.3 Nube de pelea
+Guardar como `nube_pelea.jpeg`
+
+**Comprueba:** tres nubes distintas, para animarla; sin caras.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Sprite sheet for a 2D video game. Three animation frames of a classic cartoon fight
+cloud: a big rolling ball of cream dust with fists, one slipper, a pillow and yellow
+stars sticking out in different places in each frame. No faces, no blood, funny.
+
+Framing: exactly three drawings in a row, same size. Every item is whole and clearly
+separated from the others by a wide empty gap of plain background. Nothing overlaps,
+nothing touches the edges, no grid lines, no labels.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Horizontal image,
+3:2 aspect ratio.
+```
+
+### 16.4 Enanos porteadores, en sombra
+Guardar como `enanos_sombra.jpeg`
+
+**Comprueba:** dos pasos distintos y los brazos arriba, sin nada encima.
+
+```
+Use the attached image only as a reference for the chunky, exaggerated proportions. Draw
+only what is described below.
+
+Sprite sheet for a 2D video game. Three tiny men with huge round heads, seen from the
+side walking to the left. Every figure is a solid, completely black flat silhouette seen
+against the light: no volume, no inner lines, no clothes detail. Only their round white
+eyes and gritted white teeth are visible. Left and center: two walking steps of the same
+one, both arms up carrying something heavy that is not drawn. Right: only a head peeking
+up from below, wide eyes.
+
+Framing: exactly three drawings in a row, same size. Every item is whole and clearly
+separated from the others by a wide empty gap of plain background. Nothing overlaps,
+nothing touches the edges, no grid lines, no labels.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Horizontal image,
+3:2 aspect ratio.
+```
+
+### 16.5 Ella en volandas, en sombra
+Guardar como `amada_volandas_sombra.jpeg`
+
+**Comprueba:** entera, con el brazo ya unido: ahora se le nota pegado.
+
+```
+Use the attached image only as a reference for the chunky, exaggerated proportions. Draw
+only what is described below.
+
+Side view of a large, round, strong woman with curly hair in a bun and a long nightgown,
+lying on her back in the air as if carried by others, one arm waving up, one bare foot.
+Solid, completely black flat silhouette, except one closed happy eye and an open
+laughing mouth in cream. The carriers are not drawn. Funny, fully dressed.
+
+Framing: a single figure, whole, head to the left, filling about 85% of the image width.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Horizontal image,
+3:2 aspect ratio.
+```
+
+### 16.6 Pan con cara
+Guardar como `pan_afeitar.jpeg`
+
+**Comprueba:** el mismo pan y la cara en el mismo sitio en los cuatro; mejillas lisas.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Sprite sheet for a 2D video game. Exactly the same big round loaf of bread with a
+cartoon face, wide smooth cheeks and chin with nothing on them. Top left: nervous,
+looking sideways. Top right: ticklish, laughing with eyes shut. Bottom left: hurt,
+screaming. Bottom right: proud and handsome, winking.
+
+Framing: exactly four drawings in a 2 by 2 grid, all seen from the front, same size.
+Every item is whole and clearly separated from the others by a wide empty gap of plain
+background. Nothing overlaps, nothing touches the edges, no grid lines, no labels.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Square image, 1:1
+aspect ratio.
+```
+
+### 16.7 Moho, navaja y brocha
+Guardar como `afeitar_piezas.jpeg`
+
+**Comprueba:** la navaja, abierta y con el filo a la izquierda.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Sprite sheet for a 2D video game. Top left: a round fluffy tuft of green mold. Top
+right: another tuft of green mold, different shape. Bottom left: an open old barber
+razor, blade pointing left, wooden handle. Bottom right: a blob of white shaving foam.
+
+Framing: exactly four drawings in a 2 by 2 grid, same size. Every item is whole and
+clearly separated from the others by a wide empty gap of plain background. Nothing
+overlaps, nothing touches the edges, no grid lines, no labels.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Square image, 1:1
+aspect ratio.
+```
+
+### 16.8 Desatascador
+Guardar como `desatascador.jpeg`
+
+**Comprueba:** vertical del todo y con el mango igual de largo en los dos.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Sprite sheet for a 2D video game. Exactly the same toilet plunger, perfectly vertical,
+long wooden handle, brick-red rubber cup at the bottom. Left: rubber cup relaxed. Right:
+rubber cup squashed flat and wide, as if pressed down.
+
+Framing: exactly two drawings side by side, same size. Every item is whole and clearly
+separated from the others by a wide empty gap of plain background. Nothing overlaps,
+nothing touches the edges, no grid lines, no labels.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Square image, 1:1
+aspect ratio.
+```
+
+### 16.9 Tuberías y alcantarilla
+Guardar como `tuberias.jpeg`
+
+**Comprueba:** el codo une justo abajo y derecha; las bocas, del mismo grosor en las dos.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Sprite sheet for a 2D video game, seen exactly from the front. Top left: a straight
+horizontal copper pipe with a thick ring at each end. Top right: a 90 degree copper pipe
+elbow, same thickness, opening at the bottom and at the right, a ring at each end.
+Bottom left: a round iron sewer grate. Bottom right: a splash of brown mud.
+
+Framing: exactly four drawings in a 2 by 2 grid, same size. Every item is whole and
+clearly separated from the others by a wide empty gap of plain background. Nothing
+overlaps, nothing touches the edges, no grid lines, no labels.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Square image, 1:1
+aspect ratio.
+```
+
+### 16.10 Coro de espaldas
+Guardar como `coro_espaldas.jpeg`
+
+**Comprueba:** todos con el calzoncillo puesto.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Sprite sheet for a 2D video game. Four chubby adult male choir singers seen from behind,
+from head to feet, bending slightly forward, wearing a white shirt and big baggy
+old-fashioned boxer shorts that fully cover them. Shorts, from left to right: red, blue,
+mustard, green. Different hair in each one. Silly and innocent, nothing revealing.
+
+Framing: exactly four drawings in a row, same size. Every item is whole and clearly
+separated from the others by a wide empty gap of plain background. Nothing overlaps,
+nothing touches the edges, no grid lines, no labels.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Horizontal image,
+16:9 aspect ratio.
+```
+
+### 16.11 Pansin pide papel
+Guardar como `pansin_pide_papel.jpeg`
+
+**Comprueba:** pelo rizado, y tapado por la camisa y los pantalones.
+
+```
+Use the attached image as the character reference: draw exactly the same man, same face,
+same big black mustache, same thick curly black hair all over his head, flat cap,
+mustard checked shirt and brown vest. Do not copy its sepia tint, background or
+cropping.
+
+The man sits on a white toilet, side view facing left, trousers around his ankles, long
+shirt covering his lap and thighs completely. Left: shouting desperately, one arm
+stretched out asking for paper. Right: blissful, eyes closed, hugging a big roll of
+toilet paper.
+
+Framing: exactly two drawings side by side, same size. Every item is whole and clearly
+separated from the others by a wide empty gap of plain background. Nothing overlaps,
+nothing touches the edges, no grid lines, no labels.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Horizontal image,
+3:2 aspect ratio.
+```
+
+### 16.12 Pared de azulejos
+Guardar como `pared_azulejos.jpeg`
+
+**Comprueba:** clara y sin nada en el centro: el juego la tiñe de cada color.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Background for a 2D video game: an old bathroom wall of plain cream-white square tiles,
+a few chipped, with a simple dark wooden skirting board and a narrow strip of floor at
+the very bottom. Empty, low contrast, very few details, because characters go on top.
+Seen exactly from the front, flat, no perspective, no objects, no people, no text.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Horizontal image,
+16:9 aspect ratio.
+```
+
+### 16.13 Pared de papel pintado
+Guardar como `pared_papel_pintado.jpeg`
+
+**Comprueba:** lo mismo que la anterior.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Background for a 2D video game: an old corridor wall with cream wallpaper with wide
+faint vertical stripes, slightly worn, with a simple dark wooden skirting board and a
+narrow strip of wooden floor at the very bottom. Empty, low contrast, very few details,
+because characters go on top. Seen exactly from the front, flat, no perspective, no
+objects, no people, no text.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Horizontal image,
+16:9 aspect ratio.
+```
+
+### 16.14 Freidora y cubo de pollo
+Guardar como `bohemio_freidora_cubo.jpeg`
+
+**Comprueba:** el cubo, vacío y sin letras.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Sprite sheet for a 2D video game, seen from the front. Left: a small old camping stove
+with a black pan full of bubbling golden oil. Center: a big empty cardboard bucket for
+fried chicken with vertical red and cream stripes, no logo, no letters. Right: a golden
+ball of fried chicken with a crunchy crust.
+
+Framing: exactly three drawings in a row, same size. Every item is whole and clearly
+separated from the others by a wide empty gap of plain background. Nothing overlaps,
+nothing touches the edges, no grid lines, no labels.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Horizontal image,
+3:2 aspect ratio.
+```
+
+### 16.15 Muebles sueltos
+Guardar como `piezas_varias.jpeg`
+
+**Comprueba:** la valla y la tabla, de frente.
+
+```
+Use the attached image only as a style reference: painterly rendering, soft volume, side
+lighting, chunky proportions and warm colors. Draw only what is described below. Do not
+copy its character, face, clothes, sepia tint, background or cropping.
+
+Sprite sheet for a 2D video game, seen exactly from the front. Top left: a short wooden
+stable fence. Top right: a long horizontal wooden shelf board. Bottom left: a grey iron
+pipe end pointing down. Bottom right: a white cartoon glove with the index finger
+pointing up.
+
+Framing: exactly four drawings in a 2 by 2 grid, same size. Every item is whole and
+clearly separated from the others by a wide empty gap of plain background. Nothing
+overlaps, nothing touches the edges, no grid lines, no labels.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Few big bold shapes, clear
+silhouette, no tiny details: it must be recognizable at a very small size. Rich, deep,
+warm earthy colors: dark browns, mustard, cream.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. Everything floats on the plain background, absolutely no shadow
+under it. No gradient, no texture, no other props, no text, no numbers, no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Square image, 1:1
+aspect ratio.
+```
+
 ---
 
 ## Retoques en el mismo chat
@@ -4762,4 +5263,37 @@ the small details.
 ```
 Same image. Remove the shadow under the feet and make the background a completely flat,
 uniform light grey (#D8D8D8).
+```
+
+### 16.16 Los tres que han perdido algo
+Guardar como `buscar_despistados.jpeg` · adjunta los originales de la abuela, la monja y el luchador en vez de `pansin.png`
+
+**Comprueba:** la abuela sin gafas ni dientes, la monja sin rosario y el luchador sin máscara: los clientes de la tienda no valen porque llevan puesto justo lo que han perdido.
+
+```
+Draw exactly the same three characters as in the attached images: same faces, clothes,
+proportions and painterly style. Only what is described below changes.
+
+Sprite sheet for a 2D video game, three busts from the chest up. Left: the old lady
+without her glasses, squinting, her toothless mouth sunken in. Center: the muscular nun
+without any necklace or cross, worried, looking around. Right: the wrestler without his
+mask, bald, covering his face with both hands in shame, peeking between his fingers.
+
+Framing: exactly three drawings in a row, all seen from the front, same size. Every item
+is whole and clearly separated from the others by a wide empty gap of plain background.
+Nothing overlaps, nothing touches the edges, no grid lines, no labels.
+
+Style: painterly storybook caricature with soft, rounded, sculpted volumes. Smooth
+gradual shading from light to deep shadow. No black outlines, no line art, no flat cel
+shading: shapes are separated by light and shadow. Chunky, slightly exaggerated
+proportions. Few big bold shapes, clear silhouette, no tiny details.
+
+Lighting: soft warm light from the left, the right side falling into deep warm shadow.
+
+Background: completely flat, uniform light grey (#D8D8D8), clearly different from every
+color of the drawing. No shadow under it, no gradient, no texture, no text, no numbers,
+no frame.
+
+Neutral white balance: no sepia tint, no film grain, no paper texture. Horizontal image,
+3:2 aspect ratio.
 ```

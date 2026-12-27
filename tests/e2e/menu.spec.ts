@@ -4,7 +4,12 @@ import { es } from '../../src/i18n/es';
 import type { MenuScene } from '../../src/scenes/MenuScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import type { StoryScene } from '../../src/scenes/StoryScene';
-import { CONFIRM_BUTTONS, SETTINGS_BUTTONS, signRects } from '../../src/ui/menu/menuLayout';
+import {
+  CONFIRM_BUTTONS,
+  SETTINGS_BUTTONS,
+  SHOE_BUTTON,
+  signRects,
+} from '../../src/ui/menu/menuLayout';
 import { titleReadyMs } from '../../src/ui/menu/titleDrop';
 import { MUTE_BUTTON } from '../../src/ui/sound/muteLayout';
 import { SKIP_BUTTON } from '../../src/ui/story/storyLayout';
@@ -50,8 +55,8 @@ const SAVE = {
   unlocks: [],
 };
 /** Sin partida: Historia, Infinito y Ajustes. */
-const [STORY, INFINITE, SETTINGS] = signRects(3);
-const [CONTINUE, NEW_GAME] = signRects(4);
+const [STORY, INFINITE] = signRects(2);
+const [CONTINUE, NEW_GAME] = signRects(3);
 const { at, fallMs } = TITLE_DROP;
 
 const story = (page: Page) => page.evaluate(() => (window as unknown as Win).__pansin.story());
@@ -144,7 +149,7 @@ test('la primera vez: «Toca», «Anoche», el título golpe a golpe y el menú;
     await dropTo(page, ms);
     await shot(page, name);
   }
-  await dropTo(page, titleReadyMs(3) + 3000);
+  await dropTo(page, titleReadyMs(2) + 3000);
   await page.evaluate(() => (window as unknown as Win).__pansin.game.scene.resume('menu'));
   await expectPhase(page, 'menu');
   expect(await missingImages(page)).toBe(0);
@@ -183,7 +188,7 @@ test('SALTAR lleva al título y otro toque completa la caída', async ({ page })
   await advance(page, MENU.tapGuardMs);
   await tap(page, ANYWHERE);
   await expectPhase(page, 'menu');
-  expect((await menuState(page))!.dropMs).toBeGreaterThanOrEqual(titleReadyMs(3));
+  expect((await menuState(page))!.dropMs).toBeGreaterThanOrEqual(titleReadyMs(2));
   expect(errors).toEqual([]);
 });
 
@@ -197,9 +202,11 @@ test('Historia sin partida: amanece, funde y empieza la intro, sin otro «Toca»
   await advance(page, MENU.dawnMs - 200);
   await shot(page, '10-amanece');
   await advance(page, MENU.fadeMs + 400);
-  await expect.poll(async () => (await story(page))?.id).toBe('negro');
+  await expect.poll(async () => (await story(page))?.id).toBe('entrada');
   expect(await menuPhase(page)).toBeNull();
   await advance(page, 500);
+  await tap(page, SKIP_BUTTON);
+  await expect.poll(async () => (await story(page))?.id).toBe('bano-mira');
   await tap(page, SKIP_BUTTON);
   await expect.poll(async () => (await shop(page)).phase).toBe('intro');
   expect(errors).toEqual([]);
@@ -229,7 +236,7 @@ test('con partida: continuar manda, y borrar pide confirmación', async ({ page 
   await expectPhase(page, 'dawn');
   expect(await stored(page, 'pansin.save')).toBeNull();
   await advance(page, MENU.dawnMs + MENU.fadeMs + 200);
-  await expect.poll(async () => (await story(page))?.id).toBe('negro');
+  await expect.poll(async () => (await story(page))?.id).toBe('entrada');
   expect(await shop(page)).toMatchObject({ day: 1, pot: 0 });
   expect(errors).toEqual([]);
 });
@@ -271,7 +278,7 @@ test('Pansin hace ruido de vez en cuando', async ({ page }) => {
 test('Ajustes: silenciar, que se recuerde, y volver a ver «Anoche»', async ({ page }) => {
   const errors = await open(page);
   await reachMenu(page);
-  await tap(page, SETTINGS!);
+  await tap(page, SHOE_BUTTON);
   await expectPhase(page, 'settings');
   await shot(page, '15-ajustes');
   await advance(page, GUARD_MS);
@@ -285,7 +292,7 @@ test('Ajustes: silenciar, que se recuerde, y volver a ver «Anoche»', async ({ 
   await tap(page, SETTINGS_BUTTONS.back);
   await expectPhase(page, 'menu');
   await advance(page, GUARD_MS);
-  await tap(page, SETTINGS!);
+  await tap(page, SHOE_BUTTON);
   await advance(page, GUARD_MS);
   await tap(page, SETTINGS_BUTTONS.replay);
   await expectPhase(page, 'anoche');

@@ -141,6 +141,10 @@ const backend: AudioBackend = !import.meta.env.DEV
         soundLog.push(sound);
         speaker.play(sound);
       },
+      hold(source) {
+        soundLog.push({ source, rate: 1, delayMs: 0, role: 'action' });
+        return speaker.hold(source);
+      },
       say(key) {
         speechLog.push(key);
         speaker.say(key);

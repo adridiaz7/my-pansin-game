@@ -1,13 +1,15 @@
 import * as Phaser from 'phaser';
 import { COLORS, DAY_UI, GAME_WIDTH, REPUTATION } from '../../config';
 import { es } from '../../i18n/es';
+import { money } from '../../i18n/money';
 import { addText } from '../text';
-import { drawBox, INK_TEXT, inkText } from './panelParts';
+import { CHIP } from './chip';
+import { drawBar } from './paperArt';
+import { drawBox, fit, INK_TEXT, signText } from './panelParts';
 import { createRollView, REPUTATION_ROLL, type RollView } from './reputationRoll';
+import { SHOUT } from '../fonts';
 
-/** Ficha del día: a la derecha del cuarto cliente, sin tapar nada jugable. */
-export const CHIP = { x: 800, y: 22, width: 152, height: 48 };
-const NOTICE_Y = 85;
+const NOTICE_Y = 79;
 const STREAK_Y = 106;
 const FLASH_MS = 500;
 /** El brinco de la racha al crecer. */
@@ -18,7 +20,9 @@ const HOP_MS = 300;
  */
 const FALL = { fromY: 30, toY: 150, ms: 900, spin: 0.7 };
 const HURRY_COLOR = '#b04a34';
-const COIN = { x: CHIP.x + 18, y: CHIP.y + 15, radius: 8 };
+const COIN = { x: CHIP.x + 21, y: CHIP.y + 19, radius: 8 };
+/** Lo que falta para el objetivo: una barra se lee antes que dos números de siete cifras. */
+const GOAL_BAR = { x: CHIP.x + 12, y: CHIP.y + 33, width: CHIP.width - 24, height: 10 };
 
 export interface HudState {
   reputation: number;
@@ -64,8 +68,7 @@ export class Hud {
     private readonly depth: number,
   ) {
     this.big = addText(scene, GAME_WIDTH / 2, 60, '', {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: '38px',
       align: 'center',
       color: '#e0c060',
@@ -79,8 +82,7 @@ export class Hud {
     this.roll = createRollView(scene, x, y);
     this.roll.container.setDepth(depth);
     this.rollLabel = addText(scene, x, labelY, es.day.reputation, {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: '13px',
       color: COLORS.text,
       stroke: '#1e130f',
@@ -90,11 +92,10 @@ export class Hud {
       .setDepth(depth);
     this.chip = scene.add.graphics().setDepth(depth);
     const middle = CHIP.x + CHIP.width / 2;
-    this.money = inkText(scene, middle + 10, CHIP.y + 15, '', 17).setDepth(depth);
-    this.time = inkText(scene, middle, CHIP.y + 34, '', 15).setDepth(depth);
+    this.money = signText(scene, middle + 10, CHIP.y + 19, '', 22).setDepth(depth);
+    this.time = signText(scene, middle, CHIP.y + 52, '', 16).setDepth(depth);
     this.streak = addText(scene, middle, STREAK_Y, '', {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: '18px',
       color: '#e0c060',
       stroke: '#1e130f',
@@ -103,8 +104,7 @@ export class Hud {
       .setOrigin(0.5)
       .setDepth(depth);
     this.fallen = addText(scene, middle, FALL.fromY, '', {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: '25px',
       color: '#e0705a',
       stroke: '#1e130f',
@@ -113,15 +113,17 @@ export class Hud {
       .setOrigin(0.5)
       .setDepth(depth + 1)
       .setVisible(false);
+    // Los largos se parten y crecen hacia abajo, sin pisar el marcador.
     this.banner = addText(scene, middle, NOTICE_Y, '', {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: '13px',
+      align: 'center',
+      wordWrap: { width: CHIP.width + 8 },
       color: COLORS.text,
       stroke: '#1e130f',
       strokeThickness: 5,
     })
-      .setOrigin(0.5)
+      .setOrigin(0.5, 0)
       .setDepth(depth);
   }
 
@@ -162,8 +164,7 @@ export class Hud {
   /** "+12" que sube desde donde se ha cobrado. */
   float(x: number, y: number, content: string, size: number): void {
     const text = addText(this.scene, x, y, content, {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: `${size}px`,
       color: COLORS.text,
       stroke: '#1e130f',
@@ -199,7 +200,7 @@ export class Hud {
       .setVisible(this.bigMs > 0)
       .setAlpha(Math.min(1, this.bigMs / 300))
       .setScale(shown < 160 ? 1.6 - (0.6 * shown) / 160 : 1 + 0.04 * Math.sin(shown / 70));
-    this.money.setText(`${earned} / ${goal}`);
+    fit(this.money.setText(money(earned)), CHIP.width - 44);
     this.time.setText(time).setColor(hurry ? HURRY_COLOR : INK_TEXT);
     // Con prisa, el reloj late.
     this.time.setScale(hurry && !closed ? 1.1 + 0.1 * Math.sin(this.ageMs / 120) : 1);
@@ -218,16 +219,17 @@ export class Hud {
 
     // Un pequeño brinco mientras destella, para que se note aunque se esté mirando al cliente.
     this.roll.container.setScale(1 + 0.18 * Math.sin((this.flashMs / FLASH_MS) * Math.PI));
-    const signature = [reputation, this.flashMs > 0, earned >= goal].join();
+    const signature = [reputation, this.flashMs > 0, earned, goal].join();
     if (signature === this.drawn) return;
     this.drawn = signature;
     this.roll.show(reputation / REPUTATION.max, this.flashMs > 0 ? this.flashColor : undefined);
-    this.drawChip(earned >= goal);
+    this.drawChip(earned / goal);
   }
 
-  private drawChip(reached: boolean): void {
+  private drawChip(progress: number): void {
     this.chip.clear();
-    drawBox(this.chip, CHIP, reached ? COLORS.good : COLORS.bubble, 12);
+    drawBox(this.chip, CHIP, progress >= 1 ? COLORS.good : COLORS.bubble, 12);
+    drawBar(this.chip, GOAL_BAR, progress, progress >= 1 ? COLORS.timer : COLORS.good);
     this.chip.fillStyle(COLORS.ink).fillCircle(COIN.x, COIN.y, COIN.radius + 2);
     this.chip.fillStyle(COLORS.coin).fillCircle(COIN.x, COIN.y, COIN.radius);
   }

@@ -14,7 +14,7 @@ export const empaquetar: MicrogameDefinition = {
   usesActionButton: false,
   needsFullWidth: true,
   variants: VARIANTS.length,
-  sounds: ['coger', 'encajar', 'cerrar'],
+  sounds: ['coger', 'encajar', 'cerrar', 'apartar'],
   products: ['caja_rosquillas'],
   baseDurationMs: BASE_DURATION_MS,
 
@@ -59,7 +59,7 @@ export const empaquetar: MicrogameDefinition = {
         packing.drag(data.pointerId, local(data));
         const fits = !data.cancelled && packing.snap !== undefined;
         packing.release(data.pointerId, local(data), data.cancelled);
-        if (fits) playSound('encajar');
+        playSound(fits ? 'encajar' : 'apartar');
         refresh();
       }),
     ];

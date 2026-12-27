@@ -42,6 +42,7 @@ function createSleeperGame({
     'dormilon',
     {
       gag: intermission.gag,
+      lines: intermission.lines,
       next: intermission.next,
       skip: intermission.skip,
       encore: encore.shout,

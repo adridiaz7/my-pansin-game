@@ -9,7 +9,8 @@ import { titleReadyMs } from './titleDrop';
 export type MenuPhase =
   'toca' | 'anoche' | 'drop' | 'menu' | 'confirm' | 'settings' | 'dawn' | 'leaving';
 
-export type MenuButton = SignId | 'skip' | 'erase' | 'cancel' | 'sound' | 'replay' | 'back';
+export type MenuButton =
+  SignId | 'settings' | 'skip' | 'erase' | 'cancel' | 'sound' | 'replay' | 'back';
 
 export type MenuEffect =
   | 'button'
@@ -73,7 +74,7 @@ export function createMenuFlow({ seenAnoche, saved, settled }: MenuFlowOptions):
 
   function choose(button: MenuButton | null): MenuEffect[] {
     if (phase === 'menu') {
-      if (!signs.includes(button as SignId)) return [];
+      if (button !== 'settings' && !signs.includes(button as SignId)) return [];
       if (button === 'infinite') {
         wobbleMs = 0;
         return ['wobble'];

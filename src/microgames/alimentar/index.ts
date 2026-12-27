@@ -23,7 +23,7 @@ export const alimentar: MicrogameDefinition = {
   ...es.microgames.alimentar,
   usesActionButton: false,
   variants: VARIANTS.length,
-  sounds: ['saltar', 'plop', 'estornudo', 'error', 'chof', 'listo'],
+  sounds: ['coger', 'saltar', 'plop', 'estornudo', 'error', 'chof', 'listo'],
   baseDurationMs: 7000,
 
   preload: preloadSling,
@@ -45,6 +45,7 @@ export const alimentar: MicrogameDefinition = {
     const onDown = ({ x, y, pointerId }: PointerPosition) => {
       if (!started || ended) return;
       sling.press(pointerId, x - area.x, y - area.y);
+      if (sling.loaded) playSound('coger');
       view.touch();
       view.draw();
     };

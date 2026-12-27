@@ -2,6 +2,9 @@ import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import type { Cup } from './logic';
 import machineUrl from './assets/servir_cafetera.webp';
+import { Stamps } from '../stamps';
+import puffUrl from '../assets/vapor.webp';
+import wispUrl from '../assets/vapor_voluta.webp';
 import cupUrl from './assets/servir_taza.webp';
 
 /**
@@ -57,7 +60,11 @@ const POP_MS = 220;
 export function preloadCup(scene: Phaser.Scene): void {
   scene.load.image(MACHINE.key, machineUrl);
   scene.load.image(CUP_ART.key, cupUrl);
+  scene.load.image(VAPOR.puff, puffUrl);
+  scene.load.image(VAPOR.wisp, wispUrl);
 }
+
+const VAPOR = { puff: 'servir-vapor', wisp: 'servir-voluta' };
 
 export class CupView {
   private readonly counter: Phaser.GameObjects.Graphics;
@@ -67,8 +74,10 @@ export class CupView {
   private readonly cupArt: Phaser.GameObjects.Image;
   private readonly cupG: Phaser.GameObjects.Graphics;
   private readonly stream: Phaser.GameObjects.Graphics;
+  /** El vapor del café y los resoplidos de la cafetera. */
+  private readonly cough: Stamps;
   /** Vapor y, al final, el remate: espuma, charco o cara triste. */
-  private readonly steam: Phaser.GameObjects.Graphics;
+  private readonly steam: Stamps;
   private readonly extra: Phaser.GameObjects.Graphics;
   private readonly s: number;
   private readonly cx: number;
@@ -92,8 +101,9 @@ export class CupView {
       .setOrigin(x, 0)
       .setDisplaySize((CUP.half * 2 * this.s) / width, height);
     this.cupG = scene.add.graphics();
+    this.cough = new Stamps(scene);
     this.stream = scene.add.graphics();
-    this.steam = scene.add.graphics();
+    this.steam = new Stamps(scene);
     this.extra = scene.add.graphics();
   }
 
@@ -120,8 +130,10 @@ export class CupView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    const { counter, machine, cupArt, cupG, stream, steam, extra } = this;
-    for (const object of [counter, machine, cupArt, cupG, stream, steam, extra]) {
+    this.steam.destroy();
+    this.cough.destroy();
+    const { counter, machine, cupArt, cupG, stream, extra } = this;
+    for (const object of [counter, machine, cupArt, cupG, stream, extra]) {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
     }
@@ -233,22 +245,14 @@ export class CupView {
     g.lineStyle(4, COLORS.ink).strokeCircle(bx, by, size);
 
     // Resoplidos de la cafetera al toser.
+    this.cough.clear();
     if (!coughing) return;
-    // Una sola nube pegada a la máquina: sueltas parecerían un bocadillo de pensamiento.
     const puff = Math.sin(timeMs / 60) * 4;
-    for (const [grow, color] of [
-      [INK, COLORS.ink],
-      [0, PALETTE.metalShine],
+    for (const [x, y, width] of [
+      [62, 54, 34],
+      [90, 46, 54],
     ] as const) {
-      g.fillStyle(color);
-      for (const [x, y, radius] of [
-        [58, 52, 13],
-        [80, 44, 19],
-        [106, 50, 16],
-        [84, 62, 15],
-      ] as const) {
-        g.fillCircle(cx + (x + puff) * s, this.y(y), radius * s + grow);
-      }
+      this.cough.put(VAPOR.puff, cx + (x + puff) * s, this.y(y), width * s, width * 0.94 * s);
     }
   }
 
@@ -318,19 +322,18 @@ export class CupView {
   }
 
   private drawSteam(level: number, timeMs: number): void {
-    const g = this.steam.clear();
+    this.steam.clear();
     if (level < 0.04) return;
+    const { s } = this;
     const surface = this.levelY(level);
     for (const [i, offset] of [-70, 62, -36].entries()) {
       const rise = (timeMs / 1300 + i / 3) % 1;
-      const points = Array.from({ length: 13 }, (_, k) => {
-        const y = surface - (8 + rise * 36 + k * 3.5) * this.s;
-        const x = this.cx + (offset + Math.sin(k * 0.55 + timeMs / 220 + i) * 8) * this.s;
-        return new Phaser.Math.Vector2(x, Math.max(this.y(104), y));
-      });
-      // Borde de tinta suave: el vapor claro no se ve sobre el cristal claro.
-      g.lineStyle(10 * this.s, COLORS.ink, 0.22 * (1 - rise)).strokePoints(points, false);
-      g.lineStyle(6 * this.s, COLORS.smoke, 1 - rise).strokePoints(points, false);
+      const [width, height] = [(16 + rise * 12) * s, (20 + rise * 15) * s];
+      const x = this.cx + (offset + Math.sin(timeMs / 260 + i) * 6) * s;
+      const y = Math.max(this.y(104) + height / 2, surface - (18 + rise * 42) * s);
+      // Entra y sale poco a poco: de golpe parecería un parpadeo.
+      const alpha = Math.min(1, rise * 5, (1 - rise) * 1.6) * 0.9;
+      this.steam.put(VAPOR.wisp, x, y, width, height, { alpha });
     }
   }
 

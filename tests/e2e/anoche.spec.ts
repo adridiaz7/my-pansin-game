@@ -25,11 +25,16 @@ const { at } = ANOCHE;
 const MOMENTS = {
   '1-calle': 1800,
   '2-retortijon': at.fart + 500,
+  '2b-corren': at.dwarfs[0]! - 1700,
+  '2c-trepan': at.dwarfs[1]! - 700,
+  '2d-se-cuelan': at.dwarfs[2]! - 170,
   '3-cabezones': at.dwarfs[2]! + 700,
   '4-estrellitas': at.shout + 700,
   '5-duda': at.standUp + 500,
   '5b-tripas': at.growl + 400,
   '5c-pedo': at.relief + 250,
+  '5d-puerta': at.carry + 180,
+  '5e-salen': at.carry + 480,
   '6-sombras': at.shoe + 250,
   '7-silencio': at.gone + 300,
 };
@@ -109,15 +114,9 @@ test('se ve entera, con sus sonidos, y enlaza con la intro', async ({ page }) =>
     await page.evaluate(() => (window as unknown as Win).__pansin.clock.resume('captura'));
   }
   await goTo(page, at.end);
-  await expect.poll(() => stepId(page)).toBe('negro');
+  await expect.poll(() => stepId(page)).toBe('entrada');
   expect(await sounds(page)).toEqual(
-    expect.arrayContaining([
-      'intro.pedo',
-      'intro.huida',
-      'intro.luz',
-      'intro.yavoy',
-      'intro.zapato',
-    ]),
+    expect.arrayContaining(['intro.pedo', 'pasos', 'intro.luz', 'intro.yavoy', 'intro.zapato']),
   );
   await shot(page, '9-empieza-la-intro');
   expect(errors).toEqual([]);
@@ -132,10 +131,12 @@ for (const [when, ms] of [
     const errors = await start(page);
     await goTo(page, ms);
     await tap(page, SKIP_BUTTON);
-    await expect.poll(() => stepId(page)).toBe('negro');
+    await expect.poll(() => stepId(page)).toBe('entrada');
     expect(await missingImages(page)).toBe(0);
-    // Ya en la intro, saltar hace lo de siempre: ir al día.
+    // En la entrada, saltar lleva hasta Pansin; ya con él, al día.
     await advance(page, 500);
+    await tap(page, SKIP_BUTTON);
+    await expect.poll(() => stepId(page)).toBe('bano-mira');
     await tap(page, SKIP_BUTTON);
     await expect.poll(() => phase(page)).toBe('intro');
     expect(errors).toEqual([]);
@@ -182,7 +183,7 @@ test('al abrir el juego sale una vez desde el menú, y no al continuar ni despu�
   await expectPhase(page, 'anoche');
   await tap(page, SKIP_BUTTON);
   await reachMenu(page);
-  await tap(page, signRects(4)[0]!);
+  await tap(page, signRects(3)[0]!);
   await expect.poll(() => menuPhase(page)).toBeNull();
   await expect.poll(() => phase(page)).toBe('intro');
   expect(await story(page)).toBeNull();
@@ -229,7 +230,7 @@ test.describe('en un móvil', () => {
     await goTo(page, at.no + 700);
     await shot(page, 'movil-5-no-voy');
     await tap(page, SKIP_BUTTON);
-    await expect.poll(() => stepId(page)).toBe('negro');
+    await expect.poll(() => stepId(page)).toBe('entrada');
     expect(errors).toEqual([]);
   });
 });

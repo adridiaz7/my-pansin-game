@@ -100,6 +100,8 @@ export interface ShopOptions {
   products?: readonly ProductId[];
   /** Sin esto, los pedidos van sin sobresaltos. */
   incidents?: Incidents;
+  /** Si el jugador va lanzado: con hueco en la cola, el siguiente llega antes. */
+  isHot?(): boolean;
 }
 
 /** Un cliente dentro de la tienda, con su estado vivo. */
@@ -121,6 +123,7 @@ export function createShop({
   debuts,
   products = PRODUCT_IDS,
   incidents,
+  isHot = () => false,
 }: ShopOptions): Shop {
   const arrivals = createArrivals({
     rng,
@@ -184,7 +187,9 @@ export function createShop({
       incidentsSolved: 0,
     };
     queue.push(entry);
-    waitMs = arrivals.nextDelayMs(rush);
+    waitMs = arrivals.nextDelayMs(
+      isHot() && queue.length < SHOP.hotQueue ? 'hot' : rush ? 'rush' : 'normal',
+    );
     post('customerArrived', { customer: snapshot(entry) });
     if (queue.length === 1) post('customerAttended', { customer: snapshot(entry) });
   };

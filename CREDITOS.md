@@ -9,6 +9,15 @@ Todo lo que no es código propio y se usa en el juego. Cada entrada se añade en
 | ZzFX (`zzfx`) | Efectos de sonido sintéticos: `src/audio/zzfxRender.ts` y `src/audio/zzfx.d.ts` | Frank Force | MIT | 1.4.0 |
 | Pink Trombone (`pink-trombone-mod`) | Garganta simulada para voces y efectos: `src/audio/throat.ts` | Neil Thapen; versión modular de Christian d'Heureuse | MIT | 0.1.0 |
 
+## Letras
+
+En `assets/fonts/`, con su licencia al lado. Versión web de Google Fonts, solo con los caracteres latinos.
+
+| Letra | Uso | Autor | Licencia |
+|---|---|---|---|
+| [Ranchers](https://fonts.google.com/specimen/Ranchers) | Gritos, rótulos, botones y marcadores | Pablo Impallari y Brenda Gallo | SIL OFL 1.1 |
+| [Baloo 2](https://fonts.google.com/specimen/Baloo+2) (negrita) | Todo lo que se lee | Ek Type | SIL OFL 1.1 |
+
 ## Audio
 
 ### Música
@@ -21,10 +30,12 @@ Temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licenci
 | Vadodora | Música de el bohemio | Kevin MacLeod | CC BY 4.0 |
 | Spy Glass | Música de el escritor | Kevin MacLeod | CC BY 4.0 |
 | Minstrel Guild | Música de el gigante | Kevin MacLeod | CC BY 4.0 |
-| Cattails | Música de el pirata | Kevin MacLeod | CC BY 4.0 |
+| One-eyed Maestro | Música de el pirata | Kevin MacLeod | CC BY 4.0 |
+| Cattails | De reserva: fue la música del pirata, ya no suena | Kevin MacLeod | CC BY 4.0 |
 | Mega Hyper Ultrastorm | Música de el informático | Kevin MacLeod | CC BY 4.0 |
 | Enchanted Valley | Música de el dormilón | Kevin MacLeod | CC BY 4.0 |
 | Farting Around | Título y menú | Kevin MacLeod | CC BY 4.0 |
+| Goblin Tinker Soldier Spy | Fondo de la tienda (entero, sin recortar) | Kevin MacLeod | CC BY 4.0 |
 
 ### Efectos y voces
 

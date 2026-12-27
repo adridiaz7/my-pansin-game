@@ -99,16 +99,24 @@ T1.11 no depende de nadie: puede avanzar en cualquier momento, cuando el autor t
 | T1B.24 | **La persiana** de entrada, empezando por la del alcalde (GDD §6.3) | presentation-dev | `agente/presentation/persiana` | T1B.21 | Se ve, se salta y enlaza con la pelea; capturas; el autor la prueba | ✅ |
 | T1B.26 | **Intermedio y bis, de prueba** en el bohemio: antes del final se para el reloj y el jefe suelta su gag en grande; si se acaba con tiempo, pide «¡Otra!» y lo que sobra se juega por monedas extra | microgame-dev | `agente/bossgame/intermedio-bis` | T1B.23 | qa-tester; el autor lo prueba y decide si se queda | ✅ |
 | T1B.27 | **Intermedio y bis en los demás jefes,** y los retoques que pida el autor en sus juegos (el escritor, seguro) | microgame-dev, en paralelo | `agente/bossgame/<jefe>-<cambio>` | T1B.26, aprobada | Como el del escritor. Hechos todos menos el escritor, en espera; falta que el autor los pruebe | 🔄 |
-| T1B.28 | **Rescate y dificultad:** el rescate se fija en 2600 monedas y lo demás se ajusta a él (cumplir justo los siete días da el rescate parcial): paga del jefe, duración del día, objetivos, estrellas y dificultad por días. Cierra lo pendiente de T1B.17 | game-designer y autor | `agente/core/rescate` | T1B.24, T1B.25 y T1B.27 | Simulación de la semana y semana entera jugada por el autor | ⬜ |
-| T1B.29 | **Música de los días** | sound-designer y autor | `agente/sound/musica-dias` | T1B.28 | El autor la elige de oído | ⬜ |
+| T1B.28 | **Rescate y dificultad:** el rescate se fija en 2600 monedas y lo demás se ajusta a él (cumplir justo los siete días da el rescate parcial): paga del jefe, duración del día, objetivos, estrellas y dificultad por días. Cierra lo pendiente de T1B.17 | game-designer y autor | `agente/core/rescate` | T1B.24, T1B.25 y T1B.27 | Simulación de la semana y semana entera jugada por el autor | 🔄 |
+| T1B.29 | **Música de los días:** «Goblin Tinker Soldier Spy» en la tienda; el pirata cambia a «One-eyed Maestro» | sound-designer y autor | `main` | T1B.28 | El autor la elige de oído | 👀 Elegidas y puestas; falta que el autor las oiga en una partida |
 | T1B.30 | **Sonidos definitivos:** elegir los de toda la partida, incluidos los de la persiana y la carcajada del bohemio, y confirmar las voces | Autor y sound-designer | `agente/sound/definitivos` | T1B.28 | Ninguno provisional; licencias en `CREDITOS.md` | ⬜ |
 | T1B.31 | **Los tres finales** (GDD §2.1): diseño aprobado y hechos en su rama; falta que el autor los pruebe | Autor (diseño) y sesión principal | `agente/presentation/finales` | T1B.36 | Se ven los tres; el autor los aprueba | 🔄 |
 | T1B.32 | **Diálogos de los amigos del autor** y textos definitivos, lo último de todo | Autor | `agente/presentation/dialogos` | Todas las demás | Ningún texto provisional | ⬜ |
-| T1B.33 | **Precios absurdos:** en el pueblo de Pansin la inflación ha hecho estragos y la moneda son los «Peñipuntos». Solo al mostrarlo, todo se multiplica por un millón (rescate: 2.600.000.000); por dentro, el juego sigue con sus números. Una única función para todos los sitios; en el marcador, lo ganado en grande y el objetivo debajo; Pansin dice «Doscientos millones al día». El microjuego Cobrar no cambia | presentation-dev | `agente/presentation/penipuntos` | T1B.24 | Ninguna cifra sin convertir ni cortada, también en móvil; mismas pruebas de lógica; capturas | ⬜ |
+| T1B.33 | **Precios absurdos:** en el pueblo de Pansin la inflación ha hecho estragos y la moneda son los «peñipuntos». Solo al mostrarlo, todo se multiplica por 10.000 (rescate: 26.000.000); por dentro, el juego sigue con sus números. Una única función, `src/i18n/money.ts`; en el marcador, lo ganado y una barra hasta el objetivo. El microjuego Cobrar no cambia | Sesión principal | `main` | T1B.24 | Ninguna cifra sin convertir ni cortada, también en móvil; mismas pruebas de lógica; capturas | 👀 |
 | T1B.34 | **Transiciones del jefe:** paso fluido entre la tienda, la persiana, la pelea y la evaluación, con lo que trae Phaser; la música entra cuando aparece el jefe | presentation-dev | `agente/presentation/transiciones-jefe` | T1B.24 | qa-tester; el autor lo prueba | ✅ |
 | T1B.36 | **Escena de entrada «Anoche»** (GDD §2.2): el secuestro en siluetas desde la calle y el título del juego, antes de la intro. Primero con fachada provisional; la definitiva se monta con el menú (T1B.16) | presentation-dev; imágenes, sesión principal | `agente/presentation/anoche` | T1B.3 | Se ve entera y se salta en cualquier momento; solo en partida nueva; capturas; el autor la aprueba | ✅ |
 | T1B.37 | **Sorteo de jefes** (GDD §6.3): el presidente, el día 1; los demás, barajados con la semilla de la partida y sin repetir | Sesión principal | `agente/core/sorteo-jefes` | T1B.14 | Tests en verde; al continuar una partida sale el mismo jefe | ✅ |
 | T1B.35 | **Una superficie propia por jefe** en lugar de la madera de la tienda. Alcalde: mesa de plenos con tapete granate; bohemio: tela india; escritor: página de su novela; gigante: mapa de rol; pirata: cubierta del barco; informático: pantalla del ordenador; dormilón: sábana entre nubes. Primero alcalde y bohemio | presentation-dev | `agente/presentation/superficies-jefe` | T1B.24 | Los juegos se leen igual o mejor; capturas; el autor aprueba las dos primeras antes de seguir | ✅ |
+| T1B.38 | **Toda acción suena:** efectos para Amasar, Cortar, Decorar, Hornear y los toques de la tienda; pasos de Pansin sintéticos, al ritmo de sus pies, y una prueba que caza microjuegos mudos. Los cinco efectos nuevos son propuesta | Sesión principal; el autor elige en `/mesa-goofy.html` | `main` | T1B.30 | El autor los elige y los oye en una partida | 👀 |
+| T1B.39 | **Entrada a la tienda, pausada** (guion de abajo), con la voz de Pansin y su bigote moviéndose siempre que habla, y de 3 a 6 viñetas | presentation-dev; imágenes, sesión principal | `agente/presentation/entrada-tienda` | T1B.3 | Se ve, se oye y se salta; el autor la aprueba | 👀 Hecha en una sola toma desde el título hasta el mostrador, portazo incluido; falta que el autor la apruebe. Con ella van la letra, los bocadillos, los botones de saltar y sonido, las respuestas y la música de la tienda |
+| T1B.40 | **«Anoche» y «Siete noches después», versión larga** (GDD §2.1 y §2.2) | presentation-dev; imágenes, sesión principal | `agente/presentation/escenas-largas` | T1B.39 | El autor las aprueba | ⬜ |
+| T1B.41 | **Onboarding de Pansin:** señala el rollo, las monedas y la racha en su sitio; luego, una práctica con dos clientes para aprender la paciencia; y el día 3, con el tiempo parado, explica que se puede colar a otro | Sesión principal | `main` | T1B.39 | Alguien que no conoce el juego sabe qué hacer sin preguntar | 👀 Hecho, con frases provisionales; falta que el autor lo pruebe |
+| T1B.42 | **Última ronda de microjuegos,** los 7 de la cuarta tanda (GDD §6.7): ¡Desenrolla!, ¡Afeita!, ¡Desatasca!, ¡Conecta!, ¡Ordena!, ¡Repite! y ¡Foto!. Hechos con dibujos provisionales donde faltan imágenes | Autor (elige) y sesión principal | `main` | T1B.28 | Pasan el contrato y el bot; README; imágenes definitivas; el autor los prueba | 🔨 |
+| T1B.43 | **Repaso tras la partida completa:** café y pelea con sonido continuo, voces de clientes y de Pansin, pausa antes del primer jefe, sucesos repetidos (GDD §9.1.1), ¡Desatasca! rehecho, ¡Afeita! y ¡Ordena! más fáciles | Sesión principal | `main` | T1B.42 | El autor lo prueba | 👀 |
+| T1B.44 | **Imágenes del repaso final** (PROMPTS §16) y montarlas. Hechas todas. Además, fuera de esa lista: Pansin aplaudiendo, la guinda y la crema de Decorar, el vapor y el humo, lo que cuelga en ¡Aguanta!, y el charco y la nata. La freidora no se usa: el bohemio ya tenía las suyas | Sesión principal; el autor conecta Gemini | `main` | T1B.43 | No queda dibujo por código que desentone | 🔨 |
+| T1B.45 | **Animaciones y sonidos que faltan** (lista de abajo) | Sesión principal | `main` | T1B.44 | El autor las aprueba | ⬜ |
 | T1B.7 | **Verificación** en `main`, junto con la T1.14 | qa-tester | — | Todas, más T1.12 y T1.13 | Informe ✅ apto | ⬜ |
 | T1B.8 | **Segunda partida de prueba:** ¿sigue siendo repetitivo? Detalle del hito 2 | Autor y sesión principal | — | T1B.7 | Hito 2 detallado | ⬜ |
 
@@ -128,6 +136,15 @@ Decidido con el autor el 2026-12-25:
 
 Las mejoras entre días quedan para una segunda versión o para el modo infinito.
 
+### Animaciones y sonidos que faltan
+Del repaso del 2026-12-26. Las imágenes van aparte, en PROMPTS §16.
+
+| Tipo | Qué falta | Dónde |
+|---|---|---|
+| Animación | ✅ Hechas: el bigote de Pansin al hablar, los pasos de los porteadores, la pelea a oscuras y los rebotes de ¡Afeita!, ¡Conecta!, ¡Ordena!, ¡Repite! y ¡Foto! | — |
+| Sonido | Brocha o espuma propias; ahora comparte el del cuchillo | ¡Afeita! |
+| Sonido | Los mundos de los jefes no tienen ambiente de fondo | Los siete jefes |
+
 ### Guion de la intro
 Aprobado por el autor (el remate del libro y la calma del final son propuesta: los textos los retocará él). El jugador entra a comprar y acaba contratado por la cara. Antes va la escena «Anoche» (GDD §2.2).
 
@@ -135,25 +152,37 @@ Aprobado por el autor (el remate del libro y la calma del final son propuesta: l
 |---|---|---|
 | Negro | Pasos, campanilla, retortijón, pedo y cascada | — |
 | Tienda vacía | Más ruidos tras la puerta del fondo | — |
-| Baño | Pansin con la carta; la baja y te mira. Portazo | "…Ocupado." |
-| Mostrador | Brazos en alto | "¡Han secuestrado a mi amada!" |
-| Viñeta 1 | Se la llevan | "Fue anoche. Vinieron tres enanos cabezones." |
-| Viñeta 2 | Él, en el váter | "Lo oí todo, pero me estaba cagando vivo." |
-| Viñeta 3 | La nota | "Quieren una pasta. En siete días." |
+| Baño | Pansin con la carta; la baja y te mira | "…Ocupado." |
+| Portazo | Sin cortes: te cierra la puerta en la cara, se oyen la cisterna, los apuros y dos golpes, sale con las manos en la barriga y se retrocede con él hasta el mostrador | — |
+| Mostrador | Brazos en alto; la carta cae sobre el mostrador | "¡Putos críos cabezones! ¡Se la han llevado!" |
+| Viñeta 1 | Se la llevan | "Llegaron de noche, antes de que pudiera rellenarle el croissant. Treparon como putas arañas, joder." |
+| Viñeta 2 | Él, en el váter | "Quise salvar a mi amorcito, pero el lado oscuro ganó esa batalla." |
+| Viñeta 3 | La nota | "¡Y ahora me piden un pastón! 26 millones de peñipuntos…" |
 | Vuelta, en el baño | Se aleja el plano: las viñetas eran las páginas de un libro. Pansin lo tiene en las manos, sentado, con la puerta del baño abierta: era él quien leía la escena | "Joder, siete días… y yo sin poder salir del váter." |
 | Remate del libro | Pasa la página y no hay más | "Y ya está. Vaya mierda de final." |
-| Oferta, en el baño | Baja el libro y te mira. Dos respuestas: "No, la verdad" y "Para nada" | "¡Eh, tú! ¿Te gustaría trabajar aquí?" |
+| Oferta, en el baño | Baja el libro y te mira. Dos respuestas: "No, la verdad" y "Solo quiero comprar una baguette" | "Oye, chaval… ¿Te importaría ayudarme?" |
 | Da igual la respuesta | Aún en el baño; después, el pedido ya es en el mostrador | "Me la suda, a currar." |
-| Primer pedido guiado | La abuela pide pan en rebanadas; no pierde paciencia y, si se falla, se repite | "¡Toca el bocadillo, coño!" |
-| Pedido hecho | El rollo de la reputación, en grande, se va gastando | "Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos." |
-| Objetivo | El marcador del día, en grande | "Doscientas monedas al día. Y a los tres minutos, cierro." |
+| Primer pedido guiado | La abuela pide pan en rebanadas; no pierde paciencia y, si se falla, se repite | "¡Toca aquí, joder!" |
+| Pedido hecho | Sobre la tienda a oscuras, una mano señala el rollo de la reputación, que se va gastando | "¿Ves esto? Es la reputación de la tienda. Si la cagas, se pierde. Y sin papel, nos vamos a la mierda." |
+| Objetivo | La mano señala el marcador del día | "2.000.000 monedas al día… Sí, la inflación está fatal. Tienes 3 minutos, después cerramos. No estoy para tanto trote." |
 | Racha | El marcador, ya en verde y con la racha en marcha | "¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha." |
-| Huida | Corre al baño y portazo | "Pues ya sabes. ¡ME CAGO!" |
+| Práctica | La monja y el luchador a la vez. La paciencia corre más de lo normal, pero se para antes de que se vayan; los fallos no cuentan | "Ahora vienen dos. Al que espera se le va poniendo roja la cara. Si se cabrea, se pira." y "Se está cabreando. ¡Corre, que se pira!" |
+| Huida | Corre al baño y portazo | "Ale, pues ya sabes. ¡ME CAGO!" |
 | La calma | Tienda vacía y en silencio un par de segundos: el único respiro antes del jaleo | — |
-| Tras la puerta | Pansin, desde dentro y más bajito | "¿Sigues ahí?" |
+| Tras la puerta | Pansin, desde dentro y más bajito | "Mi pobre Eloise, qué pena más grande." |
 | Tras la puerta | — | "Ella me hacía el café por las mañanas. Negro como su bigote." |
-| Tras la puerta | — | "Tráemela de vuelta. …Y papel. Sobre todo papel." |
+| Tras la puerta | — | "Ayúdame a traerla de vuelta. …Y también papel. Sobre todo papel." |
 | Final | Suena la campanilla y empieza el día 1 | — |
+
+**Entrada nueva** *(pedida por el autor el 2026-12-26; hecha, por aprobar; T1B.39)*. Sustituye a los tres primeros momentos de la tabla. Pansin no busca trabajador: el jugador es un cliente que pasaba por allí. Los textos se fijan al final.
+
+| Momento | Qué se ve | Qué se oye |
+|---|---|---|
+| La puerta | El jugador llega a la tienda y abre | La puerta y la campanilla: alguien ha entrado. Desde aquí, pedos, retortijones y plofs al fondo, uno cada 0,6 s más o menos: está en un buen apuro |
+| Entra | La cámara avanza al ritmo de sus pasos, sin prisa | Un paso por cada vaivén |
+| Mira | A un lado y al otro: no hay nadie | Los ruidos siguen, detrás de la puerta del fondo |
+| Va al baño | La cámara camina hacia esa puerta | Pasos; los ruidos, más fuertes |
+| Abre | Pansin, cagando | La puerta del baño. Desde aquí, siempre que habla suena su voz y se le mueve el bigote al mismo ritmo |
 
 Los ruidos del baño volverán a sonar de vez en cuando durante los días, espaciados y sin tapar los de acierto y fallo (T1.13).
 
@@ -236,3 +265,6 @@ Pedido por el autor; falta decidir cuándo entra cada cosa.
 | 2026-12-25 | La moneda del juego son los «Peñipuntos» y las cantidades se verán multiplicadas por un millón, sin cambiar el equilibrio (T1B.33). |
 | 2026-12-25 | Persiana, intermedio y bis del bohemio y estatua sin deformaciones, aprobados por el autor y en `main`. En marcha: el juego del pirata (Señales de humo, ya con intermedio y bis), las transiciones del jefe y las dos primeras superficies propias. |
 | 2026-12-25 | Los siete jefes, con su mundo y su mesa dibujados (T1B.35), y los objetos del bohemio y del informático con sus imágenes, en `main`. Pendiente: montar las imágenes del dormilón, el gigante, el pirata y las dos poses del alcalde, y que el autor elija en la mesa de voces (`agente/sound/voces-texto`, sin fusionar). |
+| 2026-12-26 | El autor prueba el juego: gusta, pero la dificultad se queda corta al dominarlo y la intro va deprisa. Decidido: el ritmo sube con los pedidos perfectos y baja al fallar (GDD §8.4), toda acción suena, la entrada a la tienda se rehace más pausada, y habrá una última ronda de microjuegos absurdos. Hechos el ritmo, los sonidos y el registro automático de cada día en `registros/`, a falta de que los pruebe el autor. |
+| 2026-12-26 | Con el autor: botones de saltar y sonido en dos redondeles, respuestas en bocadillos pequeños, portazo y salida del baño sin cortes, más ruidos en la entrada, tutorial con práctica y explicación de la cola elegible el día 3. El pirata pasa a «One-eyed Maestro». Todo a falta de que lo pruebe. De imágenes quedan tres (PROMPTS §16.14 a §16.16). |
+| 2026-12-27 | Montados el cartel de cada día y el resumen en papel higiénico (con Pansin aplaudiendo o llorando), los ajustes dentro del zapato del menú, la mezcla de sonido por papeles (`AUDIO.mix`), las cifras por 10.000 en lugar de por un millón, los textos del autor y las últimas imágenes. Por decidir: música distinta según el día; la recomendación es dejar una sola y, como mucho, otra el día 7. |

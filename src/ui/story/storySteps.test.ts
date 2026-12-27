@@ -2,12 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { DAY, STORY } from '../../config';
 import { es } from '../../i18n/es';
 import { isInside } from '../coords';
-import { OPTION_BUTTONS, SKIP_BUTTON, TEXT_BOX } from './storyLayout';
+import {
+  OPTION_BUBBLES,
+  OPTION_BUTTONS,
+  POINTERS,
+  SKIP_BUTTON,
+  STORY_CONTROLS,
+  TEXT_BOX,
+} from './storyLayout';
+import { clientsOn } from '../../core/clients';
+import { REPUTATION_ROLL } from '../day/reputationRoll';
+import { CHIP } from '../day/chip';
 import {
   BATHROOM_TEXTURE,
   EMPTY_SHOP_TEXTURE,
   LETTER_TEXTURE,
   PANSIN_POSES,
+  READING_LAYERS,
   SHOP_COUNTER_TEXTURE,
   STORY_PANEL_TEXTURES,
   STORY_STEPS,
@@ -19,13 +30,11 @@ import {
 const ids = STORY_STEPS.map(({ id }) => id);
 
 describe('el guion de la historia', () => {
-  it('sigue el orden del plan, del negro al último portazo', () => {
+  it('sigue el orden del plan, de la entrada al último portazo', () => {
     expect(ids).toEqual([
       'toca',
       'anoche',
-      'negro',
-      'tienda',
-      'bano-carta',
+      'entrada',
       'bano-mira',
       'portazo',
       'mostrador',
@@ -40,6 +49,7 @@ describe('el guion de la historia', () => {
       'reputacion',
       'objetivo',
       'racha',
+      'practica',
       'huida',
       'portazo-final',
       'calma',
@@ -54,21 +64,21 @@ describe('el guion de la historia', () => {
     const texts = STORY_STEPS.flatMap((step) => ('text' in step && step.text ? [step.text] : []));
     expect(texts).toEqual([
       '…Ocupado.',
-      '¡Han secuestrado a mi amada!',
-      'Fue anoche. Vinieron tres enanos cabezones.',
-      'Lo oí todo, pero me estaba cagando vivo.',
-      'Quieren una pasta. En siete días.',
+      '¡Putos críos cabezones! ¡Se la han llevado!',
+      'Llegaron de noche, antes de que pudiera rellenarle el croissant. Treparon como putas arañas, joder.',
+      'Quise salvar a mi amorcito, pero el lado oscuro ganó esa batalla.',
+      '¡Y ahora me piden un pastón! 26 millones de peñipuntos…',
       'Joder, siete días… y yo sin poder salir del váter.',
       'Y ya está. Vaya mierda de final.',
-      '¡Eh, tú! ¿Te gustaría trabajar aquí?',
+      'Oye, chaval… ¿Te importaría ayudarme?',
       'Me la suda, a currar.',
-      'Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos.',
-      'Doscientas monedas al día. Y a los tres minutos, cierro.',
+      '¿Ves esto? Es la reputación de la tienda. Si la cagas, se pierde. Y sin papel, nos vamos a la mierda.',
+      '2.000.000 monedas al día… Sí, la inflación está fatal. Tienes 3 minutos, después cerramos. No estoy para tanto trote.',
       '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
-      'Pues ya sabes. ¡ME CAGO!',
-      '¿Sigues ahí?',
+      'Ale, pues ya sabes. ¡ME CAGO!',
+      'Mi pobre Eloise, qué pena más grande.',
       'Ella me hacía el café por las mañanas. Negro como su bigote.',
-      'Tráemela de vuelta. …Y papel. Sobre todo papel.',
+      'Ayúdame a traerla de vuelta. …Y también papel. Sobre todo papel.',
     ]);
   });
 
@@ -82,7 +92,7 @@ describe('el guion de la historia', () => {
           : [],
       );
     };
-    expect(pose('bano-carta')).toEqual([PANSIN_POSES.toilet]);
+    expect(pose('bano-mira')).toEqual([PANSIN_POSES.toilet]);
     expect(pose('mostrador')).toEqual([PANSIN_POSES.drama]);
     expect(pose('vuelta')).toEqual([PANSIN_POSES.toilet]);
     expect(pose('oferta')).toEqual([PANSIN_POSES.toilet]);
@@ -95,7 +105,7 @@ describe('el guion de la historia', () => {
       const layers = 'layers' in step ? step.layers : [];
       return layers.find((layer) => layer.kind === 'sprite' && layer.texture === LETTER_TEXTURE)!;
     };
-    const reading = letter('bano-carta') as Extract<Layer, { kind: 'sprite' }>;
+    const reading = READING_LAYERS.find(({ texture }) => texture === LETTER_TEXTURE)!;
     const lowered = letter('bano-mira') as Extract<Layer, { kind: 'sprite' }>;
     expect(lowered.fromY).toBe(reading.y);
     expect(lowered.y).toBeGreaterThan(reading.y);
@@ -155,33 +165,54 @@ describe('el guion de la historia', () => {
     }
   });
 
-  it('ofrece las dos respuestas', () => {
-    const offer = STORY_STEPS.find((step) => step.kind === 'choice');
-    expect(offer).toMatchObject({ options: ['No, la verdad', 'Para nada'] });
+  it('cada respuesta es un bocadillo pequeño dentro de una zona cómoda para el dedo', () => {
+    OPTION_BUBBLES.forEach((bubble, i) => {
+      const zone = OPTION_BUTTONS[i]!;
+      expect(zone.height).toBeGreaterThanOrEqual(80);
+      expect(isInside(bubble, zone)).toBe(true);
+      expect(isInside({ x: bubble.x + bubble.width, y: bubble.y + bubble.height }, zone)).toBe(
+        true,
+      );
+    });
+    const [no, bread] = OPTION_BUTTONS;
+    expect(no.x + no.width).toBeLessThanOrEqual(bread.x);
   });
 
-  it('el pedido guiado es la abuela pidiendo pan en rebanadas', () => {
-    expect(STORY_STEPS.filter((step) => step.kind === 'guidedOrder')).toEqual([
+  it('ofrece las dos respuestas', () => {
+    const offer = STORY_STEPS.find((step) => step.kind === 'choice');
+    expect(offer).toMatchObject({ options: ['No, la verdad', 'Solo quiero comprar una baguette'] });
+  });
+
+  it('se aprende sirviendo: primero la abuela sola y luego dos a la vez', () => {
+    const guided = STORY_STEPS.filter((step) => step.kind === 'guidedOrder');
+    expect(guided).toEqual([
       {
         kind: 'guidedOrder',
         id: 'pedido',
-        client: 'abuela',
+        clients: ['abuela'],
         product: 'pan_rebanadas',
-        hint: es.story.hint,
+        hints: [es.story.hint],
       },
+      expect.objectContaining({ id: 'practica', product: 'pan_rebanadas' }),
     ]);
+    for (const { clients, hints } of guided) expect(hints).toHaveLength(clients.length);
+    // Los de la práctica ya salen el primer día.
+    for (const type of guided[1]!.clients) expect(clientsOn(1)).toContain(type);
   });
 
   it('tras el mostrador, Pansin habla en la tienda de verdad y el mostrador le tapa las piernas', () => {
-    for (const id of ['mostrador', 'huida']) {
+    for (const [id, wall, counter] of [
+      ['mostrador', EMPTY_SHOP_TEXTURE, EMPTY_SHOP_TEXTURE],
+      ['huida', STORY_WALL_TEXTURE, SHOP_COUNTER_TEXTURE],
+    ]) {
       const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
       const textures = ('layers' in step ? step.layers : []).flatMap((layer) =>
         'texture' in layer ? [layer.texture] : [],
       );
       expect(textures.slice(0, 3)).toEqual([
-        STORY_WALL_TEXTURE,
+        wall,
         expect.toSatisfy((texture) => Object.values(PANSIN_POSES).includes(texture)),
-        SHOP_COUNTER_TEXTURE,
+        counter,
       ]);
     }
   });
@@ -197,26 +228,33 @@ describe('el guion de la historia', () => {
     }
   });
 
-  it('Pansin explica la reputación con el rollo a la vista', () => {
-    const step = STORY_STEPS.find(({ id }) => id === 'reputacion')!;
-    const kinds = ('layers' in step ? step.layers : []).map(({ kind }) => kind);
-    expect(kinds).toContain('reputationRoll');
-  });
-
   it('lo que dice Pansin del objetivo y del cierre es verdad', () => {
     // Si esto falla, se ha cambiado el día en `config.ts`: hay que cambiar también la frase.
     expect([DAY.goal, DAY.durationMs]).toEqual([200, 3 * 60_000]);
   });
 
-  it('explica el objetivo y la racha con el marcador a la vista, y la racha después', () => {
-    const board = (id: string) => {
-      const step = STORY_STEPS.find((candidate) => candidate.id === id)!;
-      const layers = 'layers' in step ? step.layers : [];
-      return layers.find((layer) => layer.kind === 'board');
-    };
-    expect(board('objetivo')).toMatchObject({ earned: 0, streak: null });
-    expect(board('racha')).toMatchObject({ earned: DAY.goal });
-    expect((board('racha') as Extract<Layer, { kind: 'board' }>).streak).toBeGreaterThan(1);
+  it('explica el marcador señalándolo en su sitio de verdad, y la racha con el objetivo cumplido', () => {
+    const lessons = STORY_STEPS.flatMap((step) =>
+      step.kind === 'show' && step.lesson ? [step.lesson] : [],
+    );
+    expect(lessons.map(({ points }) => points)).toEqual(['reputation', 'goal', 'streak']);
+    expect(lessons[1]).toMatchObject({ earned: 0, streak: null });
+    expect(lessons[2]!.earned).toBe(DAY.goal);
+    expect(lessons[2]!.streak).toBeGreaterThan(1);
+    const { reputation, goal, streak } = POINTERS;
+    const { x, y } = REPUTATION_ROLL;
+    expect(isInside({ x, y }, reputation.light)).toBe(true);
+    for (const { light } of [goal, streak]) {
+      expect(light.x).toBeLessThanOrEqual(CHIP.x);
+      expect(light.y + light.height).toBeGreaterThan(CHIP.y + CHIP.height);
+    }
+    // Ni la mano ni los botones de esa pantalla pisan lo que se señala.
+    for (const { light, hand } of Object.values(POINTERS)) {
+      expect(isInside(hand, light)).toBe(false);
+      for (const { icon } of Object.values(STORY_CONTROLS.low)) {
+        expect(isInside(icon, light)).toBe(false);
+      }
+    }
   });
 
   it('ningún ruido queda debajo del botón de saltar', () => {

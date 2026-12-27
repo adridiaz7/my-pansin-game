@@ -68,4 +68,4 @@ esas dos imágenes con otra forma, hay que volver a marcar su contorno y el siti
 hueco de la boca (`OPENING`) salen también de la imagen.
 
 Por código: la pared y la repisa que unen las bocas, las caras, las llamas y el resplandor, la sombra, los
-destellos, las "z", el aviso de llamarada y el humo. `destroy()` retira también las texturas. Sin sonidos todavía.
+destellos, las "z", el aviso de llamarada y el humo. `destroy()` retira también las texturas. Suena cada pieza que sale y cada toque en crudo.

@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
+import { createWall, loadWall } from '../wall';
 import pansinUrl from './pansin.webp';
 import wavingUrl from './pansin_saluda.webp';
 import closedUrl from './assets/trile_cerrado.webp';
@@ -32,8 +33,6 @@ const INK = 4;
 const C = {
   porcelain: 0xfff6e6,
   tile: 0x8fb0b4,
-  grout: 0x6c8c92,
-  floor: 0x6e4a32,
   muck: 0x8a5a26,
   gold: 0xe0c060,
   red: 0xd0302a,
@@ -55,6 +54,7 @@ const SQUASH_MS = 130;
 const DEPTH = { back: 0, shadow: 1, toilet: 2, front: 3, jumper: 4, effect: 5 };
 
 export function preloadShell(scene: Phaser.Scene): void {
+  loadWall(scene, 'tiles');
   scene.load.image(PANSIN, pansinUrl);
   scene.load.image(WAVING, wavingUrl);
   scene.load.image(ART.closed, closedUrl);
@@ -350,13 +350,12 @@ export class ShellView {
     const left = x + (width - SPACING * 3 - 40) / 2;
     const wide = SPACING * 3 + 40;
     const floor = centerY + 40 + TOILET.height / 2 - 14;
+    const room = { width: wide, height: height - 12, floorY: floor - y - 6 };
+    const wall = createWall(this.scene, { paper: 'tiles', tint: C.tile, inset: 0, ...room });
+    this.keep(this.scene.add.existing(wall))
+      .setPosition(left, y + 6)
+      .setDepth(DEPTH.back);
     const g = this.graphics().setDepth(DEPTH.back);
-    g.fillStyle(C.tile).fillRoundedRect(left, y + 6, wide, height - 12, 18);
-    g.lineStyle(2, C.grout);
-    for (let gx = left + 56; gx < left + wide - 10; gx += 56) g.lineBetween(gx, y + 8, gx, floor);
-    for (let gy = floor - 56; gy > y + 10; gy -= 56)
-      g.lineBetween(left + 2, gy, left + wide - 2, gy);
-    g.fillStyle(C.floor).fillRect(left + 2, floor, wide - 4, y + height - 8 - floor);
     g.lineStyle(INK, COLORS.ink).lineBetween(left, floor, left + wide, floor);
     g.strokeRoundedRect(left, y + 6, wide, height - 12, 18);
   }

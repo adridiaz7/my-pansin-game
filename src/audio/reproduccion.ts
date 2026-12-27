@@ -5,6 +5,8 @@
  */
 import { createRng } from '../core/rng';
 import { renderLayers } from './layers';
+import type { HeldSound } from './gameAudio';
+import { loudness, mixGain, type SoundRole } from './mix';
 import { throatBabble } from './throatBabble';
 import type { SfxVariant } from './sfx';
 import { SAMPLE_RATE, contextoAudio, renderSamples } from './zzfxRender';
@@ -30,7 +32,14 @@ export function salidaGeneral(): GainNode {
     const ctx = contextoAudio();
     salida = ctx.createGain();
     salida.gain.value = VOLUMEN_INICIAL;
-    salida.connect(ctx.destination);
+    // Un limitador al final: si coinciden varios sonidos fuertes, los aprieta en vez de que chasquen.
+    const limitador = ctx.createDynamicsCompressor();
+    limitador.threshold.value = -4;
+    limitador.knee.value = 3;
+    limitador.ratio.value = 14;
+    limitador.attack.value = 0.002;
+    limitador.release.value = 0.12;
+    salida.connect(limitador).connect(ctx.destination);
   }
   return salida;
 }
@@ -57,6 +66,18 @@ function registrar(nodo: AudioScheduledSourceNode): void {
   nodo.onended = () => activos.delete(nodo);
 }
 
+const sonoridades = new WeakMap<AudioBuffer, number>();
+
+/** Lo que le toca por su papel; `gain`, lo que ya se le aplica. Cada buffer se mide una vez. */
+export function volumenDe(buffer: AudioBuffer, role: SoundRole, gain = 1): number {
+  let medida = sonoridades.get(buffer);
+  if (medida === undefined) {
+    medida = loudness(buffer.getChannelData(0), buffer.sampleRate);
+    sonoridades.set(buffer, medida);
+  }
+  return gain * mixGain(role, medida * gain);
+}
+
 /** Buffer de un efecto, generado una vez y guardado. */
 function bufferDe(ctx: AudioContext, variante: SfxVariant): AudioBuffer {
   const guardado = bufferes.get(variante.id);
@@ -72,15 +93,55 @@ function bufferDe(ctx: AudioContext, variante: SfxVariant): AudioBuffer {
  * Suena una variante. `rate` es la velocidad de reproducción: la variación de tono de los
  * sonidos repetitivos (`pitchVariation(rng)`); con 1 suena tal cual. `retrasoS`: cuánto espera.
  */
-export function reproducirVariante(variante: SfxVariant, rate = 1, retrasoS = 0): void {
+export function reproducirVariante(
+  variante: SfxVariant,
+  rate = 1,
+  retrasoS = 0,
+  role: SoundRole = 'scene',
+): void {
   const ctx = contextoAudio();
   const fuente = ctx.createBufferSource();
   fuente.buffer = bufferDe(ctx, variante);
   fuente.playbackRate.value = rate;
-  fuente.connect(salidaGeneral());
+  const volumen = ctx.createGain();
+  volumen.gain.value = volumenDe(fuente.buffer, role);
+  fuente.connect(volumen).connect(salidaGeneral());
   registrar(fuente);
   fuente.start(ctx.currentTime + retrasoS);
 }
+
+/** Lo que tarda en entrar y en apagarse un sonido mantenido: cortarlo en seco hace un chasquido. */
+const HOLD_FADE_S = 0.05;
+
+/** Repite un buffer entero sin parar. */
+function mantener(buffer: AudioBuffer, gain = 1): HeldSound {
+  const ctx = contextoAudio();
+  const fuente = ctx.createBufferSource();
+  fuente.buffer = buffer;
+  fuente.loop = true;
+  const volumen = ctx.createGain();
+  volumen.gain.setValueAtTime(0, ctx.currentTime);
+  volumen.gain.linearRampToValueAtTime(gain, ctx.currentTime + HOLD_FADE_S);
+  fuente.connect(volumen).connect(salidaGeneral());
+  registrar(fuente);
+  fuente.start();
+  return {
+    setRate(rate) {
+      fuente.playbackRate.value = rate;
+    },
+    stop() {
+      volumen.gain.cancelScheduledValues(ctx.currentTime);
+      volumen.gain.setTargetAtTime(0, ctx.currentTime, HOLD_FADE_S / 3);
+      fuente.stop(ctx.currentTime + HOLD_FADE_S);
+    },
+  };
+}
+
+export const mantenerVariante = (variante: SfxVariant): HeldSound => {
+  const buffer = bufferDe(contextoAudio(), variante);
+  return mantener(buffer, volumenDe(buffer, 'action'));
+};
+export const mantenerBuffer = mantener;
 
 /** Cómo suena un trozo de un buffer. */
 export interface BufferCut {

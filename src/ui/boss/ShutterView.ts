@@ -5,6 +5,7 @@ import { addFadedTexture } from '../cutTexture';
 import { addText } from '../text';
 import type { ShutterFrame } from './cinematic';
 import type { ShutterOpening } from './openings';
+import { SHOUT } from '../fonts';
 
 export const SHUTTER_TEXTURE = 'persiana_tienda';
 export const LOCK_TEXTURE = 'persiana_candado';
@@ -31,8 +32,7 @@ const DUST = 26;
 const METAL = { fill: 0x74807f, shine: 0xaab2ad };
 
 const WORD_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
-  fontFamily: 'monospace',
-  fontStyle: 'bold',
+  ...SHOUT,
   fontSize: '54px',
   color: '#e0c060',
   stroke: '#1e130f',

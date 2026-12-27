@@ -61,7 +61,7 @@ Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/pilotar_*
 `node tools/comic.mjs --objeto=<nombre> src/microgames/pilotar/assets`.
 
 La puerta en sus cuatro gestos (partida en dintel, hueco y patas para encajar en el hueco de la lógica), la mancha y
-Pansin volando. El Pansin parado y el del váter son copias de dibujos del propio juego. La sala y el chorro van por código.
+Pansin volando. El Pansin parado y el del váter son copias de dibujos del propio juego. La sala es la de `wall.ts`; el chorro va por código.
 
 ## Archivos
 

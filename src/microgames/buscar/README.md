@@ -71,7 +71,7 @@ Lo que tienen en común sus fichas está en `tools/objetos/_buscar.mjs`, que ret
 Los archivos van al triple de su tamaño en el montón, porque el bocadillo y la cara los enseñan más grandes.
 En Destapa, la punta es el extremo de la misma imagen, recortada.
 
-Los personajes siguen dibujados por código.
+Los personajes son imágenes (`tools/objetos/buscar_abuela.mjs`, `_monja` y `_luchador`); lo que se ponen va encima.
 
 ## Archivos
 

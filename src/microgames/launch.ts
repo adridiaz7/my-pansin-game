@@ -19,7 +19,13 @@ export interface MicrogameOrder {
 }
 
 type PlanFields =
-  'kind' | 'id' | 'usesActionButton' | 'needsFullWidth' | 'baseDurationMs' | 'variants';
+  | 'kind'
+  | 'id'
+  | 'usesActionButton'
+  | 'needsFullWidth'
+  | 'baseDurationMs'
+  | 'maxSpeed'
+  | 'variants';
 
 export interface MicrogamePlan {
   /** La zona que ve el microjuego, en las medidas de su dibujo. */
@@ -45,7 +51,9 @@ export function planMicrogame(
   }
   return {
     ...placeIn(zone, definition),
-    durationMs: (definition.baseDurationMs * MICROGAME.durationByDifficulty[difficulty]) / speed,
+    durationMs:
+      (definition.baseDurationMs * MICROGAME.durationByDifficulty[difficulty]) /
+      Math.min(speed, definition.maxSpeed ?? Infinity),
     // Flujos separados: forzar la variante no cambia el resto del azar.
     variant: variant ?? randomInt(createRng(`${seed}/variante`), 0, definition.variants - 1),
     rng: createRng(`${seed}/juego`),

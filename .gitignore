@@ -28,3 +28,6 @@ desktop.ini
 
 # Logs
 *.log
+
+# Registros de las partidas de prueba (los guarda el servidor de desarrollo)
+registros/

@@ -1,11 +1,37 @@
 /** Lo que «Anoche» y los finales dibujan por código: lo demás son imágenes (ver `anocheLayout.ts`). */
+import { drawBubble } from '../bubble';
+import { isShout } from '../bubbleShape';
 import * as Phaser from 'phaser';
-import { COLORS } from '../../config';
+import { COLORS, GAME_HEIGHT } from '../../config';
 import type { Rect } from '../coords';
-import { drawBox, inkText } from '../day/panelParts';
+import { drawBox, lineText } from '../day/panelParts';
 import { addText } from '../text';
+import { DOOR } from './anocheLayout';
+import { SHOUT } from '../fonts';
 
 type Graphics = Phaser.GameObjects.Graphics;
+
+/** La luz de dentro de casa. */
+export const LIT = 0xf2c75c;
+
+/** La puerta abierta: el hueco con luz y su reflejo en el suelo. */
+export function drawDoor(g: Graphics, light: number): void {
+  if (light <= 0) return;
+  const { x, y, width, height } = DOOR;
+  // Con arco, como la puerta pintada.
+  const arch = (radius: number) => ({ tl: radius, tr: radius, bl: 0, br: 0 });
+  g.fillStyle(COLORS.ink, light).fillRoundedRect(x, y, width, height, arch(50));
+  g.fillStyle(LIT, light).fillRoundedRect(x + 5, y + 5, width - 10, height - 5, arch(46));
+  g.fillStyle(LIT, 0.22 * light).fillPoints(
+    [
+      new Phaser.Math.Vector2(x, y + height),
+      new Phaser.Math.Vector2(x + width, y + height),
+      new Phaser.Math.Vector2(x + width + 46, GAME_HEIGHT),
+      new Phaser.Math.Vector2(x - 46, GAME_HEIGHT),
+    ],
+    true,
+  );
+}
 
 /** Una estrella de cómic, amarilla con tinta. */
 export function drawStar(g: Graphics, x: number, y: number, radius: number, turn: number): void {
@@ -28,8 +54,7 @@ export function comicText(
   size: number,
 ): Phaser.GameObjects.Text {
   return addText(scene, x, y, content, {
-    fontFamily: 'monospace',
-    fontStyle: 'bold',
+    ...SHOUT,
     fontSize: `${size}px`,
     color: '#e0c060',
     stroke: '#1e130f',
@@ -50,13 +75,12 @@ export function balloon(
   const g = scene.add.graphics();
   const local = { x: -width / 2, y: -height / 2, width, height };
   if (tail) {
-    const [tx, ty] = [tail[0] - cx, tail[1] - cy];
-    const baseX = -width / 2 + 22;
-    g.fillStyle(COLORS.ink).fillTriangle(baseX - 16, 0, baseX + 26, 4, tx - 3, ty + 3);
-    drawBox(g, local, COLORS.bubble, 20);
-    g.fillStyle(COLORS.bubble).fillTriangle(baseX - 8, 2, baseX + 18, 4, tx + 3, ty - 3);
+    drawBubble(g, local, {
+      tail: { x: tail[0] - cx, y: tail[1] - cy },
+      shout: isShout(content),
+    });
   } else drawBox(g, local, COLORS.bubble, 10);
-  return scene.add.container(cx, cy, [g, inkText(scene, 0, 0, content, size)]);
+  return scene.add.container(cx, cy, [g, lineText(scene, 0, 0, content, size)]);
 }
 
 /** Enseña un bocadillo creciendo, de 0 a 1. */

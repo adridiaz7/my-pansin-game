@@ -9,6 +9,10 @@ import type { GameAudio } from './gameAudio';
 
 export const MOMENTS = {
   button: 'tocarBoton',
+  takeOrder: 'tocarBoton',
+  chooseCustomer: 'apartar',
+  refuse: 'error',
+  throwPaper: 'aire',
   success: 'acierto',
   failure: 'fallo',
   customerArrives: 'campanilla',
@@ -46,12 +50,13 @@ const STORY_SOUNDS: Record<keyof typeof es.story.sounds, string> = {
   waterfall: 'intro.plof',
   plop: 'intro.plof',
   slam: 'intro.portazo',
+  flush: 'intro.cisterna',
+  crash: 'intro.chichon',
 };
 
 /** Lo que suena al empezar un paso de la historia, sin estar escrito. */
 export const STORY_STEP_SOUNDS: Readonly<Record<string, string>> = {
   'bano-mira': 'intro.carta',
-  mostrador: 'intro.carta',
   'vineta-1': 'intro.pagina',
   'vineta-2': 'intro.pagina',
   'vineta-3': 'intro.pagina',
@@ -61,6 +66,7 @@ export const STORY_STEP_SOUNDS: Readonly<Record<string, string>> = {
   'final-failed-1': 'intro.pagina',
   'final-full-3': 'intro.tripas',
   oferta: 'intro.libro',
+  huida: 'pasos',
 };
 
 export function storySound(text: string): string | undefined {

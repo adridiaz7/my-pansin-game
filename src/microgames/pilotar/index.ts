@@ -18,6 +18,8 @@ export const pilotar: MicrogameDefinition = {
   variants: VARIANTS.length,
   sounds: ['chorro', 'aire', 'plaf', 'cerrar', 'saltar', 'portazo', 'chof'],
   baseDurationMs: BASE_DURATION_MS,
+  // Pansin no vuela más deprisa: jugando perfecto, alcanzar la puerta que huye lleva 4,6 s.
+  maxSpeed: 1.25,
 
   preload: preloadRocket,
 

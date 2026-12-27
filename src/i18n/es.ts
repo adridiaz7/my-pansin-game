@@ -1,4 +1,6 @@
-/** Textos visibles del juego (ESPECIFICACIONES §9). */
+import { money } from './money';
+
+/** Textos visibles del juego (ESPECIFICACIONES §9). Las cantidades de dinero, siempre con `money`. */
 export const es = {
   loading: 'Cargando…',
   rotateDevice: 'Gira el dispositivo para jugar',
@@ -8,7 +10,8 @@ export const es = {
   /** El día: presentación, avisos y evaluación. */
   day: {
     title: (day: number) => `Día ${day}`,
-    goal: (goal: number) => `Gana ${goal} monedas antes de cerrar.`,
+    /** Los datos del cartel de cada día. */
+    facts: { goal: 'objetivo', time: 'hasta cerrar' },
     reputation: 'REPUTACIÓN',
     open: 'Toca para abrir',
     goalReached: '¡Objetivo cumplido!',
@@ -20,24 +23,31 @@ export const es = {
     throwPaper: (left: string) => `¡TÓCALOS! ${left}`,
     paperDelivered: '¡Salvado!',
     paperMissed: '¡HE USADO EL TUYO!',
+    /** El día que se desbloquea la cola elegible. */
+    chooseLesson:
+      'Desde hoy puedes colar a quien te dé la gana. No es muy ético, pero me la suda. Toca a uno de los que esperan.',
     dwarfs: '¿Y ESE SEÑOR\nTAN ALTO?',
     clue: '¡SE LES HA CAÍDO\nUNA PISTA!',
-    robbed: (coins: number) => `¡ERAN ELLOS!\n¡TE ROBAN ${coins}!`,
+    robbed: (coins: number) => `¡ERAN ELLOS!\n¡TE ROBAN ${money(coins)}!`,
     dwarfsAway: '¡ERAN ELLOS!',
     blackout: '¡SE FUE LA LUZ!\n¡Y YO AQUÍ!',
     rushTips: 'PROPINAS x2',
-    tip: (amount: number) => `propina +${amount}`,
+    tip: (amount: number) => `propina +${money(amount)}`,
     passed: 'Superado',
     failed: 'Suspendido',
-    earned: (earned: number, goal: number) => `Ganado: ${earned} de ${goal}`,
-    served: (served: number, perfect: number, lost: number) =>
-      `Servidos: ${served} (perfectos: ${perfect}) · Perdidos: ${lost}`,
-    ransom: (pot: number, price: number) => `Rescate: ${pot} de ${price}`,
-    clueFound: 'pista: rebajado',
-    stolen: (coins: number) => `robado: ${coins}`,
+    /** El resumen, en papel higiénico. */
+    ofGoal: (goal: number) => `de ${money(goal)}`,
+    ransomLabel: 'Rescate',
+    rows: {
+      served: 'Servidos',
+      perfect: 'Perfectos',
+      lost: 'Perdidos',
+      streak: (best: number) => `Mejor racha ×${best}`,
+      stolen: 'Robado',
+      clue: 'Pista: rebajado',
+    },
     streak: (count: number) => `RACHA x${count}`,
     streakBroken: '¡A LA MIERDA!',
-    streakSummary: (best: number, earned: number) => `Mejor racha: ${best} (+${earned} monedas)`,
     repeat: 'Repetir el día',
     next: 'Siguiente día',
     toEnding: 'Pagar el rescate',
@@ -47,8 +57,8 @@ export const es = {
     /** Lo que dice Pansin al abrir cada día. Provisionales, salvo la primera. */
     openings: [
       'Yo estaré en el baño. No preguntes.',
-      'Anoche cené lentejas. Si algo tiembla, soy yo.',
-      'Queda poco papel. Estate atento a mis gritos.',
+      'Anoche cené lentejas. Si algo tiembla, no te asustes. Soy yo.',
+      'Queda poco papel. Tendrás que traerme más cuando te lo pida.',
       'La luz parpadea. O soy yo, que me estoy yendo.',
       'Hoy tengo el cuerpo revuelto. Más.',
       'No te fíes de nadie. Y menos si es bajito.',
@@ -76,6 +86,22 @@ export const es = {
       missed: 'Con esto no rescatamos ni una magdalena.',
       reputation: 'Hay una denuncia y una pintada. Cerramos.',
     },
+  },
+  /** Lo que se les oye a los clientes, sin escribirlo en pantalla. Frases provisionales. */
+  clients: {
+    orders: {
+      pan_rebanadas: 'Pan en rebanadas.',
+      barra: 'Una barra de pan.',
+      magdalena: 'Una magdalena.',
+      tarta: 'Una tarta.',
+      torre_profiteroles: 'Una torre de profiteroles.',
+      cafe: 'Un café.',
+      caja_rosquillas: 'Una caja de rosquillas.',
+      brocheta: 'Una brocheta.',
+    },
+    hurry: ['¡Que es para hoy!', '¿Me atiende o qué?', '¡Oiga, que tengo prisa!'],
+    thanks: ['¡Gracias!', '¡Qué rico!', '¡Qué buena pinta!'],
+    leaving: ['¡No vuelvo más!', '¡Qué asco de sitio!', '¡A la mierda!'],
   },
   /** El menú principal (GDD §2.3). El título va en inglés a propósito. */
   menu: {
@@ -109,6 +135,8 @@ export const es = {
   /** El jefe del día (GDD §6.3). Textos provisionales: las frases las pone el autor. */
   boss: {
     bell: '¡TILÍN, TILÍN!',
+    /** Pansin, el primer día, recién cerrada la puerta y antes de la persiana. */
+    missing: 'Un momento… Aquí falta alguien.',
     /** Las onomatopeyas de la persiana: cada golpe y la cerradura. */
     shutter: { knock: '¡PUM!', clack: '¡CLAC!' },
     /** `quirk`: lo que se lee cuando sale su manía y se pierde un trozo. */
@@ -119,7 +147,7 @@ export const es = {
         rules: 'Cada acierto pone un trozo de su estatua. Él se la va comiendo, y si fallas, más.',
         enter:
           "A vore, xiquet: hui tenim l'aniversari de l'associació de veïns i volia una estàtua de xocolate de mi mateix. Soc molt bon president. Molt bonic. Molt guapo.",
-        won: 'Soy yo. Qué guapo. Póngala en la plaza, si llega.',
+        won: 'De categoría.',
         lost: 'Me ha sabido a poco. Como su servicio.',
         quirk: '¡ÑAM!',
         completed: '¡ESTATUA LISTA!',
@@ -132,7 +160,7 @@ export const es = {
         enter:
           'Sí, sí, ya sé que esto es una panadería, pero… ¡Hoy es lunes de pechugones! ¡Quiero mis pechugones!',
         won: '¡JAJAJA! ¡Qué cubo! Me lo llevo puesto.',
-        lost: '¡JAJAJA! ¡Si no hay ni un muslo!',
+        lost: '¡JAJAJA! ¡Si no hay ni un pechugón!',
         quirk: '¡JAJAJA!',
         completed: '¡CUBO LLENO!',
       },
@@ -143,7 +171,7 @@ export const es = {
           'Cada acierto rellena su bellota. Lo que él escribe te quita trozos, y si fallas, más.',
         enter:
           'Quiero una bellota muy esotérica. Se clarifica la verdad. La quiero rellena de caramelo. Y ya sabes, Zozar siente, paga al volever.',
-        won: 'Final feliz. Qué poco creíble.',
+        won: 'Se clarifica la verdad. Me voy a poner las botas.',
         lost: 'Lo sabía. Lo escribí en el capítulo uno.',
         quirk: '¡PLOT TWIST!',
         completed: '¡BELLOTA LISTA!',
@@ -156,7 +184,7 @@ export const es = {
         enter:
           'No sé lo que me apetece, pero quiero que sea progresivo y casi inexistente. ¿Qué dices tú, cari? Bah, tiraré dado de veinte, a ver qué toca.',
         won: 'Tirada perfecta. Te dejo vivir.',
-        lost: 'Pifia. Que alguien me sujete la paloma.',
+        lost: 'Has sacado un uno… Mal asunto.',
         quirk: '¡PALOMA VA!',
         completed: '¡A JUGAR!',
       },
@@ -166,8 +194,8 @@ export const es = {
         rules: 'Cada acierto avanza su pedido. Su tos lo deshace, y si fallas, más.',
         enter:
           'Tengo un hambre que alucinas pepinillos. Ponme todo lo que tengas mientras me lío el canuto. Voy a pegar una digievolución que flotas.',
-        won: 'Está bien. Supongo.',
-        lost: 'Como todo en esta vida.',
+        won: 'Dabuti. Con esto y un canuto… no sé rimar.',
+        lost: 'Esta será tu última brisa.',
         quirk: '¡COF, COF!',
         completed: '¡PEDIDO LISTO!',
       },
@@ -235,10 +263,11 @@ export const es = {
       /** El bis: las palomas. */
       encore: {
         shout: '¡BIS!',
-        prize: (max: number) => `¡PALOMAS! Tócalas antes de\nque se posen: hasta ${max} monedas`,
-        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        prize: (max: number) =>
+          `¡PALOMAS! Tócalas antes de\nque se posen: hasta ${money(max)} monedas`,
+        counter: (extra: number, max: number) => `EXTRA +${money(extra)} de ${money(max)}`,
         full: '¡EXTRA A TOPE!',
-        catch: (coins: number) => `+${coins}`,
+        catch: (coins: number) => `+${money(coins)}`,
         /** Con el extra ya lleno, se siguen espantando por gusto. */
         enough: '¡FUERA!',
         /** Lo que grita mientras tanto, y cuando una se posa. */
@@ -328,10 +357,10 @@ export const es = {
       /** El bis: se atrapan pollos por monedas. */
       encore: {
         shout: '¡OTRA!',
-        prize: (max: number) => `¡PREMIO! Toca los pollos:\nhasta ${max} monedas más`,
-        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        prize: (max: number) => `¡PREMIO! Toca los pollos:\nhasta ${money(max)} monedas más`,
+        counter: (extra: number, max: number) => `EXTRA +${money(extra)} de ${money(max)}`,
         full: '¡EXTRA A TOPE!',
-        catch: (coins: number) => `+${coins}`,
+        catch: (coins: number) => `+${money(coins)}`,
         /** Con el extra ya lleno, se sigue atrapando por gusto. */
         enough: '¡JA!',
       },
@@ -379,10 +408,10 @@ export const es = {
       /** El bis: se revientan aros de humo por monedas. */
       encore: {
         shout: '¡OTRA!',
-        prize: (max: number) => `¡PROPINA! Revienta los aros:\nhasta ${max} monedas más`,
-        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        prize: (max: number) => `¡PROPINA! Revienta los aros:\nhasta ${money(max)} monedas más`,
+        counter: (extra: number, max: number) => `EXTRA +${money(extra)} de ${money(max)}`,
         full: '¡EXTRA A TOPE!',
-        catch: (coins: number) => `+${coins}`,
+        catch: (coins: number) => `+${money(coins)}`,
         /** Con el extra ya lleno, se sigue reventando por gusto. */
         enough: 'Bah.',
       },
@@ -430,10 +459,11 @@ export const es = {
       /** El bis: el reparto del tesoro, llueven dados y se cazan los 20. */
       encore: {
         shout: '¡BOTÍN!',
-        prize: (max: number) => `¡A repartir el tesoro! Toca los 20:\nhasta ${max} monedas más`,
-        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        prize: (max: number) =>
+          `¡A repartir el tesoro! Toca los 20:\nhasta ${money(max)} monedas más`,
+        counter: (extra: number, max: number) => `EXTRA +${money(extra)} de ${money(max)}`,
         full: '¡EXTRA A TOPE!',
-        catch: (coins: number) => `+${coins}`,
+        catch: (coins: number) => `+${money(coins)}`,
         /** Con el extra ya lleno, se sigue cazando por gusto. */
         enough: '¡20!',
         /** Se ha tocado un dado con otro número. */
@@ -505,10 +535,10 @@ export const es = {
       encore: {
         shout: '¡REPLAY!',
         prize: (max: number) =>
-          `¡VENGANZA! Revienta las ventanas\ntocando donde sea: hasta ${max} más`,
-        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+          `¡VENGANZA! Revienta las ventanas\ntocando donde sea: hasta ${money(max)} más`,
+        counter: (extra: number, max: number) => `EXTRA +${money(extra)} de ${money(max)}`,
         full: '¡EXTRA A TOPE!',
-        catch: (coins: number) => `+${coins}`,
+        catch: (coins: number) => `+${money(coins)}`,
         /** Con el extra ya lleno, se sigue reventando por gusto. */
         enough: '¡PUM!',
       },
@@ -565,16 +595,14 @@ export const es = {
       /** El bis: se cuentan ovejas de masa por monedas. */
       encore: {
         shout: 'zzz…\n¡otra…!',
-        prize: (max: number) => `\n¡PREMIO! Cuenta ovejas:\nhasta ${max} monedas más`,
-        counter: (extra: number, max: number) => `EXTRA +${extra} de ${max}`,
+        prize: (max: number) => `\n¡PREMIO! Cuenta ovejas:\nhasta ${money(max)} monedas más`,
+        counter: (extra: number, max: number) => `EXTRA +${money(extra)} de ${money(max)}`,
         full: '¡EXTRA A TOPE!',
         hint: '¡TÓCALAS CUANDO SALTAN!',
       },
     },
     start: 'Toca para empezar',
     timeUp: '¡SE ACABÓ!',
-    summary: (name: string, pieces: number, total: number, coins: number) =>
-      `${name}: ${pieces} de ${total} trozos (+${coins} monedas)`,
   },
   /** La historia del principio: el guion aprobado, al pie de la letra (PLAN, hito 1B). */
   /** La escena de entrada «Anoche» (GDD §2.2). Los ruidos del cuerpo son los de la historia. */
@@ -590,7 +618,7 @@ export const es = {
   /** Los tres finales (GDD §2.1): la calle y la viñeta. Frases provisionales, salvo las del guion. */
   finale: {
     card: 'Siete noches después',
-    counted: (coins: number, price: number) => `${coins} de ${price} monedas`,
+    counted: (coins: number, price: number) => `${money(coins)} de ${money(price)}`,
     /** Lo que dicen los enanos al acabar de contar. */
     full: {
       verdict: '¡Está todo! ¡Os la devolvemos!',
@@ -615,29 +643,35 @@ export const es = {
   },
   story: {
     tap: 'Toca',
-    skip: 'SALTAR',
     busy: '…Ocupado.',
-    kidnapped: '¡Han secuestrado a mi amada!',
-    dwarfs: 'Fue anoche. Vinieron tres enanos cabezones.',
-    heard: 'Lo oí todo, pero me estaba cagando vivo.',
-    ransom: 'Quieren una pasta. En siete días.',
+    kidnapped: '¡Putos críos cabezones! ¡Se la han llevado!',
+    dwarfs:
+      'Llegaron de noche, antes de que pudiera rellenarle el croissant. Treparon como putas arañas, joder.',
+    heard: 'Quise salvar a mi amorcito, pero el lado oscuro ganó esa batalla.',
+    ransom: '¡Y ahora me piden un pastón! 26 millones de peñipuntos…',
     sevenDays: 'Joder, siete días… y yo sin poder salir del váter.',
     bookEnd: 'Y ya está. Vaya mierda de final.',
-    offer: '¡Eh, tú! ¿Te gustaría trabajar aquí?',
+    offer: 'Oye, chaval… ¿Te importaría ayudarme?',
     no: 'No, la verdad',
-    notAtAll: 'Para nada',
+    justBread: 'Solo quiero comprar una baguette',
     toWork: 'Me la suda, a currar.',
-    hint: '¡Toca el bocadillo, coño!',
-    reputation: 'Ese rollo es tu reputación. Si la cagas, se gasta. Y sin papel, cerramos.',
+    hint: '¡Toca aquí, joder!',
+    /** La práctica con dos clientes: antes del primero y antes del segundo. */
+    practice: [
+      'Ahora vienen dos. Al que espera se le va poniendo roja la cara. Si se cabrea, se pira.',
+      'Se está cabreando. ¡Corre, que se pira!',
+    ],
+    reputation:
+      '¿Ves esto? Es la reputación de la tienda. Si la cagas, se pierde. Y sin papel, nos vamos a la mierda.',
     /** Si cambian el objetivo o la duración (`DAY`), cambia la frase: un test lo recuerda. */
-    goal: 'Doscientas monedas al día. Y a los tres minutos, cierro.',
+    goal: '2.000.000 monedas al día… Sí, la inflación está fatal. Tienes 3 minutos, después cerramos. No estoy para tanto trote.',
     streak:
       '¿Ya las tienes? Pues no pares: cada pedido sin cagarla paga más. Si fallas, a tomar por culo la racha.',
-    run: 'Pues ya sabes. ¡ME CAGO!',
+    run: 'Ale, pues ya sabes. ¡ME CAGO!',
     /** Tras el último portazo, bajito y desde detrás de la puerta. */
-    stillThere: '¿Sigues ahí?',
+    stillThere: 'Mi pobre Eloise, qué pena más grande.',
     coffee: 'Ella me hacía el café por las mañanas. Negro como su bigote.',
-    bringBack: 'Tráemela de vuelta. …Y papel. Sobre todo papel.',
+    bringBack: 'Ayúdame a traerla de vuelta. …Y también papel. Sobre todo papel.',
     /** Los sonidos, escritos mientras no haya audio. */
     sounds: {
       steps: 'TAP, TAP, TAP',
@@ -647,6 +681,8 @@ export const es = {
       waterfall: 'CHOF CHOF',
       plop: '¡PLOF!',
       slam: '¡PLAM!',
+      flush: '¡FLUSHHH!',
+      crash: '¡CLONC!',
     },
   },
   /** Sustitutos de los microjuegos que faltan; solo en desarrollo (`?relleno=1`). */
@@ -678,6 +714,13 @@ export const es = {
     pilotar: { name: 'Pansin cohete', instruction: '¡PILÓTALO!' },
     trile: { name: 'Trile de váteres', instruction: '¿DÓNDE ESTÁ?' },
     saltar: { name: 'Baguette a la fuga', instruction: '¡SALTA!' },
+    desenrollar: { name: 'Papel, por favor', instruction: '¡DESENROLLA!' },
+    afeitar: { name: 'Barba de moho', instruction: '¡AFEITA!' },
+    desatascar: { name: 'Glu, glu', instruction: '¡DESATASCA!' },
+    conectar: { name: 'Fontanería fina', instruction: '¡CONECTA!' },
+    ordenar: { name: 'La colada de Pansin', instruction: '¡ORDENA!' },
+    repetir: { name: 'Coro de culos', instruction: '¡REPITE!' },
+    foto: { name: 'Foto de familia', instruction: '¡FOTO!' },
   },
   /** Onomatopeyas de "¡Cobra!". */
   cobrar: { achoo: '¡ACHÍS!' },

@@ -30,7 +30,7 @@ El producto cambia el aspecto y el largo del trazo.
 |---|---|---|
 | `magdalena` | Bizcocho en cápsula azul | Zigzag corto, sobre el bizcocho |
 | `tarta` | Dos pisos y cuatro velas | Guirnalda larga, cruzando de un piso al otro |
-| `torre_profiteroles` | Cuatro profiteroles apilados, como en Equilibrar (por código) | Hilo que baja en zigzag, cada vez más ancho |
+| `torre_profiteroles` | Cuatro profiteroles apilados, como en Equilibrar | Hilo que baja en zigzag, cada vez más ancho |
 
 ## Variantes
 
@@ -58,9 +58,9 @@ ondas y, si hace falta, ancho. En hora punta se dibuja al 90 %.
 - `view.ts`: dibujo. `index.ts`: contrato y bot.
 - `assets/`: `magdalena_base.webp`, `tarta_ancha.webp`, `manga.webp`, `decorar_plato.webp`,
   `decorar_vela.webp` y `decorar_llama.webp`, al doble de su tamaño en el juego.
-  Siguen por código la cara, la crema, la guía, los pegotes, el aro, la guinda, los destellos
+  Siguen por código la cara, la guía, el aro, los goterones, los destellos
   y el goteo.
-- Pendientes: sonidos (crema, pegote, guinda y remate).
+- Suenan la crema, según avanza la mano, y cada pegote. Pendientes: la guinda y el remate.
 
 Si se cambia una imagen, hay que revisar en `view.ts` su altura (`PASTRIES`), la punta de la manga
 (`BAG`) y la cara (`FACES`), y en `logic.ts` la posición del trazo (`TRACES`).

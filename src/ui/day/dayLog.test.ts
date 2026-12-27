@@ -51,9 +51,30 @@ describe('el resumen copiable', () => {
   it('cuenta aciertos y fallos por microjuego, con el tiempo usado', () => {
     const log = createDayLog(header);
     const step = { customerId: 1, step: 'amasar', product: 'barra' } as const;
-    log.step(2_000, { ...step, success: true, playedMs: 3_000, durationMs: 6_000, difficulty: 2 });
-    log.step(9_000, { ...step, success: false, playedMs: 6_000, durationMs: 6_000, difficulty: 2 });
-    log.step(12_000, { ...step, success: null, playedMs: 500, durationMs: 6_000, difficulty: 2 });
+    log.step(2_000, {
+      ...step,
+      success: true,
+      playedMs: 3_000,
+      durationMs: 6_000,
+      difficulty: 2,
+      speed: 1.2,
+    });
+    log.step(9_000, {
+      ...step,
+      success: false,
+      playedMs: 6_000,
+      durationMs: 6_000,
+      difficulty: 2,
+      speed: 1.2,
+    });
+    log.step(12_000, {
+      ...step,
+      success: null,
+      playedMs: 500,
+      durationMs: 6_000,
+      difficulty: 2,
+      speed: 1.2,
+    });
     const text = log.text(summary);
     expect(text).toContain('amasar: 1 aciertos, 1 fallos, 1 cortados');
     expect(text).toContain('2.0s amasar barra c1 acierto 3.0/6.0s n2');

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MICROGAME, RUSH } from '../../config';
+import { MICROGAME, RUSH, TEMPO } from '../../config';
 import type { ProductId } from '../../core/recipes';
 import type { MicrogameDefinition } from '../../microgames/types';
 import type { MicrogameLaunch } from '../../scenes/MicrogameScene';
@@ -92,6 +92,26 @@ describe('el lanzador de microjuegos', () => {
     expect(launched('hornear', { hardShare: 0 }, false).speed).toBe(1);
   });
 
+  it('sigue el ritmo del jugador, con tope, y no se lo suma a los de nivel 3', () => {
+    const speedOf = (difficulty: StepDifficulty, tempo: number, rush: boolean) => {
+      const opened: MicrogameLaunch[] = [];
+      createMicrogameLauncher({
+        microgames: [definition(['barra'])],
+        seed: 's',
+        difficulty,
+        speed: 1,
+        tempo: () => tempo,
+        isRush: () => rush,
+        open: (launch) => opened.push(launch),
+        stop: () => {},
+      }).launch({ attempt, kind: 'first', settle: () => 'done' });
+      return opened[0]!.speed;
+    };
+    expect(speedOf(1, 1.3, false)).toBe(1.3);
+    expect(speedOf(1, 1.5, true)).toBe(TEMPO.maxSpeed);
+    expect(speedOf({ hardShare: 0 }, 1.5, true)).toBe(1);
+  });
+
   it('está ocupado desde que abre hasta que la pantalla se cierra', () => {
     const t = setup();
     t.launch();
@@ -140,7 +160,7 @@ describe('el lanzador de microjuegos', () => {
     t.launch();
     t.opened[0]!.settle!(true, 1200);
     expect(t.reports).toEqual([
-      { attempt, success: true, playedMs: 1200, durationMs: 4000, difficulty: 1 },
+      { attempt, success: true, playedMs: 1200, durationMs: 4000, difficulty: 1, speed: 1 },
     ]);
   });
 

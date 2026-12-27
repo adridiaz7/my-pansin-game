@@ -233,6 +233,7 @@ export interface MicrogameContext {
   variant: number;               // variante sorteada (dirección, obstáculos, aspecto…)
   durationMs: number;
   playSound(name: string): void; // uno de los declarados en `sounds`; no se oye hasta la T1.13
+  holdSound(name: string): HeldSound; // suena sin parar hasta `stop()` o el final; `setRate` cambia el tono
 }
 
 export interface StepContext extends MicrogameContext {
@@ -251,6 +252,8 @@ export interface MicrogameInstance {
   };
 }
 ```
+
+**La velocidad sube durante la jornada** hasta `TEMPO.maxSpeed`, y el test de contrato comprueba que el bot gana también a ese ritmo. Si acelerar un microjuego solo le quita tiempo y deja de ser posible, declara su propio tope con `maxSpeed`.
 
 **Reglas para quien implemente un microjuego:**
 1. Solo se toca `src/microgames/<id>/`. Los cambios en archivos compartidos se piden aparte.

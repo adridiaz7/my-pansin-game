@@ -331,3 +331,37 @@ test.describe('en un móvil', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test('el día 3, Pansin para el tiempo y explica que se puede colar a otro', async ({ page }) => {
+  const errors = await openGame(page, '/?relleno=todo&dia=3&seed=explica&punta=0&apagon=0');
+  await expect.poll(async () => (await shop(page)).phase).toBe('intro');
+  await tap(page, { x: 480, y: 270 });
+  await expect.poll(async () => (await shop(page)).phase).toBe('service');
+  await expect
+    .poll(
+      async () => {
+        await advance(page, 400);
+        return (await shop(page)).teaching;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+  await advance(page, 700);
+  await shot(page, '06-explica-la-cola');
+  // El tiempo está parado: nadie pierde la paciencia.
+  const before = (await shop(page)).customers;
+  await advance(page, 60_000);
+  const { customers } = await shop(page);
+  expect(customers.map(({ patienceRatio }) => patienceRatio)).toEqual(
+    before.map(({ patienceRatio }) => patienceRatio),
+  );
+  // Al atendido no se le puede tocar todavía; al que espera, sí, y pasa delante.
+  await tap(page, slot(0));
+  expect(await shop(page)).toMatchObject({ teaching: true, ordering: null });
+  await tap(page, slot(1));
+  await expect.poll(async () => (await shop(page)).teaching).toBe(false);
+  expect((await shop(page)).customers[0]!.id).toBe(before[1]!.id);
+  await advance(page, 1000);
+  expect((await shop(page)).customers[0]!.patienceRatio).toBeLessThan(before[1]!.patienceRatio);
+  expect(errors).toEqual([]);
+});

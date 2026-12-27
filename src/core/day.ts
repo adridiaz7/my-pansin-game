@@ -214,9 +214,11 @@ export function createDay({
 
   /** Los enanos se van: si algo ha salido mal, meten la mano en el bote. */
   const dwarfsLeave = (perfect: boolean) => {
-    clue = perfect;
-    stolen = perfect ? 0 : Math.min(DWARFS.steals, potStart + totals.earned);
-    bus.emit('dwarfsLeft', { clue, stolen });
+    // Pueden volver: la pista no se pierde y lo robado se suma.
+    clue ||= perfect;
+    const taken = perfect ? 0 : Math.min(DWARFS.steals, potStart + totals.earned - stolen);
+    stolen += taken;
+    bus.emit('dwarfsLeft', { clue: perfect, stolen: taken });
   };
 
   const end = () => {

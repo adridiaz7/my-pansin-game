@@ -11,7 +11,18 @@ import type { ShutterOpening } from './openings';
  * hasta su sitio y se explican las reglas.
  */
 export type IntroStage =
-  'freeze' | 'flee' | 'drop' | 'silence' | 'knocks' | 'open' | 'big' | 'shrink' | 'rules';
+  /** El primer día: la puerta recién cerrada, en silencio, y Pansin que echa a alguien en falta. */
+  | 'closed'
+  | 'missing'
+  | 'freeze'
+  | 'flee'
+  | 'drop'
+  | 'silence'
+  | 'knocks'
+  | 'open'
+  | 'big'
+  | 'shrink'
+  | 'rules';
 
 /** La persiana en un instante; dónde se dibuja con ello lo decide `ShutterView`. */
 export interface ShutterFrame {
@@ -45,6 +56,8 @@ export interface CinematicFrame {
 
 export interface IntroFrame extends CinematicFrame {
   stage: IntroStage;
+  /** Cuánto ha asomado Pansin para decirlo, de 0 a 1. */
+  missing: number;
   /** Lo que llevan huyendo los clientes; 0 mientras están quietos. */
   fleeMs: number;
   /** Ya está en su sitio, a la izquierda. */
@@ -106,15 +119,19 @@ export function readingMs(line: string, voiceMs = 0): number {
   return Math.max(talkMs, line.length * readMsPerLetter, voiceMs + afterVoiceMs);
 }
 
-/** `talkMs`: lo que dura su frase (`readingMs`). */
+/** `talkMs`: lo que dura su frase (`readingMs`). `first`: es el primer jefe, y Pansin lo echa en falta. */
 export function createBossIntro(
   opening: ShutterOpening,
   pressGuardMs: number,
   talkMs: number = BOSS_UI.intro.talkMs,
+  first = false,
 ): BossIntro {
   const { freezeMs, fleeMs, dropMs, silenceMs, knockMs, enterMs, shrinkMs, rulesMs } =
     BOSS_UI.intro;
-  const dropAt = freezeMs + fleeMs;
+  const missingAt = first ? BOSS_UI.intro.closedMs : 0;
+  const freezeAt = first ? missingAt + BOSS_UI.intro.missingMs : 0;
+  const fleeAt = freezeAt + freezeMs;
+  const dropAt = fleeAt + fleeMs;
   const landedAt = dropAt + dropMs;
   const knocksAt = landedAt + silenceMs;
   const openAt = knocksAt + KNOCKS * knockMs;
@@ -134,8 +151,9 @@ export function createBossIntro(
       (1 - smooth(part(ms, bigAt, settleMs)));
 
   const cues = [
-    { at: freezeMs, sound: 'empujon' },
-    { at: freezeMs, sound: 'pasos' },
+    ...(first ? [{ at: 1, sound: 'portazo' }] : []),
+    { at: fleeAt, sound: 'empujon' },
+    { at: fleeAt, sound: 'pasos' },
     { at: landedAt, sound: 'portazo' },
     ...Array.from({ length: KNOCKS }, (_, i) => ({
       at: knocksAt + i * knockMs,
@@ -146,7 +164,9 @@ export function createBossIntro(
   let ms = 0;
 
   const stage = (): IntroStage => {
-    if (ms < freezeMs) return 'freeze';
+    if (ms < missingAt) return 'closed';
+    if (ms < freezeAt) return 'missing';
+    if (ms < fleeAt) return 'freeze';
     if (ms < dropAt) return 'flee';
     if (ms < landedAt) return 'drop';
     if (ms < knocksAt) return 'silence';
@@ -175,10 +195,11 @@ export function createBossIntro(
     get frame() {
       const now = stage();
       const shutter = curtain();
-      const trembling = now === 'flee' ? tremor((ms - freezeMs) % BOSS_UI.curtain.shakeMs) : 0;
+      const trembling = now === 'flee' ? tremor((ms - fleeAt) % BOSS_UI.curtain.shakeMs) : 0;
       return {
         stage: now,
-        fleeMs: Math.max(0, ms - freezeMs),
+        missing: now === 'missing' ? shown(ms, missingAt, freezeAt) : 0,
+        fleeMs: Math.max(0, ms - fleeAt),
         curtain: shutter,
         shake: shutter ? tremor(shutter.sinceLandMs) + tremor(shutter.sinceKnockMs) : trembling,
         shade: 0,

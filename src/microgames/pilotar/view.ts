@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
+import { createWall, loadWall } from '../wall';
 import { DOOR_FRAME, type Rocket } from './logic';
 import toiletUrl from './assets/pansin_vater.webp';
 import standingUrl from './assets/pansin_volando.webp';
@@ -18,9 +19,7 @@ import flyingUrl from './assets/pilotar_volando.webp';
 type Graphics = Phaser.GameObjects.Graphics;
 
 const INK = 5;
-const WALL = 0xb9825a;
-const WALL_STRIPE = 0xa9714c;
-const FLOOR = 0x7a4a30;
+const WALL = 0xd09a70;
 const STINK = 0x8fae3a;
 const POO = { mid: 0x7a4a20, light: 0x9c6a2e };
 const WHITE = 0xfffaf0;
@@ -93,6 +92,7 @@ const PUFF = { everyMs: 35, lifeMs: 520 };
 const LEG = 22;
 
 export function preloadRocket(scene: Phaser.Scene): void {
+  loadWall(scene, 'paper');
   scene.load.image(STANDING, standingUrl);
   scene.load.image(FLYING, flyingUrl);
   scene.load.image(SPLAT, splatUrl);
@@ -132,6 +132,9 @@ export class RocketView {
     area: Phaser.Geom.Rectangle,
   ) {
     this.root = scene.add.container(area.x, area.y);
+    const { width, height } = area;
+    const floorY = height - 8 - LEG;
+    const wall = createWall(scene, { paper: 'paper', tint: WALL, width, height, floorY });
     const room = scene.add.graphics();
     this.paintRoom(room, area.width, area.height);
     this.splats = scene.add.container();
@@ -144,7 +147,7 @@ export class RocketView {
     this.pansin = scene.add.image(0, 0, STANDING);
     this.fx = scene.add.graphics();
     const { splats, door, doorParts, sign, sweat, toilet, trail, pansin, fx } = this;
-    this.root.add([room, splats, door, ...doorParts, sign, sweat, toilet, trail, pansin, fx]);
+    this.root.add([wall, room, splats, door, ...doorParts, sign, sweat, toilet, trail, pansin, fx]);
   }
 
   /** `timeMs` es tiempo de juego, para que todo se pare con la pausa. */
@@ -182,12 +185,7 @@ export class RocketView {
 
   private paintRoom(g: Graphics, width: number, height: number): void {
     const floor = height - 8 - LEG;
-    g.fillStyle(WALL).fillRoundedRect(4, 4, width - 8, height - 8, 18);
-    g.fillStyle(WALL_STRIPE);
-    for (let x = 36; x < width - 40; x += 62) g.fillRect(x, 8, 20, floor - 8);
-    g.fillStyle(FLOOR).fillRect(6, floor, width - 12, height - 6 - floor);
     g.lineStyle(3, COLORS.ink).lineBetween(6, floor, width - 6, floor);
-    for (let x = 90; x < width; x += 130) g.lineBetween(x, floor, x - 22, height - 6);
     g.lineStyle(INK + 1, COLORS.ink).strokeRoundedRect(4, 4, width - 8, height - 8, 18);
   }
 

@@ -21,6 +21,7 @@ interface SetupOptions {
   canChooseCustomer?: boolean;
   clientTypes?: readonly ClientTypeId[];
   products?: readonly ProductId[];
+  isHot?: () => boolean;
 }
 
 /** Tienda con un registro de todo lo que emite. Por defecto, solo abuelas: aguantan más. */
@@ -29,6 +30,7 @@ function setup({
   canChooseCustomer = true,
   clientTypes = ['abuela'],
   products = ['barra'],
+  isHot,
 }: SetupOptions = {}) {
   const bus = createEventBus<ShopEvents>();
   const log: { name: keyof ShopEvents; data: ShopEvents[keyof ShopEvents] }[] = [];
@@ -37,6 +39,7 @@ function setup({
     bus,
     rng: createRng(seed),
     canChooseCustomer,
+    ...(isHot && { isHot }),
     clientTypes,
     products,
   });
@@ -86,6 +89,15 @@ describe('tienda: llegada y cola', () => {
       patienceRatio: 1,
       mood: 'calm',
     });
+  });
+
+  it('con el ritmo alto llegan antes, pero solo mientras haya poca cola', () => {
+    const { hotQueue, hotArrivalIntervalMs, arrivalIntervalMs, firstArrivalMs } = SHOP;
+    const { shop } = setup({ isHot: () => true });
+    shop.advance(firstArrivalMs + (hotQueue - 1) * hotArrivalIntervalMs.max);
+    expect(shop.customers).toHaveLength(hotQueue);
+    shop.advance(arrivalIntervalMs.min - (hotQueue - 1) * hotArrivalIntervalMs.max);
+    expect(shop.customers).toHaveLength(hotQueue);
   });
 
   it('los demás esperan en orden de llegada', () => {

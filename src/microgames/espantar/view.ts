@@ -1,4 +1,6 @@
+import { SHOUT } from '../../ui/fonts';
 import * as Phaser from 'phaser';
+import boardUrl from './assets/espantar_balda.webp';
 import { COLORS } from '../../config';
 import { es } from '../../i18n/es';
 import type { Flock, Pigeon, TapOutcome } from './logic';
@@ -25,7 +27,8 @@ const PIGEON = {
 const CRUMB = 0xf7dcc0;
 const STAR = 0xe0c060;
 const ALERT = 0xb04a34;
-const WOOD = { top: 0x8c5a32, grain: 0x6e4528 };
+/** La balda: solo se estira el centro, así que sus puntas no se deforman. */
+const BOARD = { key: 'espantar-balda', side: 60 };
 /** El dibujo de la paloma mide unos 80 px de medio ancho: así cabe en su radio y un tercio. */
 const ART_RADIUS = 62;
 const BREAD_HEIGHT = 140;
@@ -54,6 +57,7 @@ const PANIC_MS = 900;
 export function preloadFlock(scene: Phaser.Scene): void {
   for (const { key, url } of Object.values(ART)) scene.load.image(key, url);
   scene.load.image(GLUTTON, gluttonUrl);
+  scene.load.image(BOARD.key, boardUrl);
   scene.load.image(BREAD, breadUrl);
   scene.load.image(HAND, handUrl);
 }
@@ -94,12 +98,12 @@ export class FlockView {
   ) {
     const { width, height } = area;
     this.root = this.track(scene.add.container(area.x, area.y));
-    const board = this.graphics();
-    board.fillStyle(WOOD.top).fillRoundedRect(8, height - 52, width - 16, 38, 14);
-    board.lineStyle(4, WOOD.grain);
-    for (let x = 60; x < width - 120; x += 190)
-      board.lineBetween(x, height - 28, x + 90, height - 28);
-    board.lineStyle(INK, COLORS.ink).strokeRoundedRect(8, height - 52, width - 16, 38, 14);
+    const { side } = BOARD;
+    const board = this.track(
+      scene.add
+        .nineslice(width / 2, height - 33, BOARD.key, undefined, (width - 16) * 2, 0, side, side)
+        .setScale(0.5),
+    );
 
     this.bread = this.container(flock.bread.x, height - 30);
     const loaf = this.image(BREAD).setOrigin(0.5, 1).setScale(ART_SCALE);
@@ -544,7 +548,7 @@ export class FlockView {
         Phaser.Math.Clamp(y, upright, height - upright),
         text,
         {
-          fontFamily: 'Impact, "Arial Black", sans-serif',
+          ...SHOUT,
           fontSize: `${size}px`,
           color: '#f7dcc0',
           stroke: '#1e130f',

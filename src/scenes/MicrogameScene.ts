@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import type { GameAudio } from '../audio/gameAudio';
+import type { GameAudio, HeldSound } from '../audio/gameAudio';
 import { MOMENTS } from '../audio/moments';
 import {
   BLACKOUT,
@@ -26,6 +26,7 @@ import { lightSpot, type Lights } from '../ui/shop/blackout';
 import { Darkness, DARK_TOP } from '../ui/shop/Darkness';
 import { createScopedInput, type ScopedInput } from '../ui/scopedInput';
 import { addText } from '../ui/text';
+import { SHOUT } from '../ui/fonts';
 
 export interface MicrogameLaunch extends MicrogameOrder {
   definition: MicrogameDefinition;
@@ -83,6 +84,7 @@ export class MicrogameScene extends Phaser.Scene {
   private audio!: GameAudio;
   private lastMs = 0;
   private phaseMs = 0;
+  private readonly held: HeldSound[] = [];
   private settled = false;
   private broken = false;
   private outcomeMs = MICROGAME.outcomeMs;
@@ -102,11 +104,13 @@ export class MicrogameScene extends Phaser.Scene {
     // Lo primero: si algo falla después, al cerrar se avisa igualmente.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.cleanUp();
+      this.audio.focus(false);
       launch.onClosed?.();
     });
     this.clock = this.registry.get('clock') as Clock;
     this.inputManager = this.registry.get('input') as InputManager;
     this.audio = this.registry.get('audio') as GameAudio;
+    this.audio.focus(true);
     this.plan = planMicrogame(launch.definition, launch);
     this.result = undefined;
     this.instance = undefined;
@@ -149,8 +153,7 @@ export class MicrogameScene extends Phaser.Scene {
       area.y + area.height / 2,
       definition.instruction,
       {
-        fontFamily: 'monospace',
-        fontStyle: 'bold',
+        ...SHOUT,
         fontSize: '64px',
         color: COLORS.text,
         stroke: '#1e130f',
@@ -179,6 +182,7 @@ export class MicrogameScene extends Phaser.Scene {
         input: this.scopedInput,
         area: new Phaser.Geom.Rectangle(area.x, area.y, area.width, area.height),
         playSound: (name) => this.playSound(name),
+        holdSound: (name) => this.holdSound(name),
       };
       // El plan ya ha comprobado que un paso trae su producto.
       this.instance =
@@ -240,6 +244,7 @@ export class MicrogameScene extends Phaser.Scene {
   /** Destruye el microjuego y corta su entrada. */
   cleanUp(): void {
     this.instance?.destroy();
+    for (const sound of this.held.splice(0)) sound.stop();
     this.instance = undefined;
     this.scopedInput?.close();
     this.inputManager.setActionButtonDeclared(false);
@@ -257,7 +262,7 @@ export class MicrogameScene extends Phaser.Scene {
     this.settled = true;
     const style = this.launch.settle?.(result.success, this.playedMs);
     this.outcomeMs = style?.outcomeMs ?? MICROGAME.outcomeMs;
-    this.audio.play(result.success ? MOMENTS.success : MOMENTS.failure);
+    this.audio.play(result.success ? MOMENTS.success : MOMENTS.failure, 0, 'action');
     this.label
       .setText(result.success ? es.microgameSuccess : es.microgameFailure)
       .setFontSize(style?.compact ? 36 : 48)
@@ -281,8 +286,18 @@ export class MicrogameScene extends Phaser.Scene {
   /** Solo los declarados: así el test de contrato caza los que estén mal escritos. */
   private playSound(name: string): void {
     const { id, sounds } = this.launch.definition;
-    if (sounds.includes(name)) this.audio.play(name);
+    if (sounds.includes(name)) this.audio.play(name, 0, 'action');
     else console.error(`El microjuego ${id} no declara el sonido "${name}"`);
+  }
+
+  private holdSound(name: string): HeldSound {
+    const { id, sounds } = this.launch.definition;
+    if (!sounds.includes(name)) {
+      console.error(`El microjuego ${id} no declara el sonido "${name}"`);
+    }
+    const sound = this.audio.hold(name);
+    this.held.push(sound);
+    return sound;
   }
 
   /** Superficie común bajo cualquier microjuego, directamente sobre la madera del mostrador. */

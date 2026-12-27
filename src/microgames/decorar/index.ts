@@ -3,6 +3,9 @@ import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { BASE_DURATION_MS, createPiping, VARIANTS, type PipedProduct, type Point } from './logic';
 import { PipingView, preloadPiping } from './view';
 
+/** Cada cuántos píxeles de trazo suena la crema: así sigue la velocidad de la mano. */
+const CREAM_EVERY = 45;
+
 /** El bot termina el trazo en esta parte del tiempo. */
 const BOT_SHARE = 0.65;
 
@@ -14,13 +17,13 @@ export const decorar: MicrogameDefinition = {
   usesActionButton: false,
   needsFullWidth: true,
   variants: VARIANTS.length,
-  sounds: [],
+  sounds: ['crema', 'chof'],
   products: ['magdalena', 'tarta', 'torre_profiteroles'],
   baseDurationMs: BASE_DURATION_MS,
 
   preload: preloadPiping,
 
-  create({ scene, difficulty, product, variant, durationMs, rng, input, area }) {
+  create({ scene, difficulty, product, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;
     // `planMicrogame` solo deja llegar aquí a los productos declarados arriba.
     const piped = product as PipedProduct;
@@ -41,10 +44,18 @@ export const decorar: MicrogameDefinition = {
     let timeMs = 0;
     let started = false;
     let ended = false;
+    let creamAt = 0;
+    let blobs = 0;
 
     const local = ({ x, y }: Point): Point => ({ x: x - area.x, y: y - area.y });
     const refresh = () => {
       if (ended) return;
+      if (piping.distance >= creamAt && piping.distance > 0) {
+        playSound('crema');
+        creamAt = piping.distance + CREAM_EVERY;
+      }
+      if (piping.blobs.length > blobs) playSound('chof');
+      blobs = piping.blobs.length;
       if (!piping.result) return view.draw(piping, timeMs);
       ended = true;
       view.finish(piping, piping.result.success);

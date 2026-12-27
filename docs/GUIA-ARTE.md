@@ -274,7 +274,7 @@ Todos **por código** (partículas y tweens de Phaser), con los colores de la pa
 | Sprites de enfado de los personajes (§4.2) | Hecha la abuela; los demás, por tandas |
 | Fondos en `comic.mjs` | Hecho; puesta la pared, falta el mostrador |
 | Objetos en `comic.mjs` | Pendiente |
-| Muestra visual de fuentes | Pendiente |
+| Muestra visual de fuentes | Hecha: Ranchers para gritos y rótulos, Baloo 2 para lo que se lee |
 | Colores de acento fríos en la paleta | Decidido: tres azules (§2) |
 | Primer tema musical con capas | Pendiente |
 | Parámetros de voz de cada tipo de cliente | Pendiente |

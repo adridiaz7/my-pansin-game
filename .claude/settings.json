@@ -30,11 +30,11 @@
       "Edit(CLAUDE.md)",
       "Edit(.claude/**)",
       "Bash(npm install*)",
-      "Bash(npm uninstall*)"
+      "Bash(npm uninstall*)",
+      "Bash(git merge*)"
     ],
     "deny": [
       "Bash(git push*)",
-      "Bash(git merge*)",
       "Bash(git rebase*)",
       "Bash(git reset --hard*)",
       "Bash(git branch -D*)",

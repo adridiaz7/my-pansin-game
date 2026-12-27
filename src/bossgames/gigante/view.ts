@@ -33,6 +33,7 @@ import {
   TIMER,
 } from './layout';
 import { ROLE, type Table } from './logic';
+import { SHOUT } from '../../ui/fonts';
 
 const POP_MS = 300;
 const SHOUT_MS = 800;
@@ -256,8 +257,7 @@ export class TableView {
 
   private text(size: number, color: string): Phaser.GameObjects.Text {
     return addText(this.scene, 0, 0, '', {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: `${size}px`,
       color,
     })

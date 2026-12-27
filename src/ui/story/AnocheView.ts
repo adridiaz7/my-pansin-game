@@ -3,32 +3,25 @@ import { ANOCHE, COLORS, GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../../con
 import { es } from '../../i18n/es';
 import type { Rect } from '../coords';
 import type { AnocheFrame, AnocheWord } from './anoche';
-import { balloon, comicText, drawHeart, drawStar, pop } from './anocheArt';
-import { ANOCHE_SILHOUETTES, ART, BATHROOM, BEDROOM, CARRY } from './anocheLayout';
+import { balloon, comicText, drawDoor, drawHeart, drawStar, LIT, pop } from './anocheArt';
+import { ANOCHE_SILHOUETTES, ART, BATHROOM, BEDROOM, CARRY, HEADS } from './anocheLayout';
 
 type Graphics = Phaser.GameObjects.Graphics;
 type Image = Phaser.GameObjects.Image;
 
-const LIT = 0xf2c75c;
-const LIT_HIGH = 0xfbe6a2;
-const UNLIT = 0x1a2038;
-const CURTAIN = 0xc9783c;
 /** El filo de luna que separa las sombras de la noche. */
 const RIM = 0x9db2e8;
 /** La madera de los marcos de la fachada. */
 const FRAME = 0x6e4a2e;
-const WARM_RIM = 0xf29a3c;
+/** La penumbra sobre la refriega. */
+const GLOOM = 0x93a0cc;
 
 /** Alto de Pansin en la ventana y dónde queda su coronilla, desde el borde de arriba del hueco. */
 const PANSIN = { height: 162, toiletHeight: 138, seatedTop: 30, standingTop: -3 };
 /** Ancho de ella asomada: casi toda la ventana. */
 const AMADA_WIDTH = 214;
-/** Los tres cabezones del dormitorio: dónde asoman y cada cual más gordo. */
-const HEADS = [
-  { x: 29, radius: 17 },
-  { x: 208, radius: 23 },
-  { x: 156, radius: 31 },
-];
+/** La nube de la refriega: más ancha que la cama y con prisa por cambiar de dibujo. */
+const FIGHT = { width: 196, frameMs: 120, growMs: 180 };
 /** Los que cargan con ella, respecto al centro de la comitiva. */
 const PORTERS = [-112, -4, 104];
 const STARS = [
@@ -38,7 +31,7 @@ const STARS = [
   { x: 76, y: 83 },
   { x: 208, y: 74 },
 ];
-/** Las copias de ella que hacen de filo, por detrás, y al final ella. */
+/** Las copias que hacen de filo de luna, por detrás, y al final el dibujo. */
 const LAYERS: readonly (readonly [number, number])[] = [
   [-3, 0],
   [3, 0],
@@ -51,7 +44,7 @@ const WORD_PLACES: Record<AnocheWord, { x: number; y: number; size: number; tilt
   crickets: { x: 112, y: 480, size: 26, tilt: -0.08 },
   cramp: { x: 896, y: 306, size: 28, tilt: -0.14 },
   fart: { x: 904, y: 420, size: 34, tilt: 0.12 },
-  steps: { x: 826, y: 512, size: 26, tilt: -0.06 },
+  steps: { x: 700, y: 512, size: 26, tilt: -0.06 },
   flush: { x: 904, y: 375, size: 24, tilt: -0.1 },
 };
 
@@ -66,12 +59,18 @@ const WORD_TEXTS: Record<AnocheWord, string> = {
 /** Dibuja «Anoche». No decide cuándo pasa nada: se lo dice el guion (`anoche.ts`). */
 export class AnocheView {
   private readonly root: Phaser.GameObjects.Container;
-  private readonly rooms: Graphics;
+  private readonly glow: Graphics;
+  private readonly rooms: Record<'bedroom' | 'bathroom', { lit: Image; dark: Image }>;
   private readonly amada: Image;
-  private readonly heads: Graphics;
+  private readonly door: Graphics;
+  private readonly heads: Image[];
+  /** Los que trepan por la fachada, con sus copias de filo. */
+  private readonly climbers: Image[][];
+  private readonly fight: Image;
   private readonly pansin: Image;
   private readonly carry: Phaser.GameObjects.Container;
-  private readonly porters: Graphics;
+  /** Cada enano, con sus copias de filo. */
+  private readonly porters: Image[][];
   private readonly lying: Image[];
   private readonly cheer: Graphics;
   private readonly shoe: Image;
@@ -94,22 +93,34 @@ export class AnocheView {
     const facade = scene.add
       .image(GAME_WIDTH / 2, GAME_HEIGHT / 2, ART.facade)
       .setScale(1 / RENDER_SCALE);
-    this.rooms = graphics();
+    this.glow = graphics();
+    const room = ({ lit, dark }: { lit: string; dark: string }, { width, height }: Rect) => {
+      const picture = (key: string) =>
+        scene.add.image(0, 0, key).setOrigin(0).setDisplaySize(width, height);
+      return { dark: picture(dark), lit: picture(lit) };
+    };
+    this.rooms = {
+      bedroom: room(ART.bedroom, BEDROOM),
+      bathroom: room(ART.bathroom, BATHROOM),
+    };
     this.amada = silhouette(ANOCHE_SILHOUETTES.amada);
-    this.heads = graphics();
+    this.heads = HEADS.map(() => scene.add.image(0, 0, ART.dwarf.peek).setOrigin(0.5, 0));
+    this.fight = scene.add.image(0, 0, ART.fight[0]!).setTint(GLOOM);
     this.pansin = silhouette(ANOCHE_SILHOUETTES.toilet);
 
-    this.lying = LAYERS.map(([x, y], i) => {
-      const image = scene.add
-        .image(x, y, ANOCHE_SILHOUETTES.amada)
-        .setRotation(-Math.PI / 2)
-        .setTint(i < LAYERS.length - 1 ? RIM : COLORS.outline)
-        .setTintMode(Phaser.TintModes.FILL);
-      return image;
-    });
-    this.porters = graphics();
+    // Todas menos la última, de un solo color: por detrás, son el filo.
+    const outlined = (texture: string) =>
+      LAYERS.map((_, i) => {
+        const image = scene.add.image(0, 0, texture);
+        if (i < LAYERS.length - 1) image.setTint(RIM).setTintMode(Phaser.TintModes.FILL);
+        return image;
+      });
+    this.lying = outlined(ART.carried);
+    this.porters = PORTERS.map(() => outlined(ART.dwarf.steps[0]!));
+    this.climbers = HEADS.map(() => outlined(ART.dwarf.steps[0]!));
+    this.door = graphics();
     this.cheer = graphics();
-    this.carry = scene.add.container(0, 0, [this.porters, ...this.lying, this.cheer]);
+    this.carry = scene.add.container(0, 0, [...this.lying, ...this.porters.flat(), this.cheer]);
 
     this.shoe = scene.add
       .image(0, 0, ART.shoe)
@@ -143,10 +154,17 @@ export class AnocheView {
 
     this.root = scene.add.container(0, 0, [
       facade,
-      this.rooms,
+      this.glow,
+      this.rooms.bedroom.dark,
+      this.rooms.bedroom.lit,
+      this.rooms.bathroom.dark,
+      this.rooms.bathroom.lit,
       this.amada,
-      this.heads,
+      ...this.heads,
+      this.fight,
       this.pansin,
+      this.door,
+      ...this.climbers.flat(),
       this.shoe,
       this.carry,
       this.stars,
@@ -171,6 +189,8 @@ export class AnocheView {
     this.drawRooms(frame);
     this.drawBedroom(frame);
     this.drawPansin(frame);
+    this.drawClimbers(frame);
+    drawDoor(this.door.clear(), frame.door);
     this.drawCarry(frame);
     this.drawShoe(frame);
     this.drawStars(frame);
@@ -188,15 +208,22 @@ export class AnocheView {
     pop(this.no, frame.no, 0);
   }
 
-  /** El interior de las dos ventanas: la luz. */
+  /** El interior de las dos ventanas: la luz va por encima de la oscuridad. */
   private drawRooms({ bedroomLight, bathroomLight = 1, windowShake }: AnocheFrame): void {
-    const g = this.rooms.clear();
-    drawRoom(g, BEDROOM, bedroomLight, 0);
-    drawRoom(g, BATHROOM, bathroomLight, windowShake);
+    const g = this.glow.clear();
+    const { bedroom, bathroom } = this.rooms;
+    for (const [{ lit, dark }, rect, light, dx] of [
+      [bedroom, BEDROOM, bedroomLight, 0],
+      [bathroom, BATHROOM, bathroomLight, windowShake],
+    ] as const) {
+      drawWindow(g, rect, light, dx);
+      dark.setPosition(rect.x + dx, rect.y);
+      lit.setPosition(rect.x + dx, rect.y).setAlpha(light);
+    }
   }
 
-  /** Ella llenando la ventana, los cabezones que asoman y, a oscuras, solo sus ojos. */
-  private drawBedroom({ ms, bedroomLight, dwarfs, shout }: AnocheFrame): void {
+  /** Ella llenando la ventana, los cabezones que asoman y, a oscuras, la refriega. */
+  private drawBedroom({ ms, bedroomLight, dwarfs, stars, shout }: AnocheFrame): void {
     this.amada
       .setScale(AMADA_WIDTH / this.amada.width)
       .setPosition(
@@ -206,26 +233,64 @@ export class AnocheView {
     cropTo(this.amada, BEDROOM);
     this.amada.setVisible(bedroomLight > 0).setAlpha(bedroomLight);
 
-    const g = this.heads.clear();
     const bottom = BEDROOM.y + BEDROOM.height;
-    const dark = bedroomLight < 0.5;
-    HEADS.forEach(({ x, radius }, i) => {
+    HEADS.forEach(({ x, width }, i) => {
       const amount = dwarfs[i]!;
-      if (amount <= 0) return;
-      const r = radius * amount;
-      // A oscuras forcejean: los ojos suben y bajan.
-      const heave = dark ? Math.sin(ms / 90 + i * 2) * 7 : 0;
-      const cx = BEDROOM.x + x + (dark ? Math.sin(ms / 130 + i) * 5 : 0);
-      const cy = bottom - r - 8 * amount + heave;
-      if (!dark) {
-        g.fillStyle(WARM_RIM).fillCircle(cx, cy, r + 4);
-        g.fillStyle(COLORS.outline)
-          .fillRect(cx - r * 0.7, cy, r * 1.4, bottom - cy)
-          .fillCircle(cx, cy, r);
-        // El remolino, para que sean cabezas y no bolas.
-        g.fillTriangle(cx - 6, cy - r + 3, cx + 2, cy - r - 9, cx + 7, cy - r + 3);
-      }
-      drawEyes(g, cx, cy - r * 0.08, r * 0.3, dark ? 0 : -1);
+      const head = this.heads[i]!.setVisible(amount > 0 && stars === null);
+      if (!head.visible) return;
+      const scale = width / head.width;
+      // Suben desde abajo; si se pasan, se estiran, para no despegarse del marco.
+      const stretch = Math.max(1, amount);
+      const height = head.height * scale * stretch;
+      head
+        .setScale(scale, scale * stretch)
+        .setPosition(BEDROOM.x + x, bottom - height * Math.min(1, amount));
+      cropTo(head, BEDROOM);
+    });
+
+    this.fight.setVisible(stars !== null);
+    if (stars === null) return;
+    const grown = Phaser.Math.Easing.Back.Out(Math.min(1, stars / FIGHT.growMs), 2);
+    const picture = ART.fight[Math.floor(stars / FIGHT.frameMs) % ART.fight.length]!;
+    if (this.fight.texture.key !== picture) this.fight.setTexture(picture);
+    this.fight
+      .setScale((FIGHT.width / this.fight.width) * grown * (1 + Math.sin(ms / 70) * 0.05))
+      .setPosition(
+        BEDROOM.x + BEDROOM.width / 2 + Math.sin(ms / 53) * 9,
+        BEDROOM.y + BEDROOM.height / 2 + Math.sin(ms / 37) * 5,
+      )
+      .setAngle(Math.sin(ms / 61) * 7);
+  }
+
+  /** Corren con los brazos en alto y trepan de espaldas, así que sin cara; dentro, solo asoman por el hueco. */
+  private drawClimbers({ climbers, ms }: AnocheFrame): void {
+    this.climbers.forEach((copies, i) => {
+      const climber = climbers[i];
+      for (const copy of copies) copy.setVisible(!!climber);
+      if (!climber) return;
+      const { x, y, stage } = climber;
+      const step = Math.floor(ms / (stage === 'run' ? 110 : 150)) % ART.dwarf.steps.length;
+      const picture = ART.dwarf.steps[step]!;
+      const wiggle = stage === 'climb' ? Math.sin(ms / 60) * 3 : 0;
+      copies.forEach((image, copy) => {
+        const [dx, dy] = LAYERS[copy]!;
+        const front = copy === LAYERS.length - 1;
+        if (image.texture.key !== picture) image.setTexture(picture);
+        const scale = CARRY.climberHeight / image.height;
+        // El dibujo mira a la izquierda, y al entrar corren a la derecha.
+        image
+          .setOrigin(0.5, 0)
+          .setFlipX(stage === 'run' || step === 1)
+          .setScale(scale)
+          .setPosition(x + dx + wiggle, y - CARRY.climberHeight + dy)
+          .setCrop();
+        if (front && stage === 'climb') {
+          image.setTint(COLORS.outline).setTintMode(Phaser.TintModes.FILL);
+        } else if (front) image.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+        if (stage !== 'in') return;
+        image.setVisible(front);
+        cropTo(image, BEDROOM);
+      });
     });
   }
 
@@ -254,101 +319,57 @@ export class AnocheView {
   private drawCarry({ carry, ms }: AnocheFrame): void {
     this.carry.setVisible(carry !== null);
     if (!carry) return;
-    this.carry.setX(carry.x);
+    // En la puerta caben de milagro; al salir crecen, porque se acercan.
+    const size = Phaser.Math.Linear(CARRY.door.scale, 1, carry.depth);
+    const ground = Phaser.Math.Linear(CARRY.door.groundY, CARRY.groundY, carry.depth);
+    this.carry.setScale(size).setPosition(carry.x, ground - CARRY.groundY * size);
     const step = ms / ANOCHE.stepMs;
     const bounce = Math.abs(Math.sin(step * Math.PI)) * 9;
-    const scale = CARRY.length / this.lying[0]!.height;
-    const y = CARRY.groundY - 176 - bounce;
+    const scale = CARRY.length / this.lying[0]!.width;
+    const tilt = Math.sin(step * Math.PI) * 0.025;
+    // Su espalda, sobre las manos de los enanos.
+    const y =
+      CARRY.groundY - CARRY.dwarfHeight * 0.8 - (this.lying[0]!.height * scale) / 2 - bounce;
     this.lying.forEach((image, i) => {
       const [dx, dy] = LAYERS[i]!;
-      image.setScale(scale).setPosition(dx, y + dy);
+      image
+        .setScale(scale)
+        .setPosition(dx, y + dy)
+        .setRotation(tilt);
     });
-    this.drawPorters(step, bounce);
-    this.drawCheer(ms, y, scale);
+    this.drawPorters(step);
+    this.drawHearts(ms, y - this.lying[0]!.height * scale * 0.34);
   }
 
-  /** Los tres enanos, aplastados: cabeza ancha, piernas abiertas y los ojos fuera. */
-  private drawPorters(step: number, bounce: number): void {
-    const g = this.porters.clear();
-    const ground = CARRY.groundY;
-    PORTERS.forEach((x, i) => {
-      const sag = Math.abs(Math.sin(step * Math.PI + i * 1.3)) * 9;
-      const shiver = Math.sin(step * 19 + i * 2) * 1.6;
-      const head = { x: x + shiver, y: ground - 62 + sag };
-      const stride = Math.sin(step * Math.PI + i * 2) * 12;
-      const hands = ground - 112 - bounce;
-      for (const [color, extra] of [
-        [RIM, 6],
-        [COLORS.outline, 0],
-      ] as const) {
-        const limb = (x1: number, y1: number, x2: number, y2: number, width: number) => {
-          g.lineStyle(width + extra, color).lineBetween(x1, y1, x2, y2);
-          g.fillStyle(color).fillCircle(x2, y2, (width + extra) / 2);
-        };
-        for (const side of [-1, 1]) {
-          const knee = { x: x + side * 34, y: ground - 22 + sag * 0.6 };
-          limb(x + side * 10, ground - 34 + sag, knee.x, knee.y, 14);
-          limb(knee.x, knee.y, x + side * 24 + stride * side, ground - 2, 13);
-          const elbow = { x: x + side * 52, y: head.y - 6 };
-          limb(x + side * 14, ground - 42 + sag, elbow.x, elbow.y, 11);
-          limb(elbow.x, elbow.y, x + side * 40 + shiver, hands, 10);
-        }
-        g.fillStyle(color).fillEllipse(x, ground - 36 + sag, 46 + extra, 34 + extra);
-        g.fillStyle(color).fillEllipse(head.x, head.y, 72 + extra, 52 + extra - sag);
-      }
-      drawEyes(g, head.x, head.y - 4, 10, 1);
-      drawGrit(g, head.x, head.y + 11);
-      // Sudor a chorros.
+  /** Los tres enanos: dos dibujos que se turnan, cada uno a su paso, y sudando a chorros. */
+  private drawPorters(step: number): void {
+    const g = this.cheer.clear();
+    this.porters.forEach((copies, i) => {
+      const x = PORTERS[i]!;
+      const picture = ART.dwarf.steps[Math.floor(step + i) % ART.dwarf.steps.length]!;
+      const sag = Math.abs(Math.sin((step + i * 0.4) * Math.PI)) * 0.06;
+      copies.forEach((image, copy) => {
+        if (image.texture.key !== picture) image.setTexture(picture);
+        const [dx, dy] = LAYERS[copy]!;
+        const scale = CARRY.dwarfHeight / image.height;
+        image
+          .setOrigin(0.5, 1)
+          .setScale(scale * (1 + sag), scale * (1 - sag))
+          .setPosition(x + dx, CARRY.groundY + dy);
+      });
       const drip = (step * 0.9 + i * 0.37) % 1;
       for (const side of [-1, 1]) {
-        drawDrop(g, head.x + side * (40 + drip * 14), head.y - 16 + drip * 30);
+        drawDrop(g, x + side * (30 + drip * 14), CARRY.groundY - 104 + drip * 30);
       }
     });
   }
 
-  /** Ella, encantada: saluda, sonríe con su hueco entre los dientes y le salen corazones. */
-  private drawCheer(ms: number, y: number, scale: number): void {
-    const g = this.cheer.clear();
-    const { width, height } = this.lying[0]!;
-    // Un punto de la imagen de pie, ya tumbada: lo de arriba queda a la izquierda.
-    const at = (px: number, py: number) =>
-      new Phaser.Math.Vector2((py - height / 2) * scale, y - (px - width / 2) * scale);
-    const wave = Math.sin(ms / 90) * 16;
-    const shoulder = at(440, 300);
-    const elbow = { x: shoulder.x + 26, y: shoulder.y - 34 };
-    const hand = { x: elbow.x + wave, y: elbow.y - 50 };
-    for (const [color, extra] of [
-      [RIM, 6],
-      [COLORS.outline, 0],
-    ] as const) {
-      g.lineStyle(30 + extra, color).lineBetween(shoulder.x, shoulder.y, elbow.x, elbow.y);
-      g.lineStyle(22 + extra, color).lineBetween(elbow.x, elbow.y, hand.x, hand.y);
-      g.fillStyle(color).fillCircle(elbow.x, elbow.y, 13 + extra / 2);
-      g.fillCircle(hand.x, hand.y, 17 + extra / 2);
-      for (let finger = 0; finger < 4; finger++) {
-        const angle = -2.2 + finger * 0.45 + wave / 60;
-        const tip = { x: hand.x + Math.cos(angle) * 30, y: hand.y + Math.sin(angle) * 30 };
-        g.lineStyle(8 + extra, color).lineBetween(hand.x, hand.y, tip.x, tip.y);
-        g.fillStyle(color).fillCircle(tip.x, tip.y, 4 + extra / 2);
-      }
-    }
-    const mouth = [at(184, 170), at(206, 198), at(234, 208), at(262, 196), at(282, 168)];
-    g.fillStyle(COLORS.bubble).fillPoints(mouth, true);
-    const [from, to] = [at(234, 208), at(234, 186)];
-    g.lineStyle(5, COLORS.outline).lineBetween(from.x, from.y, to.x, to.y);
-    // Los ojos cerrados de gusto.
-    g.lineStyle(4, COLORS.bubble);
-    for (const [px, py] of [
-      [202, 118],
-      [276, 114],
-    ] as const) {
-      g.strokePoints([at(px - 16, py + 8), at(px, py - 6), at(px + 16, py + 8)]);
-    }
-    const head = at(120, -10);
+  /** Ella va encantada: le salen corazones de la cabeza, que va delante. */
+  private drawHearts(ms: number, y: number): void {
     for (let i = 0; i < 3; i++) {
       const t = (ms / 900 + i / 3) % 1;
-      const x = head.x - 16 + i * 26 + Math.sin(t * 7) * 8;
-      drawHeart(g, x, head.y - 10 - t * 60, 11 * (1 - t * 0.4), 1 - t);
+      const x = -CARRY.length * 0.36 - 26 + i * 26 + Math.sin(t * 7) * 8;
+      drawHeart(this.cheer, x, y - 10 - t * 60, 11 * (1 - t * 0.4), 1 - t);
     }
   }
 
@@ -371,46 +392,16 @@ export class AnocheView {
   }
 }
 
-/** La luz de una habitación; con `dx`, la ventana tiembla con su marco. */
-function drawRoom(g: Graphics, rect: Rect, light: number, dx: number): void {
-  const { x, y, width, height } = rect;
+/** El resplandor de una ventana y, si tiembla, su marco, que tapa el que está pintado. */
+function drawWindow(g: Graphics, { x, y, width, height }: Rect, light: number, dx: number): void {
   const left = x + dx;
-  // Al temblar, el marco va con la luz y tapa el que está pintado.
   if (dx !== 0) {
     g.fillStyle(COLORS.ink).fillRect(left - 9, y - 9, width + 18, height + 18);
     g.fillStyle(FRAME).fillRect(left - 6, y - 6, width + 12, height + 12);
     g.fillStyle(COLORS.ink).fillRect(left - 2, y - 2, width + 4, height + 4);
   }
-  g.fillStyle(UNLIT).fillRect(left, y, width, height);
-  if (light <= 0) return;
-  g.fillStyle(LIT, 0.16 * light).fillRect(left - 20, y - 20, width + 40, height + 40);
-  g.fillStyle(LIT, light).fillRect(left, y, width, height);
-  g.fillStyle(LIT_HIGH, light).fillEllipse(
-    left + width / 2,
-    y + height * 0.45,
-    width * 0.8,
-    height * 0.85,
-  );
-  g.fillStyle(CURTAIN, light);
-  g.fillTriangle(left, y, left + 24, y, left, y + height * 0.8);
-  const right = left + width;
-  g.fillTriangle(right, y, right - 24, y, right, y + height * 0.8);
-}
-
-/** Dos ojos como platos, mirando a un lado (`look`: -1, 0 o 1). */
-function drawEyes(g: Graphics, x: number, y: number, size: number, look: number): void {
-  for (const side of [-1, 1]) {
-    const ex = x + side * size * 1.25;
-    g.fillStyle(COLORS.bubble).fillCircle(ex, y, size);
-    g.fillStyle(COLORS.ink).fillCircle(ex + look * size * 0.3, y, size * 0.34);
-  }
-}
-
-/** Dientes apretados. */
-function drawGrit(g: Graphics, x: number, y: number): void {
-  g.fillStyle(COLORS.bubble).fillRect(x - 14, y, 28, 7);
-  g.lineStyle(1.5, COLORS.ink);
-  for (const tooth of [-7, 0, 7]) g.lineBetween(x + tooth, y, x + tooth, y + 7);
+  if (light > 0)
+    g.fillStyle(LIT, 0.16 * light).fillRect(left - 20, y - 20, width + 40, height + 40);
 }
 
 function drawDrop(g: Graphics, x: number, y: number): void {

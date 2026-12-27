@@ -34,6 +34,24 @@ describe('la curva de la semana', () => {
   });
 });
 
+describe('los sucesos de la semana', () => {
+  const EVENTS = ['quakes', 'papers', 'blackouts', 'dwarfs', 'rush'] as const;
+
+  it('el que se estrena sigue saliendo todos los días siguientes, y el último salen todos', () => {
+    for (const event of EVENTS) {
+      const days = WEEK.map((plan) => Number(plan[event] ?? 0) > 0);
+      expect(days.indexOf(true), event).toBeGreaterThan(0);
+      expect(days.slice(days.indexOf(true)), event).not.toContain(false);
+    }
+  });
+
+  it('se repiten el día que se estrenan', () => {
+    for (const event of ['quakes', 'papers', 'blackouts', 'dwarfs'] as const) {
+      expect(WEEK.find((plan) => plan[event])![event], event).toBeGreaterThan(1);
+    }
+  });
+});
+
 describe('la semana en memoria', () => {
   it('empieza el día 1, sin bote y con la reputación inicial', () => {
     expect(startCampaign('a')).toEqual({

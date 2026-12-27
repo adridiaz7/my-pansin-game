@@ -1,10 +1,12 @@
 import * as Phaser from 'phaser';
 import type { GameAudio } from '../audio/gameAudio';
 import { connectShopSounds, MOMENTS } from '../audio/moments';
-import { BOSS_MUSIC } from '../audio/music';
+import { BOSS_MUSIC, SHOP_MUSIC } from '../audio/music';
 import { BOSS_GAMES } from '../bossgames/registry';
 import type { BossGame, BossGameDefinition } from '../bossgames/types';
+import { clientLines } from '../audio/clientTalk';
 import { speechSound } from '../audio/speech';
+import { createTalk, pansinLine, type Talk } from '../audio/talk';
 import {
   BOSS,
   BOSS_UI,
@@ -33,12 +35,15 @@ import type { PointerPosition } from '../core/input';
 import { createAgenda, type DayEvent, type DayEventKind } from '../core/dayEvents';
 import { createEventBus, type EventBus } from '../core/events';
 import { createIncidents, INCIDENT_IDS } from '../core/incidents';
+import { createTempo } from '../core/tempo';
 import { newestOn, unlockedOn } from '../core/unlocks';
+import { saveReport } from '../dev/saveReport';
 import { createRng } from '../core/rng';
 import { endingFor, ransomPrice } from '../core/ransom';
 import type { ProductId } from '../core/recipes';
 import { createShop, type Shop, type ShopEvents } from '../core/shop';
 import { es } from '../i18n/es';
+import { money } from '../i18n/money';
 import type { Difficulty, MicrogameDefinition } from '../microgames/types';
 import { addActionButton } from '../ui/ActionButton';
 import { createBossRunner, type BossRunner } from '../ui/boss/bossRunner';
@@ -57,6 +62,7 @@ import { groupByDepth } from '../ui/boss/groupByDepth';
 import { leaveFrame, raiseFrame, revealFrame, riseFrame } from '../ui/boss/transitions';
 import { CinematicView } from '../ui/boss/CinematicView';
 import { fleeing } from '../ui/boss/flee';
+import { MissingView } from '../ui/boss/MissingView';
 import { OPENINGS } from '../ui/boss/openings';
 import { ShutterView } from '../ui/boss/ShutterView';
 import type { ClientArt } from '../ui/client/clientArt';
@@ -75,13 +81,15 @@ import {
 import type { GameSave } from '../ui/save/gameSave';
 import { createDayFlow, type DayFlow } from '../ui/day/dayFlow';
 import { createDayLog, type DayLog } from '../ui/day/dayLog';
-import { remainingText } from '../ui/day/dayText';
+import { remainingText, verdict } from '../ui/day/dayText';
 import { Hud } from '../ui/day/Hud';
 import { showPansinPanel } from '../ui/day/IntroPanel';
 import { RESTART_BUTTON, RESTART_CONFIRM } from '../ui/day/panelLayout';
 import type { InputManager } from '../ui/InputManager';
 import { followSafeZone, shakeView } from '../ui/safeZone';
 import { availableProducts } from '../ui/shop/availableProducts';
+import { isTimeToTeach } from '../ui/shop/choiceLesson';
+import { ChoiceLessonView } from '../ui/shop/ChoiceLessonView';
 import { PaperView } from '../ui/shop/PaperView';
 import { quakeOffset } from '../ui/shop/quake';
 import { blackoutLevel, lightSpot, type Lights } from '../ui/shop/blackout';
@@ -145,18 +153,26 @@ const DEPTH = {
   bubble: 30,
   boss: 32,
   hud: 40,
+  lesson: 50,
   panel: 2000,
   /** La persiana tapa hasta al jefe que se despide. */
   shutter: 2001,
 };
 /** En estos tramos de su entrada aún se ve la tienda. */
-const SHOP_STILL_SEEN: readonly IntroStage[] = ['freeze', 'flee', 'drop'];
+const SHOP_STILL_SEEN: readonly IntroStage[] = ['closed', 'missing', 'freeze', 'flee', 'drop'];
 const INK_LINE = 2;
 /** Cómo se anuncia cada suceso. */
 const ANNOUNCE: Record<DayEventKind, string> = {
   rush: `${es.boss.bell}\n${es.day.rush}`,
   blackout: es.day.blackout,
   quake: es.day.quake,
+  paper: es.day.paper,
+  dwarfs: es.day.dwarfs,
+};
+/** Lo que grita Pansin con cada uno, sin las onomatopeyas del cartel. */
+const PANSIN_SHOUTS: Partial<Record<DayEventKind, string>> = {
+  blackout: es.day.blackout,
+  quake: es.day.quake.split('\n').at(-1)!,
   paper: es.day.paper,
   dwarfs: es.day.dwarfs,
 };
@@ -168,6 +184,14 @@ const DEV_EVENT_LENGTH = { quake: QUAKE.totalMs, paper: PAPER.totalMs, dwarfs: 1
 export class ShopScene extends Phaser.Scene {
   private clock!: Clock;
   private audio!: GameAudio;
+  /** Quién habla en la tienda: los clientes y Pansin. */
+  private talk!: Talk;
+  /** El último cliente que ha pedido, para que lo diga una vez. */
+  private orderedId: number | null = null;
+  /** Los que ya se han quejado de la espera. */
+  private readonly hurried = new Set<number>();
+  private missing: MissingView | undefined;
+  private readonly pansinMouth = () => this.talk.mouth('pansin');
   private shop: Shop | undefined;
   private runner: OrderRunner | undefined;
   private queue!: QueueModel;
@@ -197,6 +221,10 @@ export class ShopScene extends Phaser.Scene {
   private bossIntro: BossIntro | undefined;
   private cinematic: CinematicView | undefined;
   private shutter: ShutterView | undefined;
+  /** Pansin ya ha dicho que falta alguien. */
+  private missed = false;
+  /** Suena la música de la tienda. */
+  private shopMusic = false;
   /** Los clientes tal y como estaban al cortarse el servicio, para verlos huir. */
   private cut: { actors: readonly Actor[]; nowMs: number } | undefined;
   /** Ya se ve su mundo en vez de la tienda. */
@@ -221,8 +249,12 @@ export class ShopScene extends Phaser.Scene {
   private inStory = false;
   /** El corte que se está haciendo es el del jefe. */
   private dismissing = false;
-  /** Tiempo que lleva servida la abuela del pedido guiado; `null` mientras no lo está. */
+  /** Tiempo que llevan todos servidos en el pedido guiado; `null` mientras queda alguien. */
   private servedMs: number | null = null;
+  private servedCount = 0;
+  /** Pansin está explicando la cola elegible: el día espera a que se elija a alguien. */
+  private lesson: ChoiceLessonView | undefined;
+  private lessonGuardMs = 0;
   /** Tras la historia, cuánto se ignoran los toques sobre la presentación del día. */
   private panelGuardMs = 0;
   /** En el final, si se está preguntando antes de borrar la partida. */
@@ -238,7 +270,11 @@ export class ShopScene extends Phaser.Scene {
     this.launcher = this.log = this.hud = this.closePanel = undefined;
     this.boss = this.bossGame = this.bossRunner = this.bossView = undefined;
     this.bossIntro = this.bossStage = this.cinematic = undefined;
-    this.shutter = this.cut = undefined;
+    this.shutter = this.cut = this.missing = undefined;
+    this.lesson = undefined;
+    this.orderedId = null;
+    this.missed = this.shopMusic = false;
+    this.hurried.clear();
     this.leaving = this.raising = undefined;
     this.bossDrawings = [];
     this.revealMs = 0;
@@ -258,7 +294,11 @@ export class ShopScene extends Phaser.Scene {
     this.drawBackground();
     this.clock = this.registry.get('clock') as Clock;
     this.audio = this.registry.get('audio') as GameAudio;
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.quietBoss());
+    this.talk = createTalk(this.audio, () => this.clock.nowMs);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.quietBoss();
+      this.talk.hush();
+    });
     const input = this.registry.get('input') as InputManager;
     const { clientType, art } = this.setup;
     this.campaign = this.registry.get('campaign') as Campaign;
@@ -304,7 +344,8 @@ export class ShopScene extends Phaser.Scene {
   tick(dtMs: number): void {
     const gameMs = this.clock.advance(dtMs);
     const { flow, runner, day } = this;
-    if (flow?.phase === 'service') {
+    if (flow?.phase === 'service') this.teachChoice(gameMs);
+    if (flow?.phase === 'service' && !this.lesson) {
       if (runner!.activeCustomerId === null) {
         this.log!.idle(gameMs, this.shop!.customers.length > 0);
       }
@@ -321,9 +362,19 @@ export class ShopScene extends Phaser.Scene {
     if (serving && attended && this.queue.hasArrived(attended.id)) {
       const waiting = runner!.activeCustomerId === null;
       this.bubble.show(attended.product, attended.stepIndex, waiting, this.clock.nowMs);
+      // Si justo habla otro, lo dice en cuanto calle.
+      if (
+        waiting &&
+        this.orderedId !== attended.id &&
+        this.talk.mutter(clientLines(attended).order)
+      ) {
+        this.orderedId = attended.id;
+      }
     } else {
       this.bubble.hide();
     }
+
+    if (serving && !this.lesson) this.complain();
 
     if (day) {
       const { reputation, earned, goal, streak, elapsedMs, durationMs } = day;
@@ -351,8 +402,85 @@ export class ShopScene extends Phaser.Scene {
     this.drawQuake(gameMs);
     // La tienda, como en el pedo sísmico, solo se mueve de lado.
     if (this.shutterShake !== null) shakeView(this, { x: this.shutterShake, y: 0 });
+    this.playShopMusic();
     if (flow?.phase === 'results' && !this.resultsShown) this.showResults();
     this.tickTransitions(gameMs);
+  }
+
+  /** El día que se puede elegir, la primera vez que hay a quién: se para todo hasta que se cuela a uno. */
+  private teachChoice(gameMs: number): void {
+    if (this.lesson) {
+      this.lessonGuardMs = Math.max(0, this.lessonGuardMs - gameMs);
+      this.lesson.update(this.clock.nowMs);
+      return;
+    }
+    const { day, runner, launcher, setup } = this;
+    // Sin la presentación (`?intro=0`) tampoco hay explicación. Y al repetir el día ya se sabe.
+    const taughtTo = this.registry.get('choiceTaught') as string | undefined;
+    if (!setup.intro || taughtTo === this.campaign.seed) return;
+    const [attended, ...others] = this.shop!.customers;
+    const settled = others.filter(({ id }) => this.queue.hasArrived(id));
+    const ready = attended !== undefined && this.queue.hasArrived(attended.id);
+    const moment = {
+      day: this.campaign.day,
+      // Si aún viene otro andando, se le espera: la luz abarca a toda la cola.
+      waiting: ready && settled.length === others.length ? others.length : 0,
+      serving: runner!.activeCustomerId !== null || launcher!.busy,
+      busyEvent: day!.paperLeft > 0 || day!.isActive('blackout') || day!.isActive('quake'),
+    };
+    if (!isTimeToTeach(moment)) return;
+    this.registry.set('choiceTaught', this.campaign.seed);
+    this.lessonGuardMs = DAY_UI.pressGuardMs;
+    this.lesson = new ChoiceLessonView(this, DEPTH.lesson, moment.waiting, this.pansinMouth);
+    this.talk.say(pansinLine(es.day.chooseLesson));
+  }
+
+  /** De la presentación del día al último cliente. Si después hay jefe, él trae la suya. */
+  private playShopMusic(): void {
+    const playing = this.flow?.phase === 'intro' || this.flow?.phase === 'service';
+    if (playing === this.shopMusic) return;
+    this.shopMusic = playing;
+    this.audio.music(playing ? SHOP_MUSIC : null);
+  }
+
+  /** El que se harta de esperar lo dice, una sola vez. */
+  private complain(): void {
+    for (const customer of this.shop?.customers ?? []) {
+      if (customer.mood !== 'angry' || this.hurried.has(customer.id)) continue;
+      if (this.talk.mutter(clientLines(customer).hurry)) this.hurried.add(customer.id);
+    }
+  }
+
+  /** Las voces de la cola: se preparan al llegar cada uno y se oyen al irse. */
+  private connectVoices(bus: EventBus<ShopEvents & DayEvents>): void {
+    const { talk } = this;
+    bus.on('customerArrived', ({ customer }) => {
+      for (const line of Object.values(clientLines(customer))) talk.prepare(line);
+    });
+    bus.on('customerServed', ({ customer }) => talk.mutter(clientLines(customer).thanks));
+    bus.on('customerLost', ({ customer }) => talk.mutter(clientLines(customer).leaving));
+  }
+
+  /** Lo que grita Pansin durante el día. */
+  private connectPansin(bus: EventBus<ShopEvents & DayEvents>): void {
+    const { talk } = this;
+    const { robbed, dwarfsAway, clue, paperMissed, streakBroken } = es.day;
+    for (const text of [...Object.values(PANSIN_SHOUTS), paperMissed, streakBroken]) {
+      talk.prepare(pansinLine(text));
+    }
+    bus.on('eventStarted', ({ kind }) => {
+      const text = PANSIN_SHOUTS[kind];
+      if (text) talk.say(pansinLine(text));
+    });
+    bus.on('paperEnded', ({ delivered }) => {
+      if (!delivered) talk.say(pansinLine(paperMissed));
+    });
+    bus.on('dwarfsLeft', ({ clue: found, stolen }) => {
+      talk.say(pansinLine(found ? clue : stolen > 0 ? robbed(stolen) : dwarfsAway));
+    });
+    bus.on('streakChanged', ({ from, to }) => {
+      if (to < from) talk.mutter(pansinLine(streakBroken));
+    });
   }
 
   /** Lo que se mueve de una pantalla a otra sin formar parte del guion del jefe. */
@@ -527,6 +655,7 @@ export class ShopScene extends Phaser.Scene {
       attempt: this.shop?.attempt ?? null,
       ordering: this.runner?.activeCustomerId ?? null,
       bubble: this.bubble.visible,
+      teaching: this.lesson !== undefined,
       visible: this.queue.actors.length,
     };
   }
@@ -550,26 +679,29 @@ export class ShopScene extends Phaser.Scene {
       ...(steps && { steps }),
       onGuidedOrder: (step) => this.openGuidedOrder(step),
       isWaitingForTap: () => this.bubble.visible && this.runner?.activeCustomerId === null,
+      servedCount: () => this.servedCount,
       onFinished: (skipped) => this.closeStory(skipped),
     };
     this.scene.launch(StoryScene.KEY, data);
   }
 
-  private openGuidedOrder({ client, product }: GuidedStep): void {
+  private openGuidedOrder({ id, clients, product }: GuidedStep): void {
+    this.servedCount = 0;
     const { microgames } = this.setup;
     // Sin el microjuego que lo resuelve no hay pedido que guiar: la historia sigue.
     if (!availableProducts(microgames).includes(product)) {
       this.servedMs = STORY.servedPauseMs;
       return;
     }
-    const seed = `${this.campaign.seed}/historia`;
+    const seed = `${this.campaign.seed}/historia/${id}`;
     const bus = createEventBus<ShopEvents & DayEvents>();
     connectShopSounds(bus, this.audio);
+    this.connectVoices(bus);
     const shop = createShop({
       bus,
       rng: createRng(seed),
       canChooseCustomer: false,
-      clientTypes: [client],
+      clientTypes: clients,
       products: [product],
     });
     const launcher = createMicrogameLauncher({
@@ -580,11 +712,12 @@ export class ShopScene extends Phaser.Scene {
       open: (launch) => openMicrogame(this.game, launch),
       stop: () => this.game.scene.stop(MicrogameScene.KEY),
     });
-    const guided = createGuidedOrder(shop, bus);
+    const guided = createGuidedOrder(shop, bus, clients.length);
     const runner = createOrderRunner({ ...guided, bus, launcher, guardMs: SHOP_UI.startGuardMs });
     Object.assign(this, { shop, launcher, runner });
     bus.on('customerServed', ({ customer }) => {
-      this.servedMs = 0;
+      this.servedCount++;
+      if (shop.customers.length === 0) this.servedMs = 0;
       this.queue.leave(customer.id, 'served');
     });
   }
@@ -650,8 +783,10 @@ export class ShopScene extends Phaser.Scene {
     // Con `?imprevistos=todos` salen también los de otros días: es para probarlos.
     const playable =
       incidents === 'all' ? existing : unlockedOn(number, existing, UNLOCK_DAY.incidents);
+    const tempo = createTempo({ bus, ...this.plan.tempo });
     const shop = createShop({
       bus,
+      isHot: () => tempo.hot,
       rng: createRng(seed),
       canChooseCustomer: canChooseCustomer(number),
       products,
@@ -669,6 +804,7 @@ export class ShopScene extends Phaser.Scene {
     // Todos los días acaban con un jefe (GDD §6.3).
     const boss = !freePlay && this.setup.boss !== 'none';
     if (boss) this.prepareBossVoice();
+    if (boss && number === 1) this.talk.prepare(pansinLine(es.boss.missing));
     const { plan } = this;
     const { rush = plan.rush, blackouts = plan.blackouts, event } = this.setup;
     // Con `?suceso=` solo sale ese: así se prueba sin que otro lo pise.
@@ -681,7 +817,7 @@ export class ShopScene extends Phaser.Scene {
             durationMs,
             rng: createRng(`${seed}/sucesos`),
             rush: rush ?? false,
-            blackouts: blackouts ?? false,
+            blackouts: blackouts || 0,
           });
     const day = createDay({
       bus,
@@ -710,13 +846,14 @@ export class ShopScene extends Phaser.Scene {
       seed,
       difficulty,
       speed,
+      tempo: () => tempo.speed,
       isRush: () => day.isActive('rush'),
       open: (launch) => openMicrogame(this.game, launch),
       stop: () => {
         if (this.dismissing) this.dismissMicrogame();
         else this.game.scene.stop(MicrogameScene.KEY);
       },
-      report: ({ attempt, success, playedMs, durationMs: available, difficulty: level }) =>
+      report: ({ attempt, success, playedMs, durationMs: available, difficulty: level, speed }) =>
         log.step(day.elapsedMs, {
           customerId: attempt.customerId,
           step: attempt.step,
@@ -725,6 +862,7 @@ export class ShopScene extends Phaser.Scene {
           playedMs,
           durationMs: available,
           difficulty: level,
+          speed,
           dark: day.isActive('blackout'),
           shaking: day.isActive('quake'),
         }),
@@ -746,6 +884,8 @@ export class ShopScene extends Phaser.Scene {
     const paperView = new PaperView(this, DEPTH.bubble, PAPER.rolls);
     Object.assign(this, { shop, day, log, launcher, runner, flow, hud, paperView });
     connectShopSounds(bus, this.audio);
+    this.connectPansin(bus);
+    this.connectVoices(bus);
 
     bus.on('customerArrived', ({ customer }) => log.arrived(day.elapsedMs, customer));
     bus.on('customerServed', ({ customer }) => {
@@ -759,7 +899,7 @@ export class ShopScene extends Phaser.Scene {
     bus.on('moneyEarned', ({ total, speedTip, perfectTip, incidentTip }) => {
       // Donde estaba el bocadillo: encima del cliente taparía su cara contenta.
       const x = BUBBLE.x + BUBBLE.width / 2;
-      hud.float(x, 58, `+${total}`, 26);
+      hud.float(x, 58, `+${money(total)}`, 26);
       const tip = speedTip + perfectTip + incidentTip;
       if (tip > 0) hud.float(x, 82, es.day.tip(tip), 13);
     });
@@ -808,15 +948,21 @@ export class ShopScene extends Phaser.Scene {
     this.registry.set('fromStory', false);
     this.registry.set('panelGuard', false);
     if (flow.phase === 'intro') {
-      // El primer día el bote está vacío: el rescate ya lo ha contado la historia.
-      const ransom = es.day.ransom(pot, ransomPrice(this.campaign.clue));
-      const target = number === 1 ? es.day.goal(goal) : `${es.day.goal(goal)}\n${ransom}`;
+      // Pansin acaba de salir corriendo: ni aparece ni hace falta que diga dónde está.
+      const speech = fromStory ? undefined : es.day.openings[number - 1]!;
+      if (speech) this.talk.say(pansinLine(speech));
+      const { facts } = es.day;
       this.closePanel = showPansinPanel(this, DEPTH.panel, {
         title: es.day.title(number),
-        // Pansin acaba de salir corriendo: ni aparece ni hace falta que diga dónde está.
-        lines: fromStory ? [target] : [target, es.day.openings[number - 1]!],
+        facts: [
+          { value: money(goal), label: facts.goal, coin: true },
+          { value: remainingText(0, durationMs), label: facts.time },
+        ],
+        // El primer día el bote está vacío: el rescate ya lo ha contado la historia.
+        ...(number > 1 && { ransom: { pot, price: ransomPrice(this.campaign.clue) } }),
+        ...(speech && { speech }),
         action: 'open',
-        portrait: !fromStory,
+        mouth: this.pansinMouth,
       });
       if (!fromStory) this.audio.play(MOMENTS.pansinComesOut);
     }
@@ -837,6 +983,11 @@ export class ShopScene extends Phaser.Scene {
       cinematic!.showIntro(frame, this.clock.nowMs);
       shutter!.show(frame.curtain);
       this.shutterShake = frame.shake;
+      this.missing?.show(frame.missing);
+      if (frame.stage === 'missing' && !this.missed) {
+        this.missed = true;
+        this.talk.say(pansinLine(es.boss.missing));
+      }
       // Se apartó antes de que acabara la frase: que la termine.
       if (frame.talking) this.bossSays('enter');
       bossView!.setSeated(frame.seated);
@@ -898,18 +1049,23 @@ export class ShopScene extends Phaser.Scene {
     const rules = ownGame?.rules ?? cast[id].rules;
     this.cinematic = new CinematicView(this, DEPTH.panel, id, rules);
     this.shutter = new ShutterView(this, DEPTH.shutter, OPENINGS[id]);
+    // Solo se le echa en falta al primero: después ya se sabe quién viene.
+    const first = this.campaign.day === 1 && this.setup.intro;
+    if (first)
+      this.missing = new MissingView(this, DEPTH.client + 0.5, DEPTH.bubble, this.pansinMouth);
     const enterVoice = speechSound(id, cast[id].enter, 'tranquilo');
     this.bossIntro = createBossIntro(
       OPENINGS[id],
       DAY_UI.pressGuardMs,
       readingMs(cast[id].enter, enterVoice.totalS * 1000),
+      first,
     );
 
     bus.on('pieceEaten', () => bossView.quirk());
     bus.on('bossEnded', ({ completed, coins, pieces, total }) => {
       const { x, y } = (this.bossGame ?? bossView).paymentAt;
       if (coins > 0) {
-        this.hud!.float(x, y, `+${coins}`, 30);
+        this.hud!.float(x, y, `+${money(coins)}`, 30);
         this.audio.play(MOMENTS.coins);
       }
       this.day!.finishBoss({ coins, pieces, total });
@@ -937,7 +1093,7 @@ export class ShopScene extends Phaser.Scene {
       speed: this.setup.speed,
       playSound: (name) => {
         // Como en los microjuegos: así las pruebas cazan los que estén mal escritos.
-        if (definition.sounds.includes(name)) this.audio.play(name);
+        if (definition.sounds.includes(name)) this.audio.play(name, 0, 'action');
         else console.error(`El juego de ${this.bossId} no declara el sonido "${name}"`);
       },
     });
@@ -961,7 +1117,7 @@ export class ShopScene extends Phaser.Scene {
       zone: 'boss',
       open: (launch) => openMicrogame(this.game, launch),
       stop: () => this.dismissMicrogame(),
-      report: ({ attempt, success, playedMs, durationMs, difficulty: level }) =>
+      report: ({ attempt, success, playedMs, durationMs, difficulty: level, speed }) =>
         this.log!.step(this.day!.elapsedMs + BOSS.durationMs - boss.leftMs, {
           customerId: attempt.customerId,
           step: attempt.step,
@@ -970,6 +1126,7 @@ export class ShopScene extends Phaser.Scene {
           playedMs,
           durationMs,
           difficulty: level,
+          speed,
         }),
     });
     this.boss = boss;
@@ -1005,6 +1162,7 @@ export class ShopScene extends Phaser.Scene {
       steps: endingSteps(endingFor(pot, clue), pot, ransomPrice(clue)),
       onGuidedOrder: () => {},
       isWaitingForTap: () => false,
+      servedCount: () => 0,
       onFinished: () => {
         this.inStory = false;
         this.audio.cut();
@@ -1021,10 +1179,14 @@ export class ShopScene extends Phaser.Scene {
   private showWeekOver(confirming = false): void {
     const { pot, clue } = this.campaign;
     const { title, text } = es.day.endings[endingFor(pot, clue)];
+    if (!confirming) this.talk.say(pansinLine(text));
     this.closePanel = showPansinPanel(this, DEPTH.panel, {
       title,
-      lines: confirming ? [es.save.confirm] : [text, es.day.ransom(pot, ransomPrice(clue))],
+      facts: [],
+      ransom: { pot, price: ransomPrice(clue) },
+      speech: confirming ? es.save.confirm : text,
       action: confirming ? 'confirm' : 'restart',
+      mouth: this.pansinMouth,
     });
   }
 
@@ -1045,13 +1207,18 @@ export class ShopScene extends Phaser.Scene {
       summary,
       clue: campaign.clue || summary.clue,
       bossName: es.boss.cast[this.bossId].summary,
+      mouth: this.pansinMouth,
       ...(import.meta.env.DEV && { report: log!.text(summary) }),
       canPress: () => flow!.canPress,
       onRepeat: () => goOn(repeatDay(campaign), campaign),
       onNext: () => goOn(nextDay(campaign, summary)),
     };
-    if (data.report) console.log(data.report);
+    if (data.report) {
+      console.log(data.report);
+      saveReport(data.report);
+    }
     this.scene.launch('results', data);
+    this.talk.say(pansinLine(verdict(summary)));
   }
 
   private askRestart(confirming: boolean): void {
@@ -1077,7 +1244,8 @@ export class ShopScene extends Phaser.Scene {
       const attended = this.shop?.customers[0];
       if (!attended || isInside(position, SKIP_BUTTON) || !this.queue.hasArrived(attended.id))
         return;
-      if (isInside(position, slotRect(0)) || isInside(position, BUBBLE)) this.runner!.start();
+      const touched = isInside(position, slotRect(0)) || isInside(position, BUBBLE);
+      if (touched && this.runner!.start()) this.audio.play(MOMENTS.takeOrder);
       return;
     }
     if (isWeekOver(this.campaign)) {
@@ -1121,6 +1289,7 @@ export class ShopScene extends Phaser.Scene {
     if (day!.paperLeft > 0 && this.runner!.activeCustomerId === null && !this.launcher!.busy) {
       if (paperView!.throwAt(position)) {
         day!.throwPaper();
+        this.audio.play(MOMENTS.throwPaper);
         return;
       }
     }
@@ -1128,11 +1297,24 @@ export class ShopScene extends Phaser.Scene {
     const attended = customers[0];
     if (!attended) return;
     if (isInside(position, slotRect(0)) || isInside(position, BUBBLE)) {
-      if (this.queue.hasArrived(attended.id)) this.runner!.start();
+      // Mientras lo explica, solo vale colar a otro.
+      if (this.lesson) return;
+      if (this.queue.hasArrived(attended.id) && this.runner!.start()) {
+        this.audio.play(MOMENTS.takeOrder);
+      }
       return;
     }
+    if (this.lesson && this.lessonGuardMs > 0) return;
     const chosen = customers.find((_, slot) => slot > 0 && isInside(position, slotRect(slot)));
-    if (chosen && !this.runner!.choose(chosen.id)) this.queue.refuse(chosen.id);
+    if (!chosen) return;
+    if (this.runner!.choose(chosen.id)) {
+      this.audio.play(MOMENTS.chooseCustomer);
+      this.lesson?.destroy();
+      this.lesson = undefined;
+    } else {
+      this.queue.refuse(chosen.id);
+      this.audio.play(MOMENTS.refuse);
+    }
   }
 
   /** Pared y mostrador llegan hasta el ancho máximo, para cubrir las extensiones laterales. */

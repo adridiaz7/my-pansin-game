@@ -16,7 +16,7 @@ import { es } from '../i18n/es';
 import type { Storage } from '../platform/storage';
 import { isInside, type Rect } from '../ui/coords';
 import type { Campaign } from '../ui/day/campaign';
-import { drawBox, inkText } from '../ui/day/panelParts';
+import { drawBox, inkText, signText } from '../ui/day/panelParts';
 import type { InputManager } from '../ui/InputManager';
 import {
   createMenuFlow,
@@ -27,6 +27,9 @@ import {
 import {
   CONFIRM_BUTTONS,
   SETTINGS_BUTTONS,
+  SHOE_BUTTON,
+  SHOE_MOUTH,
+  SHOE_TAG,
   signItems,
   signRects,
   type SignId,
@@ -39,16 +42,23 @@ import type { GameSave } from '../ui/save/gameSave';
 import { anocheFrame, anocheSounds } from '../ui/story/anoche';
 import { ART } from '../ui/story/anocheLayout';
 import { AnocheView } from '../ui/story/AnocheView';
+import { drawSkipIcon, placeControls } from '../ui/story/controls';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
 import { STORY_STEPS } from '../ui/story/storySteps';
 import { addText } from '../ui/text';
+import { TEXT } from '../ui/fonts';
 
 export const ANOCHE_SEEN_KEY = 'pansin.anoche.seen';
 /** Tras «Toca», la calle sale del negro en esto. */
 const REVEAL_MS = 300;
 const LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
 const QUESTION_BOX: Rect = { x: 300, y: 170, width: 540, height: 110 };
-const SETTINGS_TITLE: Rect = { x: 440, y: 150, width: 240, height: 56 };
+const SETTINGS_TITLE: Rect = { x: 370, y: 150, width: 220, height: 56 };
+/** Lo que tardan los ajustes en salir del zapato. */
+const POP_MS = 320;
+/** De vez en cuando el zapato da un brinco: que se vea que se toca. */
+const HOP = { everyMs: 4200, ms: 420, px: 12 };
+const LACE = 0xf7dcc0;
 
 export class MenuScene extends Phaser.Scene {
   static readonly KEY = 'menu';
@@ -60,10 +70,14 @@ export class MenuScene extends Phaser.Scene {
   private street!: AnocheView;
   private title!: TitleView;
   private black!: Phaser.GameObjects.Container;
-  private skip!: Phaser.GameObjects.Container;
+  private skip!: Phaser.GameObjects.Graphics;
   private dawn!: Phaser.GameObjects.Graphics;
   private fade!: Phaser.GameObjects.Graphics;
   private panel: Phaser.GameObjects.GameObject[] = [];
+  /** Los ajustes que salen del zapato, sus cordones y él mismo, por encima de la sombra. */
+  private popping: { signs: Phaser.GameObjects.Container[]; laces: Phaser.GameObjects.Graphics }[] =
+    [];
+  private shoeTag!: Phaser.GameObjects.Container;
   /** Qué panel hay dibujado, para no rehacerlo cada fotograma. */
   private panelKey = '';
   /** Si se llegó a la calle desde el negro de «Toca». */
@@ -88,6 +102,7 @@ export class MenuScene extends Phaser.Scene {
     const seed = (this.registry.get('campaign') as Campaign).seed;
     this.noises = createPansinNoises(createRng(`${seed}/menu`));
     this.panel = [];
+    this.popping = [];
     this.panelKey = '';
     this.fromBlack = this.dawning = false;
     this.build(saved);
@@ -100,6 +115,7 @@ export class MenuScene extends Phaser.Scene {
     ];
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       for (const off of offs) off();
+      placeControls(this, undefined);
     });
     this.draw();
   }
@@ -171,6 +187,7 @@ export class MenuScene extends Phaser.Scene {
     if (phase === 'anoche') rects.push(['skip', SKIP_BUTTON]);
     if (phase === 'menu') {
       signRects(this.signs.length).forEach((rect, i) => rects.push([this.signs[i]!, rect]));
+      rects.push(['settings', SHOE_BUTTON]);
     }
     if (phase === 'confirm') {
       rects.push(...(Object.entries(CONFIRM_BUTTONS) as [MenuButton, Rect][]));
@@ -206,7 +223,7 @@ export class MenuScene extends Phaser.Scene {
 
   /** La intro, sin el «Toca» ni «Anoche», que ya han salido aquí. */
   private startStory(): void {
-    const from = STORY_STEPS.findIndex(({ id }) => id === 'negro');
+    const from = STORY_STEPS.findIndex(({ id }) => id === 'entrada');
     this.registry.set('introSteps', STORY_STEPS.slice(from));
     this.registry.set('storyPending', true);
     this.openShop();
@@ -226,7 +243,7 @@ export class MenuScene extends Phaser.Scene {
         .fillStyle(color)
         .fillRect(LEFT - 24, -24, MAX_GAME_WIDTH + 48, GAME_HEIGHT + 48);
     this.street = new AnocheView(this);
-    this.dawn = cover(0xf29a5c).setBlendMode(Phaser.BlendModes.SCREEN);
+    this.dawn = cover(MENU.dawnColor).setBlendMode(Phaser.BlendModes.SCREEN);
     const rects = signRects(this.signs.length);
     const label = (id: SignId): string => {
       if (id === 'continue') {
@@ -235,29 +252,29 @@ export class MenuScene extends Phaser.Scene {
       }
       if (id === 'newGame') return es.save.newGame;
       if (id === 'story') return es.menu.story;
-      return id === 'settings' ? es.menu.settings : es.menu.infinite;
+      return es.menu.infinite;
     };
     this.title = new TitleView(
       this,
       this.signs.map((id, i) => ({ id, label: label(id), rect: rects[i]! })),
     );
-    const back = this.add.graphics();
-    drawBox(back, SKIP_BUTTON, COLORS.button);
-    this.skip = this.add.container(0, 0, [
-      back,
-      inkText(
+    const tag = this.add.graphics();
+    drawBox(tag, SHOE_TAG, COLORS.bubble, 9);
+    this.shoeTag = this.add.container(0, 0, [
+      tag,
+      signText(
         this,
-        SKIP_BUTTON.x + SKIP_BUTTON.width / 2,
-        SKIP_BUTTON.y + SKIP_BUTTON.height / 2,
-        es.story.skip,
+        SHOE_TAG.x + SHOE_TAG.width / 2,
+        SHOE_TAG.y + SHOE_TAG.height / 2,
+        es.menu.settings,
         17,
       ),
     ]);
+    this.skip = drawSkipIcon(this, 'top');
     this.black = this.add.container(0, 0, [
       cover(COLORS.outline),
       addText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, es.story.tap, {
-        fontFamily: 'monospace',
-        fontStyle: 'bold',
+        ...TEXT,
         fontSize: '20px',
         color: COLORS.text,
       }).setOrigin(0.5),
@@ -279,6 +296,7 @@ export class MenuScene extends Phaser.Scene {
       this.street.show({
         ...still,
         ms: dropMs,
+        shoe: still.shoe && { ...still.shoe, y: still.shoe.y - this.shoeHop() },
         windowShake: shake,
         pansin: { ...still.pansin, hunch },
         words: [...words, ...flush],
@@ -286,15 +304,59 @@ export class MenuScene extends Phaser.Scene {
     }
     this.street.container.setPosition(title?.shake.x ?? 0, title?.shake.y ?? 0);
     this.title.show(title, wobbleMs === null ? null : { ms: wobbleMs, lasts: MENU.wobbleMs });
+    // Con el sol, el título se va hacia arriba y deja la calle libre: la entrada empieza en ella.
+    const leaving = Phaser.Math.Clamp((phaseMs - MENU.dawnMs) / MENU.fadeMs, 0, 1);
+    if (phase === 'dawn') this.title.lift(leaving ** 2 * GAME_HEIGHT * 1.3);
     this.black.setVisible(phase === 'toca');
+    this.shoeTag.setVisible(phase === 'menu');
     this.skip.setVisible(phase === 'anoche');
+    placeControls(this, phase === 'anoche' ? 'top' : undefined);
 
     const sunrise = phase === 'dawn' ? Math.min(1, phaseMs / MENU.dawnMs) : 0;
-    this.dawn.setAlpha(sunrise * 0.75);
-    const toBlack = phase === 'dawn' ? (phaseMs - MENU.dawnMs) / MENU.fadeMs : 0;
+    this.dawn.setAlpha(sunrise * MENU.dawnAlpha);
     const reveal = this.fromBlack && phase === 'drop' ? 1 - dropMs / REVEAL_MS : 0;
-    this.fade.setAlpha(Phaser.Math.Clamp(Math.max(toBlack, reveal), 0, 1));
+    this.fade.setAlpha(Phaser.Math.Clamp(reveal, 0, 1));
     this.drawPanel();
+    this.popSettings();
+  }
+
+  /** Cuánto se levanta el zapato ahora. */
+  private shoeHop(): number {
+    const { phase, phaseMs } = this.flow;
+    if (phase !== 'menu') return 0;
+    const since = (phaseMs % HOP.everyMs) - (HOP.everyMs - HOP.ms);
+    // Dos brincos, el segundo más bajo.
+    const jump = Math.abs(Math.sin((since / HOP.ms) * Math.PI * 2));
+    return since < 0 ? 0 : jump * HOP.px * (since < HOP.ms / 2 ? 1 : 0.5);
+  }
+
+  /** Los carteles salen de la boca del zapato, creciendo, y se quedan atados a ella. */
+  private popSettings(): void {
+    for (const { signs, laces } of this.popping) {
+      const t = Phaser.Math.Easing.Back.Out(Math.min(1, this.flow.phaseMs / POP_MS), 1.4);
+      laces.clear();
+      for (const sign of signs) {
+        const { x, y } = sign.getData('at') as { x: number; y: number };
+        sign
+          .setPosition(
+            Phaser.Math.Linear(SHOE_MOUTH.x, x, t),
+            Phaser.Math.Linear(SHOE_MOUTH.y, y, t),
+          )
+          .setScale(Math.max(0.05, t));
+        const end = { x: sign.x, y: sign.y + (sign.getData('bottom') as number) * t };
+        const curve = new Phaser.Curves.QuadraticBezier(
+          new Phaser.Math.Vector2(SHOE_MOUTH.x, SHOE_MOUTH.y),
+          new Phaser.Math.Vector2((SHOE_MOUTH.x + end.x * 2) / 3, SHOE_MOUTH.y - 8),
+          new Phaser.Math.Vector2(end.x, end.y),
+        );
+        for (const [width, color] of [
+          [8, COLORS.ink],
+          [4, LACE],
+        ] as const) {
+          laces.lineStyle(width, color).strokePoints(curve.getPoints(20));
+        }
+      }
+    }
   }
 
   /** La confirmación de «Partida nueva» y los ajustes, sobre la calle oscurecida. */
@@ -305,12 +367,14 @@ export class MenuScene extends Phaser.Scene {
     this.panelKey = key;
     for (const object of this.panel) object.destroy();
     this.panel = [];
+    this.popping = [];
     if (!key) return;
 
     const shade = this.add
       .graphics()
       .fillStyle(COLORS.outline, 0.72)
       .fillRect(LEFT, 0, MAX_GAME_WIDTH, GAME_HEIGHT);
+    const laces = this.add.graphics();
     const heading = key === 'confirm' ? QUESTION_BOX : SETTINGS_TITLE;
     const back = this.add.graphics();
     drawBox(back, heading, COLORS.bubble);
@@ -341,7 +405,16 @@ export class MenuScene extends Phaser.Scene {
             createSign(this, ART.signs.wavy, replay, es.menu.replay, 19),
             createSign(this, ART.signs.small, leave, es.menu.back, 17),
           ];
-    this.panel = [shade, ...buttons, back, text];
+    this.panel = [shade, laces, ...buttons, back, text];
+    if (key === 'settings') {
+      const rects = [sound, replay, leave];
+      buttons.forEach((sign, i) => {
+        sign.setData({ at: { x: sign.x, y: sign.y }, bottom: rects[i]!.height + 40 });
+      });
+      this.popping = [{ signs: buttons, laces }];
+      const shoe = anocheFrame(ANOCHE.at.end).shoe!;
+      this.panel.push(this.add.image(shoe.x, shoe.y, ART.shoe).setOrigin(0.5, 1).setScale(0.5));
+    }
     // El fundido, siempre por encima.
     this.children.bringToTop(this.fade);
   }

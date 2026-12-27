@@ -53,6 +53,6 @@ En `assets/`, generados con `tools/comic.mjs` desde `ref/objetos` (imágenes de 
 
 Por código: la cara, el contorno de tinta de la masa (se repasa para que no adelgace al estirarla) y la
 silueta a trazos (ambos calcados del borde de `masa.webp`), las mangas que llegan hasta arriba, la harina y
-las estrellas. `destroy()` retira también las dos texturas. Sin sonidos todavía.
+las estrellas. `destroy()` retira también las dos texturas. Suena cada golpe.
 
 La imagen original de la masa es pequeña: el archivo sale ampliado ×1,73.

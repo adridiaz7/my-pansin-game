@@ -5,6 +5,8 @@ import runUrl from './assets/saltar_decidida.webp';
 import scaredUrl from './assets/saltar_asustada.webp';
 import dizzyUrl from './assets/saltar_ko.webp';
 import happyUrl from './assets/saltar_feliz.webp';
+import { Stamps } from '../stamps';
+import puddleUrl from './assets/saltar_charco.webp';
 import shoeUrl from './assets/saltar_zapatilla.webp';
 import wheelUrl from './assets/saltar_rueda.webp';
 import saddleUrl from './assets/saltar_sillin.webp';
@@ -20,6 +22,7 @@ const ART = {
   dizzy: 'saltar-ko',
   happy: 'saltar-feliz',
   shoe: 'saltar-zapatilla',
+  puddle: 'saltar-charco',
   wheel: 'saltar-rueda',
   saddle: 'saltar-sillin',
 };
@@ -30,9 +33,8 @@ const FLOOR = 0x7a5436;
 const FLOOR_EDGE = 0xddb66c;
 const SEAM = 0x4f3220;
 /** Los charcos: marrón con brillo claro, para que canten sobre el suelo. */
-const POO = 0x4a2a0e;
-const POO_LIGHT = 0x8a5a1e;
-const POO_SHINE = 0xe0c060;
+const POO = 0x5e3416;
+const POO_LIGHT = 0x96602e;
 const STINK = 0x8fae5a;
 const STAR = 0xe0c060;
 const INK_WIDTH = 4;
@@ -84,6 +86,7 @@ export function preloadRun(scene: Phaser.Scene): void {
   scene.load.image(ART.dizzy, dizzyUrl);
   scene.load.image(ART.happy, happyUrl);
   scene.load.image(ART.shoe, shoeUrl);
+  scene.load.image(ART.puddle, puddleUrl);
   scene.load.image(ART.wheel, wheelUrl);
   scene.load.image(ART.saddle, saddleUrl);
 }
@@ -93,6 +96,8 @@ export class RunView {
   private readonly floorY: number;
   private readonly feetX: number;
   private readonly ground: Phaser.GameObjects.Graphics;
+  private readonly mud: Stamps;
+  /** Lo que se mueve en los charcos: burbujas y tufo. */
   private readonly puddles: Phaser.GameObjects.Graphics;
   private readonly wheel: Phaser.GameObjects.Container;
   private readonly tyre: Phaser.GameObjects.Image;
@@ -110,7 +115,7 @@ export class RunView {
   private readonly effects: Phaser.GameObjects.Graphics;
   private readonly lives: Phaser.GameObjects.Image[];
   /** Lo que se crea al terminar. */
-  private readonly extras: Phaser.GameObjects.Graphics[] = [];
+  private readonly extras: (Phaser.GameObjects.Graphics | Phaser.GameObjects.Image)[] = [];
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -120,6 +125,7 @@ export class RunView {
     this.floorY = area.bottom - FLOOR_UP * this.scale;
     this.feetX = area.x + FEET_X;
     this.ground = scene.add.graphics();
+    this.mud = new Stamps(scene);
     this.puddles = scene.add.graphics();
     const { radius, saddle } = WHEEL;
     this.tyre = scene.add.image(0, -radius, ART.wheel).setDisplaySize(radius * 2, radius * 2);
@@ -210,6 +216,7 @@ export class RunView {
   destroy(): void {
     const objects = [
       this.ground,
+      this.mud.layer,
       this.puddles,
       this.wheel,
       this.legs,
@@ -248,6 +255,7 @@ export class RunView {
 
   private drawPuddles(run: Run, distance: number): void {
     const g = this.puddles.clear();
+    this.mud.clear();
     const [min, max] = [this.area.x + 6 + SPILL * 2, this.area.right - 6 - SPILL * 2];
     for (const puddle of run.puddles) {
       const from = this.feetX + run.distanceAt(puddle.atMs) - distance;
@@ -269,18 +277,7 @@ export class RunView {
     const width = right - left + SPILL * 2;
     const middle = (left + right) / 2;
     const y = this.floorY + 8;
-    const blobs = [
-      [0, 0, width, 34],
-      [-width * 0.34, -5, width * 0.42, 27],
-      [width * 0.3, -3, width * 0.46, 30],
-    ] as const;
-    // Primero toda la tinta y luego el relleno: así las manchas forman un solo charco.
-    for (const [dx, dy, w, h] of blobs) {
-      g.fillStyle(COLORS.ink).fillEllipse(middle + dx, y + dy, w + 8, h + 8);
-    }
-    for (const [dx, dy, w, h] of blobs) g.fillStyle(POO).fillEllipse(middle + dx, y + dy, w, h);
-    g.fillStyle(POO_LIGHT).fillEllipse(middle - width * 0.08, y - 4, width * 0.6, 14);
-    g.fillStyle(POO_SHINE, 0.9).fillEllipse(middle - width * 0.2, y - 8, width * 0.18, 5);
+    this.mud.put(ART.puddle, middle, y - 2, width + 12, 48);
     // Burbujas que crecen y revientan.
     for (let i = 0; i < 3; i++) {
       const life = (timeMs / 620 + i * 0.37) % 1;
@@ -565,13 +562,9 @@ export class RunView {
     });
 
     // El charco que se la traga, por delante de la cabeza.
-    const pool = this.scene.add.graphics().setPosition(headX, this.floorY + 6);
-    pool.fillStyle(COLORS.ink).fillEllipse(0, 0, 170, 40);
-    pool.fillStyle(POO).fillEllipse(0, 0, 162, 32);
-    pool.fillStyle(POO_LIGHT).fillEllipse(-20, -5, 80, 12);
-    pool.setScale(0.5);
+    const pool = this.scene.add.image(headX, this.floorY + 6, ART.puddle).setScale(0.17);
     this.extras.push(pool);
-    this.scene.tweens.add({ targets: pool, scale: 1, duration: 300, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: pool, scale: 0.35, duration: 300, ease: 'Back.easeOut' });
 
     for (let i = 0; i < 12; i++) {
       const drop = this.scene.add.graphics().setPosition(headX, this.floorY - 6);

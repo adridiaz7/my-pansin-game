@@ -49,7 +49,7 @@ Si al subir `speed` no dan tiempo las monedas (1,2 s para leer y 0,9 s por moned
 Imágenes propias en `assets/`, que salen de las fichas `tools/objetos/cobrar_*.mjs` con
 `node tools/comic.mjs --objeto=<nombre> src/microgames/cobrar/assets`.
 
-La mano con el billete, las tres monedas, el botón y la bandeja. Las caras de las monedas y el visor van por código.
+La mano con el billete, las tres monedas, el botón, la bandeja y el guante que enseña. Las caras de las monedas y el visor van por código.
 
 ## Archivos
 

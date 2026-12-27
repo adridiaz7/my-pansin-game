@@ -15,13 +15,13 @@ export const cortar: MicrogameDefinition = {
   usesActionButton: false,
   needsFullWidth: true,
   variants: VARIANTS.length,
-  sounds: [],
+  sounds: ['corte', 'error'],
   products: ['pan_rebanadas'],
   baseDurationMs: 4000,
 
   preload: preloadLoaf,
 
-  create({ scene, difficulty, variant, durationMs, rng, input, area }) {
+  create({ scene, difficulty, variant, durationMs, rng, input, area, playSound }) {
     const { width, height } = area;
     const loaf = createLoaf({ difficulty, variant, durationMs, rng, width, height });
     const view = new LoafView(scene, area, loaf, VARIANTS[variant]!.hops);
@@ -32,10 +32,17 @@ export const cortar: MicrogameDefinition = {
     let timeMs = 0;
     let started = false;
     let ended = false;
+    let cuts = 0;
+    let mistakes = 0;
 
     const local = ({ x, y }: Point): Point => ({ x: x - area.x, y: y - area.y });
     const refresh = () => {
       if (ended) return;
+      const cut = loaf.marks.filter((mark) => mark.cut).length;
+      if (cut > cuts) playSound('corte');
+      if (loaf.mistakes > mistakes) playSound('error');
+      cuts = cut;
+      mistakes = loaf.mistakes;
       if (!loaf.result) return view.draw(loaf, timeMs);
       ended = true;
       view.finish(loaf, loaf.result.success);

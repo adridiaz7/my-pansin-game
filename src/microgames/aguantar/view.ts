@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
+import { createWall, loadWall } from '../wall';
 import type { Door } from './logic';
 import doorUrl from './assets/aguantar_puerta.webp';
 import pansinUrl from './assets/aguantar_pansin.webp';
@@ -7,15 +8,17 @@ import throneUrl from './assets/aguantar_trono.webp';
 import fingersUrl from './assets/aguantar_dedos.webp';
 import cloudUrl from './assets/aguantar_nube.webp';
 import handUrl from './assets/aguantar_mano.webp';
+import frameUrl from './assets/aguantar_marco.webp';
+import portraitUrl from './assets/aguantar_cuadro.webp';
+import rollUrl from './assets/aguantar_rollo.webp';
+import boltUrl from './assets/aguantar_pestillo.webp';
 
 /**
- * Dibujo de "¡Aguanta!": la puerta, Pansin, sus dedos, las manos y las nubes son imágenes; la pared y el
- * pestillo, por código. Lee el estado de la lógica y lo pinta: aquí no se decide nada.
+ * Dibujo de "¡Aguanta!": todo son imágenes menos el zócalo, la luz del baño y la barra del pestillo. Lee el estado de la lógica y lo pinta: aquí no se decide nada.
  */
 
 type Graphics = Phaser.GameObjects.Graphics;
 type Image = Phaser.GameObjects.Image;
-type Point = Phaser.Math.Vector2;
 
 const ART = {
   door: 'aguantar-puerta',
@@ -24,23 +27,34 @@ const ART = {
   fingers: 'aguantar-dedos',
   cloud: 'aguantar-nube',
   hand: 'aguantar-mano',
+  frame: 'aguantar-marco',
+  portrait: 'aguantar-cuadro',
+  roll: 'aguantar-rollo',
+  bolt: 'aguantar-pestillo',
 };
 
 const INK = 6;
-const WALL = 0xb9825a;
-const WALL_STRIPE = 0xa9714c;
+const WALL = 0xd09a70;
 const WAINSCOT = 0x7a4a30;
-const FRAME = 0xddb66c;
 const WOOD_EDGE = 0x5a3018;
 /** Hoja vista por detrás: el mismo dibujo, oscurecido. */
 const BACK_TINT = 0xa08878;
 const INSIDE = { dark: 0x3c4a20, glow: 0x8fae3a, light: 0xc8dc6a };
-const SLEEVE = 0xf7f0e0;
 const WHITE = 0xfffaf0;
-const METAL = { light: 0xd8d0c0, dark: 0x7c7876 };
+const METAL = 0x8a8078;
 const ALERT = 0xb04a34;
 const STAR = 0xf2d46a;
 
+/** Trozos del dibujo del marco y del pestillo, en partes de su tamaño: x, y, ancho y alto. */
+const PIECES = {
+  leftPost: [0.045, 0.13, 0.145, 0.87],
+  rightPost: [0.82, 0.13, 0.13, 0.87],
+  lintel: [0, 0, 1, 0.13],
+  bolt: [0, 0, 0.74, 1],
+  keeper: [0.75, 0, 0.25, 1],
+} as const;
+/** Grosor del marco. */
+const POST = 22;
 /** Ancho del hueco y margen hasta el borde superior de la zona. */
 const DOORWAY = { width: 230, top: 32, floor: 20 };
 /** Cuánto recorre el canto libre al abrirse, como parte del ancho de la puerta. */
@@ -65,12 +79,17 @@ const DOOR_SLICES = [
 const PANSIN_EYE = { x: 0.71, y: 0.265 };
 
 export function preloadDoor(scene: Phaser.Scene): void {
+  loadWall(scene, 'paper');
   scene.load.image(ART.door, doorUrl);
   scene.load.image(ART.pansin, pansinUrl);
   scene.load.image(ART.throne, throneUrl);
   scene.load.image(ART.fingers, fingersUrl);
   scene.load.image(ART.cloud, cloudUrl);
   scene.load.image(ART.hand, handUrl);
+  scene.load.image(ART.frame, frameUrl);
+  scene.load.image(ART.portrait, portraitUrl);
+  scene.load.image(ART.roll, rollUrl);
+  scene.load.image(ART.bolt, boltUrl);
 }
 
 export class DoorView {
@@ -85,6 +104,8 @@ export class DoorView {
   private readonly leaf: Phaser.GameObjects.Container;
   /** El canto de la hoja y el soporte del pestillo. */
   private readonly door: Graphics;
+  /** El pestillo, que va con la puerta. */
+  private readonly bolt: Image;
   private readonly fingers: Image;
   private readonly clouds: Phaser.GameObjects.Container;
   private cloudsUsed = 0;
@@ -115,10 +136,17 @@ export class DoorView {
     this.inside = this.graphics();
     this.pansin = this.image(ART.pansin);
     this.sweat = this.graphics();
+    const { width, height, left, floor } = this;
+    const { top } = DOORWAY;
+    const hole = { x: left, y: top, width: DOORWAY.width, height: floor - top };
+    const room = { paper: 'paper', tint: WALL, width, height, floorY: floor, hole } as const;
+    this.root.add(createWall(scene, room));
     const wall = this.graphics();
+    this.hangDecor();
     this.leaf = scene.add.container(this.left, DOORWAY.top, this.doorSlices());
     this.root.add(this.leaf);
     this.door = this.graphics();
+    this.bolt = this.piece(ART.bolt, 'bolt').setDisplaySize(56, 36);
     this.fingers = this.image(ART.fingers).setOrigin(1, 0);
     this.clouds = scene.add.container();
     this.root.add(this.clouds);
@@ -177,6 +205,42 @@ export class DoorView {
     return image;
   }
 
+  /** Un trozo de un dibujo. */
+  private piece(key: string, name: keyof typeof PIECES): Image {
+    const texture = this.scene.textures.get(key);
+    if (!texture.has(name)) {
+      const { width, height } = texture.getSourceImage();
+      const [x, y, w, h] = PIECES[name];
+      texture.add(name, 0, x * width, y * height, w * width, h * height);
+    }
+    return this.image(key).setFrame(name);
+  }
+
+  /** El marco, por trozos para que siga igual de fino, y lo que cuelga de la pared. */
+  private hangDecor(): void {
+    const { left, floor } = this;
+    const { top, width } = DOORWAY;
+    const right = left + width;
+    this.image(ART.portrait).setPosition(Math.max(72, left - 130), 100);
+    this.image(ART.roll).setPosition(right + 150, 140);
+    const tall = floor - top;
+    this.piece(ART.frame, 'leftPost')
+      .setOrigin(1, 0)
+      .setPosition(left + 1, top)
+      .setDisplaySize(POST, tall);
+    this.piece(ART.frame, 'rightPost')
+      .setOrigin(0, 0)
+      .setPosition(right - 1, top)
+      .setDisplaySize(POST, tall);
+    this.piece(ART.frame, 'lintel')
+      .setOrigin(0.5, 1)
+      .setPosition(left + width / 2, top + 1)
+      .setDisplaySize(width + POST * 2 + 14, 24);
+    this.piece(ART.bolt, 'keeper')
+      .setPosition(right + 28, this.boltY())
+      .setDisplaySize(24, 42);
+  }
+
   private doorSlices(): Image[] {
     const texture = this.scene.textures.get(ART.door);
     const { width, height } = texture.getSourceImage();
@@ -228,64 +292,14 @@ export class DoorView {
   private paintWall(g: Graphics): void {
     const { width, height, left, floor } = this;
     const right = left + DOORWAY.width;
-    const { top } = DOORWAY;
-    // La pared rodea el hueco sin taparlo: cuatro trozos.
-    const pieces = [
-      [4, 4, left - 4, height - 8],
-      [right, 4, width - 4 - right, height - 8],
-      [left, 4, DOORWAY.width, top - 4],
-      [left, floor, DOORWAY.width, height - 4 - floor],
-    ] as const;
-    g.fillStyle(WALL);
-    for (const [x, y, w, h] of pieces) g.fillRect(x, y, w, h);
-    g.fillStyle(WALL_STRIPE);
-    for (let x = 34; x < width - 30; x += 58) {
-      if (x + 18 > left - 16 && x < right + 16) continue;
-      g.fillRect(x, 8, 18, floor - 92);
-    }
     g.fillStyle(WAINSCOT);
-    g.fillRect(4, floor - 84, left - 4, height - 4 - (floor - 84));
-    g.fillRect(right, floor - 84, width - 4 - right, height - 4 - (floor - 84));
-    g.fillRect(left, floor, DOORWAY.width, height - 4 - floor);
+    g.fillRect(4, floor - 84, left - 4, 84);
+    g.fillRect(right, floor - 84, width - 4 - right, 84);
     g.lineStyle(4, COLORS.ink);
     g.lineBetween(4, floor - 84, left, floor - 84);
     g.lineBetween(right, floor - 84, width - 4, floor - 84);
     g.lineBetween(4, floor, width - 4, floor);
-    this.paintPaperRoll(g, right + 150, 120);
-    this.paintPortrait(g, Math.max(72, left - 130), 100);
-    // Marco.
-    for (const [x, y, w, h] of [
-      [left - 18, top - 18, 18, floor - top + 18],
-      [right, top - 18, 18, floor - top + 18],
-      [left - 18, top - 18, DOORWAY.width + 36, 18],
-    ] as const) {
-      g.fillStyle(FRAME).fillRect(x, y, w, h);
-      g.lineStyle(4, COLORS.ink).strokeRect(x, y, w, h);
-    }
-    // La hembra del pestillo, en el marco.
-    g.fillStyle(METAL.dark).fillRoundedRect(right + 14, this.boltY() - 16, 34, 32, 6);
-    g.lineStyle(4, COLORS.ink).strokeRoundedRect(right + 14, this.boltY() - 16, 34, 32, 6);
     g.lineStyle(INK, COLORS.ink).strokeRoundedRect(4, 4, width - 8, height - 8, 18);
-  }
-
-  private paintPaperRoll(g: Graphics, x: number, y: number): void {
-    g.fillStyle(WHITE).fillRect(x - 26, y, 52, 70);
-    g.lineStyle(4, COLORS.ink).strokeRect(x - 26, y, 52, 70);
-    for (let row = y + 46; row < y + 70; row += 12) g.lineBetween(x - 26, row, x + 26, row);
-    g.fillStyle(WHITE).fillEllipse(x, y, 66, 46).strokeEllipse(x, y, 66, 46);
-    g.fillStyle(WAINSCOT).fillEllipse(x, y, 22, 16).strokeEllipse(x, y, 22, 16);
-  }
-
-  /** Un cuadrito de un pan, para que se note de quién es la casa. */
-  private paintPortrait(g: Graphics, x: number, y: number): void {
-    g.fillStyle(FRAME).fillRect(x - 46, y - 36, 92, 72);
-    g.fillStyle(SLEEVE).fillRect(x - 36, y - 26, 72, 52);
-    g.lineStyle(4, COLORS.ink).strokeRect(x - 46, y - 36, 92, 72);
-    g.strokeRect(x - 36, y - 26, 72, 52);
-    g.fillStyle(0xc4924f)
-      .fillEllipse(x, y + 4, 56, 28)
-      .strokeEllipse(x, y + 4, 56, 28);
-    for (const dx of [-12, 2, 16]) g.lineBetween(x + dx - 6, y + 10, x + dx + 2, y - 4);
   }
 
   /** Lo que se ve por el hueco: luz verdosa. */
@@ -338,6 +352,7 @@ export class DoorView {
       if (behind) slice.setTint(BACK_TINT);
       else slice.clearTint();
     }
+    this.bolt.setVisible(!behind);
     if (behind) return;
     // El grosor de la hoja, que solo se ve abierta.
     if (aperture > 0.03) {
@@ -347,15 +362,7 @@ export class DoorView {
       g.strokeRect(edge, DOORWAY.top + 4, thick, this.floor - DOORWAY.top - 8);
     }
     const x = this.left + (edge - this.left) * 0.88;
-    this.paintBoltHolder(g, new Phaser.Math.Vector2(x, this.boltY()));
-  }
-
-  private paintBoltHolder(g: Graphics, at: Point): void {
-    g.fillStyle(METAL.dark).fillRoundedRect(at.x - 24, at.y - 13, 34, 26, 5);
-    g.lineStyle(3, COLORS.ink).strokeRoundedRect(at.x - 24, at.y - 13, 34, 26, 5);
-    g.fillStyle(METAL.light)
-      .fillCircle(at.x - 8, at.y, 8)
-      .strokeCircle(at.x - 8, at.y, 8);
+    this.bolt.setPosition(x - 12, this.boltY());
   }
 
   private boltY(): number {
@@ -366,9 +373,9 @@ export class DoorView {
   private paintBolt(slide: number): void {
     const g = this.fx;
     const x = this.left + DOORWAY.width - 46 + slide * 56;
-    g.fillStyle(METAL.light).fillRoundedRect(x - 20, this.boltY() - 8, 54, 16, 6);
+    g.fillStyle(METAL).fillRoundedRect(x - 20, this.boltY() - 8, 54, 16, 6);
     g.lineStyle(4, COLORS.ink).strokeRoundedRect(x - 20, this.boltY() - 8, 54, 16, 6);
-    g.fillStyle(METAL.light).fillCircle(x - 10, this.boltY() - 14, 9);
+    g.fillStyle(METAL).fillCircle(x - 10, this.boltY() - 14, 9);
     g.strokeCircle(x - 10, this.boltY() - 14, 9);
   }
 

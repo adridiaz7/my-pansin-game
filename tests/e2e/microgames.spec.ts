@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { MICROGAME } from '../../src/config';
+import { MICROGAME, TEMPO } from '../../src/config';
 import { INCIDENT_IDS } from '../../src/core/incidents';
 import { PRODUCT_IDS, RECIPES, type ProductId, type RecipeStep } from '../../src/core/recipes';
 import {
@@ -93,6 +93,29 @@ test('todos los pasos de las recetas tienen su microjuego', () => {
 });
 
 for (const id of ids) {
+  // El nivel 3 no se acelera (`microgameLauncher`).
+  for (const difficulty of [1, 2] as const) {
+    test(`${id}, dificultad ${difficulty}: el bot también gana con el ritmo al máximo`, async ({
+      page,
+    }) => {
+      const errors = await openGame(page);
+      const microgame = (await listMicrogames(page)).find((item) => item.id === id)!;
+      for (const order of orders(microgame)) {
+        for (let variant = 0; variant < microgame.variants; variant++) {
+          for (const seed of SEEDS) {
+            const options = { id, ...order, difficulty, seed, variant, speed: TEMPO.maxSpeed };
+            await openMicrogame(page, options);
+            const { result } = await play(page, { bot: true });
+            const label = `${order.label}, variante ${variant}, semilla ${seed}`;
+            expect.soft(result, label).toMatchObject({ success: true });
+            await expectClean(page);
+          }
+        }
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+
   for (const difficulty of DIFFICULTIES) {
     test.describe(`${id}, dificultad ${difficulty}`, () => {
       test('sin tocar nada se pierde por tiempo, sin salirse de su zona y sin dejar restos', async ({

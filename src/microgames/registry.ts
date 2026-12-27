@@ -21,6 +21,13 @@ import { pilotar } from './pilotar';
 import { saltar } from './saltar';
 import { servir } from './servir';
 import { trile } from './trile';
+import { desenrollar } from './desenrollar';
+import { afeitar } from './afeitar';
+import { desatascar } from './desatascar';
+import { conectar } from './conectar';
+import { ordenar } from './ordenar';
+import { repetir } from './repetir';
+import { foto } from './foto';
 import type { MicrogameDefinition } from './types';
 
 /** Los que lanza la tienda. Cada uno se registra con una línea. */
@@ -47,6 +54,13 @@ export const microgames: readonly MicrogameDefinition[] = [
   servir,
   trile,
   saltar,
+  desenrollar,
+  afeitar,
+  desatascar,
+  conectar,
+  ordenar,
+  repetir,
+  foto,
 ];
 
 /** Solo en desarrollo: se pueden jugar por URL y pasan el test de contrato, pero no salen en la tienda. */

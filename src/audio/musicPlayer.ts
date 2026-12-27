@@ -27,12 +27,15 @@ export interface MusicPlayer {
   pause(): void;
   /** Baja la música mientras alguien habla. */
   duck(on: boolean): void;
+  /** Y también mientras se juega un microjuego. */
+  focus(on: boolean): void;
 }
 
 export function createMusicPlayer(): MusicPlayer {
   let element: HTMLAudioElement | undefined;
   let current: string | null = null;
   let ducked = false;
+  let playing = false;
   let timer: number | undefined;
 
   function fadeTo(target: number, done?: () => void): void {
@@ -47,7 +50,13 @@ export function createMusicPlayer(): MusicPlayer {
       done?.();
     }, FADE_STEP_MS);
   }
-  const level = () => FULL * (MUSIC_GAIN[current ?? ''] ?? 1) * (ducked ? AUDIO.musicDuck : 1);
+  const level = () =>
+    FULL *
+    (MUSIC_GAIN[current ?? ''] ?? 1) *
+    Math.min(ducked ? AUDIO.musicDuck : 1, playing ? AUDIO.mix.musicWhilePlaying : 1);
+  const adjust = () => {
+    if (element && current !== null && !element.paused) fadeTo(level());
+  };
 
   function stop(): void {
     clearInterval(timer);
@@ -84,7 +93,11 @@ export function createMusicPlayer(): MusicPlayer {
     },
     duck(on) {
       ducked = on;
-      if (element && current !== null && !element.paused) fadeTo(level());
+      adjust();
+    },
+    focus(on) {
+      playing = on;
+      adjust();
     },
   };
 }

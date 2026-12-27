@@ -1,5 +1,5 @@
 /** Las frases en el navegador: se calculan en otro hilo y suenan cuando se piden. */
-import { DEFAULT_SETTINGS } from '../config';
+import { AUDIO, DEFAULT_SETTINGS } from '../config';
 import type { LayeredSound } from './layers';
 import type { RenderRequest, RenderResponse } from './renderWorker';
 import { salidaGeneral } from './reproduccion';
@@ -10,9 +10,12 @@ export interface SpeechPlayer {
   /** Si aún se está calculando, suena en cuanto esté, salvo que antes se calle. */
   say(key: string): void;
   hush(): void;
+  /** Más bajito mientras se juega. */
+  focus(on: boolean): void;
 }
 
-export function createSpeechPlayer(): SpeechPlayer {
+/** `onDone`: ha terminado de hablar por su cuenta. */
+export function createSpeechPlayer(onDone: () => void): SpeechPlayer {
   const ready = new Map<string, AudioBuffer>();
   const pending = new Map<number, string>();
   let worker: Worker | undefined;
@@ -20,6 +23,10 @@ export function createSpeechPlayer(): SpeechPlayer {
   let wanted: string | undefined;
   let source: AudioBufferSourceNode | undefined;
   let output: GainNode | undefined;
+  let playing = false;
+  const level = () =>
+    (DEFAULT_SETTINGS.voiceVolume / DEFAULT_SETTINGS.sfxVolume) *
+    (playing ? AUDIO.mix.voiceWhilePlaying : 1);
 
   function hush(): void {
     wanted = undefined;
@@ -32,13 +39,20 @@ export function createSpeechPlayer(): SpeechPlayer {
     if (!output) {
       // La salida general ya lleva el volumen de los efectos: aquí se cambia por el de las voces.
       output = ctx.createGain();
-      output.gain.value = DEFAULT_SETTINGS.voiceVolume / DEFAULT_SETTINGS.sfxVolume;
+      output.gain.value = level();
       output.connect(salidaGeneral());
     }
-    source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(output);
-    source.start();
+    const now = ctx.createBufferSource();
+    now.buffer = buffer;
+    now.connect(output);
+    now.onended = () => {
+      // Si lo ha cortado otro que habla, aún no se ha acabado.
+      if (source !== now) return;
+      source = undefined;
+      onDone();
+    };
+    now.start();
+    source = now;
   }
 
   function received({ data }: MessageEvent<RenderResponse>): void {
@@ -69,5 +83,10 @@ export function createSpeechPlayer(): SpeechPlayer {
       if (buffer) start(buffer);
     },
     hush,
+    focus(on) {
+      playing = on;
+      // Poco a poco: de golpe, a media frase, se nota.
+      output?.gain.setTargetAtTime(level(), contextoAudio().currentTime, 0.08);
+    },
   };
 }

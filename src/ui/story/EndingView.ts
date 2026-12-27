@@ -2,9 +2,9 @@ import * as Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
 import type { Ending } from '../../core/ransom';
 import { es } from '../../i18n/es';
-import { inkText } from '../day/panelParts';
+import { signText } from '../day/panelParts';
 import { balloon, comicText, drawHeart, pop } from './anocheArt';
-import { CARRY, DOOR } from './anocheLayout';
+import { CARRY } from './anocheLayout';
 import { AnocheView } from './AnocheView';
 import type { EndingFrame } from './ending';
 import { PANSIN_POSES } from './storySteps';
@@ -16,7 +16,6 @@ const LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
 /** El tinte de la noche sobre los que salen en color, y el del filo de luna de los enanos. */
 const NIGHT = 0xb9c2e2;
 const RIM = 0x9db2e8;
-const LIT = 0xf2c75c;
 /** Alto de Pansin en el umbral y ya en la calle, y por dónde pisa. */
 const PANSIN = { doorHeight: 124, streetHeight: 178, doorY: 502, streetY: 527 };
 const DWARF_HEIGHT = 112;
@@ -36,7 +35,6 @@ const RAINDROPS = 170;
 export class EndingView {
   private readonly root: Phaser.GameObjects.Container;
   private readonly street: AnocheView;
-  private readonly door: Graphics;
   private readonly things: Graphics;
   private readonly sack: Image;
   private readonly box: Image;
@@ -61,7 +59,6 @@ export class EndingView {
     const graphics = () => scene.add.graphics();
     const standing = (texture: string) => scene.add.image(0, 0, texture).setOrigin(0.5, 1);
     this.street = new AnocheView(scene);
-    this.door = graphics();
     this.amada = standing(AMADA.angry).setTint(NIGHT);
     this.pansin = standing(PANSIN_POSES.calm).setTint(NIGHT);
     this.dwarfs = [0, 1, 2].map(() =>
@@ -77,7 +74,7 @@ export class EndingView {
     this.cramp = comicText(scene, 0, 0, es.story.sounds.cramp, 28).setRotation(-0.12);
     this.card = balloon(scene, { x: 60, y: 24, width: 390, height: 62 }, es.finale.card, 27);
     this.count = balloon(scene, { x: 300, y: 30, width: 360, height: 62 }, '', 26);
-    this.countText = inkText(scene, 0, 0, '', 26);
+    this.countText = signText(scene, 0, 0, '', 26);
     this.count.add(this.countText);
     const verdict = es.finale[money.ending].verdict;
     this.verdict = balloon(
@@ -106,7 +103,6 @@ export class EndingView {
       .fillRect(LEFT - 4, -4, MAX_GAME_WIDTH + 8, GAME_HEIGHT + 8);
     this.root = scene.add.container(0, 0, [
       this.street.container,
-      this.door,
       ...this.dwarfs.flat(),
       this.amada,
       this.pansin,
@@ -134,7 +130,6 @@ export class EndingView {
     this.things.clear();
     this.sack.setVisible(false);
     this.box.setVisible(false);
-    this.drawDoor(frame.door);
     this.drawDwarfs(frame);
     this.drawPansin(frame);
     this.drawAmada(frame);
@@ -156,24 +151,6 @@ export class EndingView {
     pop(this.shout, frame.shout, Math.sin(ms / 40) * 3);
     pop(this.yes, frame.yes, 0);
     this.fade.setAlpha(frame.fade);
-  }
-
-  /** La puerta abierta: el hueco con luz y su reflejo en el suelo. */
-  private drawDoor(light: number): void {
-    const g = this.door.clear();
-    if (light <= 0) return;
-    const { x, y, width, height } = DOOR;
-    g.fillStyle(COLORS.ink, light).fillRect(x, y, width, height);
-    g.fillStyle(LIT, light).fillRect(x + 5, y + 5, width - 10, height - 5);
-    g.fillStyle(LIT, 0.22 * light).fillPoints(
-      [
-        new Phaser.Math.Vector2(x, y + height),
-        new Phaser.Math.Vector2(x + width, y + height),
-        new Phaser.Math.Vector2(x + width + 46, GAME_HEIGHT),
-        new Phaser.Math.Vector2(x - 46, GAME_HEIGHT),
-      ],
-      true,
-    );
   }
 
   private drawPansin({ pansin, ms }: EndingFrame): void {

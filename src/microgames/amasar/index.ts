@@ -13,13 +13,13 @@ export const amasar: MicrogameDefinition = {
   ...es.microgames.amasar,
   usesActionButton: true,
   variants: VARIANTS.length,
-  sounds: [],
+  sounds: ['masa'],
   products: PRODUCTS,
   baseDurationMs: BASE_DURATION_MS,
 
   preload: preloadDough,
 
-  create({ scene, difficulty, product, variant, durationMs, rng, input, area }) {
+  create({ scene, difficulty, product, variant, durationMs, rng, input, area, playSound }) {
     const dough = createDough({ difficulty, variant, durationMs });
     const view = new DoughView(scene, area, product, VARIANTS[variant]!.rebel, rng);
     let timeMs = 0;
@@ -40,6 +40,7 @@ export const amasar: MicrogameDefinition = {
     const press = () => {
       if (!started || finished) return;
       dough.press();
+      playSound('masa');
       view.draw(dough, timeMs);
       finish();
     };

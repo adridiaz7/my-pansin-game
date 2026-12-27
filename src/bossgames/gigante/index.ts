@@ -14,6 +14,7 @@ import { createGigante } from './fight';
 import { BOLTS, bugAt, DIE, knobAt, pigeonAt, REACH, returned, RUNES } from './layout';
 import type { ProofKind } from './logic';
 import { TableView } from './view';
+import { SHOUT } from '../../ui/fonts';
 
 /** El bot, en fotogramas: entre gesto y gesto, lo que tarda en saltar el intermedio y entre 20 y 20. */
 const BOT = { every: 8, skipAfter: 60, catchEvery: 16 };
@@ -42,6 +43,7 @@ function createRoleGame({
     'gigante',
     {
       gag: intermission.gag,
+      lines: intermission.lines,
       next: intermission.next,
       skip: intermission.skip,
       encore: encore.shout,
@@ -283,8 +285,7 @@ function pushCard(scene: Phaser.Scene): Phaser.GameObjects.Container {
   const die = addDie(scene, 'gold', 36).setPosition(24, 0);
   const hand = addHand(scene).setPosition(-12, 10).setScale(0.34).setRotation(-0.12);
   const number = addText(scene, 24, 0, '20', {
-    fontFamily: 'monospace',
-    fontStyle: 'bold',
+    ...SHOUT,
     fontSize: '24px',
     color: '#e0c060',
   })

@@ -18,6 +18,7 @@ import {
 import { BUCKET, chickAt, FLOOR_Y, HOVER_Y, MOUTH_Y, PAN, RUN_Y } from './layout';
 import type { Bird } from './encore';
 import { FRIED, type Chicken } from './logic';
+import { SHOUT } from '../../ui/fonts';
 
 const TEXTS = es.boss.bohemio;
 const POP_MS = 320;
@@ -172,8 +173,7 @@ export class ChickenView {
 
   private sticker(size: number, color = '#f7dcc0'): Phaser.GameObjects.Text {
     return addText(this.scene, 0, 0, '', {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: `${size}px`,
       color,
     })

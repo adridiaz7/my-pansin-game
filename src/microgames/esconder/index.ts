@@ -15,7 +15,7 @@ export const esconder: MicrogameDefinition = {
   ...es.microgames.esconder,
   usesActionButton: false,
   variants: VARIANTS.length,
-  sounds: ['coger', 'plop', 'aire', 'estornudo', 'error'],
+  sounds: ['coger', 'plop', 'aire', 'estornudo', 'error', 'apartar'],
   baseDurationMs: BASE_DURATION_MS,
 
   preload: preloadHiding,
@@ -73,7 +73,9 @@ export const esconder: MicrogameDefinition = {
       }),
       input.on('pointerUp', (data) => {
         if (ended || hiding.activePointer !== data.pointerId) return;
+        const before = hidden;
         hiding.release(data.pointerId, local(data), data.cancelled);
+        if (hiding.bugs.filter((bug) => bug.hidden).length === before) playSound('apartar');
         refresh();
       }),
     ];

@@ -21,6 +21,7 @@ import { RINGS, type Ring } from './encore';
 import { BANNER, COUNT, HINT, MOUTH, ORDER, partAt, PARTS, SHIP } from './layout';
 import { SMOKE, type Signal, type Smoke } from './logic';
 import { AREA } from './shapes';
+import { SHOUT } from '../../ui/fonts';
 
 const TEXTS = es.boss.pirata;
 const POP_MS = 320;
@@ -116,8 +117,7 @@ export class SmokeView {
 
   private sticker(size: number, color = '#f7dcc0'): Phaser.GameObjects.Text {
     return addText(this.scene, 0, 0, '', {
-      fontFamily: 'monospace',
-      fontStyle: 'bold',
+      ...SHOUT,
       fontSize: `${size}px`,
       color,
     })

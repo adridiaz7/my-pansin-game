@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
+import { createWall, loadWall } from '../wall';
 import type { Cloud, Fanning, Point } from './logic';
 import doorUrl from './assets/abanicar_puerta.webp';
 import laughUrl from './assets/abanicar_nube_rie.webp';
@@ -36,7 +37,7 @@ const ART = {
 };
 
 /** Azulejo claro detrás de todo: sobre la madera, una nube marrón no se vería. */
-const TILE = { face: 0xe4ddc8, joint: 0xc3bba6, wall: 0x7c9cb0, wallShade: 0x66849a };
+const TILE = { face: 0xf4ecd8, wall: 0x7c9cb0, wallShade: 0x66849a };
 const SKY = { sky: 0xa8d0e0, cloud: 0xfffaf0, frame: 0x9c5a2c, sill: 0x7a4a30 };
 const INK = 5;
 const DOOR_WIDTH = 116;
@@ -49,6 +50,7 @@ const REACH = 62;
 const neighbourX = ({ window: hole }: Fanning) => hole.x + 56;
 
 export function preloadFan(scene: Phaser.Scene): void {
+  loadWall(scene, 'tiles');
   scene.load.image(ART.door, doorUrl);
   scene.load.image(ART.laugh, laughUrl);
   scene.load.image(ART.scared, scaredUrl);
@@ -63,6 +65,7 @@ export function preloadFan(scene: Phaser.Scene): void {
 }
 
 export class FanView {
+  private readonly wall: Phaser.GameObjects.Image;
   private readonly back: Graphics;
   private readonly neighbour: Image;
   private readonly doorArt: Image;
@@ -90,6 +93,11 @@ export class FanView {
   ) {
     const graphics = (x = area.x, y = area.y) => scene.add.graphics().setPosition(x, y);
     // El orden en que se crean es el orden en que se pintan.
+    const { width, height } = game;
+    this.wall = scene.add.existing(
+      createWall(scene, { paper: 'tiles', tint: TILE.face, width, height, inset: 3, radius: 16 }),
+    );
+    this.wall.setPosition(area.x, area.y);
     this.back = graphics();
     this.neighbour = scene.add.image(area.x + neighbourX(game), 0, ART.neighbour);
     this.doorArt = scene.add.image(0, 0, ART.door).setOrigin(0).setFlipX(game.mirrored);
@@ -164,8 +172,8 @@ export class FanView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    const { back, neighbour, doorArt, door, cakes, clouds } = this;
-    const drawn = [back, neighbour, doorArt, door, cakes, clouds];
+    const { wall, back, neighbour, doorArt, door, cakes, clouds } = this;
+    const drawn = [wall, back, neighbour, doorArt, door, cakes, clouds];
     for (const object of [...drawn, this.briefs, this.hint, ...this.extras]) {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
@@ -190,11 +198,6 @@ export class FanView {
   private paintBack(game: Fanning): void {
     const g = this.back.clear();
     const { width, height, window: hole } = game;
-    g.fillStyle(TILE.face).fillRoundedRect(3, 3, width - 6, height - 6, 16);
-    g.lineStyle(3, TILE.joint);
-    for (let x = 66; x < width - 20; x += 66) g.lineBetween(x, hole.height, x, height - 6);
-    for (let y = hole.height + 62; y < height - 20; y += 62) g.lineBetween(6, y, width - 6, y);
-
     // La pared de arriba: por aquí no sale nada, salvo por el hueco.
     g.fillStyle(TILE.wall).fillRoundedRect(3, 3, width - 6, hole.height - 3, {
       tl: 16,
