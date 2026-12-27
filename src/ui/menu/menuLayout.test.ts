@@ -35,7 +35,7 @@ describe('los carteles', () => {
   it('sin partida, Historia e Infinito; con ella, continuar manda', () => {
     expect(signItems(false)).toEqual(['story', 'infinite']);
     expect(signItems(true)).toEqual(['continue', 'newGame', 'infinite']);
-    expect(signRects(3)[0]!.height).toBeGreaterThan(signRects(3)[1]!.height);
+    expect(signRects(3)[0]!.width).toBeGreaterThan(signRects(3)[1]!.width);
   });
 
   it('todo lo que se toca es de dedo, está en la zona segura y no tapa el silencio', () => {

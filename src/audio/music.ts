@@ -21,6 +21,15 @@ export const MENU_MUSIC = 'Farting Around';
 export const SHOP_MUSIC = 'Goblin Tinker Soldier Spy';
 
 /**
+ * Lo que dura el silencio con que acaba cada tema, en segundos (medido en el archivo). La vuelta siguiente
+ * empieza ahí mismo, encima de esa cola, y así no se oye el hueco. Los demás temas acaban sonando.
+ */
+export const MUSIC_TAIL_S: Readonly<Record<string, number>> = {
+  [MENU_MUSIC]: 3.1,
+  [SHOP_MUSIC]: 5.4,
+};
+
+/**
  * Cuánto se baja cada tema para que todos suenen parecido: unos vienen grabados mucho más fuertes que
  * otros. Los que no están se quedan igual.
  */

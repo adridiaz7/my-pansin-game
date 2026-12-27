@@ -6,9 +6,12 @@ import { Stamps } from '../stamps';
 import puffUrl from '../assets/vapor.webp';
 import wispUrl from '../assets/vapor_voluta.webp';
 import cupUrl from './assets/servir_taza.webp';
+import trayUrl from './assets/servir_base.webp';
+import coffeeUrl from './assets/servir_cafe.webp';
+import foamUrl from './assets/servir_espuma.webp';
 
 /**
- * Dibujo de "¡Sirve!": la cafetera y la taza son imágenes; el café, la aguja y los remates, por código.
+ * Dibujo de "¡Sirve!": la cafetera, la taza, el café y la espuma son imágenes; la aguja, el chorro y las caras, por código.
  * Lee la lógica y la pinta: aquí no se decide nada.
  */
 
@@ -16,13 +19,11 @@ const PALETTE = {
   machineDark: 0x7a2a20,
   metalShine: 0xd8d2c8,
   coffee: 0x5a2e18,
-  coffeeDark: 0x3c1d0e,
   crema: 0xc4924f,
   foam: 0xfbedd6,
   cheek: 0xe08a70,
   lamp: 0xe0c060,
 };
-const INK = 6;
 /** Medidas sobre una zona de 388 px de alto; en hora punta se escalan. */
 const HEIGHT = 388;
 const NOZZLE_Y = 118;
@@ -56,10 +57,21 @@ const MACHINE = {
 /** Grosor del chorro con la cafetera normal. Crece con el cuadrado de la fuerza, para que se note. */
 const STREAM = 15;
 const POP_MS = 220;
+const COFFEE = 'servir-cafe';
+/** El café recortado con la forma de la taza llena; se enseña hasta el nivel que toque. */
+const COFFEE_CUT = 'servir-cafe-taza';
+/** La parte de arriba de su imagen es la crema, que aquí va por separado. */
+const COFFEE_FROM = 0.16;
+const FOAM = 'servir-espuma';
+/** La bandeja: sus puntas no se estiran. */
+const TRAY = { key: 'servir-base', y: 360, width: 600, height: 26, ends: 60 };
 
 export function preloadCup(scene: Phaser.Scene): void {
   scene.load.image(MACHINE.key, machineUrl);
   scene.load.image(CUP_ART.key, cupUrl);
+  scene.load.image(TRAY.key, trayUrl);
+  scene.load.image(COFFEE, coffeeUrl);
+  scene.load.image(FOAM, foamUrl);
   scene.load.image(VAPOR.puff, puffUrl);
   scene.load.image(VAPOR.wisp, wispUrl);
 }
@@ -67,17 +79,19 @@ export function preloadCup(scene: Phaser.Scene): void {
 const VAPOR = { puff: 'servir-vapor', wisp: 'servir-voluta' };
 
 export class CupView {
-  private readonly counter: Phaser.GameObjects.Graphics;
+  private readonly counter: Phaser.GameObjects.NineSlice;
   /** Los tres trozos de la cafetera y, encima, la aguja, el botón y la boquilla. */
   private readonly machine: Phaser.GameObjects.Container;
   private readonly dials: Phaser.GameObjects.Graphics;
   private readonly cupArt: Phaser.GameObjects.Image;
+  private readonly coffee: Phaser.GameObjects.Image;
   private readonly cupG: Phaser.GameObjects.Graphics;
   private readonly stream: Phaser.GameObjects.Graphics;
   /** El vapor del café y los resoplidos de la cafetera. */
   private readonly cough: Stamps;
   /** Vapor y, al final, el remate: espuma, charco o cara triste. */
   private readonly steam: Stamps;
+  private readonly foamArt: Phaser.GameObjects.Image;
   private readonly extra: Phaser.GameObjects.Graphics;
   private readonly s: number;
   private readonly cx: number;
@@ -91,7 +105,7 @@ export class CupView {
     this.s = area.height / HEIGHT;
     this.cx = area.centerX;
     // El orden en que se crean es el orden en que se pintan.
-    this.counter = scene.add.graphics();
+    this.counter = this.tray();
     this.dials = scene.add.graphics();
     this.machine = scene.add.container(0, 0, [...this.machineParts(), this.dials]);
     const { key, x, width, top, bottom } = CUP_ART;
@@ -100,10 +114,12 @@ export class CupView {
       .image(this.cx, this.y(CUP.top) - top * height, key)
       .setOrigin(x, 0)
       .setDisplaySize((CUP.half * 2 * this.s) / width, height);
+    this.coffee = this.fullCup();
     this.cupG = scene.add.graphics();
     this.cough = new Stamps(scene);
     this.stream = scene.add.graphics();
     this.steam = new Stamps(scene);
+    this.foamArt = scene.add.image(0, 0, FOAM).setOrigin(0.5, 1).setVisible(false);
     this.extra = scene.add.graphics();
   }
 
@@ -132,8 +148,8 @@ export class CupView {
     this.destroyed = true;
     this.steam.destroy();
     this.cough.destroy();
-    const { counter, machine, cupArt, cupG, stream, extra } = this;
-    for (const object of [counter, machine, cupArt, cupG, stream, extra]) {
+    const { counter, machine, cupArt, coffee, cupG, stream, foamArt, extra } = this;
+    for (const object of [counter, machine, cupArt, coffee, cupG, stream, foamArt, extra]) {
       this.scene.tweens.killTweensOf(object);
       object.destroy();
     }
@@ -171,19 +187,40 @@ export class CupView {
     return [...side(1), ...side(-1).reverse()];
   }
 
-  /** Rellena un tramo de la taza a tiras: como polígono único, Phaser deja una costura en diagonal. */
-  private fillSlice(g: Phaser.GameObjects.Graphics, color: number, from: number, to: number): void {
-    const [low, high] = [this.levelY(from), this.levelY(to)];
-    const strips = Math.max(1, Math.ceil((low - high) / 2));
-    const step = (low - high) / strips;
-    g.fillStyle(color);
-    for (let i = 0; i < strips; i++) {
-      const half = this.half(to + ((from - to) * (i + 0.5)) / strips);
-      g.fillRect(this.cx - half, high + i * step, half * 2, step + 0.5);
-    }
+  /** La taza llena, para enseñar luego solo la parte de abajo. Se borra con su imagen. */
+  private fullCup(): Phaser.GameObjects.Image {
+    const { textures } = this.scene;
+    const [left, top] = [this.cx - this.half(1), this.levelY(1)];
+    const [width, height] = [this.half(1) * 2, this.levelY(0) - top];
+    const canvas = textures.createCanvas(COFFEE_CUT, Math.ceil(width * 2), Math.ceil(height * 2))!;
+    const g = canvas.getContext();
+    g.scale(2, 2);
+    g.beginPath();
+    for (const { x, y } of this.slice(0, 1)) g.lineTo(x - left, y - top);
+    g.clip();
+    const image = textures.get(COFFEE).getSourceImage() as HTMLImageElement;
+    const from = image.height * COFFEE_FROM;
+    g.drawImage(image, 0, from, image.width, image.height - from, 0, 0, width, height);
+    canvas.refresh();
+    const cup = this.scene.add.image(left, top, COFFEE_CUT).setOrigin(0).setScale(0.5);
+    cup.once('destroy', () => {
+      if (textures.exists(COFFEE_CUT)) textures.remove(COFFEE_CUT);
+    });
+    return cup;
   }
 
   // ── Piezas ────────────────────────────────────────────────────────────────────────────────────────
+
+  /** Se estira por el centro, para que las puntas no se deformen. */
+  private tray(): Phaser.GameObjects.NineSlice {
+    const { key, y, width, height, ends } = TRAY;
+    const scale = (height * this.s) / this.scene.textures.get(key).getSourceImage().height;
+    const long = (width * this.s) / scale;
+    return this.scene.add
+      .nineslice(this.cx - 330 * this.s, this.y(y), key, undefined, long, undefined, ends, ends)
+      .setOrigin(0)
+      .setScale(scale);
+  }
 
   /** Cabeza, columna estirada y base, colocadas para que la boquilla caiga en el centro de la taza. */
   private machineParts(): Phaser.GameObjects.Image[] {
@@ -210,12 +247,6 @@ export class CupView {
     const { s, cx } = this;
     const coughing = cup.strength > 1;
     this.machine.setX(coughing ? Math.sin(timeMs / 18) * 4 * s : 0);
-    const counter = [cx - 330 * s, this.y(362), 600 * s, 20 * s, 8 * s] as const;
-    this.counter
-      .clear()
-      .fillStyle(PALETTE.machineDark)
-      .fillRoundedRect(...counter);
-    this.counter.lineStyle(INK, COLORS.ink).strokeRoundedRect(...counter);
 
     const g = this.dials.clear();
     const at = (x: number, y: number) =>
@@ -260,9 +291,9 @@ export class CupView {
   private drawCup(cup: Cup, level: number): void {
     const { s, cx } = this;
     const g = this.cupG.clear();
+    const { width, height } = this.coffee;
+    this.coffee.setVisible(level > 0).setCrop(0, (1 - level) * height, width, level * height);
     if (level > 0) {
-      this.fillSlice(g, PALETTE.coffee, 0, level);
-      this.fillSlice(g, PALETTE.coffeeDark, 0, Math.min(level, 0.12));
       const thick = Math.min(14 * s, level * (CUP.bottom - CUP.top) * s);
       const half = this.half(level);
       g.fillStyle(PALETTE.crema).fillRect(cx - half, this.levelY(level), half * 2, thick);
@@ -344,19 +375,10 @@ export class CupView {
     const { s } = this;
     const half = this.half(level) - 6 * s;
     const g = this.extra.clear().setPosition(this.cx, this.levelY(level));
-    const lumps = [
-      [-0.72, -4, 30],
-      [0.72, -4, 30],
-      [-0.4, -22, 42],
-      [0.4, -22, 42],
-      [0, -32, 52],
-    ] as const;
-    g.fillStyle(COLORS.ink);
-    for (const [x, y, r] of lumps) g.fillCircle(x * half, y * s, (r + 5) * s);
-    g.fillRoundedRect(-half - 5, -13 * s, half * 2 + 10, 36 * s, 14 * s);
-    g.fillStyle(PALETTE.foam);
-    for (const [x, y, r] of lumps) g.fillCircle(x * half, y * s, r * s);
-    g.fillRoundedRect(-half, -8 * s, half * 2, 26 * s, 11 * s);
+    this.foamArt
+      .setVisible(true)
+      .setPosition(this.cx, this.levelY(level) + 26 * s)
+      .setDisplaySize(half * 2 + 24 * s, 122 * s);
     for (const side of [-1, 1]) {
       g.fillStyle(PALETTE.cheek).fillEllipse(side * 46 * s, -14 * s, 24 * s, 13 * s);
       g.lineStyle(6, COLORS.ink).beginPath();
@@ -366,6 +388,7 @@ export class CupView {
       .slice(0, -16 * s, 17 * s, 0, Math.PI)
       .fillPath();
     this.pop(this.extra);
+    this.pop(this.foamArt);
   }
 
   /** La taza desborda: café por fuera y un charco en el mostrador. */
@@ -426,8 +449,15 @@ export class CupView {
     this.pop(this.extra);
   }
 
-  private pop(target: Phaser.GameObjects.Graphics): void {
-    target.setScale(0.9);
-    this.scene.tweens.add({ targets: target, scale: 1, duration: POP_MS, ease: 'Back.easeOut' });
+  private pop(target: Phaser.GameObjects.Graphics | Phaser.GameObjects.Image): void {
+    const { scaleX, scaleY } = target;
+    target.setScale(scaleX * 0.9, scaleY * 0.9);
+    this.scene.tweens.add({
+      targets: target,
+      scaleX,
+      scaleY,
+      duration: POP_MS,
+      ease: 'Back.easeOut',
+    });
   }
 }

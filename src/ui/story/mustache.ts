@@ -8,12 +8,30 @@ import { COLORS } from '../../config';
 import type { Rect } from '../coords';
 import { mustacheMask, shave } from './mustacheMask';
 
+type Face = Rect & { line: number; cheek?: readonly (readonly [number, number])[] };
+
+/** Con el libro, la punta del bigote tapa el borde de la cara: por dónde sigue la mejilla, de arriba abajo. */
+const READING: Face = {
+  x: 90,
+  y: 150,
+  width: 160,
+  height: 66,
+  line: 2.2,
+  cheek: [
+    [106, 167],
+    [104.5, 179],
+    [106, 190],
+    [112, 203],
+  ],
+};
 /** Por dónde buscar el bigote en cada dibujo, en píxeles de la imagen, y lo gordo de su contorno. */
-const FACES: Readonly<Record<string, Rect & { line: number }>> = {
+const FACES: Readonly<Record<string, Face>> = {
   pansin_tranquilo: { x: 66, y: 84, width: 100, height: 46, line: 1.5 },
   pansin_historia: { x: 50, y: 130, width: 150, height: 70, line: 2.2 },
   historia_pansin_drama: { x: 100, y: 130, width: 150, height: 70, line: 2.2 },
   historia_pansin_barriga: { x: 60, y: 130, width: 150, height: 70, line: 2.2 },
+  historia_pansin_libro: READING,
+  historia_pansin_libro_mira: READING,
   historia_pansin_bano: { x: 100, y: 190, width: 230, height: 100, line: 3 },
 };
 const MOUTH = 0x5a1a16;
@@ -27,8 +45,29 @@ interface Cut {
   box: Rect;
 }
 
+/** Quita lo que quede por fuera de la mejilla y le devuelve su contorno. */
+function drawCheek(
+  g: CanvasRenderingContext2D,
+  left: number,
+  cheek: readonly (readonly [number, number])[],
+): void {
+  const outline = new Path2D();
+  for (const [x, y] of cheek) outline.lineTo(x, y);
+  const outside = new Path2D(outline);
+  outside.lineTo(left, cheek.at(-1)![1]);
+  outside.lineTo(left, cheek[0]![1]);
+  g.save();
+  g.globalCompositeOperation = 'destination-out';
+  g.fill(outside);
+  g.restore();
+  g.strokeStyle = '#1e130f';
+  g.lineWidth = 5;
+  g.lineCap = g.lineJoin = 'round';
+  g.stroke(outline);
+}
+
 function cut(scene: Phaser.Scene, texture: string): Cut {
-  const { x, y, width, height, line } = FACES[texture]!;
+  const { x, y, width, height, line, cheek } = FACES[texture]!;
   const [shaved, mustache] = [`${texture}-afeitado`, `${texture}-bigote`];
   if (!scene.textures.exists(shaved)) {
     const image = scene.textures.get(texture).getSourceImage() as HTMLImageElement;
@@ -57,6 +96,7 @@ function cut(scene: Phaser.Scene, texture: string): Cut {
 
     shave(pixels.data, width, height, mask);
     face.context.putImageData(pixels, x, y);
+    if (cheek) drawCheek(face.context, x, cheek);
     face.refresh();
   }
   return { shaved, mustache, box: scene.textures.get(mustache).customData as Rect };

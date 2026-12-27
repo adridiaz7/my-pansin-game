@@ -13,11 +13,12 @@ import { COUNTER_QUESTION, type POINTERS } from './storyLayout';
 
 export type Layer =
   /** `x`, `y`: el centro de su base. Con `fromY`, llega hasta ahí despacio desde esa altura. */
-  | { kind: 'sprite'; texture: string; x: number; y: number; fromY?: number }
+  | { kind: 'sprite'; texture: string; x: number; y: number; fromY?: number; untilMs?: number }
   /** Un fondo de lado a lado; `y` es su borde superior. Con `fromY`, solo lo que queda por debajo. */
   | { kind: 'backdrop'; texture: string; y: number; fromY?: number }
   /** El libro que tiene en las manos; `x`, `y`: el centro de su borde de abajo. */
-  | { kind: 'book'; x: number; y: number; fromY?: number; turnPage?: boolean }
+  /** La hoja que pasa del libro que tiene en las manos. */
+  | { kind: 'turningPage' }
   /** Una viñeta de cómic: una página del libro. */
   | { kind: 'panel'; texture: string; rect: Rect };
 
@@ -85,13 +86,13 @@ export type StoryStep =
       /** Dónde va la pregunta, si no es en el sitio de siempre. */
       bubble?: Bubble;
     }
-  /** Pedidos de verdad, con la tienda debajo. Una pista por cliente. */
+  /** Un pedido de verdad, con la tienda debajo. */
   | {
       kind: 'guidedOrder';
       id: string;
-      clients: readonly ClientTypeId[];
+      client: ClientTypeId;
       product: ProductId;
-      hints: readonly string[];
+      hint: string;
     };
 
 /** Pansin de cuerpo entero. Las tres de pie miden lo mismo, para que no dé saltos al cambiar. */
@@ -99,14 +100,18 @@ export const PANSIN_POSES = {
   calm: 'pansin_historia',
   drama: 'historia_pansin_drama',
   belly: 'historia_pansin_barriga',
+  /** De cintura para arriba, con el libro en las manos. */
+  reading: 'historia_pansin_libro',
+  /** Igual, pero levanta los ojos hacia el jugador. */
+  looking: 'historia_pansin_libro_mira',
+  /** De espaldas, camino del baño. */
+  running: 'historia_pansin_corre',
   toilet: 'historia_pansin_bano',
 };
 export const LETTER_TEXTURE = 'historia_carta';
 export const CRUMPLED_LETTER_TEXTURE = 'historia_carta_arrugada';
 export const EMPTY_SHOP_TEXTURE = 'historia_tienda';
 export const BATHROOM_TEXTURE = 'historia_bano';
-/** La pared de la tienda con más alto, y el mostrador de siempre. */
-export const STORY_WALL_TEXTURE = 'historia-pared';
 export const SHOP_COUNTER_TEXTURE = 'shop-counter';
 /** Las tres viñetas del secuestro, en orden. */
 export const STORY_PANEL_TEXTURES = [
@@ -114,9 +119,6 @@ export const STORY_PANEL_TEXTURES = [
   'historia_vineta_2',
   'historia_vineta_3',
 ] as const;
-/** Más abajo que en el juego: así Pansin habla de medio cuerpo. */
-const COUNTER_Y = 310;
-
 const { story } = es;
 const { sounds } = story;
 
@@ -138,23 +140,8 @@ export const READING_LAYERS = inBathroom({ y: LETTER_Y.reading }).flatMap((layer
       : [],
 );
 
-/** Leyendo, el libro alto le tapa el bigote; cuando te ve, lo apoya en el mostrador. */
-const BOOK_Y = { reading: 312, lowered: 346 };
-
 /** Con los brazos abiertos la imagen es más ancha: se corrige para que la cabeza no se mueva. */
 const ARMS_OFFSET = -4;
-
-/** Pansin en la tienda: el mostrador va delante y le tapa las piernas. */
-const inShop = (pose: 'calm' | 'belly' = 'calm', x = 480): Layer[] => [
-  { kind: 'backdrop', texture: STORY_WALL_TEXTURE, y: 0 },
-  {
-    kind: 'sprite',
-    texture: PANSIN_POSES[pose],
-    x: x + (pose === 'calm' ? 0 : ARMS_OFFSET),
-    y: 400,
-  },
-  { kind: 'backdrop', texture: SHOP_COUNTER_TEXTURE, y: COUNTER_Y },
-];
 
 /** La puerta del fondo en la tienda vacía, y el bocadillo que sale de ella. */
 const BACK_DOOR: Bubble = {
@@ -173,8 +160,6 @@ const behindTheDoor = (number: 1 | 2 | 3, text: string): StoryStep => ({
   bubble: BACK_DOOR,
 });
 
-const slam: Sound = { text: sounds.slam, x: 480, y: 270 };
-
 /** Donde empieza el mostrador en el dibujo de la tienda vacía. */
 export const EMPTY_SHOP_COUNTER_Y = 326;
 /** Dónde queda Pansin al salir del baño, y la carta, para que el portazo acabe justo en este plano. */
@@ -191,13 +176,17 @@ const lesson = (id: string, text: string, points: Lesson): StoryStep => ({
   lesson: points,
 });
 
-/** Sigue tras el mostrador, leyendo en el libro lo que acaba de contar. */
-const withBook = (book: { y: number; fromY?: number; turnPage?: boolean }): Layer[] => [
+/** Pansin tras el mostrador, que le tapa las piernas. */
+const atCounter = (texture: string, x = OUT_OF_BATHROOM.pansin.x, y = 400): Layer[] => [
   ...emptyShop(),
-  { kind: 'sprite', texture: PANSIN_POSES.calm, x: 480, y: OUT_OF_BATHROOM.pansin.y },
+  { kind: 'sprite', texture, x, y },
   { kind: 'backdrop', texture: EMPTY_SHOP_TEXTURE, y: 0, fromY: EMPTY_SHOP_COUNTER_Y },
-  { kind: 'book', x: 478, ...book },
 ];
+
+/** Sigue ahí, leyendo en el libro lo que acaba de contar. Su dibujo acaba en la cintura, tras el mostrador. */
+const READING = atCounter(PANSIN_POSES.reading, 473, 343);
+/** Te mira, sin soltar el libro. */
+const LOOKING = atCounter(PANSIN_POSES.looking, 473, 343);
 
 /** Dónde se ve cada viñeta. */
 export const PANEL_RECT: Rect = { x: 160, y: 26, width: 640, height: 360 };
@@ -246,7 +235,7 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'vuelta',
-    layers: withBook({ y: BOOK_Y.reading }),
+    layers: READING,
     sounds: [{ text: sounds.cramp, x: 230, y: 220 }],
     text: story.sevenDays,
     zoomOut: STORY_PANEL_TEXTURES[2],
@@ -255,24 +244,29 @@ export const STORY_STEPS: readonly StoryStep[] = [
   {
     kind: 'show',
     id: 'fin-libro',
-    layers: withBook({ y: BOOK_Y.reading, turnPage: true }),
+    layers: [...READING, { kind: 'turningPage' }],
     text: story.bookEnd,
   },
   {
     kind: 'choice',
     id: 'oferta',
-    layers: withBook({ y: BOOK_Y.lowered, fromY: BOOK_Y.reading }),
+    // Los dos dibujos solo se distinguen en los ojos: al quitar el de delante, los levanta.
+    layers: [
+      ...LOOKING.slice(0, 2),
+      { ...READING[1]!, untilMs: STORY.lookUpMs } as Layer,
+      ...LOOKING.slice(2),
+    ],
     text: story.offer,
     options: [story.no, story.justBread],
     bubble: { rect: COUNTER_QUESTION },
   },
-  { kind: 'show', id: 'a-currar', layers: withBook({ y: BOOK_Y.lowered }), text: story.toWork },
+  { kind: 'show', id: 'a-currar', layers: LOOKING, text: story.toWork },
   {
     kind: 'guidedOrder',
     id: 'pedido',
-    clients: ['abuela'],
+    client: 'abuela',
     product: 'pan_rebanadas',
-    hints: [story.hint],
+    hint: story.hint,
   },
   lesson('reputacion', story.reputation, {
     points: 'reputation',
@@ -293,25 +287,19 @@ export const STORY_STEPS: readonly StoryStep[] = [
     streak: 3,
   }),
   {
-    kind: 'guidedOrder',
-    id: 'practica',
-    clients: ['monja', 'luchador'],
-    product: 'pan_rebanadas',
-    hints: story.practice,
+    kind: 'show',
+    id: 'paciencia',
+    layers: atCounter(PANSIN_POSES.calm, 480),
+    text: story.patience,
   },
   {
     kind: 'show',
     id: 'huida',
-    layers: inShop('belly'),
+    layers: atCounter(PANSIN_POSES.belly),
     text: story.run,
   },
-  {
-    kind: 'show',
-    id: 'portazo-final',
-    layers: [],
-    sounds: [slam],
-    autoMs: STORY.slamMs,
-  },
+  // Del mostrador al baño, y se encierra.
+  { kind: 'cutscene', id: 'carrera' },
   {
     kind: 'show',
     id: 'calma',

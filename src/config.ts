@@ -122,6 +122,7 @@ export const AUDIO = {
   },
   /** Se repiten mucho: cada vez suenan con un tono ligeramente distinto, para no cansar. */
   repetitive: [
+    'intro.pedito',
     'moneda_coger',
     'moneda_soltar',
     'moneda',
@@ -589,8 +590,8 @@ export const STORY = {
   zoomOutMs: 900,
   /** Lo que tarda Pansin en bajar la carta. */
   slideMs: 700,
-  /** Lo que se ve en negro un portazo: después, sigue solo. */
-  slamMs: 1100,
+  /** En la oferta, lo que sigue con los ojos en el libro antes de mirarte. */
+  lookUpMs: 450,
   /** Al cambiar de paso: el decorado sale de la oscuridad y el bocadillo sube a su sitio. */
   enter: { sceneMs: 260, bubbleMs: 180, bubblePx: 14, pageMs: 320, pagePx: 90 },
   /** Al explicar la reputación, lo que tarda el rollo de verdad en gastarse antes de volver a empezar. */
@@ -758,6 +759,8 @@ export const TITLE_DROP = {
 export const MENU = {
   /** Al cambiar de momento, cuánto se ignoran los toques. */
   tapGuardMs: 350,
+  /** Tras el toque, la cámara baja del cielo a la panadería. */
+  panMs: 1900,
   /** «Historia»: amanece y se lleva el título hacia arriba; la calle se queda para la entrada. */
   dawnMs: 1100,
   fadeMs: 700,
@@ -771,6 +774,23 @@ export const MENU = {
     gapMs: [6000, 11_000] as const,
     lastsMs: 900,
   },
+};
+
+/** La huida al baño, tras el «¡ME CAGO!»: del mostrador a la puerta del fondo, y se encierra. */
+export const CARRERA = {
+  at: {
+    /** Aguanta un instante, apretando, y echa a correr. */
+    run: 350,
+    open: 1700,
+    inside: 2450,
+    slam: 2750,
+    end: 4300,
+  },
+  /** La cámara se acerca un poco a la puerta con él. */
+  camera: { x: 640, y: 250, zoom: 1.25 },
+  /** Los pedos, uno por zancada y cada vez más seguidos; el último, ya encerrado. */
+  farts: [450, 850, 1200, 1500, 1750, 1960, 2130, 2270, 2390],
+  last: 3150,
 };
 
 /**
@@ -804,12 +824,4 @@ export const PORTAZO = {
   ] as const,
   /** Frente a la puerta cerrada. */
   camera: { x: 836, y: 215, zoom: 2.6 },
-};
-
-/** El segundo pedido de la historia: dos a la vez, para ver qué le pasa al que espera. */
-export const PRACTICE = {
-  /** La paciencia corre más que en un día, para que dé tiempo a verle cambiar la cara… */
-  patienceSpeed: 2,
-  /** …pero se para aquí: enfadado, y sin llegar a irse. */
-  patienceFloor: 0.2,
 };

@@ -53,7 +53,7 @@ export function createTalk(
 ): Talk {
   /** Lo que dura cada frase ya preparada y cómo suena de fuerte. */
   const voices = new Map<string, { lastsMs: number } & ReturnType<typeof voiceCurve>>();
-  let speaking: { who: VoiceId; key: string; sinceMs: number } | undefined;
+  let speaking: { who: VoiceId; key: string; sinceMs: number | undefined } | undefined;
   let busyUntilMs = -Infinity;
   const keyOf = ({ who, text, mood }: Line) => `${who}/${mood}/${text}`;
 
@@ -67,9 +67,15 @@ export function createTalk(
   const say = (line: Line) => {
     prepare(line);
     const key = keyOf(line);
-    speaking = { who: line.who, key, sinceMs: nowMs() };
+    const now: typeof speaking = { who: line.who, key, sinceMs: undefined };
+    speaking = now;
     busyUntilMs = nowMs() + voices.get(key)!.lastsMs;
-    audio.say(key);
+    // Si aún se está calculando, la boca y el turno esperan a que suene de verdad.
+    audio.say(key, () => {
+      if (speaking !== now) return;
+      now.sinceMs = nowMs();
+      busyUntilMs = now.sinceMs + voices.get(key)!.lastsMs;
+    });
   };
   return {
     prepare,
@@ -80,11 +86,13 @@ export function createTalk(
       return true;
     },
     hush() {
+      speaking = undefined;
       busyUntilMs = -Infinity;
       audio.hush();
     },
     mouth(who) {
-      if (speaking?.who !== who || nowMs() >= busyUntilMs) return null;
+      if (speaking?.who !== who || speaking.sinceMs === undefined) return null;
+      if (nowMs() >= busyUntilMs) return null;
       const { curve, peak } = voices.get(speaking.key)!;
       const ms = nowMs() - speaking.sinceMs;
       return { open: Math.min(1, curveAt(curve, ms / 1000) / peak), ms };

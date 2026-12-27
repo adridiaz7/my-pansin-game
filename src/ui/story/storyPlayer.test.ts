@@ -19,9 +19,9 @@ const STEPS: StoryStep[] = [
   {
     kind: 'guidedOrder',
     id: 'pedido',
-    clients: ['abuela'],
+    client: 'abuela',
     product: 'pan_rebanadas',
-    hints: ['toca'],
+    hint: 'toca',
   },
   { kind: 'show', id: 'fin', layers: [] },
 ];

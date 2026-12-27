@@ -19,6 +19,8 @@ export interface Clip {
   readonly id: string;
   /** A cuánto llega su punto más fuerte, de 0 a 1. */
   readonly volume: number;
+  /** Desde dónde se busca el primer ruido: para saltarse lo que lleve delante. */
+  readonly fromS?: number;
   /** Cuánto suena como mucho, contando desde que se oye algo; sin él, entera. */
   readonly lastsS?: number;
   /** Cuánto tarda en apagarse al final. */
@@ -37,7 +39,7 @@ export type RecordedSound = Clip | Layered;
 const clip = (
   id: string,
   volume: number,
-  rest: Partial<Pick<Clip, 'lastsS' | 'fadeS' | 'fallback'>> = {},
+  rest: Partial<Pick<Clip, 'fromS' | 'lastsS' | 'fadeS' | 'fallback'>> = {},
 ): Clip => ({ kind: 'clip', id, volume, ...rest });
 const layered = (seed: string, volume: number, layers: readonly Layer[]): Layered => ({
   kind: 'layered',
@@ -80,6 +82,8 @@ export const RECORDED = {
   'intro.noche': clip('467097', 0.18, { lastsS: 21, fadeS: 2.5 }),
   'intro.tripas': clip('695997', 0.6, { lastsS: 1.6, fadeS: 0.3, fallback: 'tripas' }),
   'intro.pedo': clip('555418', 0.65, { lastsS: 1.8, fadeS: 0.2, fallback: FART }),
+  /** El mismo, cortito: para soltarlos en ráfaga. */
+  'intro.pedito': clip('555418', 0.55, { lastsS: 0.32, fadeS: 0.12, fallback: FART }),
   'intro.asoman': clip('245645', 0.45, { fallback: 'pasos' }),
   'intro.luz': clip('257958', 0.5, { lastsS: 0.5, fadeS: 0.05, fallback: 'apagon' }),
   'intro.chichon': layered('chichon-sarten', 0.6, [
@@ -141,7 +145,13 @@ export const RECORDED = {
   'intro.campanilla': clip('494565', 0.5, { lastsS: 2.5, fadeS: 0.8, fallback: 'campanilla' }),
   'intro.plof': clip('771698', 0.6, { lastsS: 2.2, fadeS: 0.2, fallback: FLUSH }),
   'intro.carta': clip('426816', 0.5, { lastsS: 1.2, fadeS: 0.2 }),
-  'intro.portazo': clip('217787', 0.75, { lastsS: 1.8, fadeS: 0.5, fallback: 'portazo' }),
+  'intro.portazo': clip('217787', 0.75, {
+    // Antes del golpe trae más de un segundo de pomo.
+    fromS: 1.27,
+    lastsS: 0.65,
+    fadeS: 0.25,
+    fallback: 'portazo',
+  }),
   /** La lluvia del final fallido: ruido grave que entra y se va. */
   'final.lluvia': layered('lluvia', 0.32, [
     {
@@ -204,6 +214,7 @@ export function clipWindow(
   sampleRate: number,
   volume: number,
   lastsS = Infinity,
+  fromS = 0,
 ): { startS: number; gain: number } {
   const peakOf = (from: number, to: number) => {
     let peak = 0;
@@ -212,7 +223,8 @@ export function clipWindow(
   };
   const whole = peakOf(0, samples.length);
   if (whole === 0) return { startS: 0, gain: 0 };
-  const first = samples.findIndex((value) => Math.abs(value) > whole * SILENCE);
+  const from = Math.round(fromS * sampleRate);
+  const first = samples.findIndex((value, i) => i >= from && Math.abs(value) > whole * SILENCE);
   const start = Math.max(0, first - Math.round(LEAD_S * sampleRate));
   const end = Math.min(samples.length, start + lastsS * sampleRate);
   return { startS: start / sampleRate, gain: volume / peakOf(start, end) };

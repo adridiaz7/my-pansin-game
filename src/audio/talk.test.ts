@@ -13,7 +13,10 @@ function setup() {
   const talk = createTalk(
     {
       prepareSpeech: (key) => void prepared.push(key),
-      say: (key) => void said.push(key),
+      say: (key, onStart) => {
+        said.push(key);
+        onStart?.();
+      },
       hush: () => void said.push('(silencio)'),
     },
     () => now,
@@ -61,6 +64,24 @@ describe('quién habla', () => {
     // Sube y baja varias veces: no se queda abierta.
     const flaps = opens.filter((open, i) => open < 0.4 && (opens[i - 1] ?? 0) >= 0.4).length;
     expect(flaps).toBeGreaterThanOrEqual(3);
+  });
+
+  it('si la voz aún se está calculando, la boca y el turno esperan a que suene', () => {
+    let now = 0;
+    let start = () => {};
+    const talk = createTalk(
+      { prepareSpeech: () => {}, hush: () => {}, say: (_, onStart) => void (start = onStart!) },
+      () => now,
+    );
+    const line = pansinLine('Yo estaré en el baño. No preguntes.');
+    talk.say(line);
+    now = 2000;
+    expect(talk.mouth('pansin')).toBeNull();
+    start();
+    expect(talk.mouth('pansin')).toMatchObject({ ms: 0 });
+    now += speechSound(line.who, line.text, line.mood).totalS * 1000 - 1;
+    expect(talk.mouth('pansin')).not.toBeNull();
+    expect(talk.mutter(line)).toBe(false);
   });
 
   it('al callarle, cierra la boca', () => {

@@ -3,10 +3,12 @@
  * de cuatro minutos ocuparía unos 80 MB de memoria, demasiado para un móvil.
  */
 import { AUDIO, DEFAULT_SETTINGS } from '../config';
-import { MUSIC_GAIN } from './music';
+import { MUSIC_GAIN, MUSIC_TAIL_S } from './music';
 
 /** Cada cuánto se mueve el volumen mientras sube o baja. */
 const FADE_STEP_MS = 40;
+/** Con cuánta antelación se prepara la vuelta siguiente, en segundos. */
+const NEXT_LAP_S = 5;
 const FULL = AUDIO.masterVolume * DEFAULT_SETTINGS.musicVolume;
 
 /** Solo las direcciones: cada tema se pide cuando va a sonar, no al cargar el juego. */
@@ -33,6 +35,9 @@ export interface MusicPlayer {
 
 export function createMusicPlayer(): MusicPlayer {
   let element: HTMLAudioElement | undefined;
+  /** La vuelta anterior, que acaba de apagarse por debajo de la nueva. */
+  let fading: HTMLAudioElement | undefined;
+  let lapTimer: number | undefined;
   let current: string | null = null;
   let ducked = false;
   let playing = false;
@@ -60,9 +65,40 @@ export function createMusicPlayer(): MusicPlayer {
 
   function stop(): void {
     clearInterval(timer);
-    element?.pause();
-    element?.removeAttribute('src');
-    element = undefined;
+    clearTimeout(lapTimer);
+    for (const each of [element, fading]) {
+      each?.pause();
+      each?.removeAttribute('src');
+    }
+    element = fading = undefined;
+  }
+
+  /** Un tema que acaba en silencio no se repite solo: la vuelta siguiente entra al empezar esa cola. */
+  function open(url: string, tailS: number | undefined): HTMLAudioElement {
+    const lap = new Audio(url);
+    lap.loop = tailS === undefined;
+    if (tailS === undefined) return lap;
+    let next: HTMLAudioElement | undefined;
+    lap.addEventListener('timeupdate', () => {
+      const leftS = lap.duration - tailS - lap.currentTime;
+      if (lap !== element || lap.paused || !(leftS < NEXT_LAP_S)) return;
+      next ??= open(url, tailS);
+      // El aviso llega unas cuatro veces por segundo: el momento justo lo da el temporizador.
+      clearTimeout(lapTimer);
+      lapTimer = window.setTimeout(
+        () => {
+          if (lap !== element || lap.paused || !next) return;
+          next.volume = lap.volume;
+          fading = lap;
+          element = next;
+          next.play().catch(() => {});
+          // Si estaba subiendo o bajando, sigue en la nueva.
+          fadeTo(level());
+        },
+        Math.max(0, leftS * 1000),
+      );
+    });
+    return lap;
   }
 
   return {
@@ -77,8 +113,7 @@ export function createMusicPlayer(): MusicPlayer {
         current = title;
         const url = musicUrl(title);
         if (!url) return console.warn(`Falta la música «${title}» en assets/audio/music`);
-        element = new Audio(url);
-        element.loop = true;
+        element = open(url, MUSIC_TAIL_S[title]);
         element.volume = 0;
       }
       // El navegador puede negarse si aún no ha habido un gesto: se vuelve a pedir con el siguiente.
@@ -89,7 +124,11 @@ export function createMusicPlayer(): MusicPlayer {
       clearInterval(timer);
       // Si se estaba apagando, se acaba de apagar.
       if (current === null) stop();
-      else element?.pause();
+      else {
+        clearTimeout(lapTimer);
+        element?.pause();
+        fading?.pause();
+      }
     },
     duck(on) {
       ducked = on;

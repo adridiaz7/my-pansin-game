@@ -104,7 +104,7 @@ import { QueueView } from '../ui/shop/QueueView';
 import { createGuidedOrder } from '../ui/story/guidedOrder';
 import { endingSteps } from '../ui/story/ending';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
-import { SHOP_COUNTER_TEXTURE } from '../ui/story/storySteps';
+import { SHOP_COUNTER_TEXTURE, STORY_STEPS } from '../ui/story/storySteps';
 import { MicrogameScene, openMicrogame } from './MicrogameScene';
 import type { ResultsData } from './ResultsScene';
 import { StoryScene, type GuidedStep, type StoryData } from './StoryScene';
@@ -251,7 +251,6 @@ export class ShopScene extends Phaser.Scene {
   private dismissing = false;
   /** Tiempo que llevan todos servidos en el pedido guiado; `null` mientras queda alguien. */
   private servedMs: number | null = null;
-  private servedCount = 0;
   /** Pansin está explicando la cola elegible: el día espera a que se elija a alguien. */
   private lesson: ChoiceLessonView | undefined;
   private lessonGuardMs = 0;
@@ -361,7 +360,8 @@ export class ShopScene extends Phaser.Scene {
     const serving = flow?.phase === 'service' || (this.inStory && this.servedMs === null);
     if (serving && attended && this.queue.hasArrived(attended.id)) {
       const waiting = runner!.activeCustomerId === null;
-      this.bubble.show(attended.product, attended.stepIndex, waiting, this.clock.nowMs);
+      const beating = waiting && !this.awaitingPaper;
+      this.bubble.show(attended.product, attended.stepIndex, beating, this.clock.nowMs);
       // Si justo habla otro, lo dice en cuanto calle.
       if (
         waiting &&
@@ -464,7 +464,7 @@ export class ShopScene extends Phaser.Scene {
   /** Lo que grita Pansin durante el día. */
   private connectPansin(bus: EventBus<ShopEvents & DayEvents>): void {
     const { talk } = this;
-    const { robbed, dwarfsAway, clue, paperMissed, streakBroken } = es.day;
+    const { robbedVoice, dwarfsAway, clue, paperMissed, streakBroken } = es.day;
     for (const text of [...Object.values(PANSIN_SHOUTS), paperMissed, streakBroken]) {
       talk.prepare(pansinLine(text));
     }
@@ -476,7 +476,7 @@ export class ShopScene extends Phaser.Scene {
       if (!delivered) talk.say(pansinLine(paperMissed));
     });
     bus.on('dwarfsLeft', ({ clue: found, stolen }) => {
-      talk.say(pansinLine(found ? clue : stolen > 0 ? robbed(stolen) : dwarfsAway));
+      talk.say(pansinLine(found ? clue : stolen > 0 ? robbedVoice : dwarfsAway));
     });
     bus.on('streakChanged', ({ from, to }) => {
       if (to < from) talk.mutter(pansinLine(streakBroken));
@@ -560,10 +560,16 @@ export class ShopScene extends Phaser.Scene {
 
   /** Con un pedido a medias no se ven: se lanzan entre uno y otro. */
   private drawPaper(gameMs: number): void {
-    const { day, paperView, flow, launcher } = this;
+    const { day, paperView } = this;
     if (!day || !paperView) return;
-    const free = flow!.phase === 'service' && !launcher!.busy && !this.runner!.activeCustomerId;
-    paperView.update({ visible: free && day.paperLeft > 0, leftMs: day.paperMs }, gameMs);
+    paperView.update({ visible: this.awaitingPaper, leftMs: day.paperMs }, gameMs);
+  }
+
+  /** Pansin espera sus rollos y no hay ningún pedido en marcha: ahora toca lanzarlos. */
+  private get awaitingPaper(): boolean {
+    const { day, flow, launcher, runner } = this;
+    if (!day || flow!.phase !== 'service' || day.paperLeft === 0) return false;
+    return !launcher!.busy && runner!.activeCustomerId === null;
   }
 
   /** Tiemblan a la vez la tienda y el microjuego, que está encima. Los toques no se mueven. */
@@ -679,14 +685,12 @@ export class ShopScene extends Phaser.Scene {
       ...(steps && { steps }),
       onGuidedOrder: (step) => this.openGuidedOrder(step),
       isWaitingForTap: () => this.bubble.visible && this.runner?.activeCustomerId === null,
-      servedCount: () => this.servedCount,
       onFinished: (skipped) => this.closeStory(skipped),
     };
     this.scene.launch(StoryScene.KEY, data);
   }
 
-  private openGuidedOrder({ id, clients, product }: GuidedStep): void {
-    this.servedCount = 0;
+  private openGuidedOrder({ id, client, product }: GuidedStep): void {
     const { microgames } = this.setup;
     // Sin el microjuego que lo resuelve no hay pedido que guiar: la historia sigue.
     if (!availableProducts(microgames).includes(product)) {
@@ -701,7 +705,7 @@ export class ShopScene extends Phaser.Scene {
       bus,
       rng: createRng(seed),
       canChooseCustomer: false,
-      clientTypes: clients,
+      clientTypes: [client],
       products: [product],
     });
     const launcher = createMicrogameLauncher({
@@ -712,12 +716,11 @@ export class ShopScene extends Phaser.Scene {
       open: (launch) => openMicrogame(this.game, launch),
       stop: () => this.game.scene.stop(MicrogameScene.KEY),
     });
-    const guided = createGuidedOrder(shop, bus, clients.length);
+    const guided = createGuidedOrder(shop, bus);
     const runner = createOrderRunner({ ...guided, bus, launcher, guardMs: SHOP_UI.startGuardMs });
     Object.assign(this, { shop, launcher, runner });
     bus.on('customerServed', ({ customer }) => {
-      this.servedCount++;
-      if (shop.customers.length === 0) this.servedMs = 0;
+      this.servedMs = 0;
       this.queue.leave(customer.id, 'served');
     });
   }
@@ -803,6 +806,8 @@ export class ShopScene extends Phaser.Scene {
     // Antes que las vistas: cuando ellas reciban un aviso, el dinero y la reputación ya estarán al día.
     // Todos los días acaban con un jefe (GDD §6.3).
     const boss = !freePlay && this.setup.boss !== 'none';
+    // Las voces se calculan por orden: la que abre el día va la primera.
+    this.talk.prepare(pansinLine(es.day.openings[number - 1]!));
     if (boss) this.prepareBossVoice();
     if (boss && number === 1) this.talk.prepare(pansinLine(es.boss.missing));
     const { plan } = this;
@@ -1161,7 +1166,6 @@ export class ShopScene extends Phaser.Scene {
       steps: endingSteps(endingFor(pot, clue), pot, ransomPrice(clue)),
       onGuidedOrder: () => {},
       isWaitingForTap: () => false,
-      servedCount: () => 0,
       onFinished: () => {
         this.inStory = false;
         this.audio.cut();
@@ -1256,6 +1260,10 @@ export class ShopScene extends Phaser.Scene {
       } else if (isInside(position, RESTART_CONFIRM.erase)) {
         this.audio.play(MOMENTS.button);
         (this.registry.get('save') as GameSave).erase();
+        // Como una partida nueva: «Anoche» y la historia, que se pueden saltar.
+        const from = STORY_STEPS.findIndex(({ id }) => id === 'anoche');
+        this.registry.set('introSteps', STORY_STEPS.slice(from));
+        this.registry.set('storyPending', true);
         this.startDay(restartCampaign(this.campaign));
       }
       return;
@@ -1285,12 +1293,13 @@ export class ShopScene extends Phaser.Scene {
     }
     if (this.flow?.phase !== 'service') return;
     const { day, paperView } = this;
-    if (day!.paperLeft > 0 && this.runner!.activeCustomerId === null && !this.launcher!.busy) {
+    if (this.awaitingPaper) {
+      // Hasta que tenga sus rollos no se atiende a nadie: si no, el encargo se podría saltar.
       if (paperView!.throwAt(position)) {
         day!.throwPaper();
         this.audio.play(MOMENTS.throwPaper);
-        return;
       }
+      return;
     }
     const customers = this.shop!.customers;
     const attended = customers[0];

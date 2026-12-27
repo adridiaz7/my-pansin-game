@@ -37,6 +37,11 @@ describe('sonidos grabados y por capas', () => {
     expect(clipWindow(samples, RATE, 0.4).gain).toBeCloseTo(0.5);
   });
 
+  it('puede saltarse lo que lleva delante', () => {
+    const samples = Float32Array.from([0.3, ...quiet(499), 0.5, ...quiet(100)]);
+    expect(clipWindow(samples, RATE, 0.6, 1, 0.2).startS).toBeCloseTo(0.49);
+  });
+
   it('una grabación muda no se amplifica', () => {
     expect(clipWindow(new Float32Array(100), RATE, 0.5)).toEqual({ startS: 0, gain: 0 });
   });

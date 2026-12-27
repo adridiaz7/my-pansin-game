@@ -9,9 +9,12 @@ import brollyUrl from './assets/proteger_paraguas.webp';
 import invertedUrl from './assets/proteger_paraguas_reves.webp';
 import scaredUrl from './assets/proteger_tarta_susto.webp';
 import relievedUrl from './assets/proteger_tarta_feliz.webp';
+import elbowUrl from './assets/proteger_codo.webp';
+import skirtingUrl from './assets/proteger_rodapie.webp';
+import tubeUrl from './assets/proteger_tubo.webp';
 
 /**
- * Dibujo de "¡Protege!": la tarta, el paraguas y la puerta son imágenes; tuberías y salpicones, por código.
+ * Dibujo de "¡Protege!": la tarta, el paraguas, la puerta y las tuberías son imágenes; los salpicones, por código.
  * Lee el estado de la lógica y lo pinta: aquí no se decide nada.
  */
 
@@ -26,12 +29,18 @@ const ART = {
   scared: 'proteger-tarta-susto',
   relieved: 'proteger-tarta-feliz',
   spout: 'proteger-boca',
+  elbow: 'proteger-codo',
+  skirting: 'proteger-rodapie',
+  tube: 'proteger-tubo',
 };
 type Point = { x: number; y: number };
 
 /** Papel pintado azul: el marrón de los salpicones se ve de lejos. */
-const WALL = { face: 0x8fb2c8, counter: 0x9c5a2c, edge: 0xddb66c };
-const PIPE = { body: 0x6e6660, shine: 0x9a918a };
+const WALL = { face: 0x8fb2c8 };
+/** Lo que el dibujo del tubo es más grueso que el tubo, por su contorno. */
+const TUBE = { margin: 1.32, ends: 4 };
+/** El codo: su tamaño y dónde se cruzan sus dos brazos, de 0 a 1. */
+const ELBOW = { size: 40, center: 0.3 };
 /** La boca que va a escupir. */
 const SWOLLEN = 0xd9b070;
 const DOOR_FRAME = 0xddb66c;
@@ -56,6 +65,9 @@ const SPLAT_MS = 320;
 const PASS_MS = 110;
 
 export function preloadShield(scene: Phaser.Scene): void {
+  scene.load.image(ART.elbow, elbowUrl);
+  scene.load.image(ART.skirting, skirtingUrl);
+  scene.load.image(ART.tube, tubeUrl);
   loadWall(scene, 'paper');
   scene.load.image(ART.door, doorUrl);
   scene.load.image(ART.spout, spoutUrl);
@@ -67,6 +79,8 @@ export function preloadShield(scene: Phaser.Scene): void {
 
 export class ShieldView {
   private readonly wall: Phaser.GameObjects.Image;
+  /** El rodapié y las tuberías. */
+  private readonly plumbing: Container;
   private readonly back: Graphics;
   private readonly spouts: Stamps;
   /** El aviso y lo que gotea, sobre las bocas. */
@@ -100,6 +114,7 @@ export class ShieldView {
       createWall(scene, { paper: 'paper', tint: WALL.face, width, height, inset: 3, radius: 16 }),
     );
     this.wall.setPosition(area.x, area.y);
+    this.plumbing = scene.add.container(area.x, area.y);
     this.back = graphics();
     this.doorArt = scene.add.image(0, 0, ART.door).setOrigin(0);
     this.spouts = new Stamps(scene);
@@ -153,6 +168,7 @@ export class ShieldView {
     const { wall, back, doorArt, nozzles, cake, brolly, drops, hint, extras } = this;
     for (const object of [
       wall,
+      this.plumbing,
       back,
       doorArt,
       this.spouts.layer,
@@ -181,11 +197,34 @@ export class ShieldView {
     return { x: game.width - 98, y: game.height - 140, w: 80, h: 132 };
   }
 
+  /** Un tramo recto entre dos puntos. */
+  private tube(from: Point, to: Point, thick: number): void {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const image = this.scene.add
+      .image((from.x + to.x) / 2, (from.y + to.y) / 2, ART.tube)
+      .setDisplaySize(length + TUBE.ends * 2, (thick + 6) * TUBE.margin)
+      .setRotation(Math.atan2(to.y - from.y, to.x - from.x));
+    this.plumbing.add(image);
+  }
+
+  /** Une dos tramos. Sin girar, lo que baja con lo que va a la derecha. */
+  private elbow({ x, y }: Point, flipX: boolean, flipY: boolean): void {
+    const at = (flip: boolean) => (flip ? 1 - ELBOW.center : ELBOW.center);
+    const image = this.scene.add
+      .image(x, y, ART.elbow)
+      .setOrigin(at(flipX), at(flipY))
+      .setFlip(flipX, flipY)
+      .setDisplaySize(ELBOW.size, ELBOW.size);
+    this.plumbing.add(image);
+  }
+
   private paintBack(game: Shield): void {
     const g = this.back.clear();
     const { width, height, spouts } = game;
-    g.fillStyle(WALL.counter).fillRect(5, height - 34, width - 10, 29);
-    g.fillStyle(WALL.edge).fillRect(5, height - 34, width - 10, 7);
+    const skirting = this.scene.add.tileSprite(5, height - 34, width - 10, 29, ART.skirting);
+    this.plumbing.add(
+      skirting.setOrigin(0).setTileScale(29 / skirting.texture.getSourceImage().height),
+    );
     g.lineStyle(3, COLORS.ink).lineBetween(5, height - 34, width - 5, height - 34);
     g.lineStyle(INK, COLORS.ink).strokeRoundedRect(3, 3, width - 6, height - 6, 16);
 
@@ -198,7 +237,7 @@ export class ShieldView {
       { x: 26, y: 22 },
       { x: 26, y: side },
     ];
-    pipe(g, path, 12);
+    for (const [i, to] of path.slice(1).entries()) this.tube(path[i]!, to, 12);
     for (const angle of spouts) {
       const mouth = this.nozzle(game, angle);
       const from =
@@ -207,12 +246,12 @@ export class ShieldView {
           : angle === 165
             ? { x: 26, y: side }
             : { x: mouth.x, y: 22 };
-      pipe(g, [from, mouth], 14);
+      this.tube(from, mouth, 14);
     }
-    for (const corner of [...path.slice(1), { x: width - 26, y: side }]) {
-      g.fillStyle(PIPE.body).fillCircle(corner.x, corner.y, 10);
-      g.lineStyle(3, COLORS.ink).strokeCircle(corner.x, corner.y, 10);
-    }
+    this.elbow({ x: 26, y: 22 }, false, false);
+    this.elbow({ x: width - 26, y: 22 }, true, false);
+    this.elbow({ x: 26, y: side }, false, true);
+    this.elbow({ x: width - 26, y: side }, true, true);
     this.paintDoor(g, door);
   }
 
@@ -500,18 +539,6 @@ export class ShieldView {
 function polar(distance: number, degrees: number): Phaser.Math.Vector2 {
   const rad = Phaser.Math.DegToRad(degrees - 90);
   return new Phaser.Math.Vector2(Math.cos(rad) * distance, Math.sin(rad) * distance);
-}
-
-function pipe(g: Graphics, points: readonly Point[], width: number): void {
-  for (const [color, size] of [
-    [COLORS.ink, width + 6],
-    [PIPE.body, width],
-  ] as const) {
-    g.lineStyle(size, color);
-    for (let i = 1; i < points.length; i++) {
-      g.lineBetween(points[i - 1]!.x, points[i - 1]!.y, points[i]!.x, points[i]!.y);
-    }
-  }
 }
 
 /** Un pegote con contorno de tinta y borde mostaza. */

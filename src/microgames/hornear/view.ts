@@ -5,6 +5,7 @@ import type { Oven, Piece } from './logic';
 import breadUrl from './assets/barra_cruda.webp';
 import bakedUrl from './assets/barra_dorada.webp';
 import mouthUrl from './assets/horno_boca.webp';
+import stonesUrl from './assets/hornear_pared.webp';
 import muffinUrl from './assets/magdalena_cruda.webp';
 import cakeUrl from './assets/tarta_cruda.webp';
 import { Stamps } from '../stamps';
@@ -21,8 +22,6 @@ type Graphics = Phaser.GameObjects.Graphics;
 type Mood = 'asleep' | 'ready' | 'angry' | 'burnt' | 'happy' | 'startled';
 
 const PALETTE = {
-  mortar: 0x3f2e24,
-  stones: [0x6e5542, 0x7a604a, 0x64503f],
   shelf: 0x9a7c5c,
   ember: 0x8a3418,
   glow: 0xe0782c,
@@ -43,6 +42,8 @@ const TEXTURES = {
 } as const;
 /** Recorte de la masa de la magdalena y de la tarta: lo único que se dora. */
 const DOUGH_CUT = 'hornear-masa';
+/** El muro del horno, ya recortado a su forma. */
+const WALL_CUT = 'hornear-muro';
 
 /** La imagen de la boca, que se repite: se solapan los sillares para que parezca un solo horno. */
 const MOUTH = { width: 360, top: -120, spacing: 270, halfSeen: 174, bottom: 192 };
@@ -50,6 +51,8 @@ const MOUTH = { width: 360, top: -120, spacing: 270, halfSeen: 174, bottom: 192 
 const OPENING = { x: -3, springY: 34, halfWidth: 90, rise: 74, floor: 124 };
 /** Borde de abajo de la pieza: apoyada en la solera, un poco por delante. */
 const REST_BOTTOM = 143;
+/** El muro que rodea las bocas. */
+const WALL = { top: -190, height: 362, corners: { tl: 96, tr: 96, bl: 14, br: 14 } };
 /** La repisa de arriba, donde acaban las piezas sacadas. */
 const SHELF = { y: -122, scale: 0.44, durationMs: 220 };
 const COMPLAINT_MS = 450;
@@ -91,7 +94,11 @@ export const PRODUCTS = Object.keys(LOOKS) as ProductId[];
 /** Fuera de `TEXTURES`: no son del horno, y no se recortan. */
 const SMOKE = { puff: ['hornear-humo', smokeUrl], wisp: ['hornear-voluta', wispUrl] } as const;
 
+/** La piedra del muro. Se queda cargada de una partida a otra: es la imagen más grande. */
+const STONES = 'hornear-pared';
+
 export function preloadOven(scene: Phaser.Scene): void {
+  scene.load.image(STONES, stonesUrl);
   for (const [key, url] of [...Object.values(TEXTURES), ...Object.values(SMOKE)]) {
     scene.load.image(key, url);
   }
@@ -169,6 +176,7 @@ export class OvenView {
       );
     });
 
+    const stones = this.wall();
     const wall = scene.add.graphics();
     this.drawWall(wall);
     const mouths = this.xs.map((x) =>
@@ -181,6 +189,7 @@ export class OvenView {
     this.smoke = new Stamps(scene);
     this.root = scene.add
       .container(area.centerX, area.centerY, [
+        stones,
         wall,
         ...mouths,
         ...this.fires,
@@ -264,6 +273,7 @@ export class OvenView {
     for (const key of [
       ...Object.values({ ...TEXTURES, ...SMOKE }).map(([name]) => name),
       DOUGH_CUT,
+      WALL_CUT,
     ]) {
       if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
     }
@@ -307,25 +317,38 @@ export class OvenView {
   }
 
   /** El cuerpo del horno: sillares detrás de las bocas y la repisa de arriba. */
+  /** Medio ancho del muro: depende de cuántas bocas haya. */
+  private get wallHalf(): number {
+    return ((this.xs.length - 1) * MOUTH.spacing) / 2 + MOUTH.halfSeen + 8;
+  }
+
+  /** Las piedras, recortadas con las esquinas redondas. */
+  private wall(): Phaser.GameObjects.Image {
+    const { top, height, corners } = WALL;
+    const width = this.wallHalf * 2;
+    const canvas = this.scene.textures.createCanvas(WALL_CUT, width * 2, height * 2)!;
+    const g = canvas.getContext();
+    g.scale(2, 2);
+    g.beginPath();
+    g.roundRect(0, 0, width, height, [corners.tl, corners.tr, corners.br, corners.bl]);
+    g.clip();
+    const image = this.scene.textures.get(STONES).getSourceImage() as HTMLImageElement;
+    // Llena el muro sin deformarse: lo que sobra se va por los lados y por abajo.
+    const scale = Math.max(width / image.width, height / image.height);
+    g.drawImage(
+      image,
+      (width - image.width * scale) / 2,
+      0,
+      image.width * scale,
+      image.height * scale,
+    );
+    canvas.refresh();
+    return this.scene.add.image(-this.wallHalf, top, WALL_CUT).setOrigin(0).setScale(0.5);
+  }
+
   private drawWall(g: Graphics): void {
-    const half = ((this.xs.length - 1) * MOUTH.spacing) / 2 + MOUTH.halfSeen + 8;
-    const [top, height] = [-190, 362];
-    const corners = { tl: 96, tr: 96, bl: 14, br: 14 };
-    g.fillStyle(PALETTE.mortar).fillRoundedRect(-half, top, half * 2, height, corners);
-    for (let row = 0; row < 8; row++) {
-      const y = top + 8 + row * 44;
-      // Las filas de arriba se meten hacia dentro, siguiendo la curva de las esquinas.
-      const inset = row === 0 ? 62 : row === 1 ? 18 : 7;
-      let x = -half + inset;
-      for (let i = 0; x < half - inset - 4; i++) {
-        const wanted = 62 + ((row * 37 + i * 53) % 40);
-        const rest = half - inset - x;
-        const width = rest - wanted < 36 ? rest : wanted;
-        g.fillStyle(PALETTE.stones[(row + i * 2) % 3]!).fillRoundedRect(x, y, width - 5, 39, 11);
-        g.lineStyle(2, COLORS.ink).strokeRoundedRect(x, y, width - 5, 39, 11);
-        x += width;
-      }
-    }
+    const half = this.wallHalf;
+    const { top, height, corners } = WALL;
     g.lineStyle(INK + 1, COLORS.ink).strokeRoundedRect(-half, top, half * 2, height, corners);
     const shelf = [-half - 2, SHELF.y - 4, half * 2 + 4, 15, 6] as const;
     g.fillStyle(PALETTE.shelf).fillRoundedRect(...shelf);

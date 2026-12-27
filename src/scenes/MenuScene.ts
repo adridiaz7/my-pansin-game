@@ -13,7 +13,6 @@ import type { Clock } from '../core/clock';
 import type { PointerPosition } from '../core/input';
 import { createRng } from '../core/rng';
 import { es } from '../i18n/es';
-import type { Storage } from '../platform/storage';
 import { isInside, type Rect } from '../ui/coords';
 import type { Campaign } from '../ui/day/campaign';
 import { drawBox, inkText, signText } from '../ui/day/panelParts';
@@ -43,15 +42,11 @@ import { anocheFrame, anocheSounds } from '../ui/story/anoche';
 import { ART } from '../ui/story/anocheLayout';
 import { AnocheView } from '../ui/story/AnocheView';
 import { drawSkipIcon, placeControls } from '../ui/story/controls';
+import { createStars, LOOK_UP, NIGHT } from '../ui/LoadingRoll';
 import { SKIP_BUTTON } from '../ui/story/storyLayout';
 import { createDawn } from '../ui/story/dawn';
 import { STORY_STEPS } from '../ui/story/storySteps';
-import { addText } from '../ui/text';
-import { TEXT } from '../ui/fonts';
 
-export const ANOCHE_SEEN_KEY = 'pansin.anoche.seen';
-/** Tras «Toca», la calle sale del negro en esto. */
-const REVEAL_MS = 300;
 const LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
 const QUESTION_BOX: Rect = { x: 300, y: 170, width: 540, height: 110 };
 const SETTINGS_TITLE: Rect = { x: 370, y: 150, width: 220, height: 56 };
@@ -60,6 +55,21 @@ const POP_MS = 320;
 /** De vez en cuando el zapato da un brinco: que se vea que se toca. */
 const HOP = { everyMs: 4200, ms: 420, px: 12 };
 const LACE = 0xf7dcc0;
+/** La mano que invita a tocar: el mismo dibujo que usa el juego del gigante. */
+export const TAP_HAND = 'menu-mano';
+/** Dónde toca, cada cuánto y cuánto se retira. */
+const INVITE = {
+  x: GAME_WIDTH / 2,
+  y: 225,
+  scale: 0.34,
+  /** La punta del dedo en el dibujo, que señala a la derecha: se gira para que señale arriba. */
+  tip: { x: 0.95, y: 0.36 },
+  turn: -Math.PI / 2 - 0.3,
+  everyMs: 1500,
+  touchMs: 260,
+  lift: 22,
+  reach: 34,
+};
 
 export class MenuScene extends Phaser.Scene {
   static readonly KEY = 'menu';
@@ -70,10 +80,13 @@ export class MenuScene extends Phaser.Scene {
   private signs: SignId[] = [];
   private street!: AnocheView;
   private title!: TitleView;
-  private black!: Phaser.GameObjects.Container;
+  /** «Toca»: la noche de la pantalla de carga, y una mano que da toquecitos. */
+  private invite!: Phaser.GameObjects.Container;
+  private hand!: Phaser.GameObjects.Image;
+  private ripple!: Phaser.GameObjects.Graphics;
   private skip!: Phaser.GameObjects.Graphics;
   private dawn!: Phaser.GameObjects.Graphics;
-  private fade!: Phaser.GameObjects.Graphics;
+  private stars!: Phaser.GameObjects.Graphics;
   private panel: Phaser.GameObjects.GameObject[] = [];
   /** Los ajustes que salen del zapato, sus cordones y él mismo, por encima de la sombra. */
   private popping: { signs: Phaser.GameObjects.Container[]; laces: Phaser.GameObjects.Graphics }[] =
@@ -81,8 +94,6 @@ export class MenuScene extends Phaser.Scene {
   private shoeTag!: Phaser.GameObjects.Container;
   /** Qué panel hay dibujado, para no rehacerlo cada fotograma. */
   private panelKey = '';
-  /** Si se llegó a la calle desde el negro de «Toca». */
-  private fromBlack = false;
   private dawning = false;
 
   constructor() {
@@ -95,8 +106,7 @@ export class MenuScene extends Phaser.Scene {
     const saved = this.save.saved;
     this.signs = signItems(saved !== null);
     this.flow = createMenuFlow({
-      seenAnoche:
-        this.registry.get('menuAsked') === true || this.preferences.get(ANOCHE_SEEN_KEY) === '1',
+      skipAnoche: this.registry.get('menuAsked') === true,
       saved: saved !== null,
       settled: this.registry.get('menuWanted') !== true,
     });
@@ -105,7 +115,7 @@ export class MenuScene extends Phaser.Scene {
     this.panel = [];
     this.popping = [];
     this.panelKey = '';
-    this.fromBlack = this.dawning = false;
+    this.dawning = false;
     this.build(saved);
     this.audio.load(RECORDED_NAMES);
 
@@ -157,10 +167,6 @@ export class MenuScene extends Phaser.Scene {
     return this.registry.get('audio') as GameAudio;
   }
 
-  private get preferences(): Storage {
-    return this.registry.get('preferences') as Storage;
-  }
-
   private play(sounds: string[]): void {
     for (const sound of sounds) this.audio.play(sound);
   }
@@ -179,7 +185,6 @@ export class MenuScene extends Phaser.Scene {
     this.apply(this.flow.press(this.buttonAt(position)));
     // Saltada: que no sigan los grillos.
     if (before === 'anoche' && this.flow.phase !== 'anoche') this.audio.cut();
-    if (before === 'toca' && this.flow.phase === 'drop') this.fromBlack = true;
   }
 
   private buttonAt(position: PointerPosition): MenuButton | null {
@@ -207,8 +212,7 @@ export class MenuScene extends Phaser.Scene {
         this.audio.toggleMuted();
         this.audio.play(MOMENTS.button);
         this.panelKey = '';
-      } else if (effect === 'anocheSeen') this.preferences.set(ANOCHE_SEEN_KEY, '1');
-      else if (effect === 'erase') this.save.erase();
+      } else if (effect === 'erase') this.save.erase();
       else if (effect === 'continue') this.resume();
       else this.startStory();
     }
@@ -243,6 +247,8 @@ export class MenuScene extends Phaser.Scene {
         .graphics()
         .fillStyle(color)
         .fillRect(LEFT - 24, -24, MAX_GAME_WIDTH + 48, GAME_HEIGHT + 48);
+    cover(NIGHT);
+    this.stars = createStars(this);
     this.street = new AnocheView(this);
     this.dawn = createDawn(this);
     const rects = signRects(this.signs.length);
@@ -272,23 +278,21 @@ export class MenuScene extends Phaser.Scene {
       ),
     ]);
     this.skip = drawSkipIcon(this, 'top');
-    this.black = this.add.container(0, 0, [
-      cover(COLORS.outline),
-      addText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, es.story.tap, {
-        ...TEXT,
-        fontSize: '20px',
-        color: COLORS.text,
-      }).setOrigin(0.5),
-    ]);
-    this.fade = cover(COLORS.outline);
+    this.ripple = this.add.graphics();
+    const { scale, tip, turn } = INVITE;
+    this.hand = this.add.image(0, 0, TAP_HAND).setOrigin(tip.x, tip.y);
+    this.hand.setScale(scale).setRotation(turn);
+    this.invite = this.add.container(0, 0, [this.ripple, this.hand]);
   }
 
   private draw(): void {
     const { phase, phaseMs, dropMs, wobbleMs } = this.flow;
-    const inStreet = phase !== 'toca' && phase !== 'anoche';
+    const lookingUp = phase === 'toca' || phase === 'pan';
+    const inStreet = !lookingUp && phase !== 'anoche';
     const title = inStreet ? titleDropFrame(dropMs, this.signs.length) : null;
 
     if (phase === 'anoche') this.street.show(anocheFrame(phaseMs));
+    else if (lookingUp && !this.flow.toTitle) this.street.show({ ...anocheFrame(0), card: 0 });
     else {
       // La calle tal como la deja «Anoche», con Pansin a lo suyo.
       const still = anocheFrame(ANOCHE.at.end);
@@ -303,22 +307,41 @@ export class MenuScene extends Phaser.Scene {
         words: [...words, ...flush],
       });
     }
-    this.street.container.setPosition(title?.shake.x ?? 0, title?.shake.y ?? 0);
+    // Del cielo a la panadería: frena al llegar.
+    const down = phase === 'toca' ? 0 : phase === 'pan' ? Math.min(1, phaseMs / MENU.panMs) : 1;
+    const up = LOOK_UP * (1 - Phaser.Math.Easing.Sine.InOut(down));
+    this.stars.setY(up - LOOK_UP);
+    this.street.container.setPosition(title?.shake.x ?? 0, (title?.shake.y ?? 0) + up);
     this.title.show(title, wobbleMs === null ? null : { ms: wobbleMs, lasts: MENU.wobbleMs });
     // Con el sol, el título se va hacia arriba y deja la calle libre: la entrada empieza en ella.
     const leaving = Phaser.Math.Clamp((phaseMs - MENU.dawnMs) / MENU.fadeMs, 0, 1);
     if (phase === 'dawn') this.title.lift(leaving ** 2 * GAME_HEIGHT * 1.3);
-    this.black.setVisible(phase === 'toca');
+    this.invite.setVisible(phase === 'toca');
+    if (phase === 'toca') this.drawInvite(phaseMs);
     this.shoeTag.setVisible(phase === 'menu');
     this.skip.setVisible(phase === 'anoche');
     placeControls(this, phase === 'anoche' ? 'top' : undefined);
 
     const sunrise = phase === 'dawn' ? Math.min(1, phaseMs / MENU.dawnMs) : 0;
     this.dawn.setAlpha(sunrise * MENU.dawn.alpha);
-    const reveal = this.fromBlack && phase === 'drop' ? 1 - dropMs / REVEAL_MS : 0;
-    this.fade.setAlpha(Phaser.Math.Clamp(reveal, 0, 1));
     this.drawPanel();
     this.popSettings();
+  }
+
+  /** La mano baja, toca y suelta una onda; y vuelta a empezar. */
+  private drawInvite(ms: number): void {
+    const { x, y, everyMs, touchMs, lift, reach } = INVITE;
+    const now = ms % everyMs;
+    // Llega deprisa y se retira más despacio.
+    const near = now < touchMs ? (now / touchMs) ** 2 : 1 - (now - touchMs) / (touchMs * 2);
+    this.hand.setPosition(x, y + lift * (1 - Math.max(0, near)));
+    const wave = Phaser.Math.Clamp((now - touchMs) / (everyMs - touchMs), 0, 1);
+    this.ripple.clear();
+    if (wave <= 0) return;
+    for (const late of [0, 0.25]) {
+      const t = Phaser.Math.Clamp((wave - late) / (1 - late), 0, 1);
+      if (t > 0) this.ripple.lineStyle(5, COLORS.flour, 1 - t).strokeCircle(x, y, 10 + reach * t);
+    }
   }
 
   /** Cuánto se levanta el zapato ahora. */
@@ -417,6 +440,5 @@ export class MenuScene extends Phaser.Scene {
       this.panel.push(this.add.image(shoe.x, shoe.y, ART.shoe).setOrigin(0.5, 1).setScale(0.5));
     }
     // El fundido, siempre por encima.
-    this.children.bringToTop(this.fade);
   }
 }

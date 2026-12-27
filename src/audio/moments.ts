@@ -66,7 +66,6 @@ export const STORY_STEP_SOUNDS: Readonly<Record<string, string>> = {
   'final-failed-1': 'intro.pagina',
   'final-full-3': 'intro.tripas',
   oferta: 'intro.libro',
-  huida: 'pasos',
 };
 
 export function storySound(text: string): string | undefined {

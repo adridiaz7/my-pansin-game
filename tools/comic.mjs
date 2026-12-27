@@ -369,15 +369,40 @@ async function alargar(imagen, { lados, vertical, bandas: [izquierda, derecha] }
     .toBuffer();
 }
 
+/** Si un punto cae dentro de un contorno. */
+function dentroDe(puntos, x, y) {
+  let dentro = false;
+  for (let i = 0, j = puntos.length - 1; i < puntos.length; j = i++) {
+    const [[ax, ay], [bx, by]] = [puntos[i], puntos[j]];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) dentro = !dentro;
+  }
+  return dentro;
+}
+
+/** Un trozo de la imagen: [x, y, ancho, alto], de 0 a 1. */
+async function recortar(imagen, [x, y, ancho, alto]) {
+  const { width, height } = await sharp(imagen).metadata();
+  return sharp(imagen)
+    .extract({
+      left: Math.round(x * width),
+      top: Math.round(y * height),
+      width: Math.round(ancho * width),
+      height: Math.round(alto * height),
+    })
+    .png()
+    .toBuffer();
+}
+
 /**
  * Un fondo: la franja que pide su ficha, al doble de su tamaño en el juego y sin transparencia.
  * Opcional en la ficha: `lados` recorta esa parte del ancho por cada lado, `estilo` usa otra fuerza y
  * `ajustes` cambia alguno de sus valores solo en esa imagen. Con `borde`, la imagen se alarga antes
- * reflejando sus orillas (ver `alargar`).
+ * reflejando sus orillas (ver `alargar`). Con `recorte`, sale de ese trozo de una lámina, como los objetos.
  */
 export async function generarFondo(ficha) {
   const [ancho, alto] = [ficha.ancho * 2, ficha.alto * 2];
-  const fuente = ficha.borde ? await alargar(ficha.imagen, ficha.borde) : ficha.imagen;
+  const entera = ficha.borde ? await alargar(ficha.imagen, ficha.borde) : ficha.imagen;
+  const fuente = ficha.recorte ? await recortar(entera, ficha.recorte) : entera;
   const original = await sharp(fuente).metadata();
   const left = Math.round(original.width * (ficha.lados ?? 0));
   const width = original.width - left * 2;
@@ -413,7 +438,9 @@ export async function generarFondo(ficha) {
 /**
  * Un objeto entero, recortado y con contorno por todos lados, al doble de su `ancho` en el juego. Admite
  * `ajustes`, como los fondos. `recorte` ([x, y, ancho, alto], de 0 a 1) usa solo ese trozo de la imagen:
- * para sacar una pieza de una lámina o quitar un borde que sobra.
+ * para sacar una pieza de una lámina o quitar un borde que sobra. `fuera` es un contorno, en píxeles de la
+ * imagen: lo de dentro se quita, para separar dos cosas que se tocan. `parches` pone encima, ya al final,
+ * trozos de otro sprite: así cambia un gesto y lo demás queda idéntico (ver `parchear`).
  */
 export async function generarObjeto(ficha) {
   const original = await sharp(ficha.imagen).metadata();
@@ -430,6 +457,12 @@ export async function generarObjeto(ficha) {
     .toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   quitarFondo(data, width, height, ficha.huecos ?? false, ficha.tolerancia);
+  if (ficha.fuera) {
+    const [dx, dy] = [Math.round(rx * original.width), Math.round(ry * original.height)];
+    for (let i = 0; i < width * height; i++) {
+      if (dentroDe(ficha.fuera, (i % width) + dx, Math.floor(i / width) + dy)) data[i * 4 + 3] = 0;
+    }
+  }
 
   // Solo la pieza más grande: fuera motas sueltas del fondo. Con `partida`, todas menos las motas: para las
   // siluetas, que sus propias líneas claras parten en trozos.
@@ -491,11 +524,39 @@ export async function generarObjeto(ficha) {
     grosor: ficha.ancho > 300 ? 2.2 : 1,
     ...ficha.ajustes,
   });
-  const imagen = await sharp(out, { raw: { width: w, height: h, channels: 4 } })
+  const entero = await sharp(out, { raw: { width: w, height: h, channels: 4 } })
     .resize(ficha.ancho * 2, alto + SPRITE.margen * 2, { fit: 'fill' })
+    .png()
+    .toBuffer();
+  const imagen = await sharp(await parchear(entero, ficha.parches ?? []))
     .webp({ quality: 90 })
     .toBuffer();
   return { imagen, ampliado: util / caja.width };
+}
+
+/**
+ * Trozos ovalados de otros sprites sobre este, con el borde difuminado. `zona` ([x, y, ancho, alto]) es del otro,
+ * en píxeles de su archivo; `en`, la esquina donde cae aquí.
+ */
+async function parchear(entero, parches) {
+  if (parches.length === 0) return entero;
+  const trozos = parches.map(async ({ sprite, zona: [left, top, width, height], en }) => {
+    const mascara = Buffer.from(
+      `<svg width="${width}" height="${height}"><rect x="1.5" y="1.5" width="${width - 3}" height="${height - 3}" rx="${height * 0.4}" fill="#fff"/></svg>`,
+    );
+    const suave = await sharp(mascara).blur(0.9).toBuffer();
+    const input = await sharp(sprite)
+      .extract({ left, top, width, height })
+      .ensureAlpha()
+      .composite([{ input: suave, blend: 'dest-in' }])
+      .png()
+      .toBuffer();
+    return { input, left: en[0], top: en[1] };
+  });
+  return sharp(entero)
+    .composite(await Promise.all(trozos))
+    .png()
+    .toBuffer();
 }
 
 /** Copia un trozo limpio del dibujo sobre lo que sobra, con el borde difuminado. */

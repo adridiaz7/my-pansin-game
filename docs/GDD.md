@@ -443,7 +443,7 @@ A lo largo de los 7 días se desbloquean **microjuegos**, **clientes**, **receta
 
 | Día | Novedades |
 |---|---|
-| 1 | Cola estricta (por orden de llegada), productos de 1 y 2 pasos y pocos clientes. La historia del principio enseña antes el marcador y la paciencia, con una práctica de dos clientes. |
+| 1 | Cola estricta (por orden de llegada), productos de 1 y 2 pasos y pocos clientes. La historia del principio enseña antes el marcador y, con una frase, la paciencia. |
 | 2 | Nuevos clientes. Primer evento positivo. |
 | 3 | **Cola elegible:** se puede hacer pasar antes a un cliente de la cola. La primera vez que hay alguien esperando, el tiempo se para y Pansin lo explica; sigue al colar a uno. Hora punta. |
 | 4 | **Tareas en segundo plano** (el horno, que se quema si te olvidas). Primer sabotaje absurdo. |

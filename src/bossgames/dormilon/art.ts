@@ -1,6 +1,6 @@
 /**
- * El dibujo de las cosas del sueño: las siluetas van por código, porque hay que emborronarlas; lo demás son
- * imágenes (`tools/objetos/jefe_dormilon_*`).
+ * El dibujo de las cosas del sueño: son imágenes (`tools/objetos/jefe_dormilon_*`). Mientras está borroso,
+ * el sueño se pinta a manchas con las siluetas de `shapes.ts`, que miden lo mismo que las imágenes.
  */
 import type * as Phaser from 'phaser';
 import fenceUrl from '../../../assets/sprites/jefe_dormilon_valla.webp';
@@ -13,21 +13,35 @@ import sheepUrl from '../../../assets/sprites/jefe_dormilon_oveja.webp';
 import jarUrl from '../../../assets/sprites/jefe_dormilon_tarro.webp';
 import { COLORS, RENDER_SCALE } from '../../config';
 import type { Point, Rect } from '../../ui/coords';
-import { isPart, type Thing } from './logic';
+import { BODIES, isPart, PARTS, type Part, type Thing } from './logic';
+import { DREAM_SCALE } from './layout';
 import {
   BODY_ART,
-  covers,
+  boundsOf,
+  crownOf,
+  dreamShapes,
+  joints,
   PART_ALONE,
   PART_COLOR,
-  boundsOf,
-  dreamShapes,
-  type Shape,
+  partShapes,
+  sidesOf,
 } from './shapes';
+
+/** Cada cosa soñada, por su nombre en la lógica. De los añadidos solo está la mitad izquierda. */
+const THINGS = import.meta.glob<string>('../../../assets/sprites/jefe_dormilon_cosa_*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+const thingArt = (thing: Thing) => `dormilon-cosa-${thing}`;
 
 /** El color de lo soñado: todo igual, para que solo se reconozca la forma. */
 export const DREAM_COLOR = 0x5b4a8a;
 export const CLOUD_COLOR = 0xdcd2ec;
-const INK_WIDTH = 3;
+/** Lo que sobresale el contorno de tinta por fuera de la silueta, en sus unidades. */
+const OUTLINE = 4 / DREAM_SCALE;
+/** Las imágenes están al tamaño del sueño; en las cartas van más pequeñas. */
+export const CARD_ART_SCALE = 0.9 / DREAM_SCALE / RENDER_SCALE;
 const CLOCK = 'dormilon-despertador';
 const JAR_ART = 'dormilon-tarro';
 const CLOUD_ART = 'dormilon-nube';
@@ -42,6 +56,12 @@ const DIAL = { x: 0.47, y: 0.6, r: 23 };
 const ASLEEP = { tint: 0x8d8580, face: 0xc9bfae };
 
 export function preloadNight(scene: Phaser.Scene): void {
+  for (const thing of [...BODIES, ...PARTS]) {
+    scene.load.image(
+      thingArt(thing),
+      THINGS[`../../../assets/sprites/jefe_dormilon_cosa_${thing}.webp`]!,
+    );
+  }
   scene.load.image(CLOCK, clockUrl);
   scene.load.image(JAR_ART, jarUrl);
   scene.load.image(CLOUD_ART, cloudUrl);
@@ -54,74 +74,94 @@ export function preloadNight(scene: Phaser.Scene): void {
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
-/**
- * Una textura con la silueta, centrada en su caja: relleno, contorno de tinta y adornos. Se pinta punto a
- * punto con la misma regla que la nube borrosa, así los agujeros salen igual, y se guarda para la próxima.
- */
-function silhouette(
+type Bounds = ReturnType<typeof boundsOf>;
+
+/** Una textura del tamaño del sueño, en las unidades de las siluetas. Se guarda para la próxima vez. */
+function compose(
   scene: Phaser.Scene,
   key: string,
-  shapes: readonly Shape[],
-  detail: readonly Shape[],
-  color: number,
-  scale: number,
+  { left, right, top, bottom }: Bounds,
+  paint: (g: CanvasRenderingContext2D) => void,
 ): string {
   if (scene.textures.exists(key)) return key;
-  const { left, right, top, bottom } = boundsOf(shapes);
-  const px = scale * RENDER_SCALE;
-  const edge = INK_WIDTH * RENDER_SCALE;
-  const width = Math.ceil((right - left) * px) + edge * 2;
-  const height = Math.ceil((bottom - top) * px) + edge * 2;
+  const px = DREAM_SCALE * RENDER_SCALE;
+  const width = Math.ceil((right - left + OUTLINE * 2) * px);
+  const height = Math.ceil((bottom - top + OUTLINE * 2) * px);
   const texture = scene.textures.createCanvas(key, width, height)!;
   const g = texture.getContext();
-  const filled = new Uint8Array(width * height);
-  const each = (paint: (x: number, y: number, unitX: number, unitY: number) => void) => {
-    for (let y = 0; y < height; y++)
-      for (let x = 0; x < width; x++)
-        paint(x, y, left + (x + 0.5 - edge) / px, top + (y + 0.5 - edge) / px);
-  };
-  each((x, y, unitX, unitY) => {
-    if (covers(shapes, unitX, unitY)) filled[y * width + x] = 1;
-  });
-  const ring = Array.from({ length: 16 }, (_, i) => ({
-    x: Math.round(Math.cos((i / 16) * Math.PI * 2) * edge),
-    y: Math.round(Math.sin((i / 16) * Math.PI * 2) * edge),
-  }));
-  each((x, y, unitX, unitY) => {
-    if (filled[y * width + x]) {
-      g.fillStyle = css(covers(detail, unitX, unitY) ? COLORS.ink : color);
-    } else {
-      const near = ring.some(({ x: dx, y: dy }) => {
-        const [nx, ny] = [x + dx, y + dy];
-        return nx >= 0 && ny >= 0 && nx < width && ny < height && filled[ny * width + nx];
-      });
-      if (!near) return;
-      g.fillStyle = css(COLORS.ink);
-    }
-    g.fillRect(x, y, 1, 1);
-  });
+  g.scale(px, px);
+  g.translate(OUTLINE - left, OUTLINE - top);
+  paint(g);
   texture.refresh();
   return key;
 }
 
-/** El dibujo en color de una carta. */
-export function cardTexture(scene: Phaser.Scene, thing: Thing): string {
-  const key = `dormilon-carta-${thing}`;
-  if (isPart(thing)) return silhouette(scene, key, PART_ALONE[thing], [], PART_COLOR[thing], 0.95);
-  const { shapes, detail = [], color } = BODY_ART[thing];
-  return silhouette(scene, key, shapes, detail, color, 0.9);
+/** Pone una imagen donde estaría su silueta; `flip`, del revés. */
+function place(
+  scene: Phaser.Scene,
+  g: CanvasRenderingContext2D,
+  thing: Thing,
+  { left, right, top, bottom }: Bounds,
+  flip = false,
+): void {
+  const image = scene.textures.get(thingArt(thing)).getSourceImage() as HTMLImageElement;
+  const [width, height] = [right - left + OUTLINE * 2, bottom - top + OUTLINE * 2];
+  g.save();
+  g.translate((left + right) / 2, top - OUTLINE);
+  if (flip) g.scale(-1, 1);
+  g.drawImage(image, -width / 2, 0, width, height);
+  g.restore();
 }
 
-/** Lo soñado, ya claro: la misma silueta, grande y de un solo color. */
-export const dreamTexture = (scene: Phaser.Scene, things: readonly Thing[], scale: number) =>
-  silhouette(
-    scene,
-    `dormilon-sueno-${things.join('-')}`,
-    dreamShapes(things),
-    [],
-    DREAM_COLOR,
-    scale,
+const placePair = (
+  scene: Phaser.Scene,
+  g: CanvasRenderingContext2D,
+  part: Part,
+  sides: readonly Bounds[],
+) => sides.forEach((side, i) => place(scene, g, part, side, i === 1));
+
+/** El dibujo de una carta; se enseña a `CARD_ART_SCALE`. */
+export function cardTexture(scene: Phaser.Scene, thing: Thing): string {
+  if (!isPart(thing)) return thingArt(thing);
+  const shapes = PART_ALONE[thing];
+  return compose(scene, `dormilon-carta-${thing}`, boundsOf(shapes), (g) =>
+    placePair(scene, g, thing, sidesOf(shapes)),
   );
+}
+
+/** Lo soñado, ya claro: el objeto y, si es una mezcla, lo que lleva pegado. */
+export function dreamTexture(scene: Phaser.Scene, things: readonly Thing[]): string {
+  const key = `dormilon-sueno-${things.join('-')}`;
+  return compose(scene, key, boundsOf(dreamShapes(things)), (g) => {
+    for (const thing of things) {
+      if (isPart(thing)) continue;
+      const { shapes } = BODY_ART[thing];
+      const body = boundsOf(shapes);
+      const part = things.find(isPart);
+      const sides = part ? sidesOf(partShapes(part, body, crownOf(shapes))) : [];
+      if (part) {
+        g.lineCap = 'round';
+        for (const [extra, color] of [
+          [OUTLINE * 1.4, COLORS.ink],
+          [0, PART_COLOR[part]],
+        ] as const) {
+          g.strokeStyle = css(color);
+          for (const joint of joints(part, shapes)) {
+            if (joint.kind !== 'line') continue;
+            g.lineWidth = joint.width + extra;
+            g.beginPath();
+            for (const { x, y } of joint.points) g.lineTo(x, y);
+            g.stroke();
+          }
+        }
+        // Las ruedas van por delante; lo demás sale de detrás.
+        if (part !== 'ruedas') placePair(scene, g, part, sides);
+      }
+      place(scene, g, thing, body);
+      if (part === 'ruedas') placePair(scene, g, part, sides);
+    }
+  });
+}
 
 const centered = ({ x, y, width, height }: Rect): Point => ({
   x: x + width / 2,

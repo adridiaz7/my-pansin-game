@@ -157,9 +157,7 @@ test('la pausa la para', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('al abrir el juego sale una vez desde el menú, y no al continuar ni después', async ({
-  page,
-}) => {
+test('con partida guardada no sale al abrir ni al continuar', async ({ page }) => {
   await page.goto('/?historia=0&seed=preparar');
   await page.evaluate(() =>
     localStorage.setItem(
@@ -180,19 +178,12 @@ test('al abrir el juego sale una vez desde el menú, y no al continuar ni despu�
   await expectPhase(page, 'toca');
   await advance(page, 500);
   await tap(page, ANYWHERE);
-  await expectPhase(page, 'anoche');
-  await tap(page, SKIP_BUTTON);
+  await expectPhase(page, 'drop');
   await reachMenu(page);
   await tap(page, signRects(3)[0]!);
   await expect.poll(() => menuPhase(page)).toBeNull();
   await expect.poll(() => phase(page)).toBe('intro');
   expect(await story(page)).toBeNull();
-
-  await page.reload();
-  await expectPhase(page, 'toca');
-  await advance(page, 500);
-  await tap(page, ANYWHERE);
-  await expectPhase(page, 'drop');
 });
 
 test('con `anoche=1` se repite sola', async ({ page }) => {

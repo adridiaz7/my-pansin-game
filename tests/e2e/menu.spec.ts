@@ -17,6 +17,7 @@ import { missingImages } from './harness';
 import {
   advance,
   ANYWHERE,
+  comeDown,
   expectPhase,
   frames,
   GUARD_MS,
@@ -99,7 +100,7 @@ async function openWithSave(page: Page) {
 async function firstTap(page: Page) {
   await advance(page, GUARD_MS);
   await tap(page, ANYWHERE);
-  await expect.poll(() => menuPhase(page)).not.toBe('toca');
+  await comeDown(page);
 }
 
 /**
@@ -120,7 +121,7 @@ async function dropTo(page: Page, ms: number) {
 
 test.use({ viewport: { width: 960, height: 540 } });
 
-test('la primera vez: «Toca», «Anoche», el título golpe a golpe y el menú; luego, sin «Anoche»', async ({
+test('sin partida: «Toca», «Anoche», el título golpe a golpe y el menú; al volver a abrir, igual', async ({
   page,
 }) => {
   test.slow();
@@ -131,10 +132,8 @@ test('la primera vez: «Toca», «Anoche», el título golpe a golpe y el menú;
   await expectPhase(page, 'anoche');
   await advance(page, ANOCHE.at.end - 1000);
   await shot(page, '01-fin-de-anoche');
-  expect(await stored(page, 'pansin.anoche.seen')).toBeNull();
   await advance(page, 1000);
   await expectPhase(page, 'drop');
-  expect(await stored(page, 'pansin.anoche.seen')).toBe('1');
 
   const moments = {
     '02-pansins': at.pansin + fallMs + 60,
@@ -172,7 +171,7 @@ test('la primera vez: «Toca», «Anoche», el título golpe a golpe y el menú;
   await page.reload();
   await expectPhase(page, 'toca');
   await firstTap(page);
-  await expectPhase(page, 'drop');
+  await expectPhase(page, 'anoche');
   expect(errors).toEqual([]);
 });
 
@@ -184,7 +183,6 @@ test('SALTAR lleva al título y otro toque completa la caída', async ({ page })
   expect(await menuPhase(page)).toBe('anoche');
   await tap(page, SKIP_BUTTON);
   await expectPhase(page, 'drop');
-  expect(await stored(page, 'pansin.anoche.seen')).toBe('1');
   await advance(page, MENU.tapGuardMs);
   await tap(page, ANYWHERE);
   await expectPhase(page, 'menu');
@@ -233,8 +231,12 @@ test('con partida: continuar manda, y borrar pide confirmación', async ({ page 
   await expectPhase(page, 'confirm');
   await advance(page, GUARD_MS);
   await tap(page, CONFIRM_BUTTONS.erase);
-  await expectPhase(page, 'dawn');
+  await expectPhase(page, 'anoche');
   expect(await stored(page, 'pansin.save')).toBeNull();
+  await advance(page, 5000);
+  await shot(page, '12-anoche-partida-nueva');
+  await tap(page, SKIP_BUTTON);
+  await expectPhase(page, 'dawn');
   await advance(page, MENU.dawnMs + MENU.fadeMs + 200);
   await expect.poll(async () => (await story(page))?.id).toBe('entrada');
   expect(await shop(page)).toMatchObject({ day: 1, pot: 0 });

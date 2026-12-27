@@ -5,21 +5,23 @@ import shakerUrl from './assets/espolvorear_azucarero.webp';
 import trayUrl from './assets/espolvorear_bandeja.webp';
 import beltUrl from './assets/espolvorear_cinta.webp';
 import donutUrl from './assets/espolvorear_rosquilla.webp';
+import sugaredUrl from './assets/espolvorear_azucarada.webp';
 
 /**
- * Dibujo de "¡Espolvorea!": rosquillas, azucarero, bandeja y cinta son imágenes; el azúcar, por código.
+ * Dibujo de "¡Espolvorea!": rosquillas (con azúcar y sin él), azucarero, bandeja y cinta son imágenes; los granos y los montones,
+ * por código.
  * Lee el estado de la lógica y lo pinta: aquí no se decide nada.
  */
 
 const ART = {
   donut: 'espolvorear-rosquilla',
+  sugared: 'espolvorear-azucarada',
   shaker: 'espolvorear-azucarero',
   tray: 'espolvorear-bandeja',
   belt: 'espolvorear-cinta',
 };
 
 const PALETTE = {
-  hole: 0x4a2618,
   sugar: 0xfbf3e4,
   sugarShade: 0xd9cbb4,
   belt: 0x444046,
@@ -31,8 +33,6 @@ const PALETTE = {
 const INK = 5;
 /** Ángulo áureo: reparte las motas sin que se vea una rejilla, y siempre igual. */
 const GOLDEN_ANGLE = 2.39996;
-/** El agujero de la rosquilla dibujada. */
-const HOLE = { rx: 22, ry: 10, y: -6 };
 /** La bandeja o la cinta: por dónde asoma, respecto al centro de las rosquillas, y su alto. */
 const STAND = { top: -12, height: 102 };
 /** El azucarero: cuánto se separa del dedo, cuánto ocupa girado y dónde está la boca. */
@@ -50,6 +50,7 @@ interface Grain {
 
 export function preloadSugar(scene: Phaser.Scene): void {
   scene.load.image(ART.donut, donutUrl);
+  scene.load.image(ART.sugared, sugaredUrl);
   scene.load.image(ART.shaker, shakerUrl);
   scene.load.image(ART.tray, trayUrl);
   scene.load.image(ART.belt, beltUrl);
@@ -61,6 +62,8 @@ export class SugarView {
   private readonly stand: Phaser.GameObjects.Graphics;
   /** Cada rosquilla lleva dentro su imagen y, encima, su azúcar. */
   private readonly donuts: Phaser.GameObjects.Container[];
+  /** La misma rosquilla cubierta: aparece poco a poco sobre la otra. */
+  private readonly sugared: Phaser.GameObjects.Image[] = [];
   private readonly sugar: Phaser.GameObjects.Graphics[];
   private readonly gauges: Phaser.GameObjects.Graphics;
   private readonly grainLayer: Phaser.GameObjects.Graphics;
@@ -93,9 +96,11 @@ export class SugarView {
     this.donuts = game.donuts.map(({ rx, ry }, i) => {
       const shadow = scene.make.graphics({}, false);
       shadow.fillStyle(COLORS.ink, 0.3).fillEllipse(0, ry * 0.3, rx * 2.1, ry * 1.7);
-      const art = scene.make.image({ key: ART.donut }, false);
-      art.setDisplaySize((rx + INK) * 2, (ry + INK) * 2);
-      return scene.add.container(0, 0, [shadow, art, this.sugar[i]!]);
+      const art = [ART.donut, ART.sugared].map((key) =>
+        scene.make.image({ key }, false).setDisplaySize((rx + INK) * 2, (ry + INK) * 2),
+      );
+      this.sugared.push(art[1]!.setAlpha(0));
+      return scene.add.container(0, 0, [shadow, ...art, this.sugar[i]!]);
     });
     this.gauges = scene.add.graphics().setPosition(area.x, area.y);
     this.grainLayer = scene.add.graphics().setPosition(area.x, area.y);
@@ -188,21 +193,10 @@ export class SugarView {
     if (buried) return this.mound(g, rx, ry);
 
     const covered = Math.min(1, coverage);
+    this.sugared[i]!.setAlpha(covered ** 1.5);
     if (coverage >= 1 - 1e-9) return this.frosted(g, rx, ry, (coverage - 1) / (game.limit - 1));
 
-    // Primero manchas blancas y encima motas sueltas.
-    const patches = Math.floor(Math.max(0, covered - 0.35) * 22);
-    g.fillStyle(PALETTE.sugar);
-    for (let k = 0; k < patches; k++) {
-      const { x, y } = ring(k, rx, ry);
-      for (const [dx, dy, r] of [
-        [0, 0, 11],
-        [12, 3, 7],
-        [-9, 5, 8],
-      ] as const) {
-        g.fillCircle(x + dx, y + dy, r);
-      }
-    }
+    // Encima, motas sueltas.
     const specks = Math.ceil(covered * 90);
     for (let k = 0; k < specks; k++) {
       const { x, y } = ring(k + 3, rx, ry);
@@ -210,26 +204,8 @@ export class SugarView {
     }
   }
 
-  private hole(g: Phaser.GameObjects.Graphics): void {
-    g.fillStyle(PALETTE.hole).fillEllipse(0, HOLE.y, HOLE.rx * 2, HOLE.ry * 2);
-    g.lineStyle(INK, COLORS.ink).strokeEllipse(0, HOLE.y, HOLE.rx * 2, HOLE.ry * 2);
-  }
-
-  /** Capa blanca entera y, a partir de ahí, montoncitos que avisan. `excess` va de 0 a 1. */
+  /** Ya cubierta, montoncitos que avisan. `excess` va de 0 a 1. */
   private frosted(g: Phaser.GameObjects.Graphics, rx: number, ry: number, excess: number): void {
-    const edge = Array.from({ length: 64 }, (_, k) => {
-      const a = (k / 64) * Math.PI * 2;
-      const wave = 0.85 + 0.05 * Math.sin(a * 9);
-      return new Phaser.Math.Vector2(Math.cos(a) * rx * wave, Math.sin(a) * ry * wave - 6);
-    });
-    g.fillStyle(PALETTE.sugar).fillPoints(edge, true);
-    g.lineStyle(3, COLORS.ink).strokePoints(edge, true, true);
-    this.hole(g);
-    g.fillStyle(PALETTE.sugarShade);
-    for (let k = 0; k < 14; k++) {
-      const { x, y } = ring(k, rx * 0.9, ry * 0.9);
-      g.fillCircle(x, y, 3);
-    }
     // Montoncitos redondos con su sombra: cuantos más y más altos, más cerca de enterrarla.
     const heaps = Math.ceil(Math.max(0, excess - 0.2) * 9);
     for (let k = 0; k < heaps; k++) {

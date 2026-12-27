@@ -1,15 +1,8 @@
-/**
- * El libro que Pansin lee tras el mostrador, con sus manos encima, y las viñetas como páginas suyas.
- */
+/** El libro de Pansin: la hoja que pasa, y las viñetas como páginas suyas. */
 import * as Phaser from 'phaser';
-import { COLORS, RENDER_SCALE } from '../../config';
+import { COLORS } from '../../config';
 import type { Rect } from '../coords';
-import { ART } from './anocheLayout';
-
-/** Abierto, visto por fuera. (x, y) de la capa es el centro de su borde de abajo. */
-export const BOOK = { width: 216, height: 188 };
-/** A la escala de Pansin tras el mostrador, que es más pequeño que de cerca. */
-export const BOOK_SCALE = 0.74;
+import { BOOK } from './storyLayout';
 
 /** Lo que sobresalen las tapas de la página. */
 const COVER = 16;
@@ -17,10 +10,6 @@ const LEATHER = 0x7a4a2a;
 const LEATHER_DARK = 0x52301c;
 const PAPER = 0xf7dcc0;
 const PAPER_EDGE = 0xcdb18e;
-/** Sus manos y los puños de la camisa. */
-const SKIN = 0xd89668;
-const SHIRT = 0xb27a2c;
-
 type Graphics = Phaser.GameObjects.Graphics;
 
 function shape(g: Graphics, color: number, points: [number, number][]): void {
@@ -29,54 +18,17 @@ function shape(g: Graphics, color: number, points: [number, number][]): void {
   g.lineStyle(3, COLORS.ink).strokePoints(path, true, true);
 }
 
-/** El libro por fuera, sujeto por los lados. (x, y): el centro de su borde de abajo. */
-export function createBook(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-): Phaser.GameObjects.Container {
-  // Los puños y las palmas, detrás de la tapa; por delante solo asoman los dedos.
-  const palms = scene.add.graphics();
-  const cover = scene.add
-    .image(0, 0, ART.book)
-    .setOrigin(0.5, 1)
-    .setScale(1 / RENDER_SCALE);
-  const fingers = scene.add.graphics();
-  for (const side of [-1, 1]) drawHand(palms, fingers, side);
-  return scene.add.container(x, y, [palms, cover, fingers]).setScale(BOOK_SCALE);
-}
-
-/** Una mano agarrando el canto: `side` es -1 a la izquierda y 1 a la derecha. */
-function drawHand(palms: Graphics, fingers: Graphics, side: number): void {
-  const edge = side * (BOOK.width / 2 - 8);
-  const blob = (g: Graphics, color: number, x: number, y: number, w: number, h: number) => {
-    g.fillStyle(COLORS.ink).fillEllipse(x, y, w + 5, h + 5);
-    g.fillStyle(color).fillEllipse(x, y, w, h);
-  };
-  blob(palms, SHIRT, edge + side * 20, -48, 34, 40);
-  blob(palms, SKIN, edge + side * 5, -68, 30, 50);
-  [-86, -73, -60, -48].forEach((y, i) => {
-    // El meñique, más corto.
-    const length = i === 3 ? 20 : 27 - i;
-    blob(fingers, SKIN, edge - side * (length / 2 - 7), y, length, 12);
-  });
-}
-
-/**
- * La hoja que se pasa, de un lado al otro. Va detrás del libro, así que solo asoma lo que sobresale por
- * arriba. `turn`: de 0 a 1.
- */
+/** La hoja que se pasa, de un lado al otro, asomando por arriba del libro. `turn`: de 0 a 1. */
 export function drawTurningPage(g: Graphics, turn: number): void {
   g.clear();
   if (turn <= 0 || turn >= 1) return;
-  const reach = Math.cos(turn * Math.PI) * (BOOK.width / 2 + 6);
-  const rise = Math.sin(turn * Math.PI) * 40;
-  const top = -BOOK.height;
+  const reach = Math.cos(turn * Math.PI) * (BOOK.width / 2);
+  const rise = Math.sin(turn * Math.PI) * 22;
   shape(g, PAPER, [
-    [0, top + 40],
-    [0, top - 4 - rise * 0.7],
-    [reach, top - 24 - rise],
-    [reach, top + 30],
+    [0, 0],
+    [0, -6 - rise * 0.7],
+    [reach, -20 - rise],
+    [reach, -14],
   ]);
 }
 

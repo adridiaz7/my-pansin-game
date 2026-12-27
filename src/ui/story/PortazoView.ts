@@ -167,8 +167,11 @@ export class PortazoView {
     }
     this.drawDust(frame.dust);
     for (const [id, text] of Object.entries(this.words)) {
-      const amount = Math.max(0, ...words.filter((word) => word.id === id).map((w) => w.amount));
+      const same = words.filter((word) => word.id === id);
+      const amount = Math.max(0, ...same.map((word) => word.amount));
+      const { x, y } = same.find((word) => word.amount === amount)?.at ?? WORDS[id as PortazoWord];
       text
+        .setPosition(x, y)
         .setVisible(amount > 0)
         .setAlpha(amount)
         .setScale(0.6 + 0.4 * amount);
@@ -184,11 +187,11 @@ export class PortazoView {
   private showPansin(pansin: PortazoFrame['pansin']): void {
     this.pansin.setVisible(pansin !== null);
     if (!pansin) return;
-    const { way, hop, tilt, arrived } = pansin;
+    const { way, hop, tilt, arrived, away } = pansin;
     const to = OUT_OF_BATHROOM.pansin;
     const from = IN_DOORWAY;
     this.pansin
-      .setTexture(arrived ? to.texture : PANSIN_POSES.belly)
+      .setTexture(arrived ? to.texture : away ? PANSIN_POSES.running : PANSIN_POSES.belly)
       .setOrigin(0.5, 1)
       .setPosition(from.x + (to.x - from.x) * way, from.y + (to.y - from.y) * way - hop * 9)
       .setScale((from.scale + (1 - from.scale) * way) / RENDER_SCALE)

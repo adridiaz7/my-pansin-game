@@ -47,8 +47,8 @@ export function createWebAudioBackend(): AudioBackend {
     },
     load: recorded.load,
     prepareSpeech: speech.prepare,
-    say(key) {
-      speech.say(key);
+    say(key, onStart) {
+      speech.say(key, onStart);
       music.duck(true);
     },
     hush,

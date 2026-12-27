@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ANOCHE, DAY, DAY_UI, SHOP, STORY } from '../../src/config';
+import { ANOCHE, CARRERA, DAY, DAY_UI, SHOP, STORY } from '../../src/config';
 import { es } from '../../src/i18n/es';
 import { money } from '../../src/i18n/money';
 import type { MicrogameScene } from '../../src/scenes/MicrogameScene';
@@ -174,41 +174,20 @@ test('la historia entera: se falla tres veces el pedido, se sirve y empieza el d
   await advance(page, SETTLE_MS);
   await shot(page, '15-reputacion');
   await tap(page, ANYWHERE);
-  for (const id of ['objetivo', 'racha']) {
+  for (const id of ['objetivo', 'racha', 'paciencia']) {
     await expect.poll(() => stepId(page)).toBe(id);
     await advance(page, SETTLE_MS);
     await shot(page, `15-${id}`);
     await tap(page, ANYWHERE);
   }
-  // La práctica: dos a la vez. Se les agria la cara, pero no se van por mucho que se tarde.
-  await expect.poll(() => stepId(page)).toBe('practica');
-  await advance(page, 3000);
-  await expect.poll(async () => (await shop(page)).bubble).toBe(true);
-  await shot(page, '15-practica-1');
-  await advance(page, 5 * 60_000);
-  const pair = (await shop(page)).customers;
-  expect(pair).toHaveLength(2);
-  expect(pair.some(({ mood }) => mood === 'angry')).toBe(true);
-  await tap(page, center(BUBBLE));
-  await expect.poll(() => microgamePhase(page)).toBe('playing');
-  await tap(page, STAND_IN.success);
-  await expect
-    .poll(async () => {
-      await advance(page, 400);
-      const { bubble, ordering, customers } = await shop(page);
-      return bubble && ordering === null && customers.length === 1;
-    })
-    .toBe(true);
-  await shot(page, '15-practica-2');
-  await serveAll(page, 'practica');
   await expect.poll(() => stepId(page)).toBe('huida');
   await advance(page, SETTLE_MS);
   await shot(page, '16-huida');
   await tap(page, ANYWHERE);
-  await expect.poll(() => stepId(page)).toBe('portazo-final');
-  await shot(page, '17-portazo-final');
-  // El portazo sigue solo: no hay que tocar en una pantalla en negro.
-  await advance(page, STORY.slamMs);
+  await expect.poll(() => stepId(page)).toBe('carrera');
+  await shot(page, '17-carrera');
+  // La carrera sigue sola hasta la calma.
+  await advance(page, CARRERA.at.end);
   await expect.poll(() => stepId(page)).toBe('calma');
   await playUntil(page, 'campanilla');
   await advance(page, STORY.calm.bellMs);
@@ -320,8 +299,8 @@ test('la calma tras el portazo: no se salta de un toque de más y acaba en el d�
   await startGuidedOrder(page);
   await tap(page, STAND_IN.success);
   await expect.poll(() => stepId(page)).toBe('reputacion');
-  await playUntil(page, 'portazo-final');
-  await advance(page, STORY.slamMs);
+  await playUntil(page, 'carrera');
+  await advance(page, CARRERA.at.end);
   // Un toque de más cae ya en la calma y no cuenta.
   await tap(page, ANYWHERE);
   await expect.poll(() => stepId(page)).toBe('calma');

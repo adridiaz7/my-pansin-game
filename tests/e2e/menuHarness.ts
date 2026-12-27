@@ -46,13 +46,20 @@ export async function tap(page: Page, rect: Rect) {
   }
 }
 
+/** Tras el primer toque, la cámara baja del cielo a la calle. */
+export async function comeDown(page: Page) {
+  await expect.poll(() => menuPhase(page)).not.toBe('toca');
+  await advance(page, MENU.panMs);
+  await expect.poll(() => menuPhase(page)).not.toBe('pan');
+}
+
 /** Desde «Toca» (o donde esté) hasta el menú ya listo para elegir. */
 export async function reachMenu(page: Page) {
   await expect.poll(() => menuPhase(page)).not.toBeNull();
   if ((await menuPhase(page)) === 'toca') {
     await advance(page, GUARD_MS);
     await tap(page, ANYWHERE);
-    await expect.poll(() => menuPhase(page)).not.toBe('toca');
+    await comeDown(page);
   }
   if ((await menuPhase(page)) === 'anoche') {
     await tap(page, SKIP_BUTTON);
