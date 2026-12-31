@@ -160,7 +160,8 @@ let ac,out;const nz=(d,v,f0,f1,at=0,q=.8,ty='bandpass',a=.05)=>{const t=ac.curre
 const to=(a,b,d,v,at=0,ty='sine',at2=.03)=>{const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+d*at2);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05);};
 const pedo=(d,v,f0,f1,at=0,vib=24)=>{const t=ac.currentTime+at,o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f1,t+d);l.type='square';l.frequency.setValueAtTime(vib,t);l.frequency.linearRampToValueAtTime(vib*.45,t+d);lg.gain.value=f0*.28;l.connect(lg).connect(o.frequency);f.type='lowpass';f.frequency.value=700;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(f).connect(g).connect(out);o.start(t);l.start(t);o.stop(t+d);l.stop(t+d);};
 const ja=(n,at=0)=>{for(let i=0;i<n;i++)to(330-i*9,240-i*7,.13,.16,at+i*.17,'sawtooth');};
-const acorde=(fs,d,v,at=0,ty='triangle')=>fs.forEach(f=>to(f,f,d,v,at,ty,.25));
+const acordeViejo=(fs,d,v,at=0,ty='triangle')=>fs.forEach(f=>to(f,f,d,v,at,ty,.25));
+let acorde=()=>{};// eran el relleno de cuando no había música
 const coro=(fs,d,v,at=0)=>fs.forEach((f,i)=>{to(f,f*1.002,d,v,at,'sine',.35);to(f*2.003,f*2,d,v*.35,at+.04*i,'triangle',.4);});
 const trueno=(at=0,v=.6)=>{nz(1.9,v,420,50,at,.4,'lowpass',.02);nz(.2,v*.7,2600,700,at);};const paso_=(at,v=.6)=>{to(95,42,.2,v,at);nz(.1,v*.5,900,300,at);};const lat=(at,v)=>{to(66,36,.16,v,at);to(58,32,.18,v*.75,at+.19);};
 const S={
@@ -191,14 +192,55 @@ const S={
 const CUES=PLANOS.flatMap(p=>(S[p.n]||[]).map(([a,f])=>[p.i+a,f])).sort((a,b)=>a[0]-b[0]);
 
 let T=0,ult=0,va=false,ci=0;
+// --- Música: temas de Kevin MacLeod (CC BY 4.0), elegidos por el autor ---
+// ini y fin, en segundos de película; entra y sale, lo que duran los fundidos. Los que se solapan se funden entre sí.
+const plano=n=>PLANOS.find(p=>p.n===n).i;
+// El rival cruza la calle de su tienda (derecha) a la de Pansin (izquierda). `paseo` da puntos [segundo, valor] según lo cerca que esté:
+// p va de 0 (en su puerta) a 1 (en la de Pansin), con la misma curva que lo mueve en «Cruza la calle».
+const CRUCE=plano('Cruza la calle'),DCRUCE=PLANOS.find(p=>p.n==='Cruza la calle').d,paseo=(desde,f)=>Array.from({length:13},(_,i)=>{const u=i/12;return[CRUCE+u*DCRUCE-desde,f(u*u*(3-2*u))];});
+const POLKA0=CRUCE+.02;
+/** Valor en x de una lista de puntos [x, y], en línea recta entre ellos. */
+const entre=(l,x)=>{let i=0;while(i<l.length-2&&x>l[i+1][0])i++;const [[x0,y0],[x1,y1]]=[l[i],l[i+1]];return x<=x0?y0:x>=x1?y1:y0+(y1-y0)*(x-x0)/(x1-x0);};
+const TEMAS=[
+ // Es la música del rival: se queda atrás, en su tienda, según se aleja de ella
+ {k:'krampus',vol:.22,ini:0,fin:plano('La visita')+.1,entra:0,sale:.1,curva:[[0,0],[.6,.22],...paseo(0,p=>.22*Math.cos(p*PI/2)**1.3)],tapa:[[0,18000],...paseo(0,p=>18000*Math.pow(.04,p))],lado:[[0,0],...paseo(0,p=>.75*p)]},
+ // La polka ya suena dentro de la panadería: apagada tras la puerta mientras el rival cruza, y se destapa al abrir.
+ // curva: [segundo, volumen]; tapa: [segundo, hasta qué frecuencia deja pasar la puerta]
+ {k:'polka',vol:.5,ini:POLKA0,fin:plano('Demasiado tarde')+4.6,entra:0,sale:1.3,
+  // frena: con el primer retortijón se queda sin cuerda, como un tocadiscos [de, a, velocidad final]
+  frena:[plano('Demasiado tarde')+2.8,plano('Demasiado tarde')+4.5,.38],
+  curva:[...paseo(POLKA0,p=>.31*Math.sin(p*PI/2)**1.2),[5.6,.46],[7.5,.5]],tapa:[...paseo(POLKA0,p=>300*Math.pow(3.6,p)),[5.65,18000],[26.9,18000],[28.5,700]],
+  lado:[...paseo(POLKA0,p=>-.75*(1-p)),[6,0]]},
+ // Nace sorda, dentro de la barriga, y se abre según se hincha. Al final la panadería se la traga junto con la luz
+ {k:'moonlight',vol:.5,ini:plano('Demasiado tarde')+2.8,desde:2.8,fin:plano('EL PEDO')+3.1,entra:0,sale:.5,
+  curva:[[0,0],[2,.07],[4.2,.17],[7.6,.38],[10.5,.5]],tapa:[[0,220],[2.5,420],[5,1100],[8.5,6000],[10.5,18000],[28.2,18000],[28.75,200]]},
+ // Tras el estallido, oídos taponados: llega de lejos y se destapa del todo al abrirse el vórtice. Se calla para dejar solo el ¡CLINK!
+ {k:'vortex',vol:.5,ini:plano('EL PEDO')+3.35,fin:plano('El vórtice')+8.6,entra:0,sale:.6,
+  curva:[[0,0],[1.2,.08],[3.4,.2],[6.2,.38],[8.2,.5]],tapa:[[0,170],[1.6,300],[3.4,750],[6.2,4500],[8.2,18000]]},
+ {k:'dreamy',vol:.5,ini:plano('Entre dimensiones')-.5,fin:TOTAL,entra:1.6,sale:1.6}];
+/** Salida común de música y efectos, un poco por debajo del máximo: en el estallido la suma saturaba. */
+let final_;const salida=()=>{if(final_?.context!==ac){final_=ac.createGain();final_.gain.value=.8;final_.connect(ac.destination);}return final_;};
+let musicaPuesta=true,suenan=[],T0=0,A0=0;const callaMusica=()=>{for(const f of suenan)try{f.stop();}catch{}suenan=[];};
+/** Programa en el reloj del audio todos los temas que quedan desde el segundo T. */
+function ponMusica(){callaMusica();T0=T;A0=ac.currentTime+.06;if(!musicaPuesta)return;for(const m of TEMAS){if(!m.buf||T>=m.fin)continue;const f=ac.createBufferSource(),g=ac.createGain(),a=Math.max(T,m.ini),en=A0+a-T,v=t=>(m.curva?entre(m.curva,t-m.ini):m.vol)*Math.sin(Math.min(1,m.entra?(t-m.ini)/m.entra:1,(m.fin-t)/m.sale)*PI/2);f.buffer=m.buf;
+ // Una curva para la entrada y otra para la salida: así los cortes en seco son de verdad secos
+ g.gain.value=0;const e1=Math.min(m.fin-m.sale,m.ini+m.entra);if(m.curva);else if(a<e1)g.gain.setValueCurveAtTime(Float32Array.from({length:24},(_,i)=>Math.max(0,v(a+(e1-a)*i/23))),en,e1-a);else g.gain.setValueAtTime(Math.max(0,v(a)),en);
+ const s0=Math.max(a,m.fin-m.sale);g.gain.setValueCurveAtTime(Float32Array.from({length:24},(_,i)=>i===23?0:Math.max(0,v(s0+(m.fin-s0)*i/23))),en+s0-a+.002,m.fin-s0);
+ if(m.curva){const rel=a-m.ini,en_=entre;
+  g.gain.cancelScheduledValues(0);const tope=s0-m.ini;g.gain.setValueAtTime(rel>=tope?v(a):en_(m.curva,rel),en);for(const [x,y] of m.curva)if(x>rel&&x<tope)g.gain.linearRampToValueAtTime(y,en+x-rel);
+  g.gain.setValueCurveAtTime(Float32Array.from({length:24},(_,i)=>i===23?0:Math.max(0,v(s0+(m.fin-s0)*i/23))),en+s0-a+.002,m.fin-s0);
+  const b=ac.createBiquadFilter();b.type='lowpass';b.Q.value=.6;b.frequency.setValueAtTime(en_(m.tapa,rel),en);for(const [x,y] of m.tapa)if(x>rel)b.frequency.exponentialRampToValueAtTime(y,en+x-rel);f.connect(b).connect(g);}else f.connect(g);
+ if(m.lado){const l=ac.createStereoPanner(),rel=a-m.ini;l.pan.setValueAtTime(entre(m.lado,rel),en);for(const [x,y] of m.lado)if(x>rel)l.pan.linearRampToValueAtTime(y,en+x-rel);g.connect(l).connect(salida());}else g.connect(salida());let pos=(m.desde||0)+a-m.ini;if(m.frena){const [p,q,R]=m.frena,x=Math.max(0,Math.min(a,q)-p),vel=1+(R-1)*x/(q-p);pos-=x*(1-vel)/2;f.playbackRate.setValueAtTime(vel,en);if(a<p)f.playbackRate.setValueAtTime(1,en+p-a);if(a<q)f.playbackRate.linearRampToValueAtTime(R,en+q-a);}f.start(en,pos);f.stop(en+m.fin-a+.05);suenan.push(f);}}
+const preparaMusica=async()=>{ac=ac||new AudioContext();await Promise.all(TEMAS.map(async m=>{const u=MUSICA[m.k];m.buf=await ac.decodeAudioData(Uint8Array.from(atob(u),c=>c.charCodeAt(0)).buffer);}));};
 function pinta(){let p=PLANOS[0];for(const q of PLANOS)if(T>=q.i)p=q;const t=T-p.i;X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.filter='none';X.fillStyle='#000';X.fillRect(0,0,W,H);con(X,()=>p.f(t,cl(t/p.d)));X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;
  const v=X.createRadialGradient(640,360,330,640,360,800);v.addColorStop(0,'#0000');v.addColorStop(1,'#000b');X.fillStyle=v;X.fillRect(0,0,W,H);X.globalAlpha=.05;for(let i=0;i<130;i++){X.fillStyle=i%2?'#fff':'#000';X.fillRect(rnd(i+T*31)*W,rnd(i*2+T*17)*H,2,2);}X.globalAlpha=1;
  X.fillStyle='#000';X.fillRect(0,0,W,barra);X.fillRect(0,H-barra,W,barra);if(T<.8){X.fillStyle=`rgba(0,0,0,${1-T/.8})`;X.fillRect(0,0,W,H);}
  if(sub){X.font='italic 34px Ba';X.textAlign='center';X.textBaseline='middle';X.lineJoin='round';X.lineWidth=9;X.strokeStyle='#140c0ae6';X.strokeText(sub,640,664);X.fillStyle='#fff3da';X.fillText(sub,640,664);}document.querySelector('#pos').value=T;document.querySelector('#nom').textContent=`${(PLANOS.indexOf(p)+1)}. ${p.n} · ${T.toFixed(1)} s`;}
-function paso(n){if(va){const d=Math.min(.1,(n-ult)/1000);T+=d;while(ci<CUES.length&&CUES[ci][0]<=T){if(T-CUES[ci][0]<.3)CUES[ci][1]();ci++;}if(T>=TOTAL-.02){T=TOTAL-.02;va=false;bot();}pinta();}ult=n;requestAnimationFrame(paso);}
+function paso(n){if(va){T=Math.max(T,T0+ac.currentTime-A0);while(ci<CUES.length&&CUES[ci][0]<=T){if(T-CUES[ci][0]<.3)CUES[ci][1]();ci++;}if(T>=TOTAL-.02){T=TOTAL-.02;va=false;bot();}pinta();}ult=n;requestAnimationFrame(paso);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&va){va=false;calla();bot();}});
 const bot=()=>{document.querySelector('#pl').textContent=va?'Pausa':T>TOTAL-.1?'Ver otra vez':'Reproducir';};
-const ir=t=>{T=t;ci=CUES.findIndex(c=>c[0]>=t-.05);if(ci<0)ci=CUES.length;};const calla=()=>{if(out)out.disconnect();out=ac.createGain();out.gain.value=.9;const k=ac.createDynamicsCompressor();out.connect(k).connect(ac.destination);};
-function play(s){ac=ac||new AudioContext();ac.resume();if(s||T>TOTAL-.1)ir(0);calla();va=true;document.querySelector('#tapa').style.display='none';bot();}
+const ir=t=>{T=t;T0=t;A0=ac?ac.currentTime:0;ci=CUES.findIndex(c=>c[0]>=t-.05);if(ci<0)ci=CUES.length;};const calla=()=>{callaMusica();if(out)out.disconnect();out=ac.createGain();out.gain.value=.9;const k=ac.createDynamicsCompressor();out.connect(k).connect(salida());};
+function play(s){ac=ac||new AudioContext();ac.resume();if(s||T>TOTAL-.1)ir(0);calla();ponMusica();va=true;document.querySelector('#tapa').style.display='none';bot();}
 document.querySelector('#tapa').onclick=()=>play(true);document.querySelector('#pl').onclick=()=>{if(va){va=false;calla();bot();}else play();};document.querySelector('#de').onclick=()=>play(true);document.querySelector('#pos').max=TOTAL;document.querySelector('#pos').oninput=e=>{va=false;if(ac)calla();document.querySelector('#tapa').style.display='none';ir(+e.target.value);pinta();bot();};
 
 var calmaBoton=function(t,u){sub="";con(X,()=>{const q=(t-3)/.95,[a,b]=tiembla(t,2+q*8);X.fillStyle='#2c160c';X.fillRect(0,0,W,H);X.translate(a,b);for(let i=-3;i<14;i++)P(X,`M${i*110} 0 Q${i*110+30*q} 360 ${i*110} 720`,null,5,'#3d2114');P(X,`M640 0 Q${640-q*70} 360 640 720 Q${640+q*70} 360 640 0 Z`,'#d8a24c',9);if(t<3.95){X.translate(640,360);X.rotate(Math.sin(t*50)*.1*q);const s=1+q*.12;X.scale(s,s);el(X,0,0,104,104,'#5a3420',11);el(X,0,0,78,78,'#6e432b',5);for(const k of[-1,1])for(const j of[-1,1])el(X,k*22,j*22,9,9,K,0);P(X,'M-22 -22 L22 22 M22 -22 L-22 22',null,7,'#e8d8b0');}else{const w=(t-3.95)/.45;X.translate(640+w*500,360-w*500);X.rotate(w*14);X.scale(1+w*5,1+w*5);el(X,0,0,104,104,'#5a3420',11);}});}
@@ -423,6 +465,6 @@ N.fin.f=(t,u)=>{sub=t>.8&&t<3.2?'«¿Y ahora cómo volvemos a casa?»':t>5.4&&t<
 function manga(im,y0,y1){const o=off(im.width,im.height),c=o.getContext('2d'),d='M788 553 C820 586 829 648 824 712 C821 758 813 790 803 819 C823 866 822 936 800 988 C789 1013 776 1032 764 1050';c.drawImage(im,0,0);c.globalCompositeOperation='destination-out';c.fill(new Path2D(d+' L900 1050 L900 553 Z'));c.globalCompositeOperation='source-over';c.lineCap='round';c.lineWidth=9;c.strokeStyle=K;c.stroke(new Path2D(d));
  // El otro codo: un tramo corto, de y0 a y1
  const e=`M28 ${y0-16} Q-10 ${(y0+y1)/2} 28 ${y1+12}`;c.globalCompositeOperation='destination-out';c.fill(new Path2D(e+` L-20 ${y1+12} L-20 ${y0-16} Z`));c.globalCompositeOperation='source-over';c.stroke(new Path2D(e));return o;}
-Promise.all([...Object.entries(IMG).map(([k,s])=>new Promise(r=>{const i=new Image();i.onload=()=>{I[k]=i;r();};i.src=s;})),document.fonts.load('40px R'),document.fonts.load('italic 30px Ba')]).then(async()=>{for(const [k,a,b] of[['gula',752,978],['coge',751,978],['zampa',725,953],['come',752,978],['abre',738,973],['mal',754,991]])I[k]=manga(I[k],a,b);monta();monta2();verdoso(I.barriga);verdoso(I.drama);pielPansin();prepara();
+Promise.all([...Object.entries(IMG).map(([k,s])=>new Promise(r=>{const i=new Image();i.onload=()=>{I[k]=i;r();};i.src=s;})),document.fonts.load('40px R'),document.fonts.load('italic 30px Ba')]).then(async()=>{for(const [k,a,b] of[['gula',752,978],['coge',751,978],['zampa',725,953],['come',752,978],['abre',738,973],['mal',754,991]])I[k]=manga(I[k],a,b);monta();monta2();const lista=preparaMusica();verdoso(I.barriga);verdoso(I.drama);pielPansin();prepara();
  // Se dibuja un instante de cada plano antes de empezar, en fotogramas distintos: así la primera pasada no da tirones
- cv.style.opacity=.01;for(const t of[...PLANOS.map(p=>p.i+p.d*.6),...[1,2.2,2.7,2.9,3.2,3.5,4].map(a=>N.boom.i+a),...[.5,1.1,1.7,2.4,3.3,3.9,4.05,4.7,5.3,6.8,9.1,10.5].map(a=>V['El vórtice'].i+a),...[.3,.8,1.5,3.2].map(a=>N.come.i+a),...[.3,1.2,1.75,2.2].map(a=>V['Los dulces'].i+a),...[1.5,3.2,5].map(a=>V['Demasiado tarde'].i+a),N.visita.i+.62,N.visita.i+5]){T=t;pinta();await new Promise(requestAnimationFrame);}T=0;pinta();cv.style.opacity=1;window.LISTO=true;requestAnimationFrame(paso);});
+ cv.style.opacity=.01;for(const t of[...PLANOS.map(p=>p.i+p.d*.6),...[1,2.2,2.7,2.9,3.2,3.5,4].map(a=>N.boom.i+a),...[.5,1.1,1.7,2.4,3.3,3.9,4.05,4.7,5.3,6.8,9.1,10.5].map(a=>V['El vórtice'].i+a),...[.3,.8,1.5,3.2].map(a=>N.come.i+a),...[.3,1.2,1.75,2.2].map(a=>V['Los dulces'].i+a),...[1.5,3.2,5].map(a=>V['Demasiado tarde'].i+a),N.visita.i+.62,N.visita.i+5]){T=t;pinta();await new Promise(requestAnimationFrame);}await lista;T=0;pinta();cv.style.opacity=1;window.LISTO=true;requestAnimationFrame(paso);});
