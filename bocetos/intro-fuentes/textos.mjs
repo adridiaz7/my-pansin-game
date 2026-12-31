@@ -2,8 +2,7 @@
 // quien: rival, pansin, eloise, hamster o nadie. animo: tranquilo, alterado o enfadado. lejos: llega de lejos. sube: más volumen, donde los efectos van bajos.
 export const TEXTOS = [
   { id: 'envidia', quien: 'rival', p: 'El motivo', a: 1, z: 4.5, t: 'Míralo... con su gorila y la panadería llena.' },
-  // PROVISIONAL: falta que el autor elija esta frase
-  { id: 'hijos', quien: 'rival', animo: 'alterado', p: 'La carcajada', a: 4.05, z: 6.4, t: '¡Mis hijos! ¡Mis pequeños y asquerosos hijos!', sube: 2 },
+  { id: 'gluten', quien: 'rival', p: 'La carcajada', a: 4.1, z: 7.3, t: 'Sin gluten, sin lactosa... y sin supervivientes.', sube: 2 },
   { id: 'regalo', quien: 'rival', p: 'La visita', a: 2, z: 5.1, t: 'Un obsequio, para celebrar que ha vuelto de una pieza.' },
   { id: 'que', quien: 'pansin', p: 'Demasiado tarde', a: 1.45, z: 2.6, t: 'Qué buenos están...' },
   { id: 'oh', quien: 'pansin', p: 'Demasiado tarde', a: 3.2, z: 4.3, t: 'Oh... oh.' },
