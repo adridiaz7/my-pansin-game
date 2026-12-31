@@ -24,6 +24,8 @@ export interface Patience {
   advance(dtMs: number): PatienceChange[];
   /** Resta de golpe una fracción de la barra. Lanza `RangeError` si es negativa o no finita. */
   penalize(fraction: number): PatienceChange[];
+  /** Devuelve una fracción de la barra, sin pasar del máximo. Si ya se agotó, nada. */
+  restore(fraction: number): PatienceChange[];
 }
 
 export interface PatienceOptions {
@@ -94,6 +96,13 @@ export function createPatience({
         throw new RangeError(`Penalización no válida: ${fraction}`);
       }
       return consume(fraction * durationMs);
+    },
+    restore(fraction) {
+      if (!Number.isFinite(fraction) || fraction <= 0 || remainingMs === 0) return [];
+      remainingMs = Math.min(durationMs, remainingMs + fraction * durationMs);
+      const from = state;
+      state = moodFor(remainingMs / durationMs);
+      return state === from ? [] : [{ type: 'state', from, to: state }];
     },
   };
 }

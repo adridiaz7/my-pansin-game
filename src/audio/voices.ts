@@ -6,14 +6,14 @@
  * suena en tres estados: tranquilo, alterado (más rápido) y enfadado (más grave y entrecortado).
  */
 import type { BossId } from '../core/bosses';
-import type { ClientTypeId } from '../core/clients';
+import type { DrawnClientId } from '../core/clients';
 import { type Rng } from '../core/rng';
 import { ALCALDE_THROAT, BOSS_VOICES } from './bossVoices';
 import { NEW_VOICES } from './newVoices';
 import type { Mouth } from './throatBabble';
 
 /** Quién habla: un tipo de cliente de `core/clients`, Pansin o un jefe. */
-export type VoiceId = ClientTypeId | keyof typeof NEW_VOICES | 'pansin' | BossId;
+export type VoiceId = DrawnClientId | keyof typeof NEW_VOICES | 'pansin' | BossId;
 export type Mood = 'tranquilo' | 'alterado' | 'enfadado';
 export type Wave = 'sine' | 'triangle' | 'square' | 'sawtooth';
 export type VoiceEffect = 'ninguno' | 'metalico' | 'eco';

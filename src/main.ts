@@ -7,6 +7,7 @@ import {
   CLOCK_MAX_STEP_MS,
   GAME_HEIGHT,
   GAME_WIDTH,
+  INFINITE,
   RENDER_SCALE,
   RANSOM,
 } from './config';
@@ -27,6 +28,8 @@ import { MicrogameScene } from './scenes/MicrogameScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { ResultsScene } from './scenes/ResultsScene';
 import { SaveNoticeScene } from './scenes/SaveNoticeScene';
+import type { InfiniteBotOptions, InfiniteGoal } from './dev/infiniteBot';
+import { InfiniteScene } from './scenes/InfiniteScene';
 import { ShopScene, type ShopSetup } from './scenes/ShopScene';
 import { SoundButtonScene } from './scenes/SoundButtonScene';
 import { StoryScene } from './scenes/StoryScene';
@@ -95,6 +98,7 @@ const game = new Phaser.Game({
     LaterScene,
     MenuScene,
     ShopScene,
+    InfiniteScene,
     MicrogameScene,
     StoryScene,
     ResultsScene,
@@ -115,6 +119,15 @@ if (dayParams.anoche) {
   const alone = STORY_STEPS.filter(({ id }) => id === 'toca' || id === 'anoche');
   game.registry.set('storySteps', alone);
 }
+// El prototipo del modo infinito: `?infinito=1`; `jefe` empieza ante el miniboss; `pedo`, con el pedo listo,
+// y `vater`, con el váter a punto de desbordarse y dos fragmentos.
+const infinite = import.meta.env.DEV ? params.get('infinito') : null;
+game.registry.set('infiniteStart', {
+  ...(infinite === 'jefe' && { fragments: INFINITE.fragments, money: INFINITE.cardPrice }),
+  ...(infinite === 'vater' && { fragments: 2, clog: INFINITE.clog.max - 1 }),
+  ...((infinite === 'jefe' || infinite === 'pedo') && { bocatas: INFINITE.bocatas }),
+});
+game.registry.set('infinite', infinite !== null);
 const freePlay = import.meta.env.DEV && params.has('microgame');
 game.registry.set(
   'storyPending',
@@ -233,6 +246,7 @@ if (import.meta.env.DEV) {
   const { createMicrogameHarness } = await import('./dev/microgameHarness');
   const { playFromUrl } = await import('./dev/playFromUrl');
   const { playDay } = await import('./dev/dayBot');
+  const { playInfinite } = await import('./dev/infiniteBot');
   playFromUrl(game);
   const shop = () => game.scene.getScene('shop') as ShopScene;
   Object.assign(window, {
@@ -242,11 +256,17 @@ if (import.meta.env.DEV) {
       clock,
       microgames: createMicrogameHarness(game),
       shop: () => shop().snapshot(),
+      infinite: () =>
+        game.scene.isActive(InfiniteScene.KEY)
+          ? (game.scene.getScene(InfiniteScene.KEY) as InfiniteScene).snapshot()
+          : null,
       story: () =>
         game.scene.isActive(StoryScene.KEY)
           ? (game.scene.getScene(StoryScene.KEY) as StoryScene).snapshot()
           : null,
       playDay: () => playDay(game),
+      playInfinite: (...[goal, options]: [InfiniteGoal, InfiniteBotOptions?]) =>
+        playInfinite(game, goal, options),
       menu: () =>
         game.scene.isActive(MenuScene.KEY)
           ? (game.scene.getScene(MenuScene.KEY) as MenuScene).snapshot()

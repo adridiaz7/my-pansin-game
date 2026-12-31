@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { COUNTER_TOP } from '../../config';
-import type { ClientTypeId } from '../../core/clients';
+import type { ClientTypeId, DrawnClientId } from '../../core/clients';
 import type { ClientArt } from '../client/clientArt';
 import { ClientView } from '../client/ClientView';
 import type { Actor } from './queueModel';
@@ -11,7 +11,9 @@ export class QueueView {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly art: Readonly<Record<ClientTypeId, ClientArt>>,
+    /** Los que no tienen dibujos propios se los tiene que dar quien los use. */
+    private readonly art: Readonly<Record<DrawnClientId, ClientArt>> &
+      Partial<Record<ClientTypeId, ClientArt>>,
     private readonly depth: number,
   ) {}
 
@@ -30,7 +32,7 @@ export class QueueView {
     for (const { id, type, mood, x, drop, swayX, leaving } of actors) {
       let view = this.views.get(id);
       if (!view) {
-        view = new ClientView(this.scene, this.art[type], x, COUNTER_TOP.normal);
+        view = new ClientView(this.scene, this.art[type]!, x, COUNTER_TOP.normal);
         this.views.set(id, view.setDepth(this.depth));
       }
       // Quien se hunde queda detrás del que ocupa su sitio.

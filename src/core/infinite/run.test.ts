@@ -1,0 +1,256 @@
+import { describe, expect, it } from 'vitest';
+import { INFINITE } from '../../config';
+import { createInfiniteRun, type InfiniteRun, type InfiniteRunOptions } from './run';
+
+const make = (seed = 'prueba', start: InfiniteRunOptions['start'] = {}) =>
+  createInfiniteRun({
+    seed,
+    start,
+    clientTypes: ['abuela', 'rana', 'monja', 'vater'],
+    products: ['cafe'],
+  });
+
+/** Coge la primera carta y empieza a servir. */
+const started = (seed?: string, start?: InfiniteRunOptions['start']) => {
+  const run = make(seed, start);
+  run.takeCard(run.offer[0]!);
+  return run;
+};
+
+/** Sirve al siguiente, acertando siempre. */
+function serveOne(run: InfiniteRun): void {
+  const { shop } = run;
+  for (let i = 0; !shop!.customers[0]; i++) {
+    if (i > 2_000) throw new Error('No viene nadie');
+    run.advance(50);
+  }
+  const { id } = shop!.customers[0]!;
+  while (run.shop === shop && shop!.customers[0]?.id === id) {
+    run.resolveStep(shop!.startStep()!.id, true);
+  }
+}
+
+function serveUntil(run: InfiniteRun, done: () => boolean): void {
+  for (let i = 0; !done(); i++) {
+    if (i > 100) throw new Error('No llega nunca');
+    serveOne(run);
+  }
+}
+
+const toBoss = (run: InfiniteRun) => {
+  serveUntil(run, () => run.bossReady);
+  run.startBoss();
+};
+
+describe('una partida del infinito', () => {
+  it('empieza con una carta gratis y después abre la tienda', () => {
+    const run = make();
+    expect(run.phase).toBe('entryCard');
+    expect(run.shop).toBeNull();
+    const [card] = run.offer;
+    expect(run.priceOf(card!)).toBe(0);
+    expect(run.takeCard(card!)).toBe(true);
+    expect(run.hand).toEqual([card]);
+    expect(run.phase).toBe('service');
+    expect(run.shop).not.toBeNull();
+  });
+
+  it('servir da dinero', () => {
+    const run = started();
+    serveOne(run);
+    expect(run.money).toBeGreaterThan(0);
+    expect(run.earned).toBe(run.money);
+  });
+
+  it('los bocatas cargan el pedo, que se guarda hasta usarlo', () => {
+    const run = started();
+    expect(run.charged).toBe(false);
+    expect(run.fart()).toBe(false);
+    serveUntil(run, () => run.charged);
+    serveOne(run);
+    expect(run.bocatas).toBe(run.bocatasNeeded);
+    expect(run.fart()).toBe(true);
+    expect(run.lap).toBe(2);
+    expect(run.bocatas).toBe(0);
+    expect(run.fragments).toBe(0);
+    expect(run.phase).toBe('entryCard');
+  });
+
+  it('tres esbirros dan tres fragmentos, cada uno más difícil, y traen al miniboss', () => {
+    const run = started();
+    const levels: number[] = [];
+    run.bus.on('customerAttended', ({ customer }) => {
+      if (customer.type === 'esbirro') levels.push(run.minionLevel);
+    });
+    serveUntil(run, () => run.bossReady);
+    expect(run.fragments).toBe(INFINITE.fragments);
+    expect(levels).toEqual([1, 2, 3]);
+    expect(run.phase).toBe('service');
+    run.startBoss();
+    expect(run.phase).toBe('boss');
+    expect(run.shop).toBeNull();
+  });
+
+  it('perder contra el miniboss mete uno en el váter, pero se puede repetir', () => {
+    const run = started();
+    toBoss(run);
+    const before = run.clog;
+    run.resolveBoss(false);
+    expect(run.clog).toBe(before + 1);
+    expect(run.phase).toBe('boss');
+  });
+
+  it('vencerlo da dinero y abre la compra; después viene la prórroga, sin más esbirros', () => {
+    const run = started();
+    toBoss(run);
+    const before = run.money;
+    run.resolveBoss(true);
+    expect(run.money).toBeGreaterThan(before);
+    expect(run.phase).toBe('prizeCard');
+    const [card] = run.offer;
+    const { money, earned } = run;
+    expect(run.priceOf(card!)).toBeGreaterThan(0);
+    expect(run.takeCard(card!)).toBe(true);
+    expect(run.money).toBe(money - INFINITE.cardPrice);
+    expect(run.earned).toBe(earned);
+    expect(run.phase).toBe('service');
+    expect(run.overtime).toBe(true);
+    for (let i = 0; i < 12; i++) {
+      serveOne(run);
+      expect(run.shop!.customers.some(({ type }) => type === 'esbirro')).toBe(false);
+    }
+    expect(run.bossReady).toBe(false);
+  });
+
+  it('la compra se puede rechazar', () => {
+    const run = started();
+    toBoss(run);
+    run.resolveBoss(true);
+    const { money } = run;
+    run.skipCard();
+    expect(run.money).toBe(money);
+    expect(run.phase).toBe('service');
+  });
+
+  it('con los huecos llenos hay que decir cuál se deja', () => {
+    const run = started();
+    let guard = 0;
+    while (run.hand.length < INFINITE.slots) {
+      if (guard++ > 20) throw new Error('No se llena nunca');
+      serveUntil(run, () => run.charged);
+      run.fart();
+      if (run.phase === 'entryCard') run.takeCard(run.offer[0]!);
+      if (run.hand.length < INFINITE.slots) {
+        toBoss(run);
+        run.resolveBoss(true);
+        if (!run.takeCard(run.offer[0]!)) run.skipCard();
+      }
+    }
+    serveUntil(run, () => run.charged);
+    run.fart();
+    if (run.phase !== 'entryCard') return;
+    const [card] = run.offer;
+    const old = run.hand[0]!;
+    expect(run.takeCard(card!)).toBe(false);
+    expect(run.takeCard(card!, old)).toBe(true);
+    expect(run.hand).toHaveLength(INFINITE.slots);
+    expect(run.hand).not.toContain(old);
+  });
+
+  it('la dimensión aprieta con el tiempo y se relaja al saltar', () => {
+    const run = started();
+    serveUntil(run, () => run.charged);
+    const speed = run.speed;
+    run.advance(INFINITE.pressure.everyMs * 2);
+    expect(run.pressure).toBeGreaterThanOrEqual(2);
+    expect(run.speed).toBeGreaterThan(speed);
+    if (run.phase === 'over') return;
+    run.fart();
+    expect(run.pressure).toBe(0);
+  });
+
+  it('colar a alguien lo baja: recupera paciencia, una sola vez', () => {
+    const run = started();
+    for (let i = 0; run.shop!.customers.length < 2; i++) {
+      if (i > 2_000) throw new Error('No vienen dos');
+      run.advance(50);
+    }
+    run.advance(10_000);
+    const { id, patienceRatio } = run.shop!.customers[1]!;
+    expect(run.pullDown(id)).toBe(true);
+    const after = run.shop!.customers.find((customer) => customer.id === id)!;
+    expect(after.patienceRatio).toBeGreaterThan(patienceRatio);
+    expect(run.pullDown(id)).toBe(false);
+  });
+
+  it('cada cliente que se harta cae al váter; con el quinto se acaba, y ya no pasa nada más', () => {
+    const run = make();
+    // Con el colchón, las cuentas serían otras.
+    run.takeCard(run.offer.find((id) => id !== 'colchon')!);
+    let lost = 0;
+    run.bus.on('customerLost', () => {
+      lost++;
+      expect(run.clog).toBe(lost);
+    });
+    for (let i = 0; run.phase !== 'over'; i++) {
+      if (i > 10_000) throw new Error('No se acaba nunca');
+      run.advance(500);
+    }
+    expect(run.clog).toBe(INFINITE.clog.max);
+    expect(lost).toBe(INFINITE.clog.max);
+    expect(run.shop).toBeNull();
+    expect(run.fart()).toBe(false);
+    expect(run.breakFragment()).toBe(false);
+  });
+
+  it('fallar un microjuego no llena el váter', () => {
+    const run = started();
+    while (!run.shop!.customers[0]) run.advance(50);
+    run.resolveStep(run.shop!.startStep()!.id, false);
+    expect(run.clog).toBe(0);
+  });
+
+  it('romper un fragmento tira de la cadena y calma a toda la cola, pero falta para el miniboss', () => {
+    const run = started('prueba', { fragments: 2, clog: 3 });
+    while (run.shop!.customers.length < 2) run.advance(50);
+    run.advance(8_000);
+    expect(run.breakFragment()).toBe(true);
+    expect(run.clog).toBe(0);
+    expect(run.fragments).toBe(1);
+    for (const { patienceRatio } of run.shop!.customers) expect(patienceRatio).toBe(1);
+  });
+
+  it('no se puede romper sin fragmentos, ni con los tres: entonces ya viene el miniboss', () => {
+    expect(started('prueba', { clog: 2 }).breakFragment()).toBe(false);
+    const run = started('prueba', { fragments: INFINITE.fragments, clog: 2 });
+    expect(run.breakFragment()).toBe(false);
+    run.startBoss();
+    run.resolveBoss(true);
+    run.skipCard();
+    expect(run.breakFragment()).toBe(false);
+    expect(run.clog).toBe(2);
+  });
+
+  it('huir con el pedo deja siempre uno dentro del váter', () => {
+    for (const clog of [0, 4]) {
+      const run = started('prueba', { bocatas: INFINITE.bocatas, clog });
+      expect(run.fart()).toBe(true);
+      expect(run.clog).toBe(INFINITE.clog.afterFart);
+    }
+  });
+
+  it('con el colchón, el primero que se harta en la dimensión no cae al váter', () => {
+    // La carta sale según la semilla: se busca una partida que la ofrezca.
+    const seed = Array.from({ length: 50 }, (_, i) => `${i}`).find((id) =>
+      make(id).offer.includes('colchon'),
+    )!;
+    const run = make(seed);
+    run.takeCard('colchon');
+    let lost = 0;
+    run.bus.on('customerLost', () => lost++);
+    while (lost < 1) run.advance(100);
+    expect(run.clog).toBe(0);
+    while (lost < 2) run.advance(100);
+    expect(run.clog).toBe(1);
+  });
+});

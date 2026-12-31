@@ -1,4 +1,4 @@
-import type { ClientTypeId } from '../../../core/clients';
+import type { DrawnClientId } from '../../../core/clients';
 import type { ClientArt } from '../clientArt';
 import { abuela } from './abuela';
 import { bailarina } from './bailarina';
@@ -22,7 +22,7 @@ import { momia } from './momia';
 import { opera } from './opera';
 
 /** La ficha de dibujo de cada cliente del core: si falta una, no compila. */
-export const CLIENT_ART: Readonly<Record<ClientTypeId, ClientArt>> = {
+export const CLIENT_ART: Readonly<Record<DrawnClientId, ClientArt>> = {
   abuela,
   monja,
   luchador,

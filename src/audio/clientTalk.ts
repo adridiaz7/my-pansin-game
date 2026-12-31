@@ -23,11 +23,13 @@ const { orders, hurry, thanks, leaving } = es.clients;
 
 /** Por turnos según su número: dos seguidos no dicen lo mismo. */
 export function clientLines({ id, type, product }: Speaker): ClientLines {
+  // El esbirro aún no tiene voz propia.
+  const who = type === 'esbirro' ? 'alien' : type;
   const turn = (lines: readonly string[]) => lines[id % lines.length]!;
   return {
-    order: { who: type, text: orders[product], mood: 'tranquilo' },
-    hurry: { who: type, text: turn(hurry), mood: 'enfadado' },
-    thanks: { who: type, text: turn(thanks), mood: 'alterado' },
-    leaving: { who: type, text: turn(leaving), mood: 'enfadado' },
+    order: { who, text: orders[product], mood: 'tranquilo' },
+    hurry: { who, text: turn(hurry), mood: 'enfadado' },
+    thanks: { who, text: turn(thanks), mood: 'alterado' },
+    leaving: { who, text: turn(leaving), mood: 'enfadado' },
   };
 }

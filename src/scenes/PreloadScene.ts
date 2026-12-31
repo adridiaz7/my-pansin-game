@@ -25,6 +25,7 @@ import {
   PANSIN_POSES,
   STORY_PANEL_TEXTURES,
 } from '../ui/story/storySteps';
+import { InfiniteScene } from './InfiniteScene';
 import { LATER_READY } from './laterReady';
 import { LaterScene } from './LaterScene';
 import { MenuScene, TAP_HAND } from './MenuScene';
@@ -137,6 +138,10 @@ export class PreloadScene extends Phaser.Scene {
     this.scene.launch(SoundButtonScene.KEY);
     if (this.registry.get('loadAll') === true) this.registry.set(LATER_READY, true);
     else this.scene.launch(LaterScene.KEY);
+    if (this.registry.get('infinite') === true) {
+      this.scene.start(InfiniteScene.KEY);
+      return;
+    }
     // Con partida guardada siempre se pregunta antes de abrir la tienda, pida o no el menú la dirección.
     const menu = this.registry.get('menuWanted') === true || save.saved !== null;
     this.scene.start(menu ? MenuScene.KEY : 'shop');

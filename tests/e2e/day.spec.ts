@@ -13,7 +13,7 @@ import type { ShopScene } from '../../src/scenes/ShopScene';
 import { createArrivals } from '../../src/core/arrivals';
 import { paperRect } from '../../src/ui/shop/paperLayout';
 import { clientsOn } from '../../src/core/clients';
-import type { ProductId } from '../../src/core/recipes';
+import type { StoryProductId } from '../../src/core/recipes';
 import { nextDayReputation } from '../../src/core/reputation';
 import { createRng } from '../../src/core/rng';
 import { unlockedOn } from '../../src/core/unlocks';
@@ -51,7 +51,7 @@ type SceneWindow = {
 const SHORT = '/?duracion=60&objetivo=60&seed=dia-corto';
 
 /** El primer cliente que debe entrar en ese día. */
-const firstArrival = (campaign: Campaign, products: readonly ProductId[]) =>
+const firstArrival = (campaign: Campaign, products: readonly StoryProductId[]) =>
   createArrivals({
     rng: createRng(daySeed(campaign)),
     clientTypes: clientsOn(campaign.day),

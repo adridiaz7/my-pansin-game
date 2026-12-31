@@ -1,0 +1,355 @@
+/**
+ * Una partida del modo infinito, de dimensión en dimensión: carta gratis → servicio con tres esbirros → miniboss →
+ * carta comprada → prórroga → pedo. Se pierde cuando el váter se llena de clientes hartos. No sabe de pantallas: se le dice qué ha pasado y cambia de fase.
+ */
+import { INFINITE, REPUTATION, TEMPO } from '../../config';
+import type { ClientTypeId } from '../clients';
+import { sale } from '../economy';
+import { createEventBus, type EventBus } from '../events';
+import type { ProductId } from '../recipes';
+import { createRng } from '../rng';
+import { createShop, type Shop, type ShopEvents } from '../shop';
+import { createDimensionArrivals } from './arrivals';
+import { CARDS, drawCards, effectsOf, type CardId, type CardKind } from './cards';
+
+export type RunPhase = 'entryCard' | 'service' | 'boss' | 'prizeCard' | 'over';
+export type MinionLevel = 1 | 2 | 3;
+
+/** Aquí no hay reputación: se cobra siempre el precio base, que es el de media barra. */
+const PLAIN_PRICE = REPUTATION.max / 2;
+
+export interface InfiniteRunOptions {
+  seed: string;
+  clientTypes: readonly ClientTypeId[];
+  /** Lo que piden los clientes normales. */
+  products: readonly ProductId[];
+  /** Para probar: con qué se empieza ya hecho. */
+  start?: { fragments?: number; bocatas?: number; money?: number; clog?: number };
+}
+
+export interface InfiniteRun {
+  readonly phase: RunPhase;
+  /** Cuántas dimensiones van, contando esta. */
+  readonly lap: number;
+  /** Lo que se puede gastar. */
+  readonly money: number;
+  /** Todo lo ganado, aunque se haya gastado: es lo que cuenta para el récord. */
+  readonly earned: number;
+  readonly served: number;
+  readonly bossesBeaten: number;
+  /** Clientes hartos que hay en el váter; con `INFINITE.clog.max` se acaba. */
+  readonly clog: number;
+  readonly bocatas: number;
+  readonly bocatasNeeded: number;
+  /** El pedo está listo. */
+  readonly charged: boolean;
+  readonly fragments: number;
+  /** El nivel del próximo esbirro. */
+  readonly minionLevel: MinionLevel;
+  /** Ya están los tres fragmentos: el miniboss puede entrar. */
+  readonly bossReady: boolean;
+  /** Tras vencer al miniboss. */
+  readonly overtime: boolean;
+  /** Cuánto aprieta la dimensión: sube con el tiempo que se pasa en ella. */
+  readonly pressure: number;
+  /** Velocidad de los microjuegos. */
+  readonly speed: number;
+  /** Parte de los microjuegos que sale en el nivel 2, de 0 a 1. */
+  readonly hardShare: number;
+  readonly hand: readonly CardId[];
+  readonly offer: readonly CardId[];
+  /** La tienda abierta y su bus, que es nuevo cada vez que abre; `null` si está cerrada. */
+  readonly shop: Shop | null;
+  readonly bus: EventBus<ShopEvents>;
+  priceOf(card: CardId): number;
+  /** Con los huecos llenos hay que decir cuál se deja. `false` si no se puede. */
+  takeCard(card: CardId, discard?: CardId): boolean;
+  skipCard(): void;
+  advance(dtMs: number): void;
+  resolveStep(attemptId: number, success: boolean): boolean;
+  /** Baja de un tirón a alguien de la cola; solo una vez a cada uno. */
+  pullDown(customerId: number): boolean;
+  /** Se puede romper un fragmento: hay alguno, y aún no están los tres. */
+  readonly canBreak: boolean;
+  /** Lo gasta: tira de la cadena y calma a toda la cola, pero vuelve a faltar para el miniboss. */
+  breakFragment(): boolean;
+  /** Entra el miniboss: la tienda se vacía sin que nadie cuente como perdido. */
+  startBoss(): void;
+  resolveBoss(success: boolean): void;
+  /** El pedo dimensional: a la siguiente, estés como estés. */
+  fart(): boolean;
+}
+
+export function createInfiniteRun({
+  seed,
+  clientTypes,
+  products,
+  start = {},
+}: InfiniteRunOptions): InfiniteRun {
+  let phase: RunPhase = 'entryCard';
+  let lap = 1;
+  let earned = 0;
+  let served = 0;
+  let bossesBeaten = 0;
+  let { bocatas = 0, fragments = 0, money = 0, clog = 0 } = start;
+  /** Pedidos perfectos seguidos. */
+  let streak = 0;
+  /** El colchón ya ha salvado a uno en esta dimensión. */
+  let spared = false;
+  let overtime = false;
+  let elapsedMs = 0;
+  let hand: CardId[] = [];
+  let offer = drawCards(createRng(`${seed}/cartas-1`), 'simple', hand);
+  let shop: Shop | null = null;
+  let bus = createEventBus<ShopEvents>();
+  let openings = 0;
+  /** Clientes normales servidos desde el último esbirro. */
+  let sinceMinion = 0;
+  let pulled = new Set<number>();
+
+  const effects = () => effectsOf(hand);
+  const pressure = () => Math.floor(elapsedMs / INFINITE.pressure.everyMs);
+  /** Lo que queda de algo que baja un poco con cada nivel de presión y con cada dimensión. */
+  const shrink = ({ perLevel, perLap, min }: { perLevel: number; perLap: number; min: number }) =>
+    Math.max(min, perLevel ** pressure() * perLap ** (lap - 1));
+
+  const earn = (amount: number) => {
+    const total = Math.round(amount * effects().money * (overtime ? INFINITE.overtimePay : 1));
+    money += total;
+    earned += total;
+  };
+
+  const closeShop = () => {
+    shop?.stop();
+    shop = null;
+  };
+
+  const fillToilet = (count: number) => {
+    clog = Math.min(INFINITE.clog.max, clog + count);
+    if (clog < INFINITE.clog.max) return;
+    closeShop();
+    phase = 'over';
+  };
+
+  const openShop = () => {
+    phase = 'service';
+    pulled = new Set();
+    bus = createEventBus<ShopEvents>();
+    const id = `${seed}/tienda-${++openings}`;
+    const opened = createShop({
+      bus,
+      rng: createRng(id),
+      canChooseCustomer: true,
+      patienceFactor: () => effects().patience * shrink(INFINITE.patience),
+      arrivals: createDimensionArrivals({
+        rng: createRng(`${id}/llegadas`),
+        clientTypes,
+        products,
+        wantsMinion: () =>
+          !overtime && fragments < INFINITE.fragments && sinceMinion >= INFINITE.customersPerMinion,
+        pace: () => shrink(INFINITE.arrivals),
+      }),
+    });
+    shop = opened;
+    // Al cambiar de dimensión, lo que aún diga la tienda anterior ya no cuenta.
+    const whileOpen =
+      <T>(react: (data: T) => void) =>
+      (data: T) => {
+        if (shop === opened) react(data);
+      };
+
+    bus.on(
+      'customerServed',
+      whileOpen(({ customer, failures }) => {
+        const perfect = failures === 0;
+        const { perfectMoney, applause } = effects();
+        const { total } = sale({
+          product: customer.product,
+          reputation: PLAIN_PRICE,
+          patienceRatio: Math.min(1, customer.patienceRatio),
+          failures,
+          incidentsSolved: 0,
+        });
+        earn(total * (perfect ? perfectMoney : 1));
+        served++;
+        streak = perfect ? streak + 1 : 0;
+        if (customer.product === 'bocata') bocatas = Math.min(effects().bocatas, bocatas + 1);
+        if (customer.type === 'esbirro') {
+          fragments++;
+          sinceMinion = 0;
+        } else sinceMinion++;
+        if (applause && perfect && streak % INFINITE.applauseEvery === 0) {
+          for (const { id: other } of opened.customers) opened.calm(other, INFINITE.applauseCalm);
+        }
+      }),
+    );
+    bus.on(
+      'stepFailed',
+      // Fallar solo cuesta tiempo: ya se encarga la cola de impacientarse.
+      whileOpen(() => (streak = 0)),
+    );
+    bus.on(
+      'customerLost',
+      whileOpen(({ customer }) => {
+        streak = 0;
+        // El fragmento no se pierde: ese esbirro vuelve un cliente más tarde.
+        if (customer.type === 'esbirro') sinceMinion = INFINITE.customersPerMinion - 1;
+        if (effects().spare && !spared) spared = true;
+        else fillToilet(1);
+      }),
+    );
+  };
+
+  /** Si no quedan cartas que ofrecer, se sigue sin parar. */
+  const offerCards = (kind: CardKind) => {
+    offer = drawCards(createRng(`${seed}/cartas-${lap}-${kind}`), kind, hand);
+    phase = kind === 'simple' ? 'entryCard' : 'prizeCard';
+    if (offer.length === 0) openShop();
+  };
+
+  const priceOf = (card: CardId) => (CARDS[card].kind === 'strong' ? INFINITE.cardPrice : 0);
+  const choosing = () => phase === 'entryCard' || phase === 'prizeCard';
+  const canBreak = () =>
+    phase === 'service' && !overtime && fragments > 0 && fragments < INFINITE.fragments;
+  const isBossReady = () => phase === 'service' && !overtime && fragments >= INFINITE.fragments;
+
+  return {
+    get phase() {
+      return phase;
+    },
+    get lap() {
+      return lap;
+    },
+    get money() {
+      return money;
+    },
+    get earned() {
+      return earned;
+    },
+    get served() {
+      return served;
+    },
+    get bossesBeaten() {
+      return bossesBeaten;
+    },
+    get clog() {
+      return clog;
+    },
+    get bocatas() {
+      return Math.min(bocatas, effects().bocatas);
+    },
+    get bocatasNeeded() {
+      return effects().bocatas;
+    },
+    get charged() {
+      return bocatas >= effects().bocatas;
+    },
+    get fragments() {
+      return fragments;
+    },
+    get minionLevel() {
+      return Math.min(3, fragments + 1) as MinionLevel;
+    },
+    get bossReady() {
+      return isBossReady();
+    },
+    get overtime() {
+      return overtime;
+    },
+    get pressure() {
+      return pressure();
+    },
+    get speed() {
+      const { perLevel, perLap } = INFINITE.speed;
+      const raw = 1 + perLevel * pressure() + perLap * (lap - 1);
+      return Math.min(TEMPO.maxSpeed, raw) * effects().speed;
+    },
+    get hardShare() {
+      return Math.min(1, INFINITE.hardShare.perLap * (lap - 1) + INFINITE.hardShare.start);
+    },
+    get hand() {
+      return hand;
+    },
+    get offer() {
+      return offer;
+    },
+    get shop() {
+      return shop;
+    },
+    get bus() {
+      return bus;
+    },
+    priceOf,
+    takeCard(card, discard) {
+      if (!choosing() || !offer.includes(card) || priceOf(card) > money) return false;
+      if (hand.length >= INFINITE.slots) {
+        if (discard === undefined || !hand.includes(discard)) return false;
+        hand = hand.filter((id) => id !== discard);
+      }
+      money -= priceOf(card);
+      const before = effects().startFragments;
+      hand = [...hand, card];
+      // La que da fragmentos vale ya si se coge al entrar.
+      if (phase === 'entryCard') fragments += effects().startFragments - before;
+      openShop();
+      return true;
+    },
+    skipCard() {
+      if (choosing()) openShop();
+    },
+    advance(dtMs) {
+      if (!shop || !Number.isFinite(dtMs) || dtMs <= 0) return;
+      elapsedMs += dtMs;
+      shop.advance(dtMs);
+    },
+    resolveStep: (attemptId, success) => shop?.resolveStep(attemptId, success) ?? false,
+    pullDown(customerId) {
+      if (!shop || pulled.has(customerId) || !shop.calm(customerId, INFINITE.pullCalm)) {
+        return false;
+      }
+      pulled.add(customerId);
+      return true;
+    },
+    get canBreak() {
+      return canBreak();
+    },
+    breakFragment() {
+      if (!shop || !canBreak()) return false;
+      fragments--;
+      sinceMinion = 0;
+      clog = Math.max(0, clog - INFINITE.clog.flush);
+      for (const { id } of shop.customers) shop.calm(id, 1);
+      return true;
+    },
+    startBoss() {
+      if (!isBossReady()) return;
+      closeShop();
+      phase = 'boss';
+    },
+    resolveBoss(success) {
+      if (phase !== 'boss') return;
+      if (!success) {
+        fillToilet(INFINITE.clog.boss);
+        return;
+      }
+      bossesBeaten++;
+      earn(INFINITE.bossReward);
+      overtime = true;
+      offerCards('strong');
+    },
+    fart() {
+      if (bocatas < effects().bocatas || (phase !== 'service' && phase !== 'boss')) return false;
+      closeShop();
+      lap++;
+      bocatas = 0;
+      fragments = effects().startFragments;
+      overtime = false;
+      elapsedMs = 0;
+      sinceMinion = 0;
+      clog = INFINITE.clog.afterFart;
+      spared = false;
+      offerCards('simple');
+      return true;
+    },
+  };
+}

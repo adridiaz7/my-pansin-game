@@ -711,7 +711,7 @@ export class ShopScene extends Phaser.Scene {
   private openGuidedOrder({ id, client, product }: GuidedStep): void {
     const { microgames } = this.setup;
     // Sin el microjuego que lo resuelve no hay pedido que guiar: la historia sigue.
-    if (!availableProducts(microgames).includes(product)) {
+    if (!availableProducts(microgames).some((id) => id === product)) {
       this.servedMs = STORY.servedPauseMs;
       return;
     }

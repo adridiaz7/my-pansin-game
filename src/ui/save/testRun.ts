@@ -23,6 +23,7 @@ const DEV_PARAMS = [
   'microgame',
   'client',
   'relleno',
+  'infinito',
 ];
 
 /** `dev`: en la versión final los de desarrollo se ignoran, pero `seed` sigue funcionando. */

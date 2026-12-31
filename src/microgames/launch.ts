@@ -66,7 +66,8 @@ function placeIn(
 ): Pick<MicrogamePlan, 'area' | 'zone' | 'view'> {
   const size = usesActionButton ? 'withButton' : 'full';
   const target = MICROGAME_AREA[zone][size];
-  if (zone !== 'boss' || !needsFullWidth) return { area: target, zone: target, view: FULL_VIEW };
+  const narrow = zone === 'boss' || zone === 'infinite';
+  if (!narrow || !needsFullWidth) return { area: target, zone: target, view: FULL_VIEW };
   const area = MICROGAME_AREA.normal[size];
   const scale = Math.min(1, target.width / area.width, target.height / area.height);
   const [width, height] = [area.width * scale, area.height * scale];

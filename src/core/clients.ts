@@ -27,8 +27,10 @@ export const CLIENT_TYPE_IDS = [
   'centauro',
 ] as const;
 /** Los que no salen en el sorteo: solo vienen cuando se les invita (`shop.invite`). */
-export type GuestId = 'enanos';
+export type GuestId = 'enanos' | 'esbirro';
 export type ClientTypeId = (typeof CLIENT_TYPE_IDS)[number] | GuestId;
+/** Los que tienen dibujos y voz propios: el esbirro, de momento, es un monigote que habla con voz prestada. */
+export type DrawnClientId = Exclude<ClientTypeId, 'esbirro'>;
 
 export interface ClientType {
   readonly id: ClientTypeId;
@@ -60,10 +62,11 @@ export const CLIENT_TYPES: Readonly<Record<ClientTypeId, ClientType>> = {
   dibujo: client('dibujo'),
   centauro: client('centauro'),
   enanos: client('enanos'),
+  esbirro: client('esbirro'),
 };
 
 /** Los que entran en el sorteo ese día (GDD §8.3). Los invitados no: vienen solo si se les llama. */
-export const clientsOn = (day: number): ClientTypeId[] =>
+export const clientsOn = (day: number): DrawnClientId[] =>
   unlockedOn(day, CLIENT_TYPE_IDS, UNLOCK_DAY.clients);
 
 /** Los que se estrenan ese día. El primero no cuenta: allí todos son nuevos. */

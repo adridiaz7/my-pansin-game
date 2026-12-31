@@ -23,6 +23,16 @@ export const MICROGAME_AREA = {
     full: { x: 312, y: 136, width: 632, height: 388 },
     withButton: { x: 312, y: 136, width: 520, height: 388 },
   },
+  /** Modo infinito: la columna de la derecha queda siempre libre para el pedo y los fragmentos. */
+  infinite: {
+    full: { x: 16, y: 136, width: 816, height: 388 },
+    withButton: { x: 16, y: 136, width: 816, height: 388 },
+  },
+  /** Con el miniboss asomado: más baja, y con sitio a los lados para sus puños. */
+  infiniteBoss: {
+    full: { x: 116, y: 176, width: 616, height: 348 },
+    withButton: { x: 116, y: 176, width: 616, height: 348 },
+  },
 };
 export type MicrogameZone = keyof typeof MICROGAME_AREA;
 export const ACTION_BUTTON = { x: 848, y: 428, width: 96, height: 96 };
@@ -168,6 +178,8 @@ export const CLIENT_PATIENCE_MS = {
   luchador: 40_000,
   hamster: 40_000,
   enanos: 45_000,
+  /** El esbirro del miniboss, en el modo infinito. */
+  esbirro: 60_000,
   // Segunda ronda: valores de partida, a ajustar jugando.
   caballero: 60_000,
   funcionaria: 55_000,
@@ -562,6 +574,9 @@ export const MONEY = {
     cafe: 6,
     caja_rosquillas: 10,
     brocheta: 6,
+    bocata: 6,
+    flotantes: 12,
+    bombardeo: 0,
   },
   /** Multiplicador con la reputación a 0 y al máximo; entre medias, proporcional. */
   multiplier: { min: 0.5, max: 1.5 },
@@ -574,6 +589,42 @@ export const MONEY = {
   incidentTip: 4,
   /** Racha: cumplido el objetivo, lo que suma cada pedido perfecto seguido, y el tope por pedido. */
   streak: { perOrder: 2, max: 10 },
+};
+
+/** El modo infinito (prototipo, `docs/INFINITO.md`). Todo ajustable. */
+export const INFINITE = {
+  /** Cartas que caben en la mano, y entre cuántas se elige. */
+  slots: 4,
+  offer: 3,
+  /** Lo que cuestan las potentes. */
+  cardPrice: 100,
+  /** Bocatas para cargar el pedo; uno de cada `bocataEvery` clientes pide uno. */
+  bocatas: 3,
+  bocataEvery: 3,
+  fragments: 3,
+  /** Clientes normales que hay que servir entre un esbirro y otro. */
+  customersPerMinion: 4,
+  bossReward: 50,
+  /**
+   * El váter: cada cliente harto cae dentro y, al llegar a `max`, se desborda y se acaba la partida. Los demás
+   * son cuántos mete el miniboss si gana, cuántos se lleva la cadena y cuántos quedan tras huir con el pedo.
+   */
+  clog: { max: 5, boss: 1, flush: 5, afterFart: 1 },
+  /** En la prórroga se cobra más: es el motivo para quedarse. */
+  overtimePay: 1.5,
+  /** Paciencia que recupera quien se baja de un tirón, y la cola con la carta del aplauso. */
+  pullCalm: 0.3,
+  applauseEvery: 3,
+  applauseCalm: 0.25,
+  /** La dimensión aprieta un nivel cada tanto. */
+  pressure: { everyMs: 30_000 },
+  /** Lo que queda de la paciencia y de la espera entre clientes, por nivel de presión y por dimensión. */
+  patience: { perLevel: 0.95, perLap: 0.92, min: 0.4 },
+  arrivals: { perLevel: 0.94, perLap: 0.92, min: 0.4 },
+  speed: { perLevel: 0.04, perLap: 0.08 },
+  hardShare: { start: 0.1, perLap: 0.25 },
+  /** Lo que hay que mantener pulsado el pedo, para no soltarlo sin querer. */
+  holdMs: 500,
 };
 
 /** La historia del principio (ajustable: es el ritmo de los chistes). */

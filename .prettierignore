@@ -9,6 +9,7 @@ package-lock.json
 *.md
 ref/
 assets/
+bocetos/
 
 # Configuración de Claude Code
 .claude/settings*.json

@@ -1,5 +1,5 @@
 import { SHOP } from '../config';
-import { createArrivals } from './arrivals';
+import { createArrivals, type Arrivals } from './arrivals';
 import { CLIENT_TYPE_IDS, CLIENT_TYPES, type ClientTypeId, type GuestId } from './clients';
 import type { EventBus } from './events';
 import type { Incident, IncidentId, Incidents } from './incidents';
@@ -71,6 +71,8 @@ export interface Shop {
   resolveStep(attemptId: number, success: boolean): boolean;
   /** Pasa a alguien de la cola al mostrador; `false` si no se puede. */
   choose(customerId: number): boolean;
+  /** Le devuelve a alguien una fracción de su paciencia; `false` si no está. */
+  calm(customerId: number, fraction: number): boolean;
   /** Hora de cierre: no entra nadie más; la cola se puede terminar. */
   closeDoors(): void;
   /** Hora punta: entra alguien en cuanto haya hueco, y desde ahí llegan más seguidos. */
@@ -102,6 +104,10 @@ export interface ShopOptions {
   incidents?: Incidents;
   /** Si el jugador va lanzado: con hueco en la cola, el siguiente llega antes. */
   isHot?(): boolean;
+  /** Quién llega y cuándo, si no es el sorteo de siempre (modo infinito). */
+  arrivals?: Arrivals;
+  /** Multiplica lo que aguantan los que van llegando. */
+  patienceFactor?(): number;
 }
 
 /** Un cliente dentro de la tienda, con su estado vivo. */
@@ -124,13 +130,17 @@ export function createShop({
   products = PRODUCT_IDS,
   incidents,
   isHot = () => false,
+  arrivals: ownArrivals,
+  patienceFactor = () => 1,
 }: ShopOptions): Shop {
-  const arrivals = createArrivals({
-    rng,
-    clientTypes,
-    products,
-    ...(debuts && { debuts }),
-  });
+  const arrivals =
+    ownArrivals ??
+    createArrivals({
+      rng,
+      clientTypes,
+      products,
+      ...(debuts && { debuts }),
+    });
   const queue: Entry[] = [];
   /** Lo que falta para que llegue el siguiente; a 0 y con la cola llena, espera fuera. */
   let waitMs = SHOP.firstArrivalMs;
@@ -182,7 +192,7 @@ export function createShop({
       id: nextCustomerId++,
       type,
       order: createOrder(product),
-      patience: createPatience({ durationMs: CLIENT_TYPES[type].patienceMs }),
+      patience: createPatience({ durationMs: CLIENT_TYPES[type].patienceMs * patienceFactor() }),
       incident: undefined,
       incidentsSolved: 0,
     };
@@ -336,6 +346,13 @@ export function createShop({
       const [chosen] = queue.splice(index, 1) as [Entry];
       queue.unshift(chosen);
       post('customerAttended', { customer: snapshot(chosen) });
+      flush();
+      return true;
+    },
+    calm(customerId, fraction) {
+      const entry = queue.find(({ id }) => id === customerId);
+      if (stopped || !entry) return false;
+      notifyMoods(entry, entry.patience.restore(fraction));
       flush();
       return true;
     },

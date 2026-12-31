@@ -51,6 +51,15 @@ describe('preparar un microjuego', () => {
     expect(toScreen(corner, view).y).toBeCloseTo(zone.y + zone.height);
   });
 
+  it('en el infinito, los anchos también se encogen y ninguno pisa la columna de la derecha', () => {
+    const wide = { ...definition, needsFullWidth: true };
+    for (const game of [definition, wide]) {
+      const { zone } = planMicrogame(game, { ...order, zone: 'infinite' });
+      expect(zone.x + zone.width).toBeLessThanOrEqual(ACTION_BUTTON.x);
+    }
+    expect(planMicrogame(wide, { ...order, zone: 'infinite' }).view.scale).toBeLessThan(1);
+  });
+
   it('en la tienda no se encoge nunca', () => {
     const wide = { ...definition, needsFullWidth: true };
     for (const zone of ['normal', 'rush'] as const) {

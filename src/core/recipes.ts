@@ -15,7 +15,10 @@ export const PRODUCT_IDS = [
   'caja_rosquillas',
   'brocheta',
 ] as const;
-export type ProductId = (typeof PRODUCT_IDS)[number];
+/** Los que no salen en el sorteo de la historia: solo existen en el modo infinito. */
+export type InfiniteProductId = 'bocata' | 'flotantes' | 'bombardeo';
+export type StoryProductId = (typeof PRODUCT_IDS)[number];
+export type ProductId = StoryProductId | InfiniteProductId;
 
 /** Un paso de una receta: el `id` del microjuego que lo resuelve. */
 export type RecipeStep =
@@ -27,7 +30,9 @@ export type RecipeStep =
   | 'servir'
   | 'espolvorear'
   | 'empaquetar'
-  | 'ensartar';
+  | 'ensartar'
+  | 'cazar'
+  | 'bombardeo';
 
 /** Pasos de cada producto, en orden. */
 export const RECIPES: Readonly<Record<ProductId, readonly RecipeStep[]>> = {
@@ -39,4 +44,7 @@ export const RECIPES: Readonly<Record<ProductId, readonly RecipeStep[]>> = {
   cafe: ['servir'],
   caja_rosquillas: ['espolvorear', 'empaquetar'],
   brocheta: ['ensartar'],
+  bocata: ['cortar'],
+  flotantes: ['cazar'],
+  bombardeo: ['bombardeo'],
 };

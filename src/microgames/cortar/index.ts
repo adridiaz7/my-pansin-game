@@ -16,7 +16,7 @@ export const cortar: MicrogameDefinition = {
   needsFullWidth: true,
   variants: VARIANTS.length,
   sounds: ['corte', 'error'],
-  products: ['pan_rebanadas'],
+  products: ['pan_rebanadas', 'bocata'],
   baseDurationMs: 4000,
 
   preload: preloadLoaf,

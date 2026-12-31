@@ -152,3 +152,23 @@ describe('tiempo que queda', () => {
     expect(patience.remainingMs).toBe(0);
   });
 });
+
+describe('recuperar paciencia', () => {
+  it('devuelve una parte de la barra y avisa de la cara nueva, sin pasarse del máximo', () => {
+    const patience = make();
+    patience.penalize(0.8);
+    expect(patience.state).toBe('angry');
+    expect(patience.restore(0.25)).toEqual([{ type: 'state', from: 'angry', to: 'upset' }]);
+    expect(patience.ratio).toBeCloseTo(0.45);
+    patience.restore(1);
+    expect(patience.ratio).toBe(1);
+    expect(patience.state).toBe('calm');
+  });
+
+  it('a quien ya se le agotó no le devuelve nada', () => {
+    const patience = make();
+    patience.advance(DURATION);
+    expect(patience.restore(0.5)).toEqual([]);
+    expect(patience.depleted).toBe(true);
+  });
+});

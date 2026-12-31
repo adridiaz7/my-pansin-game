@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { MICROGAME, TEMPO } from '../../src/config';
 import { INCIDENT_IDS } from '../../src/core/incidents';
-import { PRODUCT_IDS, RECIPES, type ProductId, type RecipeStep } from '../../src/core/recipes';
+import { RECIPES, type ProductId, type RecipeStep } from '../../src/core/recipes';
 import {
   expectClean,
   listMicrogames,
@@ -22,7 +22,7 @@ const ids = readdirSync('src/microgames', { withFileTypes: true })
 
 const STEPS = [...new Set(Object.values(RECIPES).flat())];
 const productsWith = (step: RecipeStep) =>
-  PRODUCT_IDS.filter((product) => RECIPES[product].includes(step));
+  (Object.keys(RECIPES) as ProductId[]).filter((product) => RECIPES[product].includes(step));
 
 /**
  * Lo que un paso aún no sabe preparar. La tienda no ofrece esos productos mientras tanto. Al ampliarlo,
