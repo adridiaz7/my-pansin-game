@@ -57,8 +57,52 @@
 - **Miniboss:** entra de cuerpo entero y después se asoma, gigante, ocupando toda la cola y metiéndose en el espacio del microjuego. Desde la primera prueba, ataca y recibe daño (antes, «sin afectarlo»); más adelante, seguramente, tendrá un juego propio. Hay que pulirlo muy bien cuando toque.
 - **Fragmentos:** son las piezas de un arma cósmica legendaria, el **Desatascador Galáctico Supremo** (autor, 2026-12-31): por eso romper una desatasca el váter. Doble uso. Se puede **romper** uno en una emergencia, y suelta a lo grande el poder de su dimensión (sin gravedad: la cola cae de culo al suelo y recupera la paciencia), pero falta para el jefe. Al vencerlo, los tres se funden en el **sello**, que da un poder permanente de esa dimensión para el resto de la partida. Lo de romperlos ya está en el prototipo; el sello, no.
 - **Cómo se pierde:** aquí no hay reputación ni se cobra según ella. Cada cliente que se harta se convierte en un zurullo y cae al **váter** de la columna derecha; con el quinto se desborda y se acaba la partida. Fallar un microjuego solo cuesta tiempo. Perder contra el miniboss mete uno. Romper un fragmento lo vacía entero (**por afinar jugando**: quizá solo dos o tres), y huir con el pedo deja siempre uno dentro.
-- **Cartas:** huecos limitados, y se pueden cambiar.
+- **Cartas:** huecos limitados, y se pueden cambiar. Se están diseñando desde cero: ver «Las cartas y sus tres caminos».
 - **Eloise:** elemento activable, si entra finalmente.
+
+**Las cartas y sus tres caminos** (autor, 2026-12-31)
+- Son **pasivas**: actúan solas cuando pasa algo. Con tanto ritmo no caben más botones.
+- Tres caminos, cada uno un estilo de juego, con cosas que ya se conocen del modo historia:
+  - **Calma:** tener a la cola tranquila.
+  - **Dinero:** forrarse.
+  - **Chapuza:** fallar y salir ganando.
+- **El camino no obliga:** se puede cambiar en cualquier momento y mezclar cartas de varios.
+- **Ninguna carta muerta:** todas tienen un mínimo de sinergia entre sí. Los niveles de sinergia se fijan cuando haya cartas.
+- Se diseñan pensando en una **partida avanzada**, con el agobio alto: alivian sin diluir la dificultad. Al principio manda la habilidad.
+- Sirven para todas las dimensiones, así que tienen que funcionar con **la regla única de cada una**.
+- **Pocos conceptos:** el gas y los fragmentos quedan fuera de las cartas.
+- *Propuesto por Claude, sin confirmar:* cada carta se explica en una frase, se ve actuar en la tienda y salva a uno, nunca a toda la cola.
+- **Tono:** humor absurdo con un toque leve escatológico.
+- **Todo sale de nuestro lado del mostrador.** El cliente solo reacciona (cambia de cara, salta, tiembla, sube, baja o lleva algo pegado): así un dibujo vale para los 20 tipos.
+- **Quien actúa es un ente** que mora entre dimensiones. Es solo un recurso gráfico: no entra en la historia ni se explica, y **nunca se verá su diseño completo**. Cada carta enseña un trozo o un objeto distinto. Tiene que diferenciarse de Pansin y del gas guía. Nombre sin importancia (provisional, «el Inquilino»).
+  - *Aspecto propuesto por Claude:* sólido y mudo, piel rosa chicle con verrugas y contorno grueso; asoma por una grieta pequeña en el mostrador.
+- **Se va carta por carta,** empezando por Calma. Las ocho del prototipo están descartadas y siguen ahí solo hasta tener sustitutas.
+  1. **Mano sin lavar** (Calma, sencilla): cada vez que sirves a alguien, una mano le da una palmadita al más desesperado de la cola y lo calma. Le deja una mancha. Texto provisional: «No preguntes dónde ha estado esa mano».
+  2. **Salpicadura** (Calma, fuerte; idea del autor): cuando un cliente cae al váter, salpica a toda la cola, que se queda paralizada 5 segundos. Es la excepción a «salva a uno»: ya se ha pagado con un cliente.
+  3. **Al buche** (Calma, sencilla): cuando alguien se pone rojo (menos del 30 % de paciencia), el ente se lo traga y a los 5 segundos lo escupe babeado, con la misma paciencia. Uno a la vez, y una sola vez por cliente. Sustituye a Lengüetazo, descartado por parecerse a Mano sin lavar.
+  - **Dinero:**
+    - **Estornudo de oro** (sencilla): si sirves a alguien que está rojo, una cola peluda le hace cosquillas y estornuda el doble de monedas.
+    - **Ojo al platillo** (sencilla): cada cliente nuevo deja propina nada más llegar, porque un ojo enorme lo mira fijamente.
+    - **Fontanero en negro** (fuerte): al juntar unas 120 monedas (unos 10 pedidos), se las cobra y saca un zurullo del váter. Es el mismo dinero con el que se compra la carta del miniboss.
+  - **Chapuza** (actúan al fallar un microjuego):
+    - **Calcetín en la cabeza** (sencilla): el primer fallo de cada pedido no cuenta. Un pie le encasqueta un calcetín al cliente, que no ha visto nada.
+    - **Arte moderno** (sencilla): cada fallo lo compra por unas monedas una nariz con monóculo.
+    - **Para llevar** (fuerte): el primer fallo de cada pedido sale de un culazo hacia el más desesperado de la cola, que se lo come, paga la mitad y se va.
+  - **Por vigilar, con el simulador:**
+    - Mano + Al buche sale demasiado fuerte en los bocetos.
+    - Ojo al platillo puede dar demasiado dinero. Idea del autor: una pausa entre propina y propina (el ojo se duerme).
+    - Calcetín + Para llevar: podría convenir fallar siempre una vez por pedido. Y Arte moderno, con microjuegos que se fallan en un segundo.
+  - **Simulador y agente de equilibrio** (acordado, 2026-12-31): se crean cuando las nueve cartas estén en el prototipo.
+  - **En la reserva:** *Moneda con hilo*, cada cliente nuevo se entretiene 3 segundos persiguiendo una moneda. El autor vio que es más de Calma que de Dinero.
+  - Bocetos jugables: `bocetos/cartas-calma.html`, `bocetos/cartas-mano-buche.html`, `bocetos/cartas-dinero.html`, `bocetos/cartas-ojo.html` y `bocetos/cartas-chapuza.html`.
+- **Siguiente paso:** pasar las nueve al prototipo para que el autor juegue una partida.
+- **Las dimensiones definitivas serán referencias al grupo de amigos.** Las de ahora, como el mundo al revés, son pruebas de concepto: no hay que ajustar las cartas a ellas.
+- **La fusión de los tres alliolis:** nombre del autor para una carta especial, referencia al grupo de amigos. Sin concepto todavía. *Idea de Claude:* que una los tres caminos.
+
+**El jefazo final del modo** (*idea del autor, 2026-12-31; se desarrolla al final*)
+- El **rival**, el panadero de la acera de enfrente, que ha absorbido la energía de infinitas dimensiones y se ha convertido en una **amalgama monstruosa omnipotente**. Le vino al ver los trozos rosas del ente de las cartas.
+- Encaja con la intro: el vórtice también se lo traga a él.
+- *Por decidir:* si los trozos rosas de las cartas eran suyos. Hoy el ente no entra en la historia y nunca se ve entero; esto lo cambiaría, y sería justo la sorpresa.
 
 **La interfaz**
 - El pedo, y Eloise si entra, se ven siempre, también durante los microjuegos.
