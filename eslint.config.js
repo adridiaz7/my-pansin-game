@@ -19,6 +19,7 @@ export default defineConfig(
     'test-results',
     'playwright-report',
     'tools',
+    'bocetos',
     '.claude',
     '.worktrees',
   ]),

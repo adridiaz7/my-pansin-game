@@ -14,6 +14,19 @@
 - Prefiere que se elija entre dos dimensiones, claras de un vistazo.
 - No hay mejoras antes de empezar la partida.
 
+**La intro** (idea del autor, 2026-12-31; boceto aprobado en `bocetos/intro.html`, sin programar; ahora toca diseñarla bien)
+- El panadero de la acera de enfrente, rival directo en ventas, se entera de que Eloise ha vuelto sana y salva y le lleva a Pansin unos dulces de aspecto demasiado nuclear para celebrarlo. Es una trampa para indisponerlo.
+- Pansin se los come: rugido de tripas abismal, barriga enorme, verde nuclear y un pedo tan colosal que rasga el espacio-tiempo. El vórtice absorbe la panadería en una transición épica.
+- Una segunda cinemática, más breve: llegan a la primera dimensión, muy extrañados. Pansin se pregunta qué hacer y cómo volver a casa.
+- **El rival:** alguien cercano al grupo de amigos. Unos 30 años, aunque aparenta casi 40; más alto que Pansin, delgado, pálido y algo encorvado. Pelo negro con entradas hasta media cabeza, frente muy despejada, cara redonda, barba rala de varios días, ojos castaños, manos largas y finas, brazos algo peludos. Chaleco y pantalón de panadero del siglo pasado.
+  - **Expresión, muy sutil:** entre risa malvada, sarcástica y perturbadora, como si acabara de contar un chiste muy negro y esperara tu reacción.
+  - **Manía:** suelta puyas para tocar la moral, no para enfadar. Mete un insulto leve en cada frase.
+- El vórtice se traga también al rival; solo cae algo suyo (en el boceto, un gorro; como ya no lleva, hay que decidir otra cosa).
+- **Que sea larga es parte de la gracia.** Mucho dramatismo: el rival prepara los dulces, camina hacia Pansin, y este los mira con asombro y gula y se los come. La tensión crece hasta un primer plano de Pansin y una explosión enorme.
+- Tiene que quedar claro que van a **otra dimensión**, no al espacio. Sin título final: suena la campana y un cliente dice «¿Está abierto?».
+- **A pantalla completa,** sin franjas negras, y **todo con dibujos:** nada de monigotes por código. Montaje al día en `bocetos/intro-pelicula.html`; las frases se cambian al final.
+- Con efecto de película, lejos de las viñetas del modo historia. Las mecánicas se descubren poco a poco; el onboarding, más adelante.
+
 **El recorrido de una dimensión**
 1. **Carta gratis** al entrar.
 2. **Clientes normales**, y entre ellos algunos que piden bocata de chorizo.
