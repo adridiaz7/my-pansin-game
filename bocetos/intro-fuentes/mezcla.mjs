@@ -7,9 +7,9 @@ await p.goto('file:///' + process.argv[2] + '/intro.html'); await p.waitForFunct
 const r = await p.evaluate(async () => {
   const HZ = 44100, rinde = async (mus, efe) => {
     const o = new OfflineAudioContext(2, Math.ceil(TOTAL * HZ), HZ); ac = o; T = 0; ci = 0;
-    if (efe) { out = o.createGain(); out.gain.value = .9; const k = o.createDynamicsCompressor(); out.connect(k).connect(salida());
-      const g = new Map(); for (const [t, f] of CUES) { const q = Math.max(1, Math.round(t * HZ / 128)) * 128 / HZ; g.set(q, [...(g.get(q) || []), f]); }
-      for (const [t, l] of g) if (t < TOTAL - .1) o.suspend(t).then(() => { l.forEach(f => f()); o.resume(); }); }
+    if (efe) { out = o.createGain(); out.gain.value = NIVEL_EFECTOS; const k = o.createDynamicsCompressor(); out.connect(k).connect(salida());
+      const g = new Map(); for (const f of CUES) { const t = f[0]; const q = Math.max(1, Math.round(t * HZ / 128)) * 128 / HZ; g.set(q, [...(g.get(q) || []), f]); }
+      for (const [t, l] of g) if (t < TOTAL - .1) o.suspend(t).then(() => { l.forEach(lanza); o.resume(); }); }
     if (mus) ponMusica();
     return (await o.startRendering());
   };

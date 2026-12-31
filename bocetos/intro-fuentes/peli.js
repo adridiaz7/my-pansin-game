@@ -191,6 +191,16 @@ const S={
 };
 const CUES=PLANOS.flatMap(p=>(S[p.n]||[]).map(([a,f])=>[p.i+a,f])).sort((a,b)=>a[0]-b[0]);
 
+// --- Efectos grabados: la lista está en efectos.mjs. Callan a los sintéticos que sustituyen y suenan en su lugar ---
+// Volumen de los efectos: el general, y cuántos dB menos en los planos donde se comían la música (medido con mezcla.mjs)
+const NIVEL_EFECTOS=.6,MENOS={'El laboratorio':6,'El ingrediente':7,'La carcajada':6,'Los pasos':5,'Cruza la calle':2,'La gula':3,'Se los come':3,'Demasiado tarde':4,'EL PEDO':1};
+/** Hace sonar un efecto con el volumen de su plano. */
+function lanza(c){if(!out)return;let p=PLANOS[0];for(const q of PLANOS)if(c[0]>=q.i-.001)p=q;const base=out,g=ac.createGain();g.gain.value=10**(-(MENOS[p.n]||0)/20);g.connect(base);out=g;try{c[1]();}finally{out=base;}}
+let efectosPuestos=true;const GRABADO={};
+function toca(k,vol,{v=1,de=0,du,fi}={}){const buf=GRABADO[k];if(!buf||!out)return;const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime,l=Math.min(du??99,(buf.duration-de)/v);s.buffer=buf;s.playbackRate.value=v;g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+Math.max(0,l-.08));g.gain.linearRampToValueAtTime(0,t+l);let x=s;if(fi){const b=ac.createBiquadFilter();b.type='lowpass';b.frequency.value=fi;x=s.connect(b);}x.connect(g).connect(out);s.start(t,de);s.stop(t+l+.02);}
+{const en=n=>PLANOS.find(p=>p.n===n).i;for(const e of EFECTOS)for(const [p,a] of e.calla){const c=CUES.find(c=>Math.abs(c[0]-en(p)-a)<.004&&!c.grabado&&!c.nuevo);if(!c)throw Error('Sin sonido en '+p+' '+a);const f=c[1];c.grabado=e.id;c[1]=()=>{if(!efectosPuestos)f();};}
+ for(const e of EFECTOS)for(const [k,p,a,v,o] of e.toca){const c=[en(p)+a,()=>{if(efectosPuestos)toca(k,v,o);}];c.nuevo=true;CUES.push(c);}CUES.sort((a,b)=>a[0]-b[0]);}
+
 let T=0,ult=0,va=false,ci=0;
 // --- Música: temas de Kevin MacLeod (CC BY 4.0), elegidos por el autor ---
 // ini y fin, en segundos de película; entra y sale, lo que duran los fundidos. Los que se solapan se funden entre sí.
@@ -231,15 +241,15 @@ function ponMusica(){callaMusica();T0=T;A0=ac.currentTime+.06;if(!musicaPuesta)r
   g.gain.setValueCurveAtTime(Float32Array.from({length:24},(_,i)=>i===23?0:Math.max(0,v(s0+(m.fin-s0)*i/23))),en+s0-a+.002,m.fin-s0);
   const b=ac.createBiquadFilter();b.type='lowpass';b.Q.value=.6;b.frequency.setValueAtTime(en_(m.tapa,rel),en);for(const [x,y] of m.tapa)if(x>rel)b.frequency.exponentialRampToValueAtTime(y,en+x-rel);f.connect(b).connect(g);}else f.connect(g);
  if(m.lado){const l=ac.createStereoPanner(),rel=a-m.ini;l.pan.setValueAtTime(entre(m.lado,rel),en);for(const [x,y] of m.lado)if(x>rel)l.pan.linearRampToValueAtTime(y,en+x-rel);g.connect(l).connect(salida());}else g.connect(salida());let pos=(m.desde||0)+a-m.ini;if(m.frena){const [p,q,R]=m.frena,x=Math.max(0,Math.min(a,q)-p),vel=1+(R-1)*x/(q-p);pos-=x*(1-vel)/2;f.playbackRate.setValueAtTime(vel,en);if(a<p)f.playbackRate.setValueAtTime(1,en+p-a);if(a<q)f.playbackRate.linearRampToValueAtTime(R,en+q-a);}f.start(en,pos);f.stop(en+m.fin-a+.05);suenan.push(f);}}
-const preparaMusica=async()=>{ac=ac||new AudioContext();await Promise.all(TEMAS.map(async m=>{const u=MUSICA[m.k];m.buf=await ac.decodeAudioData(Uint8Array.from(atob(u),c=>c.charCodeAt(0)).buffer);}));};
+const preparaMusica=async()=>{ac=ac||new AudioContext();await Promise.all(TEMAS.map(async m=>{const u=MUSICA[m.k];m.buf=await ac.decodeAudioData(Uint8Array.from(atob(u),c=>c.charCodeAt(0)).buffer);}));await Promise.all(Object.entries(GRABACIONES).map(async([k,u])=>{GRABADO[k]=await ac.decodeAudioData(Uint8Array.from(atob(u),c=>c.charCodeAt(0)).buffer);}));};
 function pinta(){let p=PLANOS[0];for(const q of PLANOS)if(T>=q.i)p=q;const t=T-p.i;X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.filter='none';X.fillStyle='#000';X.fillRect(0,0,W,H);con(X,()=>p.f(t,cl(t/p.d)));X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;
  const v=X.createRadialGradient(640,360,330,640,360,800);v.addColorStop(0,'#0000');v.addColorStop(1,'#000b');X.fillStyle=v;X.fillRect(0,0,W,H);X.globalAlpha=.05;for(let i=0;i<130;i++){X.fillStyle=i%2?'#fff':'#000';X.fillRect(rnd(i+T*31)*W,rnd(i*2+T*17)*H,2,2);}X.globalAlpha=1;
  X.fillStyle='#000';X.fillRect(0,0,W,barra);X.fillRect(0,H-barra,W,barra);if(T<.8){X.fillStyle=`rgba(0,0,0,${1-T/.8})`;X.fillRect(0,0,W,H);}
  if(sub){X.font='italic 34px Ba';X.textAlign='center';X.textBaseline='middle';X.lineJoin='round';X.lineWidth=9;X.strokeStyle='#140c0ae6';X.strokeText(sub,640,664);X.fillStyle='#fff3da';X.fillText(sub,640,664);}document.querySelector('#pos').value=T;document.querySelector('#nom').textContent=`${(PLANOS.indexOf(p)+1)}. ${p.n} · ${T.toFixed(1)} s`;}
-function paso(n){if(va){T=Math.max(T,T0+ac.currentTime-A0);while(ci<CUES.length&&CUES[ci][0]<=T){if(T-CUES[ci][0]<.3)CUES[ci][1]();ci++;}if(T>=TOTAL-.02){T=TOTAL-.02;va=false;bot();}pinta();}ult=n;requestAnimationFrame(paso);}
+function paso(n){if(va){T=Math.max(T,T0+ac.currentTime-A0);while(ci<CUES.length&&CUES[ci][0]<=T){if(T-CUES[ci][0]<.3)lanza(CUES[ci]);ci++;}if(T>=TOTAL-.02){T=TOTAL-.02;va=false;bot();}pinta();}ult=n;requestAnimationFrame(paso);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&va){va=false;calla();bot();}});
 const bot=()=>{document.querySelector('#pl').textContent=va?'Pausa':T>TOTAL-.1?'Ver otra vez':'Reproducir';};
-const ir=t=>{T=t;T0=t;A0=ac?ac.currentTime:0;ci=CUES.findIndex(c=>c[0]>=t-.05);if(ci<0)ci=CUES.length;};const calla=()=>{callaMusica();if(out)out.disconnect();out=ac.createGain();out.gain.value=.9;const k=ac.createDynamicsCompressor();out.connect(k).connect(salida());};
+const ir=t=>{T=t;T0=t;A0=ac?ac.currentTime:0;ci=CUES.findIndex(c=>c[0]>=t-.05);if(ci<0)ci=CUES.length;};const calla=()=>{callaMusica();if(out)out.disconnect();out=ac.createGain();out.gain.value=NIVEL_EFECTOS;const k=ac.createDynamicsCompressor();out.connect(k).connect(salida());};
 function play(s){ac=ac||new AudioContext();ac.resume();if(s||T>TOTAL-.1)ir(0);calla();ponMusica();va=true;document.querySelector('#tapa').style.display='none';bot();}
 document.querySelector('#tapa').onclick=()=>play(true);document.querySelector('#pl').onclick=()=>{if(va){va=false;calla();bot();}else play();};document.querySelector('#de').onclick=()=>play(true);document.querySelector('#pos').max=TOTAL;document.querySelector('#pos').oninput=e=>{va=false;if(ac)calla();document.querySelector('#tapa').style.display='none';ir(+e.target.value);pinta();bot();};
 

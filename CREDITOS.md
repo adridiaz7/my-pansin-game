@@ -69,3 +69,11 @@ Grabaciones de [Freesound](https://freesound.org), en `assets/audio/sfx/`. **Mod
 | [nonstop stomach growls deep gurgles intensive hunger rumbles tummy monster burps](https://freesound.org/s/695997/) | Tripas de Pansin | samanthacastleberry | CC0 |
 | [poop fall into toilet 1](https://freesound.org/s/771698/) | Plof | frenkfurth | CC0 |
 | [a male sigh](https://freesound.org/s/799579/) | Suspiro de Pansin | randbsoundbites | CC0 |
+
+Sonidos de [OpenGameArt](https://opengameart.org), en `bocetos/intro-fuentes/sonidos/`, para la intro del modo infinito. Los descargó el autor y confirmó sus fichas el 2026-12-31. **Modificados** como se indica. En la intro suenan también varias grabaciones de la tabla anterior, a otra velocidad y recortadas.
+
+| Sonido | Uso | Autor | Licencia | Cambios |
+|---|---|---|---|---|
+| [Thunder](https://opengameart.org/content/thunder) | Truenos del laboratorio | Jerimee | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Recortado, a varias velocidades y volúmenes |
+| [Maniacal Laughter Pack 1](https://opengameart.org/content/maniacal-laughter-pack-1) | Risa del rival | Nocturnal_Vanguard | CC0 | Recortada y pasada a una voz más grave |
+| [Step sound (walking)](https://opengameart.org/content/step-sound-walking) | Pasos del rival | IgnasD | CC0 | Amplificado, a varias velocidades |
