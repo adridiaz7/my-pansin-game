@@ -27,6 +27,17 @@
 - **A pantalla completa,** sin franjas negras, y **todo con dibujos:** nada de monigotes por código. Montaje al día en `bocetos/intro-pelicula.html`; las frases se cambian al final.
 - Con efecto de película, lejos de las viñetas del modo historia. Las mecánicas se descubren poco a poco; el onboarding, más adelante.
 
+**El guía** (idea del autor, 2026-12-31; en el prototipo, con textos provisionales)
+- Un ente gaseoso, entre genio de la lámpara y fantasma, verde y marrón radiactivo, que hace de Virgilio de Pansin por las dimensiones.
+- **Solo en la primera partida** al infinito. Después no habla, o solo como gag (por ejemplo, en una dimensión gaseosa).
+- **Cómo aparece:** nada más aterrizar, Eloise le echa la bronca a Pansin y lo estruja (microjuego **¡Estruja!**: mantener pulsado y soltar en su punto, tres veces; no se puede perder). Del último apretón sale una nube sin cara, que flota muda hasta que un cliente pide el primer bocata de chorizo. Entonces le salen ojos y bigote, y habla.
+- **Es el botón del pedo:** hasta que explica los bocatas no hay botón ni cuenta. Al terminar, se mete en la columna y se queda ahí. En las siguientes partidas ya está puesto. Falta su imagen definitiva, que se hará en Gemini.
+- Explica cada cosa la primera vez que pasa: los bocatas, el primer harto, el primer fragmento y el pedo listo. **Las cartas, pendientes** hasta que se definan.
+- Más adelante habrá que contar por qué el bocadillo de chorizo tiene el poder de viajar entre dimensiones. Sin prisa.
+
+**El aspecto de cada dimensión**
+- **El mostrador va siempre tintado con el color característico de su dimensión** (regla del autor, 2026-12-31). En la de sin gravedad, azul noche suave. Los microjuegos no se tiñen: en algunos, el color es información.
+
 **El recorrido de una dimensión**
 1. **Carta gratis** al entrar.
 2. **Clientes normales**, y entre ellos algunos que piden bocata de chorizo.
@@ -44,7 +55,7 @@
   - Se descartó la primera versión, en la que había que buscar el lado sin tapar: con prisas no se entendía.
 - **Jefes:** la mayoría serán los de la historia disfrazados según la dimensión, con otros minijuegos. También habrá jefes nuevos, que se irán definiendo.
 - **Miniboss:** entra de cuerpo entero y después se asoma, gigante, ocupando toda la cola y metiéndose en el espacio del microjuego. Desde la primera prueba, ataca y recibe daño (antes, «sin afectarlo»); más adelante, seguramente, tendrá un juego propio. Hay que pulirlo muy bien cuando toque.
-- **Fragmentos:** doble uso. Se puede **romper** uno en una emergencia, y suelta a lo grande el poder de su dimensión (sin gravedad: la cola cae de culo al suelo y recupera la paciencia), pero falta para el jefe. Al vencerlo, los tres se funden en el **sello**, que da un poder permanente de esa dimensión para el resto de la partida. Lo de romperlos ya está en el prototipo; el sello, no.
+- **Fragmentos:** son las piezas de un arma cósmica legendaria, el **Desatascador Galáctico Supremo** (autor, 2026-12-31): por eso romper una desatasca el váter. Doble uso. Se puede **romper** uno en una emergencia, y suelta a lo grande el poder de su dimensión (sin gravedad: la cola cae de culo al suelo y recupera la paciencia), pero falta para el jefe. Al vencerlo, los tres se funden en el **sello**, que da un poder permanente de esa dimensión para el resto de la partida. Lo de romperlos ya está en el prototipo; el sello, no.
 - **Cómo se pierde:** aquí no hay reputación ni se cobra según ella. Cada cliente que se harta se convierte en un zurullo y cae al **váter** de la columna derecha; con el quinto se desborda y se acaba la partida. Fallar un microjuego solo cuesta tiempo. Perder contra el miniboss mete uno. Romper un fragmento lo vacía entero (**por afinar jugando**: quizá solo dos o tres), y huir con el pedo deja siempre uno dentro.
 - **Cartas:** huecos limitados, y se pueden cambiar.
 - **Eloise:** elemento activable, si entra finalmente.
@@ -61,7 +72,7 @@
 
 Prueba de concepto jugable, con monigotes por código. Está en la rama `prototipo/infinito-sin-gravedad` y no toca la historia ni la partida guardada. **Todo es provisional**, números incluidos (`INFINITE`, en `src/config.ts`).
 
-**Cómo se abre** (`npm run dev`): `?infinito=1` desde el principio, `?infinito=jefe` ante el miniboss, `?infinito=pedo` con el pedo cargado y `?infinito=vater` con cuatro en el váter y dos fragmentos.
+**Cómo se abre** (`npm run dev`): `?infinito=1` es la primera partida, con el guía; `?infinito=directo` se lo salta; `?infinito=jefe` ante el miniboss, `?infinito=pedo` con el pedo cargado y `?infinito=vater` con cuatro en el váter y dos fragmentos.
 
 - **Dirección elegida (2026-12-31), sin programar:** parodia de Star Wars, con naves, cazas, planetas y soldados volando por ahí. Los dibujos finales serán propios, distintos de los originales. El jefe será el pirata de la historia, caracterizado de villano espacial (Darth Vader o el emperador) y con un porro láser rojo, en lugar del Comandante Migas. Los minijuegos propios se diseñarán más adelante, con más dimensiones y referencias.
 - **Ambiente, gustó en boceto, sin programar:** mostrador en azul noche suave, clientes con pecera de astronauta y objetos con sombra flotando por el mostrador, que desaparecen durante los microjuegos. No se tiñen los microjuegos: en algunos, el color es información.

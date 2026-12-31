@@ -115,16 +115,13 @@ function drawToilet(c: C, inside: number): void {
 }
 
 /** Un pedazo roto del sello de la dimensión: así «2/3» se entiende. */
+/** Una pieza del Desatascador Galáctico Supremo: la ventosa, con su aro de oro y el mango partido. */
 function drawPiece(c: C): void {
-  // Un cuarto de medalla: el canto redondo entero y los otros dos lados, partidos.
-  const edge = 'M4 24 C6 11 18 3 33 3 L42 5 L36 13 L41 20 L31 23 L30 32 L21 28 L13 35 Z';
-  shape(c, edge, '#e0b04a', 0);
-  c.save();
-  c.clip(new Path2D(edge));
-  shape(c, 'M13 40 C11 22 22 12 46 11 V40 Z', '#8f6bb8', 3);
-  shape(c, 'M20 29 C19 22 25 17 33 17', null, 3, '#c9a8ea');
-  c.restore();
-  shape(c, edge, null, 4);
+  shape(c, 'M20 3 L25 1 L28 5 L30 14 H18 Z', '#8f6bb8', 3);
+  shape(c, 'M8 30 C8 18 14 13 24 13 C34 13 40 18 40 30 Z', '#b04a34', 4);
+  shape(c, 'M14 26 C15 20 18 17 22 17', null, 2.5, '#e88a6a');
+  disc(c, 24, 30, 19, 5.5, '#7a2a20', 3.5);
+  shape(c, 'M15 14 H33 V18 H15 Z', '#e0c060', 2.5);
 }
 
 export function bakeToiletArt(scene: Phaser.Scene): void {

@@ -13,7 +13,7 @@ import { NEW_VOICES } from './newVoices';
 import type { Mouth } from './throatBabble';
 
 /** Quién habla: un tipo de cliente de `core/clients`, Pansin o un jefe. */
-export type VoiceId = DrawnClientId | keyof typeof NEW_VOICES | 'pansin' | BossId;
+export type VoiceId = DrawnClientId | keyof typeof NEW_VOICES | 'pansin' | 'gas' | BossId;
 export type Mood = 'tranquilo' | 'alterado' | 'enfadado';
 export type Wave = 'sine' | 'triangle' | 'square' | 'sawtooth';
 export type VoiceEffect = 'ninguno' | 'metalico' | 'eco';
@@ -402,6 +402,43 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
       1000,
       'eco',
     ),
+  ],
+  /** El guía del modo infinito. Habla con los labios sueltos: es un gas. */
+  gas: [
+    {
+      ...p(
+        'gas-1',
+        'Genio de cuesco',
+        'Habla a pedorretas, con el eco del sitio de donde viene.',
+        '¡Quieto todo el mundo! ¿Eso lleva chorizo?',
+        150,
+        3,
+        'sawtooth',
+        0.75,
+        1,
+        900,
+        'eco',
+        0.55,
+      ),
+      garganta: { tension: 0.42, nariz: 0.35, abertura: 0.9, pedorreta: 19 },
+    },
+    {
+      ...p(
+        'gas-2',
+        'Gas silencioso',
+        'Más grave y casi sin voz: de los que no avisan.',
+        'De ahí vengo yo.',
+        105,
+        2.4,
+        'triangle',
+        0.4,
+        1,
+        700,
+        'eco',
+        0.8,
+      ),
+      garganta: { tension: 0.2, nariz: 0.4, abertura: 0.8, pedorreta: 13 },
+    },
   ],
   pansin: [
     p(

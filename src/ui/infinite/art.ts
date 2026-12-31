@@ -17,7 +17,6 @@ const SKIN = '#9ec46a';
 const BRASS = '#e0c060';
 const CRUST = '#d8964c';
 
-export const BADGE = 'infinito_pansin';
 export const FIST = { key: 'infinito_puno', width: 92, height: 150 };
 export type CommanderFace = 'calm' | 'angry' | 'beaten';
 export const COMMANDER = { width: 380, height: 500, helmet: { x: 190, y: 112, radius: 98 } };
@@ -269,13 +268,4 @@ export function bakeArt(scene: Phaser.Scene): void {
   const icon = { width: 78, height: 55 };
   bake(scene, 'producto_bocata', icon, RENDER_SCALE, drawSandwich);
   bake(scene, 'producto_flotantes', icon, RENDER_SCALE, drawFloatingBuns);
-  // El botón del pedo: la cara de Pansin, recortada en redondo.
-  bake(scene, BADGE, { width: 80, height: 80 }, RENDER_SCALE, (c) => {
-    const pansin = scene.textures.get('pansin_tranquilo').getSourceImage() as HTMLImageElement;
-    c.arc(40, 40, 38, 0, Math.PI * 2);
-    c.clip();
-    c.fillStyle = '#b04a34';
-    c.fillRect(0, 0, 80, 80);
-    c.drawImage(pansin, -14, 2, 108, (108 * pansin.height) / pansin.width);
-  });
 }

@@ -18,6 +18,8 @@ interface Snapshot {
   over: boolean;
   commander: string | null;
   commanderBroken: number;
+  panel: boolean;
+  guide: { form: string; line: string | null; quarrel: boolean };
   customers: { height: number; patienceRatio: number }[];
 }
 type Win = {
@@ -28,7 +30,7 @@ type Win = {
   };
 };
 
-async function open(page: Page, query = '1'): Promise<string[]> {
+async function open(page: Page, query = 'directo'): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -48,6 +50,35 @@ const microgameOpen = (page: Page) =>
   page.evaluate(() => (window as unknown as Win).__pansin!.game.scene.isActive('microgame'));
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `tests/e2e/screenshots/infinito-${name}.png` });
+
+test('primera partida: la bronca, el abrazo y el gas, que acaba siendo el botón', async ({
+  page,
+}) => {
+  const errors = await open(page, '1');
+  const start = await play(page, 'scolded');
+  // Aún no ha empezado nada: ni carta, ni clientes, ni botón.
+  expect(start).toMatchObject({ phase: 'entryCard', panel: false, customers: [] });
+  await shot(page, '20-bronca');
+  await play(page, 'hug', { extraMs: 1_000 });
+  await shot(page, '21-abrazo');
+  const mute = await play(page, 'puff', { extraMs: 100 });
+  expect(mute.guide).toMatchObject({ form: 'puff', line: null });
+  await shot(page, '22-gas-mudo');
+  await play(page, 'gasSpeaks', { extraMs: 500 });
+  await shot(page, '23-gas-habla');
+  const button = await play(page, 'gasButton', { extraMs: 1_200 });
+  expect(button.guide.form).toBe('button');
+  await shot(page, '24-gas-boton');
+  await play(page, 'plunger');
+  await shot(page, '25-desatascador');
+  await play(page, 'gasReady', { extraMs: 500 });
+  await shot(page, '26-gas-listo');
+  const away = await play(page, 'nextDimension');
+  expect(away.lap).toBe(2);
+  expect(away.guide.line).toBeNull();
+  expect(await missingImages(page)).toBe(0);
+  expect(errors).toEqual([]);
+});
 
 test('del primer cliente al tercer esbirro', async ({ page }) => {
   const errors = await open(page);

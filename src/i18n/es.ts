@@ -103,6 +103,7 @@ export const es = {
       bocata: 'Un bocata de chorizo.',
       flotantes: '¡Caza mis bollos!',
       bombardeo: '',
+      abrazo: '',
     },
     hurry: ['¡Que es para hoy!', '¿Me atiende o qué?', '¡Oiga, que tengo prisa!'],
     thanks: ['¡Gracias!', '¡Qué rico!', '¡Qué buena pinta!'],
@@ -734,6 +735,7 @@ export const es = {
     foto: { name: 'Foto de familia', instruction: '¡FOTO!' },
     cazar: { name: 'Bollos sin gravedad', instruction: '¡CÁZALOS!' },
     bombardeo: { name: 'Lluvia del comandante', instruction: '¡CÁZALOS TODOS!' },
+    estrujar: { name: 'El abrazo de Eloise', instruction: '¡ESTRUJA!' },
   },
   /** El modo infinito (prototipo). Frases provisionales. */
   infinite: {
@@ -766,6 +768,24 @@ export const es = {
     overText: (run: { laps: number; bosses: number; served: number; earned: string }) =>
       `Dimensión ${run.laps}\nComandantes vencidos: ${run.bosses}\nClientes servidos: ${run.served}\nDinero ganado: ${run.earned}`,
     again: 'Toca para volver a empezar',
+    /** El guía de la primera partida. Frases provisionales: las pone el autor. */
+    guide: {
+      scold: '¿¡Se puede saber qué has comido!?',
+      excuse: 'Unos dulcecitos de nada...',
+      squeeze: '¡Echa ahora mismo lo que te quede dentro!',
+      whatsThat: '¿Y eso?',
+      notMine: 'Eso... no es mío.',
+      halt: '¡Quieto todo el mundo! ¿Eso lleva chorizo?',
+      comeFrom: 'De ahí vengo yo. Dáselo, corre.',
+      moreLeft: (left: number) =>
+        left === 1
+          ? 'Uno más como ese, y os saco de aquí.'
+          : `${left === 2 ? 'Dos' : left} más como ese, y os saco de aquí.`,
+      toilet: 'Cada cliente harto acaba ahí dentro. Con cinco, rebosa.',
+      plunger: '¡Una pieza del Desatascador Galáctico Supremo!',
+      plungerUse: 'Con tres vamos a por el jefe. Y si te ahogas, rompe una: desatasca lo que sea.',
+      ready: '¡Estoy a punto! Mantenme pulsado y nos vamos.',
+    },
     cards: {
       cinturon: { mark: '+30%', name: 'Cinturón', text: 'Los clientes aguantan un 30 % más.' },
       propina: { mark: '$$', name: 'Propina espacial', text: 'Cobras un 30 % más por todo.' },
@@ -788,6 +808,14 @@ export const es = {
         text: 'Cada 3 pedidos perfectos seguidos, la cola recupera paciencia.',
       },
     },
+  },
+  /** «¡Estruja!», el abrazo de Eloise. */
+  estrujar: {
+    hold: 'MANTÉN PULSADO',
+    release: '¡SUELTA!',
+    farts: ['¡PFFF!', '¡PRRRT!', '¡PRRROOOF!'],
+    weak: 'Más fuerte...',
+    burst: '¡QUE ME PARTES!',
   },
   /** Onomatopeyas de "¡Cobra!". */
   cobrar: { achoo: '¡ACHÍS!' },

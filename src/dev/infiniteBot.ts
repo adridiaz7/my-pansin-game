@@ -34,6 +34,15 @@ const GOALS = {
   turdFlying: (s: Snapshot) => s.turdFlying,
   flooding: (s: Snapshot) => s.phase === 'over' && s.toilet === INFINITE.clog.max,
   over: (s: Snapshot) => s.over,
+  /** La primera partida: la bronca, el abrazo, el gas mudo, cuando habla y cuando ya es el botón. */
+  scolded: (s: Snapshot) => s.guide.line === 'squeeze',
+  hug: (_: Snapshot, playing?: string) => playing === 'estrujar',
+  puff: (s: Snapshot) =>
+    s.guide.form === 'puff' && !s.guide.quarrel && !s.busy && s.customers[0]?.arrived === true,
+  gasSpeaks: (s: Snapshot) => s.guide.line === 'comeFrom',
+  gasButton: (s: Snapshot) => s.guide.form === 'button',
+  plunger: (s: Snapshot) => s.guide.line === 'plungerUse',
+  gasReady: (s: Snapshot) => s.guide.line === 'ready',
 };
 export type InfiniteGoal = keyof typeof GOALS;
 
@@ -81,7 +90,12 @@ export async function playInfinite(
       extraLeft -= STEP_MS;
     }
     const waiting = !active && !state.busy;
-    if (state.panel) {
+    if (state.guide.line && waiting) {
+      if (i % 40 === 0) tap(CARD);
+    } else if (state.guide.quarrel && !active) {
+      // Se está abriendo el abrazo.
+      await frame();
+    } else if (state.panel) {
       if (i % 40 === 0) {
         tap(CARD);
         if (scene().snapshot().panel) tap(SKIP);

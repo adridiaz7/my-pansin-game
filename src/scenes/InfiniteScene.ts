@@ -8,6 +8,7 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH, INFINITE, RENDER_SCALE, SHOP_UI } from
 import { CLIENT_TYPE_IDS } from '../core/clients';
 import type { Clock } from '../core/clock';
 import type { CardId } from '../core/infinite/cards';
+import { createGuide, type Guide, type GuideLine } from '../core/infinite/guide';
 import {
   createInfiniteRun,
   type InfiniteRun,
@@ -19,6 +20,7 @@ import type { Shop } from '../core/shop';
 import { es } from '../i18n/es';
 import { COMMANDER_FIGHT, type CommanderFight } from '../microgames/bombardeo/events';
 import { money } from '../i18n/money';
+import { loadHugArt, prepareHugArt } from '../microgames/estrujar/art';
 import { addActionButton } from '../ui/ActionButton';
 import { fleeing } from '../ui/boss/flee';
 import { CLIENT_SPRITE } from '../ui/client/clientArt';
@@ -33,6 +35,10 @@ import { BREAK_BUTTON, Column, FART_BUTTON } from '../ui/infinite/Column';
 import { CommanderView } from '../ui/infinite/CommanderView';
 import { FartCloud } from '../ui/infinite/FartCloud';
 import { fartFrame } from '../ui/infinite/fart';
+import { bakeGasArt } from '../ui/infinite/gasArt';
+import { GasView, type Spot } from '../ui/infinite/GasView';
+import { GuideBubble } from '../ui/infinite/GuideBubble';
+import { QUARREL_MOUTHS, QuarrelView } from '../ui/infinite/QuarrelView';
 import { QueueTags } from '../ui/infinite/QueueTags';
 import { SpaceBackdrop } from '../ui/infinite/SpaceBackdrop';
 import { bakeToiletArt } from '../ui/infinite/toiletArt';
@@ -60,7 +66,10 @@ const DEPTH = {
   bubble: 30,
   front: 35,
   hud: 40,
+  quarrel: 42,
   column: 44,
+  gas: 46,
+  guide: 48,
   tide: 1990,
   panel: 2000,
   cloud: 3000,
@@ -76,6 +85,29 @@ const BOSS_QUAKE = 9;
 const TOILET_SOUNDS = { transform: 'intro.pedo', plop: 'intro.plof', flush: 'intro.cisterna' };
 /** El golpe de la cola al volver la gravedad. */
 const THUD = { ms: 420, height: 12 };
+/** Quién dice cada frase de la primera partida; las demás son del gas. */
+const SPEAKERS: Partial<Record<GuideLine, 'eloise' | 'pansin'>> = {
+  scold: 'eloise',
+  excuse: 'pansin',
+  squeeze: 'eloise',
+  whatsThat: 'eloise',
+  notMine: 'pansin',
+};
+/** Por dónde anda el gas: sale de Pansin, flota mudo, y se acerca a hablar. */
+const GAS_SPOTS = {
+  birth: { x: 230, y: 440, size: 20 },
+  quarrel: { x: 262, y: 262, size: 74 },
+  puff: { x: 560, y: 300, size: 78 },
+  face: { x: 424, y: 356, size: 178 },
+} satisfies Record<string, Spot>;
+const GAS_BUTTON: Spot = {
+  x: FART_BUTTON.x + FART_BUTTON.width / 2,
+  y: FART_BUTTON.y + 37,
+  size: 54,
+};
+/** Cada frase pasa sola, o al tocar; lo que dura, según lo larga que sea. */
+const LINE = { guardMs: 260, baseMs: 1500, letterMs: 52 };
+const STARTLE_MS = 500;
 /** De dónde sale el que mete el miniboss. */
 const BOSS_MOUTH = { x: 424, y: 100 };
 
@@ -131,13 +163,30 @@ export class InfiniteScene extends Phaser.Scene {
   private pressure = 0;
   /** Cuántas partidas van seguidas: cada una, con su semilla. */
   private round = 0;
+  private guide!: Guide;
+  private guideBubble!: GuideBubble;
+  private gas: GasView | undefined;
+  private quarrel: QuarrelView | undefined;
+  private hugging = false;
+  private hugTries = 0;
+  /** La frase que se está diciendo y lo que lleva en pantalla. */
+  private said: { line: GuideLine; text: string; ms: number } | undefined;
 
   constructor() {
     super(InfiniteScene.KEY);
   }
 
+  preload(): void {
+    loadHugArt(this);
+  }
+
   create(): void {
     this.shop = null;
+    this.gas = this.quarrel = this.said = undefined;
+    this.hugging = false;
+    this.hugTries = 0;
+    // Solo la primera partida: al volver a empezar ya está todo explicado.
+    this.guide = createGuide(this.registry.get('infiniteGuide') === true && this.round === 0);
     this.runner = this.launcher = this.phase = this.panel = this.over = undefined;
     this.commander = this.cut = this.jump = this.holding = this.incoming = undefined;
     this.bossResult = undefined;
@@ -151,6 +200,8 @@ export class InfiniteScene extends Phaser.Scene {
     followSafeZone(this);
     bakeArt(this);
     bakeToiletArt(this);
+    prepareHugArt(this);
+    bakeGasArt(this);
     this.clock = this.registry.get('clock') as Clock;
     this.audio = this.registry.get('audio') as GameAudio;
     this.inputManager = this.registry.get('input') as InputManager;
@@ -183,6 +234,8 @@ export class InfiniteScene extends Phaser.Scene {
     this.sent = this.run.clog;
     this.toilet.set(this.sent);
     this.hand = new HandView(this, DEPTH.hand, INFINITE.slots);
+    this.guideBubble = new GuideBubble(this, DEPTH.guide);
+    if (this.guide.form === 'none') this.quarrel = new QuarrelView(this, DEPTH.quarrel);
     this.hint = addText(this, 424, 330, '', {
       ...SHOUT,
       fontSize: '34px',
@@ -230,6 +283,7 @@ export class InfiniteScene extends Phaser.Scene {
     this.tickHold(gameMs);
     // Mientras se viaja no pasa nada más: ni llega gente ni corre la paciencia.
     if (this.jump) this.tickJump(gameMs);
+    else if (this.guideSpeaks) this.tickGuide(gameMs);
     else {
       this.runner?.tick(gameMs);
       this.tickBoss(gameMs);
@@ -244,6 +298,7 @@ export class InfiniteScene extends Phaser.Scene {
   snapshot() {
     const { run } = this;
     return {
+      guide: { form: this.guide.form, line: this.guide.line, quarrel: this.quarrel !== undefined },
       phase: run.phase,
       timeMs: this.clock.nowMs,
       lap: run.lap,
@@ -328,6 +383,12 @@ export class InfiniteScene extends Phaser.Scene {
       audio.play(MOMENTS.customerHappy);
       talk.mutter(clientLines(customer).thanks);
       hud.flash(true);
+      const { guide } = this;
+      if (customer.product === 'bocata') guide.notice('bocataServed');
+      if (customer.type === 'esbirro') guide.notice('fragment');
+      if (run.charged) guide.notice('charged');
+      // Si lo va a contar él, sobra el rótulo.
+      if (guide.line) return;
       if (customer.product === 'bocata' && run.charged) hud.announce(es.infinite.charged);
       else if (customer.type === 'esbirro') hud.announce(es.infinite.fragment(run.fragments));
     });
@@ -343,6 +404,7 @@ export class InfiniteScene extends Phaser.Scene {
       audio.play(MOMENTS.customerAngry);
       talk.mutter(clientLines(customer).leaving);
       hud.flash(false);
+      this.guide.notice('customerLost');
       if (customer.type === 'esbirro') hud.notice(es.infinite.minionBack);
     });
 
@@ -370,6 +432,109 @@ export class InfiniteScene extends Phaser.Scene {
       guardMs: SHOP_UI.startGuardMs,
     });
     if (run.overtime) hud.announce(es.infinite.overtime);
+  }
+
+  // --- El guía de la primera partida ---
+
+  /** Mientras dura la bronca o habla alguien, la partida espera. A mitad de un microjuego, se calla. */
+  private get guideSpeaks(): boolean {
+    if (this.quarrel) return true;
+    return this.guide.line !== null && !this.launcher?.busy && !this.jump;
+  }
+
+  private tickGuide(gameMs: number): void {
+    const { guide, said } = this;
+    if (said && said.line === guide.line) {
+      said.ms += gameMs;
+      if (said.ms >= LINE.baseMs + said.text.length * LINE.letterMs) this.nextLine();
+      return;
+    }
+    if (guide.line) return this.sayLine(guide.line);
+    if (guide.wantsHug) this.openHug();
+    else if (guide.form !== 'none' && this.quarrel) {
+      this.quarrel.destroy();
+      this.quarrel = undefined;
+    }
+  }
+
+  private sayLine(line: GuideLine): void {
+    const content = es.infinite.guide[line];
+    const left = this.run.bocatasNeeded - this.run.bocatas;
+    const text = typeof content === 'function' ? content(left) : content;
+    this.said = { line, text, ms: 0 };
+    const speaker = SPEAKERS[line];
+    const who = speaker === 'pansin' ? 'pansin' : speaker === 'eloise' ? 'opera' : 'gas';
+    const shout = text.includes('¡');
+    const mood = !shout ? 'tranquilo' : speaker === 'eloise' ? 'enfadado' : 'alterado';
+    this.talk.say({ who, text, mood });
+  }
+
+  private nextLine(): void {
+    this.said = undefined;
+    this.talk.hush();
+    this.guide.next();
+  }
+
+  private openHug(): void {
+    const definition = this.setup.microgames.find(({ id }) => id === 'estrujar');
+    if (!definition) {
+      this.guide.notice('hugged');
+      return;
+    }
+    if (this.hugging) return;
+    this.hugging = true;
+    openMicrogame(this.game, {
+      definition,
+      product: 'abrazo',
+      difficulty: 1,
+      speed: 1,
+      zone: 'infinite',
+      seed: `${this.round}/abrazo-${this.hugTries++}`,
+      // Aquí no se pierde: si se acaba el tiempo, se vuelve a abrir.
+      onClosed: () => (this.hugging = false),
+      onResult: ({ success }) => {
+        if (!success) return;
+        this.guide.notice('hugged');
+        this.gas = new GasView(this, DEPTH.gas, GAS_SPOTS.birth);
+      },
+    });
+  }
+
+  private drawGuide(gameMs: number): void {
+    const { guide, gas, quarrel, said, clock } = this;
+    const speaking = said !== undefined && this.guideSpeaks;
+    const speaker = speaking ? (SPEAKERS[said.line] ?? 'gas') : null;
+    quarrel?.update(clock.nowMs, speaker, this.game.scene.isActive(MicrogameScene.KEY));
+    if (gas) {
+      if (guide.form === 'button') gas.diveInto(GAS_BUTTON);
+      const target = quarrel
+        ? GAS_SPOTS.quarrel
+        : GAS_SPOTS[guide.form === 'puff' ? 'puff' : 'face'];
+      const startled = said?.line === 'halt' && said.ms < STARTLE_MS;
+      gas.update(gameMs, clock.nowMs, {
+        form: guide.form,
+        target,
+        talking: speaker === 'gas',
+        startled,
+      });
+      if (gas.arrived) {
+        gas.destroy();
+        this.gas = undefined;
+        this.audio.play('coger');
+      }
+    }
+    if (!speaking || !speaker) return this.guideBubble.hide();
+    const { x, y, size } = this.gas?.spot ?? GAS_BUTTON;
+    const mouth =
+      speaker !== 'gas'
+        ? QUARREL_MOUTHS[speaker]
+        : { x: this.gas ? x : x - size * 0.6, y: this.gas ? y - size * 0.42 : y };
+    this.guideBubble.show(said.text, mouth, speaker === 'gas' && !this.gas);
+  }
+
+  /** Hasta que el gas no se mete en la columna, no hay botón del pedo. */
+  private get showsFart(): boolean {
+    return this.guide.showsFart && !this.gas;
   }
 
   // --- El miniboss ---
@@ -490,12 +655,21 @@ export class InfiniteScene extends Phaser.Scene {
     const { run, jump, commander } = this;
     const serving = run.phase === 'service' || run.phase === 'boss';
     // Ya vencido, se espera a que caiga: si no, se perdería el premio.
-    return !jump && run.charged && serving && commander?.current !== 'fall' && !this.bossResult;
+    return (
+      !jump &&
+      this.showsFart &&
+      run.charged &&
+      serving &&
+      commander?.current !== 'fall' &&
+      !this.bossResult
+    );
   }
 
   private startJump(): void {
     const actors = this.commander ? [] : this.queue.actors.map((actor) => ({ ...actor }));
     if (!this.run.fart()) return;
+    this.guide.hush();
+    this.said = undefined;
     this.changeShop();
     this.cut = { actors, ms: 0 };
     this.game.scene.stop(MicrogameScene.KEY);
@@ -641,10 +815,14 @@ export class InfiniteScene extends Phaser.Scene {
       if (this.panelMs > PANEL_GUARD_MS * 2) this.scene.restart();
       return;
     }
+    if (this.guideSpeaks) {
+      if (this.said && this.said.ms > LINE.guardMs) this.nextLine();
+      return;
+    }
     if (this.panel) return this.tapPanel(position);
     if (this.jump || this.run.phase === 'over') return;
-    if (isInside(position, BREAK_BUTTON)) return this.breakFragment();
-    if (isInside(position, FART_BUTTON)) {
+    if (this.guide.showsFragments && isInside(position, BREAK_BUTTON)) return this.breakFragment();
+    if (this.showsFart && isInside(position, FART_BUTTON)) {
       if (this.canFart) this.holding = { pointerId: position.pointerId, ms: 0 };
       else this.audio.play(MOMENTS.refuse);
       return;
@@ -690,6 +868,7 @@ export class InfiniteScene extends Phaser.Scene {
     if (attended && this.queue.hasArrived(attended.id)) {
       this.bubble.show(attended.product, attended.stepIndex, waiting, clock.nowMs);
       if (waiting) this.say(`${attended.id}`, clientLines(attended).order);
+      if (attended.product === 'bocata') this.guide.notice('bocataAsked');
     } else this.bubble.hide();
     for (const customer of this.shop?.customers ?? []) {
       if (customer.mood === 'angry') this.say(`${customer.id}!`, clientLines(customer).hurry);
@@ -718,7 +897,13 @@ export class InfiniteScene extends Phaser.Scene {
       gameMs,
     );
     const held = this.holding ? this.holding.ms / INFINITE.holdMs : 0;
-    this.column.update({ fragments, canBreak, bocatas, needed, charged, held }, clock.nowMs);
+    const { showsFart } = this;
+    const { showsFragments } = this.guide;
+    this.column.update(
+      { fragments, canBreak, bocatas, needed, charged, held, showsFart, showsFragments },
+      clock.nowMs,
+    );
+    this.drawGuide(gameMs);
 
     const choosing = waiting && !this.launcher?.busy && this.shop !== null;
     this.hand.update(run.hand, choosing);

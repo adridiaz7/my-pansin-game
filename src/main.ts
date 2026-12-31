@@ -119,7 +119,7 @@ if (dayParams.anoche) {
   const alone = STORY_STEPS.filter(({ id }) => id === 'toca' || id === 'anoche');
   game.registry.set('storySteps', alone);
 }
-// El prototipo del modo infinito: `?infinito=1`; `jefe` empieza ante el miniboss; `pedo`, con el pedo listo,
+// El prototipo del modo infinito: `?infinito=1` es la primera partida, con el guía; `directo` se lo salta; `jefe` empieza ante el miniboss; `pedo`, con el pedo listo,
 // y `vater`, con el váter a punto de desbordarse y dos fragmentos.
 const infinite = import.meta.env.DEV ? params.get('infinito') : null;
 game.registry.set('infiniteStart', {
@@ -128,6 +128,7 @@ game.registry.set('infiniteStart', {
   ...((infinite === 'jefe' || infinite === 'pedo') && { bocatas: INFINITE.bocatas }),
 });
 game.registry.set('infinite', infinite !== null);
+game.registry.set('infiniteGuide', infinite === '1');
 const freePlay = import.meta.env.DEV && params.has('microgame');
 game.registry.set(
   'storyPending',

@@ -577,6 +577,7 @@ export const MONEY = {
     bocata: 6,
     flotantes: 12,
     bombardeo: 0,
+    abrazo: 0,
   },
   /** Multiplicador con la reputación a 0 y al máximo; entre medias, proporcional. */
   multiplier: { min: 0.5, max: 1.5 },

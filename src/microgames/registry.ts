@@ -30,6 +30,7 @@ import { repetir } from './repetir';
 import { foto } from './foto';
 import { cazar } from './cazar';
 import { bombardeo } from './bombardeo';
+import { estrujar } from './estrujar';
 import type { MicrogameDefinition } from './types';
 
 /** Los que lanza la tienda. Cada uno se registra con una línea. */
@@ -65,6 +66,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   foto,
   cazar,
   bombardeo,
+  estrujar,
 ];
 
 /** Solo en desarrollo: se pueden jugar por URL y pasan el test de contrato, pero no salen en la tienda. */
