@@ -97,7 +97,8 @@ export async function playInfinite(
       await frame();
     } else if (state.panel) {
       if (i % 40 === 0) {
-        tap(CARD);
+        // Con los huecos llenos habría que elegir cuál se deja: el bot se queda con las suyas.
+        if (state.hand.length < INFINITE.slots) tap(CARD);
         if (scene().snapshot().panel) tap(SKIP);
       }
     } else if (wantsToJump && state.charged && !state.jumping && !holding) {

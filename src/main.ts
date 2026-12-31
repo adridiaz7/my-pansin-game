@@ -28,6 +28,7 @@ import { MicrogameScene } from './scenes/MicrogameScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { ResultsScene } from './scenes/ResultsScene';
 import { SaveNoticeScene } from './scenes/SaveNoticeScene';
+import { CARD_IDS, type CardId } from './core/infinite/cards';
 import type { InfiniteBotOptions, InfiniteGoal } from './dev/infiniteBot';
 import { InfiniteScene } from './scenes/InfiniteScene';
 import { ShopScene, type ShopSetup } from './scenes/ShopScene';
@@ -126,6 +127,13 @@ game.registry.set('infiniteStart', {
   ...(infinite === 'jefe' && { fragments: INFINITE.fragments, money: INFINITE.cardPrice }),
   ...(infinite === 'vater' && { fragments: 2, clog: INFINITE.clog.max - 1 }),
   ...((infinite === 'jefe' || infinite === 'pedo') && { bocatas: INFINITE.bocatas }),
+  // Para probar cartas en una partida avanzada: `&cartas=mano,buche&dimension=4`.
+  hand: (params.get('cartas') ?? '')
+    .split(',')
+    .filter((id): id is CardId => (CARD_IDS as readonly string[]).includes(id))
+    .slice(0, INFINITE.slots),
+  lap: Math.max(1, Number(params.get('dimension')) || 1),
+  ...(params.has('dinero') && { money: Number(params.get('dinero')) || 0 }),
 });
 game.registry.set('infinite', infinite !== null);
 game.registry.set('infiniteGuide', infinite === '1');

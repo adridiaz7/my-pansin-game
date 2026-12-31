@@ -30,6 +30,8 @@ import type { Campaign } from '../ui/day/campaign';
 import { Hud } from '../ui/day/Hud';
 import { SHOUT } from '../ui/fonts';
 import { bakeArt, MINION_ART } from '../ui/infinite/art';
+import { bakeCardArt } from '../ui/infinite/cards/cardArt';
+import { CardFx } from '../ui/infinite/cards/CardFx';
 import { CardPanel, HandView } from '../ui/infinite/cardsView';
 import { BREAK_BUTTON, Column, FART_BUTTON } from '../ui/infinite/Column';
 import { CommanderView } from '../ui/infinite/CommanderView';
@@ -137,6 +139,7 @@ export class InfiniteScene extends Phaser.Scene {
   private readonly raging = new Map<number, number>();
   private thudMs = 0;
   private hand!: HandView;
+  private cardFx!: CardFx;
   private hint!: Phaser.GameObjects.Text;
   /** La tienda que se está atendiendo; cada una trae su camarero. */
   private shop: Shop | null = null;
@@ -202,6 +205,7 @@ export class InfiniteScene extends Phaser.Scene {
     bakeToiletArt(this);
     prepareHugArt(this);
     bakeGasArt(this);
+    bakeCardArt(this);
     this.clock = this.registry.get('clock') as Clock;
     this.audio = this.registry.get('audio') as GameAudio;
     this.inputManager = this.registry.get('input') as InputManager;
@@ -228,12 +232,31 @@ export class InfiniteScene extends Phaser.Scene {
       { column: DEPTH.column, tide: DEPTH.tide },
       {
         transform: () => this.audio.play(TOILET_SOUNDS.transform),
-        plop: () => this.audio.play(TOILET_SOUNDS.plop),
+        plop: () => {
+          this.audio.play(TOILET_SOUNDS.plop);
+          this.cardFx.landed();
+        },
       },
     );
     this.sent = this.run.clog;
     this.toilet.set(this.sent);
     this.hand = new HandView(this, DEPTH.hand, INFINITE.slots);
+    this.cardFx = new CardFx(
+      this,
+      { client: DEPTH.client + 3, counter: DEPTH.counter, column: DEPTH.column },
+      {
+        shout: (text, x) => this.hud.float(x, 34, text, 24),
+        sound: (id, delayMs) => this.audio.play(id, delayMs),
+        fished: () => this.toilet.take(),
+      },
+    );
+    this.run.plays.on('played', (play) => {
+      this.cardFx.play(play);
+      if (play.card !== 'fontanero') return;
+      this.sent = this.run.clog;
+      const price = money(INFINITE.cards.fontanero.price);
+      this.hud.float(850, 112, es.infinite.fx.plumber(price), 22);
+    });
     this.guideBubble = new GuideBubble(this, DEPTH.guide);
     if (this.guide.form === 'none') this.quarrel = new QuarrelView(this, DEPTH.quarrel);
     this.hint = addText(this, 424, 330, '', {
@@ -265,6 +288,7 @@ export class InfiniteScene extends Phaser.Scene {
       for (const off of offs) off();
       microgameEvents.off(COMMANDER_FIGHT, onFight);
       this.talk.hush();
+      this.cardFx.destroy();
     });
     addActionButton(this, this.inputManager);
     this.audio.load(Object.values(TOILET_SOUNDS));
@@ -357,6 +381,7 @@ export class InfiniteScene extends Phaser.Scene {
   private changeShop(): void {
     this.runner?.abort();
     this.runner = this.launcher = undefined;
+    this.cardFx.clear();
     const { run } = this;
     this.shop = run.shop;
     // Al desbordarse, los demás salen corriendo; el último harto ya va por su cuenta.
@@ -392,7 +417,14 @@ export class InfiniteScene extends Phaser.Scene {
       if (customer.product === 'bocata' && run.charged) hud.announce(es.infinite.charged);
       else if (customer.type === 'esbirro') hud.announce(es.infinite.fragment(run.fragments));
     });
-    bus.on('stepFailed', () => hud.flash(false));
+    bus.on('customerFed', ({ customer }) => {
+      this.queue.leave(customer.id, 'served');
+      audio.play(MOMENTS.customerHappy);
+    });
+    bus.on('stepFailed', ({ customer }) => {
+      hud.flash(false);
+      this.cardFx.failed(customer.id);
+    });
     bus.on('customerLost', ({ customer }) => {
       const actor = this.queue.actors.find(({ id }) => id === customer.id);
       this.queue.leave(customer.id, 'lost');
@@ -865,13 +897,14 @@ export class InfiniteScene extends Phaser.Scene {
 
     const [attended] = this.shop?.customers ?? [];
     const waiting = this.runner?.activeCustomerId === null;
-    if (attended && this.queue.hasArrived(attended.id)) {
+    if (attended && !attended.held && this.queue.hasArrived(attended.id)) {
       this.bubble.show(attended.product, attended.stepIndex, waiting, clock.nowMs);
       if (waiting) this.say(`${attended.id}`, clientLines(attended).order);
       if (attended.product === 'bocata') this.guide.notice('bocataAsked');
     } else this.bubble.hide();
     for (const customer of this.shop?.customers ?? []) {
-      if (customer.mood === 'angry') this.say(`${customer.id}!`, clientLines(customer).hurry);
+      if (customer.mood === 'angry' && !customer.held)
+        this.say(`${customer.id}!`, clientLines(customer).hurry);
     }
 
     const { fragments, canBreak, bocatas, bocatasNeeded: needed, charged } = run;
@@ -951,9 +984,19 @@ export class InfiniteScene extends Phaser.Scene {
       const lost = actor.leaving === 'lost';
       const rise = height + bob + (lost ? actor.drop * FLOAT.escape : 0);
       const sink = lost ? 0 : actor.drop;
-      return { ...actor, rise, drop: sink - rise / CLIENT_SPRITE.height };
+      const fx = this.cardFx.pose(actor.id);
+      return {
+        ...actor,
+        swayX: actor.swayX + fx.swayX,
+        rise: rise * (1 - Math.max(0, fx.sink)),
+        drop: sink + fx.sink - rise / CLIENT_SPRITE.height,
+      };
     });
-    this.queueView.update(floating, clock.nowMs);
-    this.tags.update(floating, customers, cut !== undefined);
+    const seen = floating.filter(({ id }) => !this.cardFx.hides(id));
+    this.queueView.update(seen, clock.nowMs);
+    this.tags.update(seen, customers, cut !== undefined);
+    // Mientras habla el guía o se viaja, la partida no corre: las cartas, tampoco.
+    const fxMs = this.jump || this.guideSpeaks ? 0 : gameMs;
+    this.cardFx.update(fxMs, cut ? [] : floating, customers, (id) => queue.hasArrived(id));
   }
 }

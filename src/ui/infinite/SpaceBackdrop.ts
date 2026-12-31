@@ -12,7 +12,8 @@ import { SHOP_COUNTER_TEXTURE } from '../story/storySteps';
 
 const LEFT = -(MAX_GAME_WIDTH - GAME_WIDTH) / 2;
 const SPACE = 0x1b1a33;
-const COUNTER_TINT = 0xa9aede;
+/** El color de esta dimensión: todas llevan el mostrador teñido del suyo. */
+const COUNTER = { key: 'infinito_mostrador', color: '#4a5088', light: '#0c1030' };
 /** La basura que pasa flotando: dibujos que ya están cargados. Sin váteres: aquí significan peligro. */
 const JUNK = [
   { texture: 'producto_barra', y: 84, speed: -0.017, spin: 0.0005, scale: 0.34 },
@@ -20,7 +21,26 @@ const JUNK = [
   { texture: 'producto_magdalena', y: 66, speed: -0.009, spin: -0.0003, scale: 0.28 },
 ];
 
-/** Una órbita de basura espacial en lugar de la pared, y el mostrador de siempre con luz de luna. */
+/** La madera es marrón: un tinte normal solo la oscurece, así que se le cambia el color conservando las vetas. */
+function dyeCounter(scene: Phaser.Scene): void {
+  if (scene.textures.exists(COUNTER.key)) return;
+  const wood = scene.textures.get(SHOP_COUNTER_TEXTURE).getSourceImage() as HTMLImageElement;
+  const { width, height } = wood;
+  const dyed = scene.textures.createCanvas(COUNTER.key, width, height)!;
+  const c = dyed.context;
+  c.drawImage(wood, 0, 0);
+  for (const [mode, color] of [
+    ['color', COUNTER.color],
+    ['screen', COUNTER.light],
+  ] as const) {
+    c.globalCompositeOperation = mode;
+    c.fillStyle = color;
+    c.fillRect(0, 0, width, height);
+  }
+  dyed.refresh();
+}
+
+/** Una órbita de basura espacial en lugar de la pared, y el mostrador de siempre en azul noche. */
 export class SpaceBackdrop {
   private readonly junk: Phaser.GameObjects.Image[];
   private readonly counter: Phaser.GameObjects.Container;
@@ -42,11 +62,11 @@ export class SpaceBackdrop {
       scene.add.image(0, 0, texture).setScale(scale).setAlpha(0.85).setDepth(wallDepth),
     );
     this.counter = scene.add.container(0, 0).setDepth(counterDepth);
+    dyeCounter(scene);
     const wood = scene.add
-      .image(LEFT, COUNTER_TOP.normal, SHOP_COUNTER_TEXTURE)
+      .image(LEFT, COUNTER_TOP.normal, COUNTER.key)
       .setOrigin(0)
-      .setScale(1 / RENDER_SCALE)
-      .setTint(COUNTER_TINT);
+      .setScale(1 / RENDER_SCALE);
     const line = scene.add
       .graphics()
       .fillStyle(COLORS.ink)

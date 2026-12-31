@@ -185,8 +185,8 @@ describe('una partida del infinito', () => {
 
   it('cada cliente que se harta cae al váter; con el quinto se acaba, y ya no pasa nada más', () => {
     const run = make();
-    // Con el colchón, las cuentas serían otras.
-    run.takeCard(run.offer.find((id) => id !== 'colchon')!);
+    // Sin cartas: con el buche, las cuentas serían otras.
+    run.skipCard();
     let lost = 0;
     run.bus.on('customerLost', () => {
       lost++;
@@ -239,18 +239,11 @@ describe('una partida del infinito', () => {
     }
   });
 
-  it('con el colchón, el primero que se harta en la dimensión no cae al váter', () => {
-    // La carta sale según la semilla: se busca una partida que la ofrezca.
-    const seed = Array.from({ length: 50 }, (_, i) => `${i}`).find((id) =>
-      make(id).offer.includes('colchon'),
-    )!;
-    const run = make(seed);
-    run.takeCard('colchon');
-    let lost = 0;
-    run.bus.on('customerLost', () => lost++);
-    while (lost < 1) run.advance(100);
-    expect(run.clog).toBe(0);
-    while (lost < 2) run.advance(100);
-    expect(run.clog).toBe(1);
+  it('para probar, se puede empezar con cartas y en una dimensión avanzada', () => {
+    const run = make('prueba', { hand: ['mano', 'ojo'], lap: 4 });
+    expect(run.hand).toEqual(['mano', 'ojo']);
+    expect(run.lap).toBe(4);
+    expect(run.speed).toBeGreaterThan(make().speed);
+    expect(run.offer).not.toContain('mano');
   });
 });

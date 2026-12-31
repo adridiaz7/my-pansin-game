@@ -1,12 +1,19 @@
 import type * as Phaser from 'phaser';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
-import { CARDS, type CardId } from '../../core/infinite/cards';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH, INFINITE, MAX_GAME_WIDTH } from '../../config';
+import { CARDS, type CardId, type CardPath } from '../../core/infinite/cards';
 import { es } from '../../i18n/es';
 import { money } from '../../i18n/money';
 import { isInside, type Point, type Rect } from '../coords';
 import { button, drawBox, fit, inkText, signText } from '../day/panelParts';
+import { CARD_ART, cardArtKey } from './cards/cardArt';
 
 const PAPER = { simple: 0xf7dcc0, strong: 0xe9b45c };
+/** El color de cada camino, para verlo de un vistazo. */
+const PATH: Readonly<Record<CardPath, number>> = {
+  calma: 0x4fa3a5,
+  dinero: 0xc98f1f,
+  chapuza: 0xb5483a,
+};
 const CARD = { width: 190, height: 236, gap: 26, y: 158 };
 const SMALL = { width: 160, height: 236, gap: 18, y: 158 };
 const SKIP: Rect = { x: GAME_WIDTH / 2 - 110, y: 432, width: 220, height: 56 };
@@ -18,6 +25,12 @@ const row = (count: number, i: number, box: typeof CARD, middle = GAME_WIDTH / 2
   width: box.width,
   height: box.height,
 });
+
+/** Lo que dice la carta que hace. */
+function effectText(id: CardId): string {
+  const { text } = es.infinite.cards[id];
+  return typeof text === 'function' ? text(money(INFINITE.cards.fontanero.price)) : text;
+}
 
 export interface PanelCard {
   id: CardId;
@@ -65,17 +78,28 @@ export class CardPanel {
     cards.forEach(({ id, price, blocked = false }, i) => {
       const { rect } = this.rects[i]!;
       const x = rect.x + rect.width / 2;
-      const { name, text: effect, mark } = es.infinite.cards[id];
-      drawBox(g, rect, PAPER[CARDS[id].kind]);
+      const { name } = es.infinite.cards[id];
+      const { kind, path } = CARDS[id];
+      drawBox(g, rect, PAPER[kind]);
+      const art = { width: rect.width - 24, height: 0 };
+      art.height = (art.width * CARD_ART.height) / CARD_ART.width;
+      const below = rect.y + 12 + art.height;
+      const pill = scene.add.graphics();
+      drawBox(pill, { x: x - 42, y: below - 10, width: 84, height: 20 }, PATH[path], 10);
       const parts = [
-        signText(scene, x, rect.y + 48, mark, 46),
-        fit(signText(scene, x, rect.y + 98, name, 21), rect.width - 20),
-        inkText(scene, x, rect.y + 156, effect, 15, rect.width - 26),
+        scene.add
+          .image(x, rect.y + 12, cardArtKey(id))
+          .setOrigin(0.5, 0)
+          .setDisplaySize(art.width, art.height),
+        pill,
+        signText(scene, x, below, es.infinite.paths[path], 11).setColor(COLORS.text),
+        fit(signText(scene, x, below + 24, name, 19), rect.width - 20),
+        inkText(scene, x, below + 70, effectText(id), 13, rect.width - 24),
       ];
       if (price !== undefined) {
         const label = price === 0 ? es.infinite.free : money(price);
         parts.push(
-          signText(scene, x, rect.y + rect.height - 22, label, 19).setColor(
+          signText(scene, x, rect.y + rect.height - 17, label, 17).setColor(
             blocked ? '#b04a34' : '#1e130f',
           ),
         );
@@ -136,10 +160,14 @@ export class HandView {
       }
       drawBox(g, rect, PAPER[CARDS[id].kind], 10);
       const x = rect.x + rect.width / 2;
-      const { name, mark } = es.infinite.cards[id];
+      const { name } = es.infinite.cards[id];
+      const height = 34;
       this.root.add([
-        signText(this.scene, x, rect.y + 21, mark, 20),
-        fit(signText(this.scene, x, rect.y + 43, name, 13), rect.width - 12),
+        this.scene.add
+          .image(x, rect.y + 5, cardArtKey(id))
+          .setOrigin(0.5, 0)
+          .setDisplaySize((height * CARD_ART.width) / CARD_ART.height, height),
+        fit(signText(this.scene, x, rect.y + 47, name, 12), rect.width - 12),
       ]);
     }
   }

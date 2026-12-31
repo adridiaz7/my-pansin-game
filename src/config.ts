@@ -613,10 +613,24 @@ export const INFINITE = {
   clog: { max: 5, boss: 1, flush: 5, afterFart: 1 },
   /** En la prórroga se cobra más: es el motivo para quedarse. */
   overtimePay: 1.5,
-  /** Paciencia que recupera quien se baja de un tirón, y la cola con la carta del aplauso. */
+  /** Paciencia que recupera quien se baja de un tirón. */
   pullCalm: 0.3,
-  applauseEvery: 3,
-  applauseCalm: 0.25,
+  /**
+   * Las cartas. Los tiempos son los de su animación (`ui/infinite/cards`): hasta que llega la palmada, lo que el
+   * tragado pasa fuera, lo que tardan en caer las monedas...
+   */
+  cards: {
+    mano: { calm: 0.3, hitMs: 300 },
+    buche: { ms: 5_600 },
+    /** Cuenta desde que el harto se transforma: tarda 1,3 s en caer y la cola se queda parada 5. */
+    salpicadura: { ms: 6_300 },
+    estornudo: { pay: 2 },
+    ojo: { tip: 3, afterMs: 1_500 },
+    /** Unos diez pedidos. `everyMs`: lo que tarda cada vez, y lo que espera a que acabe de caer el último. */
+    fontanero: { price: 120, everyMs: 1_700 },
+    arte: { pay: 3, afterMs: 750 },
+    llevar: { pay: 0.5, afterMs: 1_200 },
+  },
   /** La dimensión aprieta un nivel cada tanto. */
   pressure: { everyMs: 30_000 },
   /** Lo que queda de la paciencia y de la espera entre clientes, por nivel de presión y por dimensión. */

@@ -22,6 +22,7 @@ interface SetupOptions {
   clientTypes?: readonly ClientTypeId[];
   products?: readonly ProductId[];
   isHot?: () => boolean;
+  forgives?: (customerId: number) => boolean;
 }
 
 /** Tienda con un registro de todo lo que emite. Por defecto, solo abuelas: aguantan más. */
@@ -31,6 +32,7 @@ function setup({
   clientTypes = ['abuela'],
   products = ['barra'],
   isHot,
+  forgives,
 }: SetupOptions = {}) {
   const bus = createEventBus<ShopEvents>();
   const log: { name: keyof ShopEvents; data: ShopEvents[keyof ShopEvents] }[] = [];
@@ -40,6 +42,7 @@ function setup({
     rng: createRng(seed),
     canChooseCustomer,
     ...(isHot && { isHot }),
+    ...(forgives && { forgives }),
     clientTypes,
     products,
   });
@@ -442,5 +445,79 @@ describe('tienda: desalojo', () => {
     shop.advance(SHOP.arrivalIntervalMs.max * 3);
     expect(shop.customers).toEqual([]);
     expect(log).toHaveLength(seen);
+  });
+});
+
+describe('tienda: retener, dar de comer y perdonar (cartas del infinito)', () => {
+  it('a quien está retenido no se le acaba la paciencia ni se le puede atender', () => {
+    const { shop } = setup();
+    fill(shop, 2);
+    const { id, patienceRatio } = shop.customers[1]!;
+    expect(shop.hold(id, true)).toBe(true);
+    shop.advance(5_000);
+    expect(shop.customers[1]).toMatchObject({ id, patienceRatio, held: true });
+    expect(shop.choose(id)).toBe(false);
+    expect(shop.hold(id, false)).toBe(true);
+    shop.advance(5_000);
+    expect(shop.customers[1]!.patienceRatio).toBeLessThan(patienceRatio);
+    expect(shop.customers[1]!.held).toBeUndefined();
+  });
+
+  it('no se puede retener al atendido, ni a quien no está', () => {
+    const { shop } = setup();
+    fill(shop, 2);
+    expect(shop.hold(shop.customers[0]!.id, true)).toBe(false);
+    expect(shop.hold(999, true)).toBe(false);
+  });
+
+  it('si el siguiente está retenido, pasa el primero que esté libre', () => {
+    const { shop } = setup();
+    fill(shop, 3);
+    const [, second, third] = shop.customers;
+    shop.hold(second!.id, true);
+    shop.resolveStep(shop.startStep()!.id, true);
+    while (shop.customers.some(({ id }) => id < second!.id)) {
+      shop.resolveStep(shop.startStep()!.id, true);
+    }
+    expect(shop.customers.slice(0, 2).map(({ id }) => id)).toEqual([third!.id, second!.id]);
+  });
+
+  it('si solo queda el retenido, se espera a que vuelva o a que entre otro', () => {
+    const { shop } = setup();
+    fill(shop, 2);
+    const [first, second] = shop.customers;
+    shop.hold(second!.id, true);
+    while (shop.customers[0]!.id === first!.id) shop.resolveStep(shop.startStep()!.id, true);
+    expect(shop.startStep()).toBeNull();
+    advanceUntil(shop, () => shop.customers.length === 2);
+    expect(shop.customers[0]!.id).not.toBe(second!.id);
+    expect(shop.startStep()).not.toBeNull();
+  });
+
+  it('dar de comer a alguien lo saca de la cola, y avisa', () => {
+    const { shop, bus } = setup();
+    fill(shop, 2);
+    const fed: number[] = [];
+    bus.on('customerFed', ({ customer }) => fed.push(customer.id));
+    const { id } = shop.customers[1]!;
+    expect(shop.feed(id)).toBe(true);
+    expect(fed).toEqual([id]);
+    expect(shop.customers).toHaveLength(1);
+    expect(shop.feed(id)).toBe(false);
+    expect(shop.feed(shop.customers[0]!.id)).toBe(false);
+  });
+
+  it('un fallo perdonado no enfada, no gasta intento ni cuenta', () => {
+    let pardons = 1;
+    const { shop, events } = setup({ forgives: () => pardons-- > 0 });
+    fill(shop, 1);
+    const [before] = shop.customers;
+    shop.resolveStep(shop.startStep()!.id, false);
+    expect(shop.customers[0]).toEqual(before);
+    expect(events('stepFailed')).toHaveLength(1);
+    shop.resolveStep(shop.startStep()!.id, false);
+    expect(shop.customers[0]!.retriesLeft).toBe(before!.retriesLeft - 1);
+    while (shop.customers.length) shop.resolveStep(shop.startStep()!.id, true);
+    expect(events('customerServed')[0]!.failures).toBe(1);
   });
 });

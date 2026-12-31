@@ -56,7 +56,7 @@
 - **Jefes:** la mayoría serán los de la historia disfrazados según la dimensión, con otros minijuegos. También habrá jefes nuevos, que se irán definiendo.
 - **Miniboss:** entra de cuerpo entero y después se asoma, gigante, ocupando toda la cola y metiéndose en el espacio del microjuego. Desde la primera prueba, ataca y recibe daño (antes, «sin afectarlo»); más adelante, seguramente, tendrá un juego propio. Hay que pulirlo muy bien cuando toque.
 - **Fragmentos:** son las piezas de un arma cósmica legendaria, el **Desatascador Galáctico Supremo** (autor, 2026-12-31): por eso romper una desatasca el váter. Doble uso. Se puede **romper** uno en una emergencia, y suelta a lo grande el poder de su dimensión (sin gravedad: la cola cae de culo al suelo y recupera la paciencia), pero falta para el jefe. Al vencerlo, los tres se funden en el **sello**, que da un poder permanente de esa dimensión para el resto de la partida. Lo de romperlos ya está en el prototipo; el sello, no.
-- **Cómo se pierde:** aquí no hay reputación ni se cobra según ella. Cada cliente que se harta se convierte en un zurullo y cae al **váter** de la columna derecha; con el quinto se desborda y se acaba la partida. Fallar un microjuego solo cuesta tiempo. Perder contra el miniboss mete uno. Romper un fragmento lo vacía entero (**por afinar jugando**: quizá solo dos o tres), y huir con el pedo deja siempre uno dentro.
+- **Cómo se pierde:** aquí no hay reputación ni se cobra según ella. Cada cliente que se harta se convierte en un zurullo y cae al **váter** de la columna derecha; con el quinto se desborda y se acaba la partida. Fallar un microjuego cuesta tiempo y un 15 % de la paciencia del atendido; al tercer fallo del mismo pedido, se harta. Perder contra el miniboss mete uno. Romper un fragmento lo vacía entero (**por afinar jugando**: quizá solo dos o tres), y huir con el pedo deja siempre uno dentro.
 - **Cartas:** huecos limitados, y se pueden cambiar. Se están diseñando desde cero: ver «Las cartas y sus tres caminos».
 - **Eloise:** elemento activable, si entra finalmente.
 
@@ -76,7 +76,7 @@
 - **Todo sale de nuestro lado del mostrador.** El cliente solo reacciona (cambia de cara, salta, tiembla, sube, baja o lleva algo pegado): así un dibujo vale para los 20 tipos.
 - **Quien actúa es un ente** que mora entre dimensiones. Es solo un recurso gráfico: no entra en la historia ni se explica, y **nunca se verá su diseño completo**. Cada carta enseña un trozo o un objeto distinto. Tiene que diferenciarse de Pansin y del gas guía. Nombre sin importancia (provisional, «el Inquilino»).
   - *Aspecto propuesto por Claude:* sólido y mudo, piel rosa chicle con verrugas y contorno grueso; asoma por una grieta pequeña en el mostrador.
-- **Se va carta por carta,** empezando por Calma. Las ocho del prototipo están descartadas y siguen ahí solo hasta tener sustitutas.
+- **Se va carta por carta,** empezando por Calma.
   1. **Mano sin lavar** (Calma, sencilla): cada vez que sirves a alguien, una mano le da una palmadita al más desesperado de la cola y lo calma. Le deja una mancha. Texto provisional: «No preguntes dónde ha estado esa mano».
   2. **Salpicadura** (Calma, fuerte; idea del autor): cuando un cliente cae al váter, salpica a toda la cola, que se queda paralizada 5 segundos. Es la excepción a «salva a uno»: ya se ha pagado con un cliente.
   3. **Al buche** (Calma, sencilla): cuando alguien se pone rojo (menos del 30 % de paciencia), el ente se lo traga y a los 5 segundos lo escupe babeado, con la misma paciencia. Uno a la vez, y una sola vez por cliente. Sustituye a Lengüetazo, descartado por parecerse a Mano sin lavar.
@@ -95,7 +95,7 @@
   - **Simulador y agente de equilibrio** (acordado, 2026-12-31): se crean cuando las nueve cartas estén en el prototipo.
   - **En la reserva:** *Moneda con hilo*, cada cliente nuevo se entretiene 3 segundos persiguiendo una moneda. El autor vio que es más de Calma que de Dinero.
   - Bocetos jugables: `bocetos/cartas-calma.html`, `bocetos/cartas-mano-buche.html`, `bocetos/cartas-dinero.html`, `bocetos/cartas-ojo.html` y `bocetos/cartas-chapuza.html`.
-- **Siguiente paso:** pasar las nueve al prototipo para que el autor juegue una partida.
+- **Las nueve están en el prototipo** desde el 2026-12-31. Siguiente paso: que el autor juegue una partida; después, el simulador y su agente.
 - **Las dimensiones definitivas serán referencias al grupo de amigos.** Las de ahora, como el mundo al revés, son pruebas de concepto: no hay que ajustar las cartas a ellas.
 - **La fusión de los tres alliolis:** nombre del autor para una carta especial, referencia al grupo de amigos. Sin concepto todavía. *Idea de Claude:* que una los tres caminos.
 
@@ -116,7 +116,7 @@
 
 Prueba de concepto jugable, con monigotes por código. Está en la rama `prototipo/infinito-sin-gravedad` y no toca la historia ni la partida guardada. **Todo es provisional**, números incluidos (`INFINITE`, en `src/config.ts`).
 
-**Cómo se abre** (`npm run dev`): `?infinito=1` es la primera partida, con el guía; `?infinito=directo` se lo salta; `?infinito=jefe` ante el miniboss, `?infinito=pedo` con el pedo cargado y `?infinito=vater` con cuatro en el váter y dos fragmentos.
+**Cómo se abre** (`npm run dev`): `?infinito=1` es la primera partida, con el guía; `?infinito=directo` se lo salta; `?infinito=jefe` ante el miniboss, `?infinito=pedo` con el pedo cargado y `?infinito=vater` con cuatro en el váter y dos fragmentos. Para probar cartas en una partida avanzada se añade `&cartas=mano,buche`, `&dimension=4` o `&dinero=300`. Los nombres: `mano`, `buche`, `salpicadura`, `estornudo`, `ojo`, `fontanero`, `calcetin`, `arte` y `llevar`.
 
 - **Dirección elegida (2026-12-31), sin programar:** parodia de Star Wars, con naves, cazas, planetas y soldados volando por ahí. Los dibujos finales serán propios, distintos de los originales. El jefe será el pirata de la historia, caracterizado de villano espacial (Darth Vader o el emperador) y con un porro láser rojo, en lugar del Comandante Migas. Los minijuegos propios se diseñarán más adelante, con más dimensiones y referencias.
 - **Ambiente, gustó en boceto, sin programar:** mostrador en azul noche suave, clientes con pecera de astronauta y objetos con sombra flotando por el mostrador, que desaparecen durante los microjuegos. No se tiñen los microjuegos: en algunos, el color es información.
@@ -125,11 +125,10 @@ Prueba de concepto jugable, con monigotes por código. Está en la rama `prototi
 - **Bocatas:** 3 cargan el pedo. Lo pide uno de cada 3 clientes normales y se ve en la cola. Se prepara con Cortar.
 - **Esbirros:** un marciano con pecera por casco, cada 4 clientes servidos (antes 2: los fragmentos llegaban enseguida). Piden **¡Cázalos!**: bollos que flotan y hay que tocar. Los tres niveles: 4 bollos; 5 y váteres que no hay que tocar; 6 que cambian de rumbo. Si se va sin servir, vuelve.
 - **Miniboss, el Comandante Migas:** la cola huye, entra de cuerpo entero, se asoma y apoya los puños. Su juego, **¡Cázalos todos!**, es el de los esbirros a lo bestia: lanza los bollos con los puños, golpea el mostrador y lo dispersa todo, y cada bollo cazado le vuelve a la cara y le agrieta el casco. Si se pierde, cae uno al váter y se puede repetir.
-- **Cartas:** 4 huecos. Sencillas al entrar: Cinturón, Propina espacial, Doble de chorizo y Colchón. Potentes tras el miniboss: Cámara lenta, Dedos de oro, Enchufe y Público entregado.
+- **Cartas:** 4 huecos y las nueve nuevas (`core/infinite/cardRules.ts`). Sus números, en `INFINITE.cards`; sus dibujos, por código y provisionales (`ui/infinite/cards/`). Para llevar no elige ni a esbirros ni a quien pide bocata, y Al buche no se traga al que se está atendiendo.
 - **Presión:** cada 30 s bajan la paciencia y la espera entre clientes, y suben los microjuegos.
 - **Prórroga:** se cobra un 50 % más.
 - **Pedo:** mantener pulsado medio segundo, también en mitad de un microjuego. Al otro lado, el váter empieza con uno.
-- **Colchón:** ahora evita que el primer harto de cada dimensión caiga al váter; antes suavizaba la reputación.
 - **Final:** el váter se desborda, «¡A la mierda!», resumen y vuelta a empezar.
 
 **Aún no está:** otras dimensiones (el pedo lleva a esta misma, más difícil), elegir entre dos, volver a casa, Eloise, el sello, el guardado y los récords.

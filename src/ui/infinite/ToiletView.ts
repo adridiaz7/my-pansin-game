@@ -37,6 +37,8 @@ export class ToiletView {
   private shoutMs = 0;
   private flushing: { from: number; to: number; ms: number } | undefined;
   private floodMs: number | undefined;
+  /** Los que se han pescado sin que hubieran caído todavía. */
+  private owed = 0;
   private readonly image: Phaser.GameObjects.Image;
   private readonly shout: Phaser.GameObjects.Text;
   private readonly tide: Phaser.GameObjects.Graphics;
@@ -86,6 +88,7 @@ export class ToiletView {
 
   set(inside: number): void {
     this.inside = inside;
+    this.owed = 0;
     this.flushing = undefined;
     for (const { image } of this.turds.splice(0)) image.destroy();
   }
@@ -97,6 +100,13 @@ export class ToiletView {
       .setDepth(this.depth.column + 2)
       .setVisible(false);
     this.turds.push({ image, from, ms: -rageMs });
+  }
+
+  /** El fontanero saca uno. */
+  take(): void {
+    if (this.inside > 0) this.inside--;
+    else this.owed++;
+    this.splashMs = 0;
   }
 
   flush(to: number): void {
@@ -147,7 +157,8 @@ export class ToiletView {
       if (t < 1) continue;
       turd.image.destroy();
       this.turds.splice(this.turds.indexOf(turd), 1);
-      this.inside = Math.min(INFINITE.clog.max, this.inside + 1);
+      if (this.owed > 0) this.owed--;
+      else this.inside = Math.min(INFINITE.clog.max, this.inside + 1);
       this.splashMs = 0;
       this.say(es.infinite.plop);
       this.sounds.plop();

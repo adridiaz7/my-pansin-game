@@ -786,27 +786,56 @@ export const es = {
       plungerUse: 'Con tres vamos a por el jefe. Y si te ahogas, rompe una: desatasca lo que sea.',
       ready: '¡Estoy a punto! Mantenme pulsado y nos vamos.',
     },
+    paths: { calma: 'CALMA', dinero: 'DINERO', chapuza: 'CHAPUZA' },
     cards: {
-      cinturon: { mark: '+30%', name: 'Cinturón', text: 'Los clientes aguantan un 30 % más.' },
-      propina: { mark: '$$', name: 'Propina espacial', text: 'Cobras un 30 % más por todo.' },
-      chorizo: { mark: '-1', name: 'Doble de chorizo', text: 'El pedo necesita un bocata menos.' },
-      colchon: {
-        mark: '½',
-        name: 'Colchón',
-        text: 'El primero que se harta en cada dimensión no cae al váter.',
+      mano: {
+        name: 'Mano sin lavar',
+        text: 'Cada vez que sirves a alguien, algo consuela al más desesperado. No preguntes dónde ha estado.',
       },
-      lenta: { mark: 'Zzz', name: 'Cámara lenta', text: 'Los microjuegos van un 20 % más lentos.' },
-      oro: { mark: 'x2', name: 'Dedos de oro', text: 'Los pedidos perfectos pagan el doble.' },
-      enchufe: {
-        mark: '1/3',
-        name: 'Enchufe',
-        text: 'Entras en cada dimensión con un fragmento.',
+      buche: {
+        name: 'Al buche',
+        text: 'Cuando alguien se pone rojo, algo se lo traga. Lo escupe a los 5 segundos, babeado e igual de harto.',
       },
-      aplauso: {
-        mark: '¡Clap!',
-        name: 'Público entregado',
-        text: 'Cada 3 pedidos perfectos seguidos, la cola recupera paciencia.',
+      salpicadura: {
+        name: 'Salpicadura',
+        text: 'Cuando alguien cae al váter, salpica. Durante 5 segundos nadie se atreve ni a respirar.',
       },
+      estornudo: {
+        name: 'Estornudo de oro',
+        text: 'Si sirves a alguien que está rojo, estornuda el doble de monedas.',
+      },
+      ojo: {
+        name: 'Ojo al platillo',
+        text: 'Cada cliente nuevo deja propina nada más llegar. Alguien lo está mirando.',
+      },
+      fontanero: {
+        name: 'Fontanero en negro',
+        text: (price: string) =>
+          `Cuando juntas ${price}, se las cobra y saca un zurullo del váter. Sin factura.`,
+      },
+      calcetin: {
+        name: 'Calcetín en la cabeza',
+        text: 'El primer fallo de cada pedido no cuenta. El cliente no lo ha visto. Lo ha olido.',
+      },
+      arte: {
+        name: 'Arte moderno',
+        text: 'Cada vez que fallas, alguien te compra el desastre por unas monedas.',
+      },
+      llevar: {
+        name: 'Para llevar',
+        text: 'El primer fallo de cada pedido se lo come el más desesperado. Paga la mitad y se va.',
+      },
+    },
+    /** Lo que se grita cuando actúan. */
+    fx: {
+      gulp: '¡GLUP!',
+      spit: '¡PTUÉ!',
+      sneeze: '¡ACHÍS!',
+      splash: '¡PLOOOF!',
+      art: '¡ARTE!',
+      butt: '¡CULAZO!',
+      yum: '¡ÑAM!',
+      plumber: (price: string) => `-${price}`,
     },
   },
   /** «¡Estruja!», el abrazo de Eloise. */

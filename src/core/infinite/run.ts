@@ -10,13 +10,18 @@ import type { ProductId } from '../recipes';
 import { createRng } from '../rng';
 import { createShop, type Shop, type ShopEvents } from '../shop';
 import { createDimensionArrivals } from './arrivals';
-import { CARDS, drawCards, effectsOf, type CardId, type CardKind } from './cards';
+import { createCardRules, type CardEvents, type CardRules } from './cardRules';
+import { CARDS, drawCards, type CardId, type CardKind } from './cards';
+
+export type { CardPlay } from './cardRules';
 
 export type RunPhase = 'entryCard' | 'service' | 'boss' | 'prizeCard' | 'over';
 export type MinionLevel = 1 | 2 | 3;
 
 /** Aquí no hay reputación: se cobra siempre el precio base, que es el de media barra. */
 const PLAIN_PRICE = REPUTATION.max / 2;
+/** El tiempo se recorre a pasos cortos: así las cartas actúan igual a cualquier velocidad de pantalla. */
+const TICK_MS = 20;
 
 export interface InfiniteRunOptions {
   seed: string;
@@ -24,7 +29,14 @@ export interface InfiniteRunOptions {
   /** Lo que piden los clientes normales. */
   products: readonly ProductId[];
   /** Para probar: con qué se empieza ya hecho. */
-  start?: { fragments?: number; bocatas?: number; money?: number; clog?: number };
+  start?: {
+    fragments?: number;
+    bocatas?: number;
+    money?: number;
+    clog?: number;
+    hand?: readonly CardId[];
+    lap?: number;
+  };
 }
 
 export interface InfiniteRun {
@@ -61,6 +73,8 @@ export interface InfiniteRun {
   /** La tienda abierta y su bus, que es nuevo cada vez que abre; `null` si está cerrada. */
   readonly shop: Shop | null;
   readonly bus: EventBus<ShopEvents>;
+  /** Las cartas que van actuando. Este bus dura toda la partida. */
+  readonly plays: EventBus<CardEvents>;
   priceOf(card: CardId): number;
   /** Con los huecos llenos hay que decir cuál se deja. `false` si no se puede. */
   takeCard(card: CardId, discard?: CardId): boolean;
@@ -87,34 +101,30 @@ export function createInfiniteRun({
   start = {},
 }: InfiniteRunOptions): InfiniteRun {
   let phase: RunPhase = 'entryCard';
-  let lap = 1;
   let earned = 0;
   let served = 0;
   let bossesBeaten = 0;
-  let { bocatas = 0, fragments = 0, money = 0, clog = 0 } = start;
-  /** Pedidos perfectos seguidos. */
-  let streak = 0;
-  /** El colchón ya ha salvado a uno en esta dimensión. */
-  let spared = false;
+  let { bocatas = 0, fragments = 0, money = 0, clog = 0, lap = 1 } = start;
   let overtime = false;
   let elapsedMs = 0;
-  let hand: CardId[] = [];
-  let offer = drawCards(createRng(`${seed}/cartas-1`), 'simple', hand);
+  let hand: CardId[] = [...(start.hand ?? [])];
+  let offer = drawCards(createRng(`${seed}/cartas-${lap}`), 'simple', hand);
   let shop: Shop | null = null;
   let bus = createEventBus<ShopEvents>();
+  const plays = createEventBus<CardEvents>();
+  let rules: CardRules | null = null;
   let openings = 0;
   /** Clientes normales servidos desde el último esbirro. */
   let sinceMinion = 0;
   let pulled = new Set<number>();
 
-  const effects = () => effectsOf(hand);
   const pressure = () => Math.floor(elapsedMs / INFINITE.pressure.everyMs);
   /** Lo que queda de algo que baja un poco con cada nivel de presión y con cada dimensión. */
   const shrink = ({ perLevel, perLap, min }: { perLevel: number; perLap: number; min: number }) =>
     Math.max(min, perLevel ** pressure() * perLap ** (lap - 1));
 
   const earn = (amount: number) => {
-    const total = Math.round(amount * effects().money * (overtime ? INFINITE.overtimePay : 1));
+    const total = Math.round(amount * (overtime ? INFINITE.overtimePay : 1));
     money += total;
     earned += total;
   };
@@ -122,6 +132,7 @@ export function createInfiniteRun({
   const closeShop = () => {
     shop?.stop();
     shop = null;
+    rules = null;
   };
 
   const fillToilet = (count: number) => {
@@ -140,7 +151,8 @@ export function createInfiniteRun({
       bus,
       rng: createRng(id),
       canChooseCustomer: true,
-      patienceFactor: () => effects().patience * shrink(INFINITE.patience),
+      patienceFactor: () => shrink(INFINITE.patience),
+      forgives: (customerId) => rules?.forgives(customerId) ?? false,
       arrivals: createDimensionArrivals({
         rng: createRng(`${id}/llegadas`),
         clientTypes,
@@ -151,6 +163,19 @@ export function createInfiniteRun({
       }),
     });
     shop = opened;
+    const played = createCardRules({
+      shop: opened,
+      has: (card) => hand.includes(card),
+      plays,
+      money: () => money,
+      clog: () => clog,
+      earn,
+      unclog(price) {
+        money -= price;
+        clog--;
+      },
+    });
+    rules = played;
     // Al cambiar de dimensión, lo que aún diga la tienda anterior ya no cuenta.
     const whileOpen =
       <T>(react: (data: T) => void) =>
@@ -161,8 +186,6 @@ export function createInfiniteRun({
     bus.on(
       'customerServed',
       whileOpen(({ customer, failures }) => {
-        const perfect = failures === 0;
-        const { perfectMoney, applause } = effects();
         const { total } = sale({
           product: customer.product,
           reputation: PLAIN_PRICE,
@@ -170,32 +193,47 @@ export function createInfiniteRun({
           failures,
           incidentsSolved: 0,
         });
-        earn(total * (perfect ? perfectMoney : 1));
         served++;
-        streak = perfect ? streak + 1 : 0;
-        if (customer.product === 'bocata') bocatas = Math.min(effects().bocatas, bocatas + 1);
+        earn(total * played.served(customer));
+        if (customer.product === 'bocata') bocatas = Math.min(INFINITE.bocatas, bocatas + 1);
         if (customer.type === 'esbirro') {
           fragments++;
           sinceMinion = 0;
         } else sinceMinion++;
-        if (applause && perfect && streak % INFINITE.applauseEvery === 0) {
-          for (const { id: other } of opened.customers) opened.calm(other, INFINITE.applauseCalm);
-        }
       }),
     );
     bus.on(
+      'customerFed',
+      whileOpen(({ customer }) => {
+        // Come lo que le echen: ni propinas ni pedido, solo parte del precio.
+        const { price } = sale({
+          product: customer.product,
+          reputation: PLAIN_PRICE,
+          patienceRatio: 0,
+          failures: 1,
+          incidentsSolved: 0,
+        });
+        served++;
+        sinceMinion++;
+        earn(price * INFINITE.cards.llevar.pay * played.served(customer));
+      }),
+    );
+    bus.on(
+      'customerArrived',
+      whileOpen(({ customer }) => played.arrived(customer)),
+    );
+    bus.on(
       'stepFailed',
-      // Fallar solo cuesta tiempo: ya se encarga la cola de impacientarse.
-      whileOpen(() => (streak = 0)),
+      whileOpen(({ customer }) => played.failed(customer.id)),
     );
     bus.on(
       'customerLost',
       whileOpen(({ customer }) => {
-        streak = 0;
         // El fragmento no se pierde: ese esbirro vuelve un cliente más tarde.
         if (customer.type === 'esbirro') sinceMinion = INFINITE.customersPerMinion - 1;
-        if (effects().spare && !spared) spared = true;
-        else fillToilet(1);
+        fillToilet(1);
+        // Con el quinto ya se ha cerrado: no salpica a nadie.
+        if (shop === opened) played.fellInToilet();
       }),
     );
   };
@@ -236,13 +274,13 @@ export function createInfiniteRun({
       return clog;
     },
     get bocatas() {
-      return Math.min(bocatas, effects().bocatas);
+      return bocatas;
     },
     get bocatasNeeded() {
-      return effects().bocatas;
+      return INFINITE.bocatas;
     },
     get charged() {
-      return bocatas >= effects().bocatas;
+      return bocatas >= INFINITE.bocatas;
     },
     get fragments() {
       return fragments;
@@ -262,7 +300,7 @@ export function createInfiniteRun({
     get speed() {
       const { perLevel, perLap } = INFINITE.speed;
       const raw = 1 + perLevel * pressure() + perLap * (lap - 1);
-      return Math.min(TEMPO.maxSpeed, raw) * effects().speed;
+      return Math.min(TEMPO.maxSpeed, raw);
     },
     get hardShare() {
       return Math.min(1, INFINITE.hardShare.perLap * (lap - 1) + INFINITE.hardShare.start);
@@ -279,6 +317,7 @@ export function createInfiniteRun({
     get bus() {
       return bus;
     },
+    plays,
     priceOf,
     takeCard(card, discard) {
       if (!choosing() || !offer.includes(card) || priceOf(card) > money) return false;
@@ -287,10 +326,7 @@ export function createInfiniteRun({
         hand = hand.filter((id) => id !== discard);
       }
       money -= priceOf(card);
-      const before = effects().startFragments;
       hand = [...hand, card];
-      // La que da fragmentos vale ya si se coge al entrar.
-      if (phase === 'entryCard') fragments += effects().startFragments - before;
       openShop();
       return true;
     },
@@ -299,8 +335,16 @@ export function createInfiniteRun({
     },
     advance(dtMs) {
       if (!shop || !Number.isFinite(dtMs) || dtMs <= 0) return;
-      elapsedMs += dtMs;
-      shop.advance(dtMs);
+      const opened = shop;
+      for (let left = dtMs; left > 0 && shop === opened && rules;) {
+        const frozen = rules.frozenMs;
+        const ms = Math.min(left, TICK_MS, rules.nextMs, frozen || Infinity);
+        elapsedMs += ms;
+        if (!frozen) opened.advance(ms);
+        // Al avanzar puede haberse cerrado.
+        if (shop === opened) rules.advance(ms);
+        left -= ms;
+      }
     },
     resolveStep: (attemptId, success) => shop?.resolveStep(attemptId, success) ?? false,
     pullDown(customerId) {
@@ -338,16 +382,15 @@ export function createInfiniteRun({
       offerCards('strong');
     },
     fart() {
-      if (bocatas < effects().bocatas || (phase !== 'service' && phase !== 'boss')) return false;
+      if (bocatas < INFINITE.bocatas || (phase !== 'service' && phase !== 'boss')) return false;
       closeShop();
       lap++;
       bocatas = 0;
-      fragments = effects().startFragments;
+      fragments = 0;
       overtime = false;
       elapsedMs = 0;
       sinceMinion = 0;
       clog = INFINITE.clog.afterFart;
-      spared = false;
       offerCards('simple');
       return true;
     },

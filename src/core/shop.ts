@@ -22,6 +22,8 @@ export interface Customer {
   readonly retriesLeft: number;
   readonly patienceRatio: number;
   readonly mood: MoodState;
+  /** Está retenido: no se le puede atender ni pierde paciencia (cartas del infinito). */
+  readonly held?: true;
 }
 
 /** El "tique" de un microjuego lanzado: su resultado solo vale mientras siga en juego. */
@@ -56,6 +58,8 @@ export interface ShopEvents {
     attended: boolean;
     cancelledAttemptId: number | null;
   };
+  /** Se va contento sin que nadie le haya hecho el pedido. */
+  customerFed: { customer: Customer };
 }
 
 export interface Shop {
@@ -73,6 +77,10 @@ export interface Shop {
   choose(customerId: number): boolean;
   /** Le devuelve a alguien una fracción de su paciencia; `false` si no está. */
   calm(customerId: number, fraction: number): boolean;
+  /** Retiene a alguien de la cola, o lo suelta; `false` si no está o es el atendido. */
+  hold(customerId: number, held: boolean): boolean;
+  /** Alguien de la cola se va contento sin su pedido; `false` si no está o es el atendido. */
+  feed(customerId: number): boolean;
   /** Hora de cierre: no entra nadie más; la cola se puede terminar. */
   closeDoors(): void;
   /** Hora punta: entra alguien en cuanto haya hueco, y desde ahí llegan más seguidos. */
@@ -108,6 +116,8 @@ export interface ShopOptions {
   arrivals?: Arrivals;
   /** Multiplica lo que aguantan los que van llegando. */
   patienceFactor?(): number;
+  /** Si a este se le perdona el fallo que se acaba de cometer. */
+  forgives?(customerId: number): boolean;
 }
 
 /** Un cliente dentro de la tienda, con su estado vivo. */
@@ -119,6 +129,7 @@ interface Entry {
   /** El imprevisto que le queda por salir; `undefined` hasta que se empieza su pedido. */
   incident: Incident | null | undefined;
   incidentsSolved: number;
+  held: boolean;
 }
 
 export function createShop({
@@ -132,6 +143,7 @@ export function createShop({
   isHot = () => false,
   arrivals: ownArrivals,
   patienceFactor = () => 1,
+  forgives = () => false,
 }: ShopOptions): Shop {
   const arrivals =
     ownArrivals ??
@@ -171,7 +183,7 @@ export function createShop({
     }
   };
 
-  const snapshot = ({ id, type, order, patience }: Entry): Customer => ({
+  const snapshot = ({ id, type, order, patience, held }: Entry): Customer => ({
     id,
     type,
     product: order.product,
@@ -179,7 +191,15 @@ export function createShop({
     retriesLeft: order.retriesLeft,
     patienceRatio: patience.ratio,
     mood: patience.state,
+    ...(held && { held }),
   });
+
+  /** Si al primero lo tienen retenido, pasa delante alguien que esté libre. */
+  const skipHeld = () => {
+    if (!queue[0]?.held) return;
+    const free = queue.findIndex(({ held }) => !held);
+    if (free > 0) queue.unshift(...queue.splice(free, 1));
+  };
 
   /** Hace entrar al que toca, si ha llegado su hora y hay hueco. */
   const admit = () => {
@@ -195,13 +215,15 @@ export function createShop({
       patience: createPatience({ durationMs: CLIENT_TYPES[type].patienceMs * patienceFactor() }),
       incident: undefined,
       incidentsSolved: 0,
+      held: false,
     };
     queue.push(entry);
+    skipHeld();
     waitMs = arrivals.nextDelayMs(
       isHot() && queue.length < SHOP.hotQueue ? 'hot' : rush ? 'rush' : 'normal',
     );
     post('customerArrived', { customer: snapshot(entry) });
-    if (queue.length === 1) post('customerAttended', { customer: snapshot(entry) });
+    if (queue[0] === entry) post('customerAttended', { customer: snapshot(entry) });
   };
 
   const notifyMoods = (entry: Entry, changes: readonly PatienceChange[]) => {
@@ -215,6 +237,7 @@ export function createShop({
   const remove = (entry: Entry) => {
     const index = queue.indexOf(entry);
     queue.splice(index, 1);
+    skipHeld();
     const next = queue[0];
     if (index === 0 && next) post('customerAttended', { customer: snapshot(next) });
   };
@@ -245,6 +268,10 @@ export function createShop({
   };
 
   const fail = (entry: Entry, step: RecipeStep) => {
+    if (forgives(entry.id)) {
+      post('stepFailed', { customer: snapshot(entry), step });
+      return;
+    }
     const outcome = entry.order.fail();
     notifyMoods(entry, entry.patience.penalize(SHOP.failurePenalty));
     post('stepFailed', { customer: snapshot(entry), step });
@@ -268,12 +295,15 @@ export function createShop({
   /** Lo que falta para el próximo suceso: una llegada o una paciencia agotada. */
   const untilNextEvent = () => {
     const arrival = !closed && waitMs > 0 ? waitMs : Infinity;
-    return Math.min(arrival, ...queue.map((entry) => entry.patience.remainingMs));
+    const patient = queue.filter(({ held }) => !held);
+    return Math.min(arrival, ...patient.map((entry) => entry.patience.remainingMs));
   };
 
   /** Pasa tiempo sin saltarse ningún suceso; en un empate, primero salen y luego entran. */
   const elapse = (ms: number) => {
-    for (const entry of queue) notifyMoods(entry, entry.patience.advance(ms));
+    for (const entry of queue) {
+      if (!entry.held) notifyMoods(entry, entry.patience.advance(ms));
+    }
     waitMs = Math.max(0, waitMs - ms);
 
     // Se mira antes de que salga nadie: si se van dos a la vez, el segundo no ha llegado a pasar.
@@ -316,7 +346,7 @@ export function createShop({
     },
     startStep() {
       const attended = queue[0];
-      if (stopped || !attended || attempt) return null;
+      if (stopped || !attended || attended.held || attempt) return null;
       const { product, step, stepIndex } = attended.order;
       if (attended.incident === undefined) {
         attended.incident = incidents?.next(RECIPES[product].length) ?? null;
@@ -343,6 +373,7 @@ export function createShop({
     choose(customerId) {
       const index = queue.findIndex((entry) => entry.id === customerId);
       if (stopped || !canChooseCustomer || attempt || index <= 0) return false;
+      if (queue[index]!.held) return false;
       const [chosen] = queue.splice(index, 1) as [Entry];
       queue.unshift(chosen);
       post('customerAttended', { customer: snapshot(chosen) });
@@ -353,6 +384,24 @@ export function createShop({
       const entry = queue.find(({ id }) => id === customerId);
       if (stopped || !entry) return false;
       notifyMoods(entry, entry.patience.restore(fraction));
+      flush();
+      return true;
+    },
+    hold(customerId, held) {
+      const index = queue.findIndex(({ id }) => id === customerId);
+      const entry = queue[index];
+      if (stopped || !entry || (held && index === 0)) return false;
+      entry.held = held;
+      return true;
+    },
+    feed(customerId) {
+      const index = queue.findIndex(({ id }) => id === customerId);
+      const entry = queue[index];
+      // Retenido puede haberse quedado el primero, pero entonces no lo atiende nadie.
+      if (stopped || !entry || (index === 0 && !entry.held)) return false;
+      post('customerFed', { customer: snapshot(entry) });
+      remove(entry);
+      admit();
       flush();
       return true;
     },

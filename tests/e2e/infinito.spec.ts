@@ -173,3 +173,17 @@ test('quien no atiende a nadie los ve flotar, irse y cerrar la tienda', async ({
     .toBe('entryCard');
   expect(errors).toEqual([]);
 });
+
+test('con cuatro cartas en una dimensión avanzada, actúan sin romper nada', async ({ page }) => {
+  const errors = await open(page, 'directo&cartas=mano,ojo,buche,salpicadura&dimension=3');
+  const start = await play(page, 'service', { idle: true });
+  expect(start.lap).toBe(3);
+  expect(start.hand).toEqual(expect.arrayContaining(['ojo']));
+  await shot(page, '16-cartas');
+  // Sin atender a nadie, el buche y la salpicadura tienen trabajo de sobra.
+  await play(page, 'turdFlying', { idle: true, extraMs: 2_600 });
+  await shot(page, '17-salpicadura');
+  await play(page, 'over', { idle: true });
+  expect(await missingImages(page)).toBe(0);
+  expect(errors).toEqual([]);
+});
