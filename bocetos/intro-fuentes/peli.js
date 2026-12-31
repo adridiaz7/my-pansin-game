@@ -151,8 +151,13 @@ otra:{n:'Otra dimensión',d:7.6,f(t,u){sub='';const z=se(t,5.6,7.5),e=se(t,.35,2
 fin:{n:'¿Está abierto?',d:8.2,f(t,u){V['¿Y ahora qué?'].f(t<3.4?t:t<4.3?3.4:t-.8,u);sub=t>.8&&t<3.2?'«¿Y ahora cómo volvemos a casa?»':t>5.4&&t<7.7?'«¿Está abierto?»':'';tinte('#e0a8ff',.18);if(t<.5)con(X,()=>{X.globalAlpha=1-t*2;X.fillStyle='#ffdf9a';X.fillRect(0,0,W,H);});const c=se(t,3.5,3.7)*(1-se(t,4.7,5));if(c>0)con(X,()=>{X.translate(1090,100);X.globalAlpha=c;X.rotate(Math.sin(t*22)*.5*Math.exp(-(t-3.6)*1.3));P(X,'M0 0 V26',null,8);P(X,'M-46 92 C-30 80 -36 26 0 24 C36 26 30 80 46 92 Z','#e0b04a',8);el(X,0,102,12,12,'#a8692f',6);});if(c>.3)letras('¡TILÍN!',960,190,54,'#ffe9b0',1,t);const f=se(t,7.7,8.2);X.fillStyle=`rgba(0,0,0,${f})`;X.fillRect(0,0,W,H);}},
 };
 function silueta2(f){silueta(f,'#05070d',1);}
-V['El rugido'].d=6.4;V['La risa'].d=2.4;V['El motivo'].d=3.8;N.visita.d=6.4;V['Demasiado tarde'].d=6;V['Los dulces'].d=3.5;N.boom.d=9.6;N.receta.d=4;N.come.d=4.7;V['El vórtice'].d=12;
-PLANOS.push(V['La calle'],V['El motivo'],N.lab,N.gota,N.receta,N.pies,N.paseo,N.visita,V['Los dulces'],N.gula,N.come,V['Demasiado tarde'],N.calma,V['El rugido'],N.taza,N.huida,V['La risa'],N.ojos,N.boom,V['El vórtice'],N.tunel,N.otra,N.fin);
+V['El rugido'].d=6.4;V['La risa'].d=2.4;V['El motivo'].d=4.7;N.visita.d=6.4;V['Demasiado tarde'].d=6;V['Los dulces'].d=3.5;N.boom.d=9.6;N.receta.d=6.6;N.come.d=4.7;V['El vórtice'].d=12;
+/** Cartelas de cine mudo: marco doble y letra crema, con el temblor de una película vieja. */
+const cartelas={n:'Cartela',d:CARTELAS.reduce((a,[d])=>a+d,0),f(t){let i=0;while(i<CARTELAS.length-1&&t>=CARTELAS[i][0]){t-=CARTELAS[i][0];i++;}const [d,txt]=CARTELAS[i],a=se(t,.1,.6)*(1-se(t,d-.5,d-.05)),v=Math.floor(T*12);X.fillStyle='#120c09';X.fillRect(0,0,W,H);
+ con(X,()=>{X.translate((rnd(v)-.5)*2,(rnd(v+9)-.5)*2.4);X.globalAlpha=.86+.14*rnd(v+3);X.strokeStyle='#e9dcc0';X.lineWidth=7;X.strokeRect(92,82,1096,556);X.lineWidth=2;X.strokeRect(108,98,1064,524);X.fillStyle='#e9dcc0';for(const [x,y] of[[108,98],[1172,98],[108,622],[1172,622]]){X.save();X.translate(x,y);X.rotate(PI/4);X.fillRect(-13,-13,26,26);X.restore();}
+  X.globalAlpha*=a;const f=txt.length<60?56:46;X.font=f+'px Ba';X.textAlign='center';X.textBaseline='middle';const corta=an=>{const l=[];let li='';for(const p of txt.split(' ')){const n=li?li+' '+p:p;if(X.measureText(n).width>an&&li){l.push(li);li=p;}else li=n;}l.push(li);return l;};let l=corta(920);for(let an=900;an>300&&corta(an).length===l.length;an-=20)l=corta(an);// líneas parejas, sin palabras sueltas al final
+  l.forEach((q,k)=>X.fillText(q,640,360+(k-(l.length-1)/2)*f*1.42));});}};
+PLANOS.push(cartelas,V['La calle'],V['El motivo'],N.lab,N.gota,N.receta,N.pies,N.paseo,N.visita,V['Los dulces'],N.gula,N.come,V['Demasiado tarde'],N.calma,V['El rugido'],N.taza,N.huida,V['La risa'],N.ojos,N.boom,V['El vórtice'],N.tunel,N.otra,N.fin);
 
 let ini=0;for(const p of PLANOS){p.i=ini;ini+=p.d;}const TOTAL=ini;
 // --- Sonido ---
@@ -201,6 +206,11 @@ function toca(k,vol,{v=1,de=0,du,fi}={}){const buf=GRABADO[k];if(!buf||!out)retu
 {const en=n=>PLANOS.find(p=>p.n===n).i;for(const e of EFECTOS)for(const [p,a] of e.calla){const c=CUES.find(c=>Math.abs(c[0]-en(p)-a)<.004&&!c.grabado&&!c.nuevo);if(!c)throw Error('Sin sonido en '+p+' '+a);const f=c[1];c.grabado=e.id;c[1]=()=>{if(!efectosPuestos)f();};}
  for(const e of EFECTOS)for(const [k,p,a,v,o] of e.toca){const c=[en(p)+a,()=>{if(efectosPuestos)toca(k,v,o);}];c.nuevo=true;CUES.push(c);}CUES.sort((a,b)=>a[0]-b[0]);}
 
+// --- Textos y voces: la lista está en textos.mjs; las voces, ya calculadas, en VOCES. Mandan sobre los «sub» que quedan en los planos ---
+let vocesPuestas=true;const NIVEL_VOCES=.375;
+function dice(x){const b=GRABADO['voz-'+x.id];if(!b||!out||!vocesPuestas)return;const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime;s.buffer=b;g.gain.value=NIVEL_VOCES*(x.sube||1)*(x.lejos?.45:1);let n=s;if(x.lejos){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1500;s.playbackRate.setValueAtTime(1,t);s.playbackRate.linearRampToValueAtTime(.8,t+b.duration);n=s.connect(f);}n.connect(g).connect(out);s.start();}
+for(const x of TEXTOS){const c=[PLANOS.find(p=>p.n===x.p).i+x.a,()=>dice(x)];c.nuevo=true;CUES.push(c);}CUES.sort((a,b)=>a[0]-b[0]);
+const textoEn=(p,t)=>{const x=TEXTOS.find(x=>x.p===p.n&&t>=x.a&&t<x.z);return x&&x.t?'«'+x.t+'»':'';};
 let T=0,ult=0,va=false,ci=0;
 // --- Música: temas de Kevin MacLeod (CC BY 4.0), elegidos por el autor ---
 // ini y fin, en segundos de película; entra y sale, lo que duran los fundidos. Los que se solapan se funden entre sí.
@@ -241,11 +251,11 @@ function ponMusica(){callaMusica();T0=T;A0=ac.currentTime+.06;if(!musicaPuesta)r
   g.gain.setValueCurveAtTime(Float32Array.from({length:24},(_,i)=>i===23?0:Math.max(0,v(s0+(m.fin-s0)*i/23))),en+s0-a+.002,m.fin-s0);
   const b=ac.createBiquadFilter();b.type='lowpass';b.Q.value=.6;b.frequency.setValueAtTime(en_(m.tapa,rel),en);for(const [x,y] of m.tapa)if(x>rel)b.frequency.exponentialRampToValueAtTime(y,en+x-rel);f.connect(b).connect(g);}else f.connect(g);
  if(m.lado){const l=ac.createStereoPanner(),rel=a-m.ini;l.pan.setValueAtTime(entre(m.lado,rel),en);for(const [x,y] of m.lado)if(x>rel)l.pan.linearRampToValueAtTime(y,en+x-rel);g.connect(l).connect(salida());}else g.connect(salida());let pos=(m.desde||0)+a-m.ini;if(m.frena){const [p,q,R]=m.frena,x=Math.max(0,Math.min(a,q)-p),vel=1+(R-1)*x/(q-p);pos-=x*(1-vel)/2;f.playbackRate.setValueAtTime(vel,en);if(a<p)f.playbackRate.setValueAtTime(1,en+p-a);if(a<q)f.playbackRate.linearRampToValueAtTime(R,en+q-a);}f.start(en,pos);f.stop(en+m.fin-a+.05);suenan.push(f);}}
-const preparaMusica=async()=>{ac=ac||new AudioContext();await Promise.all(TEMAS.map(async m=>{const u=MUSICA[m.k];m.buf=await ac.decodeAudioData(Uint8Array.from(atob(u),c=>c.charCodeAt(0)).buffer);}));await Promise.all(Object.entries(GRABACIONES).map(async([k,u])=>{GRABADO[k]=await ac.decodeAudioData(Uint8Array.from(atob(u),c=>c.charCodeAt(0)).buffer);}));};
+const preparaMusica=async()=>{ac=ac||new AudioContext();await Promise.all(TEMAS.map(async m=>{const u=MUSICA[m.k];m.buf=await ac.decodeAudioData(Uint8Array.from(atob(u),c=>c.charCodeAt(0)).buffer);}));await Promise.all(Object.entries({...GRABACIONES,...Object.fromEntries(Object.entries(VOCES).map(([k,v])=>['voz-'+k,v]))}).map(async([k,u])=>{GRABADO[k]=await ac.decodeAudioData(Uint8Array.from(atob(u),c=>c.charCodeAt(0)).buffer);}));};
 function pinta(){let p=PLANOS[0];for(const q of PLANOS)if(T>=q.i)p=q;const t=T-p.i;X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.filter='none';X.fillStyle='#000';X.fillRect(0,0,W,H);con(X,()=>p.f(t,cl(t/p.d)));X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;
  const v=X.createRadialGradient(640,360,330,640,360,800);v.addColorStop(0,'#0000');v.addColorStop(1,'#000b');X.fillStyle=v;X.fillRect(0,0,W,H);X.globalAlpha=.05;for(let i=0;i<130;i++){X.fillStyle=i%2?'#fff':'#000';X.fillRect(rnd(i+T*31)*W,rnd(i*2+T*17)*H,2,2);}X.globalAlpha=1;
- X.fillStyle='#000';X.fillRect(0,0,W,barra);X.fillRect(0,H-barra,W,barra);if(T<.8){X.fillStyle=`rgba(0,0,0,${1-T/.8})`;X.fillRect(0,0,W,H);}
- if(sub){X.font='italic 34px Ba';X.textAlign='center';X.textBaseline='middle';X.lineJoin='round';X.lineWidth=9;X.strokeStyle='#140c0ae6';X.strokeText(sub,640,664);X.fillStyle='#fff3da';X.fillText(sub,640,664);}document.querySelector('#pos').value=T;document.querySelector('#nom').textContent=`${(PLANOS.indexOf(p)+1)}. ${p.n} · ${T.toFixed(1)} s`;}
+ {const e=t<.6&&p.n==='La calle'?1-t/.6:0;if(e){X.fillStyle=`rgba(18,12,9,${e})`;X.fillRect(0,0,W,H);}}X.fillStyle='#000';X.fillRect(0,0,W,barra);X.fillRect(0,H-barra,W,barra);if(T<.8){X.fillStyle=`rgba(0,0,0,${1-T/.8})`;X.fillRect(0,0,W,H);}
+ sub=textoEn(p,t);if(sub){X.font='italic 34px Ba';X.textAlign='center';X.textBaseline='middle';X.lineJoin='round';X.lineWidth=9;X.strokeStyle='#140c0ae6';X.strokeText(sub,640,664);X.fillStyle='#fff3da';X.fillText(sub,640,664);}document.querySelector('#pos').value=T;document.querySelector('#nom').textContent=`${(PLANOS.indexOf(p)+1)}. ${p.n} · ${T.toFixed(1)} s`;}
 function paso(n){if(va){T=Math.max(T,T0+ac.currentTime-A0);while(ci<CUES.length&&CUES[ci][0]<=T){if(T-CUES[ci][0]<.3)lanza(CUES[ci]);ci++;}if(T>=TOTAL-.02){T=TOTAL-.02;va=false;bot();}pinta();}ult=n;requestAnimationFrame(paso);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&va){va=false;calla();bot();}});
 const bot=()=>{document.querySelector('#pl').textContent=va?'Pausa':T>TOTAL-.1?'Ver otra vez':'Reproducir';};

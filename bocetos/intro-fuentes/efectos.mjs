@@ -16,9 +16,10 @@ export const EFECTOS = [
       ['risa', PED, .1, .45, { de: 3.2, du: 2.4 }], ['risa', VOR, 0, .7, { de: 4.3, du: .92 }], ['pedo2', VOR, .5, .25, { v: .7 }], ['pedo2', VOR, 1.2, .16, { v: .85 }]] },
   // En «Los pasos» cada pie pisa cada 0,7 s; al andar entero (andando(), en peli.js), cuando la pierna pasa por delante: (0,25 + k/2) / 0,92 s
   { id: 'pasos', calla: [[PAS, 0], [CRU, 0]],
-    toca: [...n(4, i => ['paso', PAS, i * .7, 11, { v: .72 + (i % 2) * .05 }]), ...n(4, i => ['zapato', PAS, i * .7, .7, { v: .5, fi: 500 }]), ...n(9, i => ['paso', CRU, PISA(i), 6, { v: .92 + (i % 2) * .09 }])] },
+    toca: [...n(4, i => ['paso', PAS, i * .7, 5.5, { v: .72 + (i % 2) * .05 }]), ...n(4, i => ['zapato', PAS, i * .7, .4, { v: .5, fi: 500 }]), ...n(9, i => ['paso', CRU, PISA(i), 2.8, { v: .92 + (i % 2) * .09 }])] },
+  { id: 'cartelas', calla: [], toca: [['pagina', 'Cartela', 6.25, .5, { v: .85 }], ['pagina', 'Cartela', 12.25, .5, { v: .95 }], ['pagina', 'Cartela', 15.35, .5, { v: .8 }]] },
   { id: 'entrada', calla: [[VIS, .1], [FIN, 3.6]],
-    toca: [['campanilla', VIS, .1, .7, { du: 1.6 }], ...[1, 2, 3].map(i => ['paso', VIS, PISA(i), 5, { v: .8 + (i % 2) * .08 }]), ['campanilla', FIN, 3.6, .8, { du: 1.7 }]] },
+    toca: [['campanilla', VIS, .1, .7, { du: 1.6 }], ...[1, 2, 3].map(i => ['paso', VIS, PISA(i), 2.5, { v: .8 + (i % 2) * .08 }]), ['campanilla', FIN, 3.6, .8, { du: 1.7 }]] },
   { id: 'caja', calla: [[DUL, .18], [DUL, .42], [DUL, .68], [DUL, 1.7], [DUL, 2.6]],
     toca: [['papel', DUL, .16, .35, { du: .2 }], ['papel', DUL, .4, .35, { de: .3, du: .22 }], ['papel', DUL, .68, .4, { v: .85 }], ['pagina', DUL, 1.7, .6, { v: .9 }], ['zapato', DUL, 2.6, .45, { v: 1.2 }]] },
   { id: 'comer', calla: [[COM, 1.15], [COM, 1.75], [COM, 2.3], [COM, 1.3]],

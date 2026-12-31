@@ -2,7 +2,7 @@
 // Uso, desde esta carpeta: node musica.mjs   (lee musica/originales/, escribe musica/)
 // Los temas, los segundos y los volúmenes los eligió el autor en la mesa; los tiempos de la película están en TEMAS, en peli.js.
 import { readFileSync as r, writeFileSync as w } from 'node:fs';
-const T = [['Krampus Workshop', 0, 30], ['Dvorak Polka', 0, 31], ['Moonlight Hall', 160, 34], ['Black Vortex', 60, 18], ['Dreamy Flashback', 0, 25]];
+const T = [['Krampus Workshop', 0, 49], ['Dvorak Polka', 0, 31], ['Moonlight Hall', 160, 34], ['Black Vortex', 60, 18], ['Dreamy Flashback', 0, 25]];
 const KB = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], HZ = [44100, 48000, 32000];
 for (const [n, desde, dura] of T) {
   const b = r(new URL(`musica/originales/${n}.mp3`, import.meta.url));
