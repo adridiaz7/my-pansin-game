@@ -20,7 +20,7 @@ const SKIP: Rect = { x: 440, y: 440, width: 80, height: 40 };
 const GOALS = {
   service: (s: Snapshot) => s.phase === 'service' && s.customers.length >= 4,
   playing: (_: Snapshot, playing?: string) => playing !== undefined,
-  minion: (s: Snapshot, playing?: string) => playing === 'cazar' && s.fragments >= 1,
+  minion: (s: Snapshot, playing?: string) => playing === 'devolver' && s.fragments >= 1,
   charged: (s: Snapshot) => s.charged && s.phase === 'service',
   bossEnters: (s: Snapshot) => s.commander === 'lean',
   bossReady: (s: Snapshot) => s.commander === 'ready',

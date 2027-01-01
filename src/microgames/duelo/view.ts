@@ -1,6 +1,7 @@
-import * as Phaser from 'phaser';
+import type * as Phaser from 'phaser';
 import { es } from '../../i18n/es';
 import type { Point } from '../pointerGame';
+import { SceneCanvas } from '../sceneCanvas';
 import armaUrl from './assets/arma.webp';
 import bajaUrl from './assets/baja.webp';
 import caeUrl from './assets/cae.webp';
@@ -31,9 +32,6 @@ const URLS: Record<keyof DuelArt, string> = {
 };
 const NAMES = Object.keys(URLS) as (keyof DuelArt)[];
 const keyOf = (name: string) => `duelo_${name}`;
-const CANVAS = keyOf('lienzo');
-/** Píxeles del lienzo por cada medida de la escena: 1,5 da los 1920×1080 de la pantalla. */
-const DETAIL = 1.5;
 
 export function loadDuelArt(scene: Phaser.Scene): void {
   for (const name of NAMES) scene.load.image(keyOf(name), URLS[name]);
@@ -41,11 +39,7 @@ export function loadDuelArt(scene: Phaser.Scene): void {
 
 export class DuelView {
   private readonly film: Film;
-  private readonly painter: DuelPainter;
-  private readonly pen: CanvasRenderingContext2D;
-  private readonly texture: Phaser.Textures.CanvasTexture;
-  private readonly image: Phaser.GameObjects.Image;
-  private readonly scale: number;
+  private readonly canvas: SceneCanvas;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -55,38 +49,18 @@ export class DuelView {
     const art = Object.fromEntries(
       NAMES.map((name) => [name, scene.textures.get(keyOf(name)).getSourceImage()]),
     ) as unknown as DuelArt;
-    this.painter = new DuelPainter(art, duel, es.duelo);
-    this.film = new Film(duel, this.painter.burnPoint, POT_AT);
-    // Se crea aquí, y no con `createCanvas`, porque Phaser lo pide para leer y entonces el navegador lo pinta sin la
-    // tarjeta gráfica: iba a un fotograma por segundo.
-    const canvas = document.createElement('canvas');
-    canvas.width = SCENE.width * DETAIL;
-    canvas.height = SCENE.height * DETAIL;
-    this.pen = canvas.getContext('2d', { alpha: false })!;
-    this.texture = scene.textures.addCanvas(CANVAS, canvas)!;
-    // Entera y centrada, quepa donde quepa.
-    this.scale = Math.min(area.width / SCENE.width, area.height / SCENE.height);
-    this.image = scene.add.image(area.centerX, area.centerY, CANVAS).setScale(this.scale / DETAIL);
-    // Se pinta una vez por fotograma de verdad, aunque el tiempo avance a saltos.
-    scene.events.on(Phaser.Scenes.Events.PRE_RENDER, this.paint, this);
+    const painter = new DuelPainter(art, duel, es.duelo);
+    this.film = new Film(duel, painter.burnPoint, POT_AT);
+    this.canvas = new SceneCanvas(scene, area, {
+      key: keyOf('lienzo'),
+      size: SCENE,
+      opaque: true,
+      paint: (pen) => painter.paint(pen, this.film),
+    });
   }
 
-  /** De la zona a la escena. */
-  toScene({ x, y }: Point): Point {
-    const { image, scale } = this;
-    return {
-      x: (x - image.x) / scale + SCENE.width / 2,
-      y: (y - image.y) / scale + SCENE.height / 2,
-    };
-  }
-
-  toArea({ x, y }: Point): Point {
-    const { image, scale } = this;
-    return {
-      x: (x - SCENE.width / 2) * scale + image.x,
-      y: (y - SCENE.height / 2) * scale + image.y,
-    };
-  }
+  toScene = (at: Point): Point => this.canvas.toScene(at);
+  toArea = (at: Point): Point => this.canvas.toArea(at);
 
   react(event: DuelEvent): void {
     this.film.react(event);
@@ -101,17 +75,10 @@ export class DuelView {
     return this.film.pot?.bounces ?? 0;
   }
 
-  private paint(): void {
-    this.pen.setTransform(DETAIL, 0, 0, DETAIL, 0, 0);
-    this.painter.paint(this.pen, this.film);
-    this.texture.refresh();
-  }
-
   destroy(): void {
-    this.scene.events.off(Phaser.Scenes.Events.PRE_RENDER, this.paint, this);
-    this.image.destroy();
+    this.canvas.destroy();
     // Puede llamarse dos veces: la segunda ya no encuentra las texturas.
-    for (const key of [CANVAS, ...NAMES.map(keyOf)]) {
+    for (const key of NAMES.map(keyOf)) {
       if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
     }
   }

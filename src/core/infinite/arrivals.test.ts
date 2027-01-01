@@ -24,7 +24,7 @@ describe('llegadas de una dimensión', () => {
 
   it('trae a un esbirro cuando toca, pero nunca a dos a la vez', () => {
     const arrivals = make({ wantsMinion: () => true });
-    expect(arrivals.next([])).toEqual({ type: 'esbirro', product: 'flotantes' });
+    expect(arrivals.next([])).toEqual({ type: 'esbirro', product: 'disparos' });
     expect(arrivals.next(['esbirro']).type).not.toBe('esbirro');
   });
 

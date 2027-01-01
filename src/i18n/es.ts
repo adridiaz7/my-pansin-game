@@ -102,6 +102,7 @@ export const es = {
       brocheta: 'Una brocheta.',
       bocata: 'Un bocata de chorizo.',
       flotantes: '¡Caza mis bollos!',
+      disparos: '¡Alto! ¡De aquí no pasas!',
       bombardeo: '',
       duelo: '',
       abrazo: '',
@@ -737,6 +738,7 @@ export const es = {
     cazar: { name: 'Bollos sin gravedad', instruction: '¡CÁZALOS!' },
     bombardeo: { name: 'Lluvia del comandante', instruction: '¡CÁZALOS TODOS!' },
     duelo: { name: 'Duelo a barrazos', instruction: '¡EN GUARDIA!' },
+    devolver: { name: 'Ni una', instruction: '¡ALTO AHÍ!' },
     estrujar: { name: 'El abrazo de Eloise', instruction: '¡ESTRUJA!' },
   },
   /** El modo infinito (prototipo). Frases provisionales. */
@@ -851,6 +853,27 @@ export const es = {
     beaten: '¡HECHO CENIZA!',
     lost: 'TE HA HECHO PAN RALLADO',
     shouts: ['¡TOMA!', '¡CRUJIENTE!', '¡PAN!', '¡ZAS!'],
+  },
+  /** «¡Devuélvelos!», el de los esbirros del espacio. Frases provisionales. */
+  devolver: {
+    order: '¡DEVUÉLVELOS!',
+    sign: ['NO', 'PASARÁS'] as const,
+    sack: 'HARINA',
+    lesson: ['¡DALE UN SARTENAZO!', 'Y se lo devuelves'] as const,
+    hint: 'Devuélveles los que vienen hacia ti',
+    lost: 'TE HAN TOSTADO',
+    shouts: {
+      hit: ['¡CLONC!', '¡DEVUELTO!', '¡TOMA!', '¡COLADOR!'],
+      friend: ['¡QUE SOY YO!', '¡AY!', '¡GARCÍA!'],
+      /** Uno por nivel. */
+      halt: ['¡DE AQUÍ NO PASAS!', '¡NI UN PASO MÁS!', '¡A FORMAR! ¡CERRADLE EL PASO!'],
+      retreat: ['¡RETIRADA!'],
+      door: ['¡CLONC!'],
+    },
+    tally: (shots: number, hits: number) =>
+      hits === 0
+        ? `${shots} disparos. Ni una.`
+        : `${shots} disparos. ${hits === 1 ? 'Uno' : 'Dos'}, de chiripa.`,
   },
   /** «¡Estruja!», el abrazo de Eloise. */
   estrujar: {

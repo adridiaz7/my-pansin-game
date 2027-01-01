@@ -73,6 +73,37 @@ const SOFT: readonly Mode[] = [
   [130, 0.03, 1],
   [260, 0.02, 0.5],
 ];
+/** El porro al tirar de él. */
+const EMBERS: Curve = Array.from({ length: 19 }, (_, i) => [
+  0.04 + i * 0.043 + ((i * 7) % 5) * 0.006,
+  0.4 + ((i * 13) % 7) / 10,
+]);
+/** Aire por un tubo: entra y sale de golpe, como una máquina. `bend`: por cuánto cambia de tono al acabar. */
+const throughTube = (
+  at: number,
+  durationS: number,
+  tones: readonly number[],
+  gains: readonly number[],
+  bend: number,
+): Layer[] =>
+  tones.map((tone, i) => ({
+    kind: 'noise',
+    at,
+    durationS,
+    gain: gains[i]!,
+    cutoff: [
+      [0, tone],
+      [durationS, tone * bend],
+    ],
+    q: 7 + i * 1.5,
+    envelope: [
+      [0, 0],
+      [0.05, 0.85],
+      [durationS * 0.75, 1],
+      [durationS - 0.05, 0.8],
+      [durationS, 0],
+    ],
+  }));
 const RATTLE: Curve = [0, 0.04, 0.07, 0.12, 0.16, 0.21, 0.3].map((at, i) => [at, 1 - i * 0.1]);
 
 const FART = 'pedoSismico';
@@ -192,89 +223,57 @@ export const RECORDED = {
       ],
     },
   ]),
-  // El jefe espacial respira dentro de la olla: coge aire silbando, salta la válvula y lo suelta grave.
-  'duelo.respira': {
-    kind: 'layered',
-    sound: {
-      seed: 'olla-vader',
-      volume: 0.8,
-      echo: { delayS: 0.07, feedback: 0.3 },
-      layers: [
-        {
-          kind: 'noise',
-          durationS: 0.82,
-          gain: 0.75,
-          cutoff: [
-            [0, 950],
-            [0.82, 1500],
-          ],
-          q: 5,
-          envelope: [
-            [0, 0],
-            [0.12, 0.7],
-            [0.66, 1],
-            [0.82, 0],
-          ],
-        },
-        {
-          kind: 'noise',
-          durationS: 0.82,
-          gain: 0.3,
-          cutoff: [[0, 2700]],
-          q: 7,
-          envelope: [
-            [0, 0],
-            [0.66, 1],
-            [0.82, 0],
-          ],
-        },
-        {
-          kind: 'knock',
-          at: 0.86,
-          durationS: 0.12,
-          gain: 0.3,
-          hits: [[0, 1]],
-          modes: [
-            [640, 0.02, 1],
-            [1750, 0.01, 0.5],
-          ],
-        },
-        {
-          kind: 'noise',
-          at: 0.95,
-          durationS: 1.05,
-          gain: 1,
-          cutoff: [
-            [0, 560],
-            [1.05, 330],
-          ],
-          q: 3,
-          envelope: [
-            [0, 0],
-            [0.08, 1],
-            [0.6, 0.75],
-            [1.05, 0],
-          ],
-        },
-        {
-          kind: 'noise',
-          at: 0.95,
-          durationS: 1.05,
-          gain: 0.4,
-          cutoff: [
-            [0, 1250],
-            [1.05, 820],
-          ],
-          q: 6,
-          envelope: [
-            [0, 0],
-            [0.08, 1],
-            [1.05, 0],
-          ],
-        },
+  // La tropa del espacio: el rodillo que dispara, el sartenazo y el escurridor.
+  'tropa.tiro': layered('rodillo-laser', 0.09, [
+    {
+      kind: 'tone',
+      durationS: 0.14,
+      gain: 1,
+      frequency: [
+        [0, 1700],
+        [0.14, 260],
+      ],
+      envelope: [
+        [0, 1],
+        [0.14, 0],
       ],
     },
-  },
+  ]),
+  'tropa.sarten': layered('sartenazo', 0.6, [
+    { kind: 'knock', durationS: 0.6, gain: 1, hits: [[0, 1]], modes: PAN },
+    { kind: 'knock', durationS: 0.12, gain: 0.5, hits: [[0, 1]], modes: SOFT },
+  ]),
+  'tropa.casco': layered('escurridor', 0.5, [
+    {
+      kind: 'knock',
+      durationS: 0.7,
+      gain: 1,
+      hits: [
+        [0, 1],
+        [0.09, 0.35],
+      ],
+      modes: [
+        [860, 0.22, 1],
+        [1870, 0.16, 0.7],
+        [3350, 0.09, 0.4],
+      ],
+    },
+  ]),
+  // El jefe espacial respira como si le diera una calada al porro: crepita, coge aire y lo suelta, muy grave.
+  'duelo.respira': layered('respira-calada', 0.85, [
+    ...throughTube(0, 0.85, [460, 1055, 2045], [0.7, 0.8, 0.25], 1.1),
+    {
+      kind: 'knock',
+      durationS: 0.95,
+      gain: 0.42,
+      hits: EMBERS,
+      modes: [
+        [1715, 0.007, 1],
+        [2840, 0.005, 0.7],
+      ],
+    },
+    ...throughTube(1, 1.2, [200, 475, 990], [1, 0.65, 0.18], 0.82),
+  ]),
 } as const satisfies Readonly<Record<string, RecordedSound>>;
 
 export type RecordedName = keyof typeof RECORDED;

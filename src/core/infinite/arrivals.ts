@@ -8,12 +8,15 @@ import { createArrivals, type Arrivals, type ArrivalsOptions } from '../arrivals
 export interface DimensionArrivalsOptions extends Omit<ArrivalsOptions, 'debuts'> {
   /** Si ya toca otro esbirro. */
   wantsMinion(): boolean;
+  /** Acaba de salir uno: se avisa al momento, antes que los eventos de la tienda. */
+  minionSent?(): void;
   /** Multiplica la espera entre llegadas: menos de 1, más prisa. */
   pace(): number;
 }
 
 export function createDimensionArrivals({
   wantsMinion,
+  minionSent,
   pace,
   ...options
 }: DimensionArrivalsOptions): Arrivals {
@@ -23,7 +26,8 @@ export function createDimensionArrivals({
   return {
     next(present) {
       if (wantsMinion() && !present.includes('esbirro')) {
-        return { type: 'esbirro', product: 'flotantes' };
+        minionSent?.();
+        return { type: 'esbirro', product: 'disparos' };
       }
       count++;
       const arrival = usual.next(present);

@@ -1,4 +1,5 @@
 import { SHOUT } from '../../ui/fonts';
+import { glow, INK, oval, saved, segment, stroke, type Pen as C } from '../pen';
 import type { Point } from '../pointerGame';
 import { CLOSE, distance, REACH, shownLine, type Cut, type Duel } from './logic';
 import {
@@ -19,13 +20,11 @@ import { mouthOf, PULLING_HAND, spotOf, STANCES, type Body, type Stance } from '
 
 /** La pintura del duelo, sobre un lienzo 2D: con Phaser no se puede sumar luz ni deshacer un dibujo en ceniza. */
 
-type C = CanvasRenderingContext2D;
 type Picture = CanvasImageSource & { width: number; height: number };
 export type DuelArt = Readonly<
   Record<Stance | 'nave' | 'cae' | 'olla' | 'mano' | 'porro', Picture>
 >;
 
-const INK = '#1e130f';
 const NIGHT = '#05030a';
 const RED = '#ff3b30';
 const BLUE = '#3f9dff';
@@ -42,37 +41,6 @@ function settled(source: HTMLCanvasElement): HTMLCanvasElement {
   canvas.getContext('2d')!.drawImage(source, 0, 0);
   return canvas;
 }
-function saved(c: C, draw: () => void): void {
-  c.save();
-  draw();
-  c.restore();
-}
-function stroke(c: C, path: Path2D, width: number, color: string): void {
-  c.lineWidth = width;
-  c.strokeStyle = color;
-  c.lineCap = c.lineJoin = 'round';
-  c.stroke(path);
-}
-function oval(c: C, { x, y }: Point, rx: number, ry: number, color: string): void {
-  c.beginPath();
-  c.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, Math.PI * 2);
-  c.fillStyle = color;
-  c.fill();
-}
-function glow(c: C, { x, y }: Point, radius: number, rgb: string, alpha: number): void {
-  const light = c.createRadialGradient(x, y, 0, x, y, radius);
-  light.addColorStop(0, `rgba(${rgb},${alpha})`);
-  light.addColorStop(1, `rgba(${rgb},0)`);
-  c.fillStyle = light;
-  c.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-}
-const segment = (from: Point, to: Point): Path2D => {
-  const path = new Path2D();
-  path.moveTo(from.x, from.y);
-  path.lineTo(to.x, to.y);
-  return path;
-};
-
 // --- La barra de pan hecha luz ---
 
 /** El trozo del dibujo por encima de la mano, lo que mide de ancho y cuánto se afina. */

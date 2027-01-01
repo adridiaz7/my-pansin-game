@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { RENDER_SCALE } from '../../config';
 import type { MoodState } from '../../core/patience';
+import soldierUrl from '../../microgames/devolver/assets/soldado.webp';
 import { CLIENT_SPRITE, type ClientArt } from '../client/clientArt';
 
 /**
@@ -91,25 +92,19 @@ function face(c: C, x: number, y: number, size: number, tilt: number, dizzy = fa
   }
 }
 
-function drawMinion(c: C, mood: MoodState): void {
-  const middle = CLIENT_SPRITE.width / 2;
-  paint(c, SUIT.fill, 3, () => c.roundRect(middle - 40, 72, 80, 50, 18));
-  paint(c, BRASS, 3, () => c.roundRect(middle - 14, 86, 28, 16, 4));
-  // El casco es una pecera, y la antena, una cuchara.
-  c.lineWidth = 3;
-  c.beginPath();
-  c.moveTo(middle, 16);
-  c.lineTo(middle + 6, 9);
-  c.stroke();
-  paint(c, BRASS, 2.5, () => oval(c, middle + 9, 8, 6, 4));
-  paint(c, GLASS, 3.5, () => oval(c, middle, 46, 37, 33));
-  paint(c, SKIN, 2.5, () => oval(c, middle, 50, 27, 25));
-  face(c, middle, 46, 30, { calm: -0.05, upset: 0.04, angry: 0.14 }[mood]);
-  c.lineWidth = 3;
-  c.beginPath();
-  if (mood === 'calm') c.arc(middle, 58, 8, 0.2, Math.PI - 0.2);
-  else c.arc(middle, 69, 8, Math.PI + 0.3, -0.3);
-  c.stroke();
+const SOLDIER = 'infinito_soldado';
+export function loadMinion(scene: Phaser.Scene): void {
+  scene.load.image(SOLDIER, soldierUrl);
+}
+/** De cintura para arriba. Con la paciencia baja se pone rojo, como todos. */
+function drawMinion(c: C, soldier: CanvasImageSource & { width: number }, mood: MoodState): void {
+  const scale = CLIENT_SPRITE.width / soldier.width;
+  const flush = { calm: 0, upset: 0.12, angry: 0.3 }[mood];
+  c.scale(scale, scale);
+  c.drawImage(soldier, 0, CLIENT_SPRITE.height / scale - 205);
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = `rgba(226,48,24,${flush})`;
+  c.fillRect(0, 0, 400, 400);
 }
 
 function drawCommander(c: C, look: CommanderFace): void {
@@ -239,24 +234,27 @@ function drawSandwich(c: C): void {
   c.strokeStyle = INK;
 }
 
-function drawFloatingBuns(c: C): void {
-  for (const [x, y, turn] of [
-    [20, 36, -0.4],
-    [40, 15, 0.2],
-    [59, 37, 0.5],
+function drawShot(c: C): void {
+  for (const [x, y, size] of [
+    [18, 16, 5],
+    [33, 23, 8],
+    [54, 34, 16],
   ] as const) {
-    c.save();
-    c.translate(x, y);
-    c.rotate(turn);
-    paint(c, CRUST, 3, () => oval(c, 0, 0, 15, 11));
-    c.restore();
+    paint(c, '#ff3b30', 4, () => oval(c, x, y, size, size));
+    c.beginPath();
+    oval(c, x, y, size * 0.5, size * 0.5);
+    c.fillStyle = '#fff4ee';
+    c.fill();
   }
 }
 
 /** Prepara todas las texturas. Se puede llamar en cada arranque: las que existen no se repiten. */
 export function bakeArt(scene: Phaser.Scene): void {
+  const soldier = scene.textures.get(SOLDIER).getSourceImage() as HTMLImageElement;
   for (const mood of ['calm', 'upset', 'angry'] as const) {
-    bake(scene, MINION_ART.sprites[mood], CLIENT_SPRITE, RENDER_SCALE, (c) => drawMinion(c, mood));
+    bake(scene, MINION_ART.sprites[mood], CLIENT_SPRITE, RENDER_SCALE, (c) =>
+      drawMinion(c, soldier, mood),
+    );
   }
   // Se ve ampliado al asomarse: se dibuja con más detalle para que no se emborrone.
   for (const look of ['calm', 'angry', 'beaten'] as const) {
@@ -267,5 +265,5 @@ export function bakeArt(scene: Phaser.Scene): void {
   bake(scene, FIST.key, FIST, 3, drawFist);
   const icon = { width: 78, height: 55 };
   bake(scene, 'producto_bocata', icon, RENDER_SCALE, drawSandwich);
-  bake(scene, 'producto_flotantes', icon, RENDER_SCALE, drawFloatingBuns);
+  bake(scene, 'producto_disparos', icon, RENDER_SCALE, drawShot);
 }

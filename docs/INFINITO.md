@@ -137,14 +137,19 @@ Prueba de concepto jugable, con monigotes por código. Está en la rama `prototi
   - Una sola regla: poner la barra donde brilla la línea. El corte nunca apunta a donde ya está la barra.
   - Fallar corta una rebanada (cinco y se acaba); parar consume el porro.
   - Tres momentos: cortes de uno en uno; te quita la barra con la Fuerza y hay que tocarla para recuperarla, con cortes de dos en dos; y choque, machacando. Unos 25 segundos.
-  - *Propuesto, sin confirmar:* los esbirros, soldados que disparan y cuyos tiros se paran con la misma barra, en lugar de ¡Cázalos!
+- **Los esbirros** (autor, 2027-01-01): soldados con escurridor por casco y un rodillo que dispara, la *Tropa Tostada* (nombre provisional, de Claude). Su microjuego será **¡Ni una!**, en lugar de ¡Cázalos!: disparan sin parar y no aciertan nunca; solo unos pocos tiros vienen hacia ti, y se tocan para devolvérselos. Boceto jugable en `bocetos/tropa.html`.
+  - **Su papel** (autor, 2027-01-01): los esbirros intentan impedirte avanzar en la dimensión; cuando caen los tres, tiene que venir el jefe a pararte.
+  - **El jefe se anuncia en sombra** (autor, 2027-01-01): se intuye la forma, pero no se ve nada del diseño.
+  - **Retoques tras su primera prueba, en el boceto:** se golpea con una sartén, el primer tiro se congela hasta que lo devuelves y la trinchera lleva un cartel de «No pasarás». Al autor le convence.
+  - **En el juego desde el 2027-01-01** (`src/microgames/devolver/`, con su README), en lugar del marciano y de ¡Cázalos! La trinchera es de **sacos de harina** (autor). La lección solo sale con el primer esbirro de la primera dimensión. `?microgame=devolver&difficulty=1`, 2 o 3.
+  - Son un recluta, una pareja y un sargento con dos soldados. Al vencer a cada uno se apaga la luz, se oye respirar al jefe y se ve su silueta, **grande en los tres** (autor).
 - **Boceto del 2027-01-01:** `bocetos/fuerza.html`, visto por el autor: le gusta el concepto. El villano levanta con la Fuerza a quien pierde la paciencia, lo estruja y cae al váter; asoma más con cada fragmento. Compara dos trajes: capucha y casco de olla.
   - *Por decidir:* quién hace flotar a los clientes en la prórroga, cuando el villano ya está vencido.
 - **Ambiente, gustó en boceto:** mostrador en azul noche suave y objetos con sombra flotando por el mostrador, ya en el prototipo; los clientes con pecera de astronauta, sin programar. No se tiñen los microjuegos: en algunos, el color es información.
 - **Lugar** (2027-01-01, en el prototipo): una guerra de panaderías. Detrás de la cola, nebulosa, un planeta hogaza y naves de pan; sobre el mostrador, con su sombra, flotan un guardia, una taza, una hogaza y dos cazas, que desaparecen mientras se juega. El mostrador, el de siempre en azul noche, con un canto de chapa remachada.
 - **Regla:** cuanta menos paciencia le queda a un cliente, más alto flota; si se le acaba, sale volando. Colarlo lo baja de un tirón y le devuelve paciencia, una vez.
 - **Bocatas:** 3 cargan el pedo. Lo pide uno de cada 6 clientes normales (antes 3: el pedo se cargaba mucho antes que el jefe) y se ve en la cola. Se prepara con Cortar.
-- **Esbirros:** un marciano con pecera por casco, cada 7 clientes servidos (antes 2 y 4: los fragmentos llegaban enseguida). Piden **¡Cázalos!**: bollos que flotan y hay que tocar. Los tres niveles: 4 bollos; 5 y váteres que no hay que tocar; 6 que cambian de rumbo. Si se va sin servir, vuelve.
+- **Esbirros:** la tropa de arriba, cada 7 clientes servidos (antes 2 y 4: los fragmentos llegaban enseguida). Si se va sin servir, vuelve.
 - **Jefe, el pirata oscuro** (2027-01-01, en el prototipo): la cola huye, cae sobre el mostrador y enciende el sable. Su juego es el **Duelo a barrazos**, a pantalla completa. Si se pierde, cae uno al váter y se puede repetir. Ficha en `docs/JEFES_INFINITO.md`.
 - **Cartas:** 4 huecos y las nueve nuevas (`core/infinite/cardRules.ts`). Sus números, en `INFINITE.cards`; sus dibujos, por código y provisionales (`ui/infinite/cards/`). Para llevar no elige ni a esbirros ni a quien pide bocata, y Al buche no se traga al que se está atendiendo.
 - **Presión:** cada 30 s bajan la paciencia y la espera entre clientes, y suben los microjuegos.

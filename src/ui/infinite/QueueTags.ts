@@ -41,7 +41,7 @@ export class QueueTags {
     const wanted = new Map(
       actors.flatMap((actor) => {
         const customer = customers.get(actor.id);
-        const special = customer?.product === 'bocata' || customer?.product === 'flotantes';
+        const special = customer?.product === 'bocata' || customer?.product === 'disparos';
         if (hidden || !customer || !special || customer === attended) return [];
         return [[actor.id, { x: actor.x, product: customer.product }] as const];
       }),

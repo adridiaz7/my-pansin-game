@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INFINITE } from '../../config';
+import { INFINITE, SHOP } from '../../config';
 import { createInfiniteRun, type InfiniteRun, type InfiniteRunOptions } from './run';
 
 const make = (seed = 'prueba', start: InfiniteRunOptions['start'] = {}) =>
@@ -89,6 +89,19 @@ describe('una partida del infinito', () => {
     run.startBoss();
     expect(run.phase).toBe('boss');
     expect(run.shop).toBeNull();
+  });
+
+  it('con la cola llena tampoco llega un cuarto esbirro', () => {
+    const run = started();
+    while (!run.bossReady) {
+      const shop = run.shop!;
+      for (let i = 0; i < 400 && shop.customers.length < SHOP.queueSize; i++) run.advance(50);
+      // El siguiente ya espera fuera: entra en el mismo instante en que se sirve al esbirro.
+      if (shop.customers[0]?.type === 'esbirro') run.advance(15_000);
+      serveOne(run);
+      const minions = run.shop!.customers.filter(({ type }) => type === 'esbirro').length;
+      expect(run.fragments + minions).toBeLessThanOrEqual(INFINITE.fragments);
+    }
   });
 
   it('perder contra el miniboss mete uno en el váter, pero se puede repetir', () => {

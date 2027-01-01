@@ -116,6 +116,8 @@ export function createInfiniteRun({
   let openings = 0;
   /** Clientes normales servidos desde el último esbirro. */
   let sinceMinion = 0;
+  /** Hay uno en la cola, o ya se ha ido pero la tienda aún no lo ha contado. */
+  let minionOut = false;
   let pulled = new Set<number>();
 
   const pressure = () => Math.floor(elapsedMs / INFINITE.pressure.everyMs);
@@ -145,6 +147,7 @@ export function createInfiniteRun({
   const openShop = () => {
     phase = 'service';
     pulled = new Set();
+    minionOut = false;
     bus = createEventBus<ShopEvents>();
     const id = `${seed}/tienda-${++openings}`;
     const opened = createShop({
@@ -158,7 +161,11 @@ export function createInfiniteRun({
         clientTypes,
         products,
         wantsMinion: () =>
-          !overtime && fragments < INFINITE.fragments && sinceMinion >= INFINITE.customersPerMinion,
+          !overtime &&
+          !minionOut &&
+          fragments < INFINITE.fragments &&
+          sinceMinion >= INFINITE.customersPerMinion,
+        minionSent: () => void (minionOut = true),
         pace: () => shrink(INFINITE.arrivals),
       }),
     });
@@ -199,6 +206,7 @@ export function createInfiniteRun({
         if (customer.type === 'esbirro') {
           fragments++;
           sinceMinion = 0;
+          minionOut = false;
         } else sinceMinion++;
       }),
     );
@@ -230,7 +238,10 @@ export function createInfiniteRun({
       'customerLost',
       whileOpen(({ customer }) => {
         // El fragmento no se pierde: ese esbirro vuelve un cliente más tarde.
-        if (customer.type === 'esbirro') sinceMinion = INFINITE.customersPerMinion - 1;
+        if (customer.type === 'esbirro') {
+          sinceMinion = INFINITE.customersPerMinion - 1;
+          minionOut = false;
+        }
         fillToilet(1);
         // Con el quinto ya se ha cerrado: no salpica a nadie.
         if (shop === opened) played.fellInToilet();

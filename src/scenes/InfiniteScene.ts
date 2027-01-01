@@ -29,7 +29,7 @@ import { isInside } from '../ui/coords';
 import type { Campaign } from '../ui/day/campaign';
 import { Hud } from '../ui/day/Hud';
 import { SHOUT } from '../ui/fonts';
-import { bakeArt, MINION_ART } from '../ui/infinite/art';
+import { bakeArt, loadMinion, MINION_ART } from '../ui/infinite/art';
 import { bakeCardArt } from '../ui/infinite/cards/cardArt';
 import { CardFx } from '../ui/infinite/cards/CardFx';
 import { CardPanel, HandView } from '../ui/infinite/cardsView';
@@ -181,6 +181,7 @@ export class InfiniteScene extends Phaser.Scene {
   preload(): void {
     loadHugArt(this);
     DuelistView.load(this);
+    loadMinion(this);
     SpaceBackdrop.load(this);
   }
 
@@ -296,7 +297,13 @@ export class InfiniteScene extends Phaser.Scene {
       this.cardFx.destroy();
     });
     addActionButton(this, this.inputManager);
-    this.audio.load([...Object.values(TOILET_SOUNDS), 'duelo.respira']);
+    this.audio.load([
+      ...Object.values(TOILET_SOUNDS),
+      'duelo.respira',
+      'tropa.tiro',
+      'tropa.sarten',
+      'tropa.casco',
+    ]);
     this.audio.music(SHOP_MUSIC);
     this.tick(0);
   }
@@ -456,7 +463,7 @@ export class InfiniteScene extends Phaser.Scene {
         openMicrogame(
           this.game,
           // Cada esbirro es más difícil que el anterior, sea cual sea la dificultad de los demás.
-          launch.definition.id === 'cazar' ? { ...launch, difficulty: run.minionLevel } : launch,
+          launch.definition.id === 'devolver' ? { ...launch, ...this.minionOrder() } : launch,
         ),
       stop: () => this.game.scene.stop(MicrogameScene.KEY),
     });
@@ -469,6 +476,12 @@ export class InfiniteScene extends Phaser.Scene {
       guardMs: SHOP_UI.startGuardMs,
     });
     if (run.overtime) hud.announce(es.infinite.overtime);
+  }
+
+  /** La lección de la sartén, solo con el primer esbirro de la partida. */
+  private minionOrder(): { difficulty: 1 | 2 | 3; variant: number } {
+    const { lap, minionLevel } = this.run;
+    return { difficulty: minionLevel, variant: lap === 1 && minionLevel === 1 ? 0 : 1 };
   }
 
   // --- El guía de la primera partida ---
