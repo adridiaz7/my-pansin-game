@@ -14,6 +14,7 @@ import {
   fieldOf,
   numeralOf,
   PATH,
+  STICKER,
 } from './cards/cardArt';
 import { dealtAt, turnOf } from './cards/deal';
 
@@ -22,7 +23,7 @@ const CREAM = '#fff6d8';
 const GOLD = 0xf8e7a4;
 const CARD = { width: 190, height: 268, gap: 30, y: 142 };
 const SMALL = { width: 166, height: 268, gap: 20, y: 142 };
-const STICKER = { width: 64, height: 44 };
+const STICKER_WIDTH = 68;
 const SKIP: Rect = { x: GAME_WIDTH / 2 - 110, y: 440, width: 220, height: 56 };
 const MINI = { width: 108, height: 58, gap: 10, y: 456, middle: 424 };
 
@@ -152,22 +153,20 @@ function drawCard(scene: Phaser.Scene, { id, price, blocked = false }: PanelCard
 
   const front = scene.add.container(0, 0, [
     picture(cardFront(scene, id, rect)),
-    shout(left + FACE.inset + 15, top + FACE.seal + 14, numeralOf(id), 15),
+    shout(left + FACE.inset, top + FACE.seal + 13, numeralOf(id), 13).setOrigin(0, 0.5),
     fit(shout(0, top + FACE.name, es.infinite.cards[id].name, 24), width - 8).setRotation(-0.06),
-    inkText(scene, 0, top + FACE.text, effectText(id), 13, width - 30)
+    inkText(scene, 0, top + FACE.text, effectText(id), 12.5, width - 42)
       .setOrigin(0.5, 0)
       .setColor(COLORS.text),
   ]);
   if (price !== undefined) {
-    const sticker = scene.add.graphics();
-    const [x, y] = [width / 2 - 24, height / 2 - 30];
-    sticker.fillStyle(COLORS.ink).fillEllipse(0, 0, STICKER.width + 7, STICKER.height + 7);
-    sticker.fillStyle(blocked ? 0xc9b8a0 : 0xffe14a);
-    sticker.fillEllipse(0, 0, STICKER.width, STICKER.height);
-    sticker.setPosition(x, y).setRotation(0.15);
-    const label = price === 0 ? es.infinite.free : String(price);
-    const tag = signText(scene, x, y, label, 18).setRotation(0.15);
-    front.add([sticker, tag.setColor(blocked ? '#b04a34' : INK_TEXT)]);
+    const free = price === 0;
+    const [x, y] = [width / 2 - 18, height / 2 - 20];
+    const sticker = scene.add.image(x, y, free ? STICKER.free : STICKER.price).setRotation(0.12);
+    sticker.setScale(STICKER_WIDTH / sticker.width);
+    const label = free ? es.infinite.free : String(price);
+    const tag = signText(scene, x, y - (free ? 1 : 4), label, free ? 14 : 21).setRotation(0.12);
+    front.add([sticker, tag.setColor(free ? '#a8231c' : '#f8e7a4')]);
   }
   if (blocked) front.setAlpha(0.6);
 

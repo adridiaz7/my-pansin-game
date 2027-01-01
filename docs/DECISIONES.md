@@ -45,6 +45,10 @@ Detalle en `INFINITO.md`.
 | 2027-01-02 | Cartas y medalla, con sus dibujos de Gemini, en el juego. Las cartas llegan cerradas y se giran una a una; no se puede elegir hasta verlas todas | ✅ |
 | 2027-01-02 | Fiebre del oro lleva un termómetro y Manda narices, una nariz con monóculo (cambio propuesto por Claude; falta que el autor lo vea) | 🟡 |
 | 2027-01-02 | «Desatasco» pasa a llamarse **Sin factura**, para no confundirla con los desatascadores | ✅ |
+| 2027-01-02 | La mano de Mano sospechosa es **alienígena**, en relación con el jefazo final: el rival convertido en amalgama | ✅ |
+| 2027-01-02 | Las cartas gratis llevan una pegatina de oferta que se despega; las fuertes, un sello dorado mordido | 🟡 |
+| 2027-01-02 | El envoltorio de las cartas es una imagen: una sola bolsa plateada que el juego tiñe del color de cada camino, o de dorado | 🟡 |
+| 2027-01-02 | **Por hacer:** las cartas las ofrece **Pansin, sentado en el váter**: la tienda se crea alrededor de eso (ya dicho en `INFINITO.md` §3.5) | ✅ |
 | — | Cuántos sellos hacen falta para volver a casa | ❓ |
 | — | Dónde se compran las cartas fuertes, si el premio del jefe es el sello | ❓ |
 | 2027-01-01 | **Tutorial de Ventosín, como en la historia:** se oscurece la pantalla y se enfoca solo lo nuevo, de una cosa en una. Primero el bocata; el desatascador, unos clientes después. En el juego | ✅ |
@@ -76,6 +80,9 @@ Detalle en `INFINITO.md`.
 | 2027-01-01 | Sea cual sea el microjuego del bocata, el concepto es siempre **Pansin yendo detrás del bocata** | ✅ |
 | 2027-01-01 | Dificultad del microjuego del bocata: **una regla nueva por bocata**, y entre dimensiones solo sube la velocidad. A los tres fallos se pierde. En el gancho, propuesto por Claude: repisas, láseres y palomas | ✅ |
 | 2027-01-01 | El bocata carga a Ventosín porque se lo come Pansin: suelta un pedo y él lo inhala | 🟡 |
+| 2027-01-02 | **Por hacer:** con los tres bocatas conseguidos, no se ofrecen más | ✅ |
+| 2027-01-02 | **Por hacer:** fuera del microjuego del bocata la escena en que se forma el pedo. En su lugar, una animación corta: el bocata vuela a su botón | ✅ |
+| 2027-01-02 | El microjuego del bocata **se cambia** (confirmado); falta decidir por cuál | ❓ |
 | — | Por qué el chorizo tiene el poder de viajar entre dimensiones | ❓ |
 | — | Qué recibe el cliente que pidió el bocata, si se lo come Pansin. En el boceto, propuesto por Claude: está dormido esperando y Pansin se lo roba; al despertar, protesta | ❓ |
 
@@ -92,6 +99,7 @@ Detalle de los jefes en `JEFES_INFINITO.md`. El autor la dio por terminada el 20
 | 2027-01-01 | Su respiración es como una calada, grave y corta. En el juego | ✅ |
 | 2027-01-01 | Esbirros: la tropa con escurridor y rodillo. Su microjuego, **¡Devuélvelos!**, con sartén y trinchera de sacos de harina. En el juego | ✅ |
 | 2027-01-01 | Tras cada esbirro, la sombra del jefe, grande y solo con la forma. En el juego | ✅ |
+| 2027-01-02 | **Por hacer:** quitar de ¡Devuélvelos! el avance del jefe y su frase: se come mucho tiempo y el jefe ya ronda por la cola | ✅ |
 | 2027-01-01 | Su sello es **la Fuerza**: se activa sola cada cinco pedidos servidos y dura toda la partida, también en las demás dimensiones. En el juego | ✅ |
 | 2027-01-02 | La medalla sale de la olla que queda sobre la ceniza, como en el boceto | ✅ |
 | 2027-01-01 | Detalles de la Fuerza, propuestos por Claude: el pedido siguiente se hace solo entero; un harto no suma ni resta; no vale con los soldados, el jefe ni los bocatas de chorizo. En el juego | 🟡 |

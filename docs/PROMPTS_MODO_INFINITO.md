@@ -39,6 +39,9 @@
 | 7.2 | Cartas de Dinero, tres emblemas | `cartas_dinero.jpeg` | Hecha |
 | 7.3 | Cartas de Chapuza, tres emblemas | `cartas_chapuza.jpeg` | Hecha |
 | 7.4 | El cruasán con ojo, para el reverso | `cartas_reverso.jpeg` | Hecha |
+| 7.5 | La mano, alienígena | `cartas_mano.jpeg` | Hecha |
+| 7.6 | Las dos pegatinas del precio | `cartas_pegatinas.jpeg` | Hecha |
+| 7.7 | La bolsa, sin teñir | `cartas_bolsa.jpeg` | Hecha |
 | 8.1 | La medalla del Señor Oscuro | `medalla_fuerza.jpeg` | Hecha |
 
 Con estas veintiséis, la intro está completa, sin nada dibujado por código salvo luces y efectos. Todas son del 2026-12-31.
@@ -711,6 +714,62 @@ colors, cel shading with a few hatching lines, grotesque and funny, never realis
 Warm light from the upper left. Background: completely flat, uniform light grey (#D8D8D8). No
 shadow on the background, no gradient, no texture, no rays, no frame, no text, no letters.
 Square image, 1:1 aspect ratio.
+```
+
+### 7.5 La mano, alienígena
+Guardar como `cartas_mano.jpeg` · chat nuevo · sustituye a la de 7.1: es un trozo del jefazo final
+
+```
+One single emblem, centered, for a card of a 2D comedy video game: the severed-looking but
+harmless cartoon hand of an alien blob monster, bubblegum pink, open palm facing the viewer,
+raised as if saying hello. Six chubby, slightly wobbly fingers spread wide, each ending in a
+round suction cup like a tree frog, thin webbing between them, a few round violet spots and
+softly glowing violet veins on the palm, slimy shine. Instead of a wrist, it ends in three short
+curly pink tentacles. It is also a filthy hand: dirty brown smudges on the palm and fingertips,
+and two little flies. It must still read instantly as an open hand. Compact, about as wide as it
+is tall, very simple and unmistakable silhouette, readable at thumbnail size. Few details, strong
+contrast. Art style: retro comic book illustration, thick dark brown ink outlines, warm slightly
+faded colors, cel shading with a few hatching lines, grotesque and funny, never realistic or
+gory. Warm light from the upper left. Background: completely flat, uniform light grey (#D8D8D8).
+No shadow on the background, no gradient, no texture, no frame, no text, no letters. Square
+image, 1:1 aspect ratio.
+```
+
+### 7.6 Las dos pegatinas del precio
+Guardar como `cartas_pegatinas.jpeg` · chat nuevo · sin letras: el precio lo escribe el juego
+
+```
+Sheet of exactly two separate blank price stickers for the junk food wrappers of a 2D comedy
+video game, side by side. Left: a cheap supermarket promotion sticker, a wide starburst with many
+short rounded points, bright yellow center with a thick red border and a thin cream line between
+them, slightly wrinkled, its lower right corner peeling off and curling up showing the white
+sticky back, one small greasy fingerprint on the border. Right: a luxurious but tacky wax seal
+style price sticker, a wide scalloped golden foil rosette with a dark burgundy center and two
+very short burgundy ribbon tails below, slightly crooked, with one shiny highlight and a small
+bite taken out of its upper left edge. Both are wider than tall, seen from the front, and their
+centers are large, flat, clean and completely empty, because the price will be written there
+later. Few details, strong contrast, readable at very small size. Same size, wide empty space
+between them, nothing cropped or touching the edges. Art style: retro comic book illustration,
+thick dark brown ink outlines, warm slightly faded colors, cel shading. Background: completely
+flat, uniform light grey (#D8D8D8). No shadow on the background, no gradient, no texture,
+absolutely no text, no letters, no numbers, no symbols. Horizontal image, 16:9 aspect ratio.
+```
+
+### 7.7 La bolsa, sin teñir
+Guardar como `cartas_bolsa.jpeg` · chat nuevo · plateada, para que el juego la tiña; el fondo es verde porque en gris no se recortaría
+
+```
+One single sealed, completely blank snack wrapper for a 2D video game, seen exactly from the
+front, perfectly upright and centered, rectangular and portrait, about 5 units wide and 7 units
+tall, filling almost the whole image height. Plain silver white foil, no print at all. The top
+and bottom ends are heat sealed: a narrow flat band with fine vertical crimp lines and a neat
+zigzag cut edge. Straight left and right sides. The bag is slightly puffed up with air: soft
+shiny highlights down the sides, and crisp comic wrinkles and folds that start at both seals and
+at the four corners and fade towards the middle. The center is calmer and smoother. Art style:
+retro comic book illustration, thick dark brown ink outline around the bag, thinner ink lines for
+the wrinkles, cel shading in three or four clear tones of neutral grey and white, no color tint.
+Background: completely flat, uniform bright green (#00C040). No shadow on the background, no
+gradient, no texture, no text, no letters, no logo, no barcode. Portrait image, 3:4 aspect ratio.
 ```
 
 ---
