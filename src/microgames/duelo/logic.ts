@@ -72,7 +72,22 @@ export const MAX_SPEED = 1.25;
 /** Con cuántos cortes parados te quita la barra. La segunda variante, antes. */
 export const VARIANTS = [{ steals: [4, 7] }, { steals: [2, 6] }] as const;
 
-const ENTER_MS = 3_700;
+/**
+ * La entrada, en segundos: sale de las sombras, enciende el porro, se lee su nombre, enciendes la tuya y a pelear.
+ * No se acelera con el ritmo de la partida.
+ */
+export const ENTRY = {
+  emerge: 0.9,
+  breathe: 0.1,
+  red: 2,
+  name: 2.3,
+  /** Desde aquí, un toque salta el nombre. */
+  skippable: 2.9,
+  nameOut: 4.1,
+  blue: 4.2,
+  title: 4.35,
+  end: 5.3,
+};
 const REST_MS = { first: 450, next: 300 };
 /** La finta cambia a esta altura del aviso. */
 const FAKE_SHARE = 0.42;
@@ -293,7 +308,9 @@ export function createDuel(options: DuelOptions): Duel {
     },
     press(at) {
       target = at;
-      if (phase === 'steal' && phaseMs > STEAL.graceMs) {
+      if (phase === 'enter' && phaseMs > ENTRY.skippable * 1_000) {
+        phaseMs = Math.max(phaseMs, ENTRY.nameOut * 1_000);
+      } else if (phase === 'steal' && phaseMs > STEAL.graceMs) {
         const there = stolenAt();
         if (Math.hypot(at.x - there.x, at.y - there.y) > STEAL.reach) return;
         bar = there;
@@ -326,7 +343,7 @@ export function createDuel(options: DuelOptions): Duel {
       stepMs = dtMs * slow;
       phaseMs += stepMs;
       if (phase === 'enter') {
-        if (phaseMs >= ENTER_MS / tempo) go('single');
+        if (phaseMs >= ENTRY.end * 1_000) go('single');
       } else if (phase === 'single' || phase === 'pairs') {
         const ease = 1 - Math.exp((-RANGE.follow * stepMs) / 1_000);
         const x = clamp(target.x, RANGE.left, RANGE.right);

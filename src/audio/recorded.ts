@@ -259,6 +259,20 @@ export const RECORDED = {
       ],
     },
   ]),
+  // Sus pasos al acercarse a oscuras: graves y pesados.
+  'duelo.paso': layered('paso-jefe', 0.9, [
+    {
+      kind: 'knock',
+      durationS: 1.2,
+      gain: 1,
+      hits: [[0, 1]],
+      modes: [
+        [48, 0.5, 1],
+        [82, 0.3, 0.8],
+        [150, 0.09, 0.5],
+      ],
+    },
+  ]),
   // El jefe espacial respira como si le diera una calada al porro: crepita, coge aire y lo suelta, muy grave.
   'duelo.respira': layered('respira-calada', 0.85, [
     ...throughTube(0, 0.85, [460, 1055, 2045], [0.7, 0.8, 0.25], 1.1),

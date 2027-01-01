@@ -19,9 +19,10 @@ interface Snapshot {
   over: boolean;
   commander: string | null;
   commanderBroken: number;
+  dread: number;
   panel: boolean;
-  guide: { form: string; line: string | null; quarrel: boolean };
-  customers: { height: number; patienceRatio: number }[];
+  guide: { form: string; line: string | null; quarrel: boolean; chasing: boolean };
+  customers: { patienceRatio: number }[];
 }
 type Win = {
   __pansin?: {
@@ -69,12 +70,14 @@ test('primera partida: la bronca, el abrazo y el gas, que acaba siendo el botón
   const mute = await play(page, 'puff', { extraMs: 100 });
   expect(mute.guide).toMatchObject({ form: 'puff', line: null });
   await shot(page, '22-gas-mudo');
-  await play(page, 'gasSpeaks', { extraMs: 500 });
+  await play(page, 'gasSmells', { extraMs: 2_000 });
+  await shot(page, '22b-gas-huele');
+  await play(page, 'gasSpeaks', { extraMs: 700 });
   await shot(page, '23-gas-habla');
   const button = await play(page, 'gasButton', { extraMs: 1_200 });
   expect(button.guide.form).toBe('button');
   await shot(page, '24-gas-boton');
-  await play(page, 'plunger');
+  await play(page, 'plunger', { extraMs: 900 });
   await shot(page, '25-desatascador');
   await play(page, 'gasReady', { extraMs: 500 });
   await shot(page, '26-gas-listo');
@@ -104,7 +107,7 @@ test('del primer cliente al tercer esbirro', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('el jefe cae sobre el mostrador, se juega el duelo, y al vencerlo se compra una carta', async ({
+test('el jefe sale de la oscuridad, el duelo empieza solo, y al vencerlo se compra una carta', async ({
   page,
 }) => {
   // El duelo entero, con su final.
@@ -113,10 +116,12 @@ test('el jefe cae sobre el mostrador, se juega el duelo, y al vencerlo se compra
   // Sin un gesto, el navegador no deja sonar la música.
   await page.keyboard.press('Shift');
   await page.mouse.click(640, 700);
-  await play(page, 'bossEnters');
+  await play(page, 'bossEnters', { extraMs: 2_700 });
+  expect(await music(page)).toBeNull();
   await shot(page, '4-jefe-entra');
-  await play(page, 'bossReady', { extraMs: 600 });
-  await shot(page, '5-jefe-espera');
+  // Sin tocar nada.
+  await play(page, 'bossPlaying', { idle: true, extraMs: 300 });
+  await shot(page, '5-jefe-a-oscuras');
   const untouched = await play(page, 'bossPlaying', { extraMs: 4_500 });
   expect(untouched.commanderBroken).toBe(0);
   expect(await music(page)).toBe(DUEL_MUSIC);
@@ -131,6 +136,51 @@ test('el jefe cae sobre el mostrador, se juega el duelo, y al vencerlo se compra
   const state = await play(page, 'overtime');
   expect(state.phase).toBe('service');
   await shot(page, '7b-prorroga');
+  expect(await missingImages(page)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('con los tres desatascadores, el jefe acecha unos clientes antes de llegar', async ({
+  page,
+}) => {
+  const errors = await open(page, 'acecho');
+  const stalked = await play(page, 'stalked', { extraMs: 600 });
+  expect(stalked).toMatchObject({ commander: null, fragments: 3, phase: 'service' });
+  await shot(page, '4b-jefe-acecha');
+  const state = await play(page, 'bossEnters');
+  expect(state.phase).toBe('boss');
+  expect(await missingImages(page)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('al perder el duelo, el jefe vuelve a por ti sin que haya que tocar nada', async ({
+  page,
+}) => {
+  test.slow();
+  const errors = await open(page, 'jefe');
+  const before = await play(page, 'bossPlaying', { idle: true });
+  const again = await play(page, 'bossAgain', { idle: true, extraMs: 600 });
+  expect(again.clog).toBe(before.clog + 1);
+  await shot(page, '5b-jefe-repite');
+  const playing = await play(page, 'bossPlaying', { idle: true });
+  expect(playing.phase).toBe('boss');
+  expect(errors).toEqual([]);
+});
+
+test('en la primera partida, el foco sigue al primer harto y Ventosín explica el váter', async ({
+  page,
+}) => {
+  test.slow();
+  const errors = await open(page, '1');
+  await play(page, 'gasButton', { extraMs: 1_200 });
+  const chased = await play(page, 'chasing', { extraMs: 700 });
+  expect(chased.guide.chasing).toBe(true);
+  await shot(page, '24b-foco-harto');
+  const pretending = await play(page, 'overflow', { extraMs: 600 });
+  expect(pretending.guide.line).toBe('overflow');
+  await shot(page, '24c-vater-de-mentira');
+  const after = await play(page, 'service', { extraMs: 5_000 });
+  expect(after.toilet).toBe(after.clog);
   expect(await missingImages(page)).toBe(0);
   expect(errors).toEqual([]);
 });
@@ -173,12 +223,10 @@ test('romper un fragmento tira de la cadena, y el último harto lo desborda', as
   expect(errors).toEqual([]);
 });
 
-test('quien no atiende a nadie los ve flotar, irse y cerrar la tienda', async ({ page }) => {
+test('quien no atiende a nadie los ve hartarse, irse y cerrar la tienda', async ({ page }) => {
   const errors = await open(page);
-  const { customers } = await play(page, 'service', { idle: true, extraMs: 9_000 });
-  // Al que menos paciencia le queda es el que más alto está.
-  const byPatience = [...customers].sort((a, b) => a.patienceRatio - b.patienceRatio);
-  expect(byPatience[0]!.height).toBeGreaterThan(byPatience.at(-1)!.height);
+  await play(page, 'service', { idle: true, extraMs: 9_000 });
+  await shot(page, '11a-sin-atender');
   const state = await play(page, 'over', { idle: true });
   expect(state.clog).toBe(5);
   expect(state.toilet).toBe(5);

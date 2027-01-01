@@ -1,6 +1,15 @@
 import { createRng, type Rng } from '../../core/rng';
 import type { Point } from '../pointerGame';
-import { LIVES, PARRIES, REACH, shownLine, type Cut, type Duel, type DuelEvent } from './logic';
+import {
+  ENTRY,
+  LIVES,
+  PARRIES,
+  REACH,
+  shownLine,
+  type Cut,
+  type Duel,
+  type DuelEvent,
+} from './logic';
 import { mouthOf, pin, strikeOf, turn, type Aim, type Body, type Stance } from './stance';
 
 /**
@@ -12,7 +21,7 @@ export const FLOOR = 612;
 /** Tu mano: a qué tamaño se dibuja, y de ella a donde empieza la luz. */
 export const HAND = { scale: 0.6, grip: 62 };
 /** La entrada, en segundos: a oscuras respira, prende su porro y luego tu barra. */
-export const ENTRY = { breathe: 0.1, red: 2, blue: 2.6, title: 2.75, end: 3.7 };
+export { ENTRY } from './logic';
 /** La derrota del jefe, en segundos. */
 export const FALL = { pose: 0.55, burn: 1.5, ash: 5 };
 /** Lo que tarda en bajar el tajo. */
@@ -67,14 +76,20 @@ const along = ({ x, y, angle }: Aim, length: number): Point => ({
 export const middleOf = (blade: Blade): Point => along(blade, blade.length / 2);
 export const tipOf = (blade: Blade): Point => along(blade, blade.length);
 
+/** Cuándo se aleja la cámara del primer plano. */
+const PULL_BACK = { from: 1.3, to: 3.5 };
+/** El primer plano con que se abre, a oscuras. La llegada del jefe (`ui/infinite/arrivalTimeline.ts`) acaba justo aquí. */
+export const OPENING = {
+  body: { x: 600, y: FLOOR, scale: 0.92 },
+  camera: { x: 560, y: 190, zoom: 1.9 },
+};
+
 export class Film {
   time = 0;
   readonly body: Body = {
     stance: 'guardia',
     flip: false,
-    x: 600,
-    y: FLOOR,
-    scale: 0.92,
+    ...OPENING.body,
     rotation: 0,
   };
   /** Lo deprisa que va, para la capa. */
@@ -95,7 +110,7 @@ export class Film {
   pot: (Point & { vy: number; rotation: number; spin: number; bounces: number }) | undefined;
   /** Cuánto se ha consumido, de 0 a 1. */
   burnt = 0;
-  camera = { x: 560, y: 190, zoom: 1.9 };
+  camera = { ...OPENING.camera };
   shake = 0;
   /** Segundos desde la última parada y desde el último golpe recibido. */
   sinceParry = 9;
@@ -237,7 +252,10 @@ export class Film {
       angle = landed.line.angle + landed.sweep * kick;
     } else {
       const { stance, flip } = body;
-      this.glide(this.wanted(cut), phase === 'clash' ? 16 : cut ? 11 : 9, dt);
+      // Mientras sale de las sombras no se mueve: es la misma silueta de antes. Después se coloca con la cámara.
+      const emerging = phase === 'enter' && this.phaseS < PULL_BACK.from;
+      const rate = phase === 'clash' ? 16 : cut ? 11 : phase === 'enter' ? 3 : 9;
+      if (!emerging) this.glide(this.wanted(cut), rate, dt);
       // Al cambiar de pose el mango salta: sin esto, el rastro cruzaría la pantalla.
       if (body.stance !== stance || body.flip !== flip) this.trails.red = [];
       // La hoja va siempre con su mango; al cambiar de pose llega una pizca tarde.
@@ -430,11 +448,13 @@ export class Film {
     if (phase === 'clash') to = { x: 610, y: 345, zoom: 1.06 + push * 0.1 };
     else if (phase === 'won' && s < FALL.ash) to = { x: 630, y: 352, zoom: 1.05 };
     else if (phase === 'enter') {
-      const t = ease(s, 1.3, 3.5);
-      to = { x: mix(560, 640, t), y: mix(190, 360, t), zoom: mix(1.9, 1, t) };
+      const t = ease(s, PULL_BACK.from, PULL_BACK.to);
+      const { x, y, zoom } = OPENING.camera;
+      to = { x: mix(x, 640, t), y: mix(y, 360, t), zoom: mix(zoom, 1, t) };
     }
     const rate = phase === 'clash' ? 7 : 3.2;
-    const share = phase === 'enter' ? 1 : 1 - Math.exp(-real * rate);
+    // Al saltarse la entrada, la cámara llega enseguida, pero no da un tirón.
+    const share = 1 - Math.exp(-real * (phase === 'enter' ? 16 : rate));
     for (const key of ['x', 'y', 'zoom'] as const) {
       camera[key] = mix(camera[key], to[key], share);
     }

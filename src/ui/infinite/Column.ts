@@ -4,7 +4,7 @@ import { es } from '../../i18n/es';
 import type { Point, Rect } from '../coords';
 import { SHOUT } from '../fonts';
 import { addText } from '../text';
-import { RELIC, SANDWICH, VENTOSIN_FACE } from './sprites';
+import { paleKey, RELIC, SANDWICH, VENTOSIN_FACE } from './sprites';
 
 /**
  * La columna de la derecha, siempre a la vista, con dos botones que cuentan igual, con dibujo y número: arriba,
@@ -42,8 +42,11 @@ export interface ColumnState {
   /** Ventosín ha salido a hablar. */
   away: boolean;
   /** En la primera partida, cada pareja sale cuando el guía la explica. */
+  showsBocatas: boolean;
   showsFart: boolean;
   showsFragments: boolean;
+  /** El jefe acecha: Ventosín se queda blanco y los desatascadores tiemblan. */
+  scared: boolean;
 }
 
 export class Column {
@@ -56,10 +59,10 @@ export class Column {
   private readonly unclog: Phaser.GameObjects.Text;
   private readonly ring: Phaser.GameObjects.Graphics;
   /** Cuándo ha salido cada pareja, para que entre con un salto. */
-  private readonly born = { fart: -Infinity, fragments: -Infinity };
+  private readonly born = { fart: -Infinity, bocatas: -Infinity, fragments: -Infinity };
   /** Lo que ya está puesto al empezar no salta. */
   private first = true;
-  private readonly shown = { fart: false, fragments: false };
+  private readonly shown = { fart: false, bocatas: false, fragments: false };
 
   constructor(scene: Phaser.Scene, depth: number) {
     // El brillo del váter va por detrás de él.
@@ -86,10 +89,11 @@ export class Column {
 
   update(state: ColumnState, timeMs: number): void {
     const { fragments, canBreak, clog, bocatas, needed, charged, held, away } = state;
-    const { showsFart, showsFragments } = state;
+    const { showsBocatas, showsFart, showsFragments, scared } = state;
+    const popBocatas = this.pop('bocatas', showsBocatas, timeMs);
     const popFart = this.pop('fart', showsFart, timeMs);
     const popRelic = this.pop('fragments', showsFragments, timeMs);
-    for (const part of [this.sandwich, this.sandwichCount]) part.setVisible(showsFart);
+    for (const part of [this.sandwich, this.sandwichCount]) part.setVisible(showsBocatas);
     for (const part of [this.relic, this.relicCount]) part.setVisible(showsFragments);
     this.face.setVisible(showsFart && !away);
     const count = (text: Phaser.GameObjects.Text, have: number, all: number) =>
@@ -98,12 +102,14 @@ export class Column {
     count(this.relicCount, fragments, INFINITE.fragments);
     this.sandwich
       .setAlpha(bocatas > 0 ? 1 : 0.5)
-      .setScale((SANDWICHES.width / this.sandwich.width) * popFart);
+      .setScale((SANDWICHES.width / this.sandwich.width) * popBocatas);
     // Se mece cuando se puede gastar: es lo que invita a tocarlo.
     this.relic
       .setAlpha(fragments > 0 ? 1 : 0.4)
       .setDisplaySize(RELICS.width * popRelic, RELICS.height * popRelic)
-      .setRotation(canBreak ? Math.sin(timeMs / 260) * 0.12 : 0);
+      .setRotation(
+        scared ? Math.sin(timeMs / 21) * 0.06 : canBreak ? Math.sin(timeMs / 260) * 0.12 : 0,
+      );
 
     const g = this.g.clear();
     const useful = showsFragments && canBreak && clog > 0;
@@ -114,13 +120,22 @@ export class Column {
     if (!showsFart) return;
     if (charged) glow(g, VENTOSIN_HOME, 68, 0xd6f04e, 0.045 + 0.012 * Math.sin(timeMs / 130));
     // Al apretar tiembla cada vez más; cargado, nunca se está quieto.
-    const shake = (charged ? 1 : 0) * Math.sin(timeMs / 24) + held * 4 * Math.sin(timeMs / 18);
+    const shake =
+      (charged || scared ? 1 : 0) * Math.sin(timeMs / 24) + held * 4 * Math.sin(timeMs / 18);
     const face = charged ? 'bursting' : bocatas > 0 ? 'awake' : 'dozing';
     const pulse = popFart * (charged ? 1 + 0.03 * Math.sin(timeMs / 130) : 1);
     this.face
-      .setTexture(VENTOSIN_FACE[face])
+      .setTexture(scared ? paleKey(face) : VENTOSIN_FACE[face])
       .setX(MIDDLE + shake)
       .setScale(FACE.scale * pulse * (1 + held * 0.18));
+    if (scared && !away) {
+      const t = (timeMs / 770) % 1;
+      this.ring
+        .fillStyle(COLORS.sweat, 1 - t)
+        .fillEllipse(MIDDLE + 38, FACE.y - 8 + t * 38, 7, 11)
+        .lineStyle(2, COLORS.ink, 1 - t)
+        .strokeEllipse(MIDDLE + 38, FACE.y - 8 + t * 38, 7, 11);
+    }
     if (held > 0) {
       this.ring
         .lineStyle(8, COLORS.ink)
@@ -133,7 +148,7 @@ export class Column {
   }
 
   /** El tamaño de una pareja recién salida: crece de golpe y se asienta. */
-  private pop(pair: 'fart' | 'fragments', visible: boolean, timeMs: number): number {
+  private pop(pair: 'fart' | 'bocatas' | 'fragments', visible: boolean, timeMs: number): number {
     if (visible && !this.shown[pair]) this.born[pair] = this.first ? -Infinity : timeMs;
     this.shown[pair] = visible;
     if (pair === 'fragments') this.first = false;

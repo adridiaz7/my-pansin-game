@@ -740,13 +740,13 @@ export const es = {
     duelo: { name: 'Duelo a barrazos', instruction: '¡EN GUARDIA!' },
     devolver: { name: 'Ni una', instruction: '¡ALTO AHÍ!' },
     estrujar: { name: 'El abrazo de Eloise', instruction: '¡ESTRUJA!' },
+    gancho: { name: 'Pansin gancho', instruction: '¡A POR ÉL!' },
   },
   /** El modo infinito (prototipo). Frases provisionales. */
   infinite: {
     dimension: (lap: number) => (lap === 1 ? 'SIN GRAVEDAD' : `SIN GRAVEDAD, VUELTA ${lap}`),
     where: (lap: number) => `Dimensión ${lap}`,
-    entryText:
-      'Cuanta menos paciencia les queda, más alto flotan. Cuela a uno y bajará de un tirón.\nElige una carta gratis.',
+    entryText: 'Elige una carta gratis.',
     prizeTitle: 'JEFE VENCIDO',
     prizeText: (money: string) =>
       `Entre la ceniza hay cartas. Cuestan lo suyo. Tienes ${money} monedas.`,
@@ -759,12 +759,10 @@ export const es = {
     charged: '¡PEDO LISTO!',
     fragment: (count: number) => `¡DESATASCADOR ${count} DE 3!`,
     minionBack: 'El esbirro volverá',
-    pulled: '¡Abajo!',
     pressure: '¡Esto se complica!',
     overtime: 'PRÓRROGA\n¡COBRAS MÁS!',
-    bossComes: '¡EL PIRATA OSCURO!',
-    bossTap: '¡A VER SI PUEDES CONMIGO!\n(toca para empezar)',
-    bossRetry: '¿OTRA VEZ?\n(toca para repetir)',
+    /** La cola, cuando llega el jefe. */
+    bossComes: '¡CORRED!',
     prrrf: '¡PRRRF!',
     plop: '¡PLOP!',
     flush: '¡FLUSSSH!',
@@ -773,25 +771,34 @@ export const es = {
     overText: (run: { laps: number; bosses: number; served: number; earned: string }) =>
       `Dimensión ${run.laps}\nJefes vencidos: ${run.bosses}\nClientes servidos: ${run.served}\nDinero ganado: ${run.earned}`,
     again: 'Toca para volver a empezar',
-    /** El guía de la primera partida. Frases provisionales: las pone el autor. */
+    /** El guía de la primera partida. Textos definitivos del autor (2027-01-01). */
     guide: {
-      scold: '¿¡Se puede saber qué has comido!?',
-      excuse: 'Unos dulcecitos de nada...',
-      squeeze: '¡Echa ahora mismo lo que te quede dentro!',
-      whatsThat: '¿Y eso?',
-      notMine: 'Eso... no es mío.',
-      halt: '¡Quieto todo el mundo! ¿Eso lleva chorizo?',
-      comeFrom: 'De ahí vengo yo. Dáselo, corre.',
-      moreLeft: (left: number) =>
-        left === 1
-          ? 'Uno más como ese, y os saco de aquí.'
-          : `${left === 2 ? 'Dos' : left} más como ese, y os saco de aquí.`,
-      toilet: 'Cada cliente harto acaba ahí dentro. Con cinco, rebosa.',
-      plunger: '¡Un desatascador cósmico! Hay quien mata por uno.',
-      plungerUse:
-        'Quítales tres, y el jefe vendrá a por ti. Y si te ahogas, gasta uno: desatasca lo que sea.',
-      ready: '¡Estoy a punto! Mantenme pulsado y nos vamos.',
+      scold:
+        '¡Rayos y retruécanos, Pansin! ¿Por qué ingeriste tales agasajos a todas luces adulterados?',
+      excuse: 'Yo qué sé... tenían buena pinta. Ese verde radiactivo me hacía ojitos.',
+      where: '¿Dónde diantres nos hallamos? Has vuelto a quebrar el tejido de la realidad...',
+      squeeze: '¡Por los dioses, desata tu furia gaseosa de nuevo y devuélvenos a nuestro hogar!',
+      misfire: '¿Un gatillazo?',
+      tooPretty: 'Es que eres tan bonita...',
+      halt: '¡QUIETO AHÍ, MOZALBETE!',
+      chorizo: '¿Eso lleva CHORIZO?',
+      goGet: '¡YIHAAA! Eso es. ¡VAMOS, CÓGELO!',
+      loaded: '¡YAAHOW! Ese iba cargado. Con dos más como ese os puedo llevar a casa.',
+      trustMe: 'Confiad en mí, no os queda otra. ¡JE!',
+      name: 'Por cierto, me llamo Ventosín. Seré vuestro pedo guía en esta aventura.',
+      turned: 'Vaya, chaval, parece que lo has hecho tan mal que se ha convertido en mierda.',
+      ifFive: 'Y si entran cinco...',
+      overflow: '...rebosa. Y os vais a la mierda. Literalmente.',
+      plunger:
+        '¡ALBRICIAS! ¡Un desatascador cósmico! Hay tres repartidos por aquí. Y tienen dueño, chaval.',
+      getThree: 'Consigue los tres y verás qué pasa.',
+      useIt: '¿Mucha mierda? Úsalo. Toca el váter.',
+      clean: 'Bien limpito. Pero has perdido uno. Te sugiero que te quedes y encuentres otro.',
+      ready: '¡Estoy a punto! Si te agobias, mantén pulsado y nos vamos.',
     },
+    /** Lo que hace la nube al oler el primer bocata, y el que se harta cuando lo va a explicar. */
+    smells: { what: '¿?', sniff: '¡SNIF!' },
+    fedUp: '¡ME HE HARTADO!',
     paths: { calma: 'CALMA', dinero: 'DINERO', chapuza: 'CHAPUZA' },
     cards: {
       mano: {
@@ -846,6 +853,8 @@ export const es = {
   },
   /** El duelo a barrazos, del jefe espacial. Frases provisionales. */
   duelo: {
+    /** Cómo se llama el jefe. Provisional, del autor. */
+    name: 'EL SEÑOR OSCURO DE LA WEED',
     title: '¡DUELO A BARRAZOS!',
     hint: 'Pon tu láser donde brilla la línea',
     stolen: '¡TE LO QUITA!',
@@ -875,6 +884,24 @@ export const es = {
       hits === 0
         ? `${shots} disparos. Ni una.`
         : `${shots} disparos. ${hits === 1 ? 'Uno' : 'Dos'}, de chiripa.`,
+  },
+  /** «Pansin gancho», el del bocata de chorizo. Lo que va por bocata, del primero al tercero. Provisionales. */
+  gancho: {
+    orders: { 1: '¡BAJA SIN TOCAR NADA!', 2: '¡FRENA A TIEMPO!', 3: '¡CUIDADO CON LAS PALOMAS!' },
+    hints: {
+      1: 'Mantén pulsado para bajar. Muévete a los lados',
+      2: 'Suelta para frenar, y pasa cuando se apaguen',
+      3: 'Se cruzan. Déjalas pasar',
+    },
+    shouts: {
+      bump: '¡CLONC!',
+      burn: '¡QUE QUEMA!',
+      pigeon: '¡CURRUCÚ!',
+      bite: '¡ÑAM!',
+      robbed: '¿¡Y MI BOCATA!?',
+    },
+    full: { 1: '¡QUÉ RICO!', 2: '¡MÁS!', 3: '¡QUE REVIENTO!' },
+    lost: { time: 'SE HA DESPERTADO LA MONJA', alarm: '¡ALARMA!' },
   },
   /** «¡Estruja!», el abrazo de Eloise. */
   estrujar: {

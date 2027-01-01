@@ -1,15 +1,9 @@
 import type * as Phaser from 'phaser';
 import type { GuideForm } from '../../core/infinite/guide';
 import { GAS_BOX, PUFFS } from './gasArt';
+import type { Spot } from './gasPath';
 import { VENTOSIN, type VentosinPose } from './sprites';
 import { poseAt } from './VentosinView';
-
-export interface Spot {
-  x: number;
-  y: number;
-  /** Su alto, en píxeles. */
-  size: number;
-}
 
 /** Lo que tarda en acercarse a donde va, y en meterse en la columna. */
 const EASE_MS = 380;
@@ -54,12 +48,15 @@ export class GasView {
       pose,
       talking,
       startled,
+      hurried = false,
     }: {
       form: GuideForm;
       target: Spot;
       pose: VentosinPose;
       talking: boolean;
       startled: boolean;
+      /** Va como una bala: sigue su camino casi sin retraso. */
+      hurried?: boolean;
     },
   ): void {
     const { dive } = this;
@@ -75,7 +72,7 @@ export class GasView {
       };
       turn = share * Math.PI * 2;
     } else {
-      const step = 1 - Math.exp(-gameMs / EASE_MS);
+      const step = 1 - Math.exp(-gameMs / (hurried ? EASE_MS / 5 : EASE_MS));
       this.now = {
         x: this.now.x + (target.x - this.now.x) * step,
         y: this.now.y + (target.y - this.now.y) * step,

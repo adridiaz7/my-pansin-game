@@ -1,7 +1,7 @@
 # ¡Estruja! (el abrazo de Eloise)
 
 El primero del **modo infinito**, solo en la primera partida: Eloise le aprieta la barriga a Pansin para que eche lo
-que lleva dentro, y del último apretón sale el gas que hace de guía. Enseña, sin decirlo, a mantener pulsado, que es
+que lleva dentro, y del último apretón se escapa una nube que, más tarde, resultará ser el guía. Enseña, sin decirlo, a mantener pulsado, que es
 como se suelta luego el pedo dimensional.
 
 **Para jugarlo:** `?microgame=estrujar&difficulty=1`, 2 o 3.

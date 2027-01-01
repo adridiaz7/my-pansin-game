@@ -613,6 +613,8 @@ export const INFINITE = {
   fragments: 3,
   /** Clientes normales que hay que servir entre un esbirro y otro. */
   customersPerMinion: 7,
+  /** Con los tres desatascadores, clientes que aún pasan antes de que llegue el jefe: al azar, para no saber cuándo. */
+  bossWait: { min: 2, max: 4 },
   bossReward: 50,
   /**
    * El váter: cada cliente harto cae dentro y, al llegar a `max`, se desborda y se acaba la partida. Los demás
@@ -621,8 +623,6 @@ export const INFINITE = {
   clog: { max: 5, boss: 1, flush: 5, afterFart: 1 },
   /** En la prórroga se cobra más: es el motivo para quedarse. */
   overtimePay: 1.5,
-  /** Paciencia que recupera quien se baja de un tirón. */
-  pullCalm: 0.3,
   /**
    * Las cartas. Los tiempos son los de su animación (`ui/infinite/cards`): hasta que llega la palmada, lo que el
    * tragado pasa fuera, lo que tardan en caer las monedas...

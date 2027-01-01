@@ -21,6 +21,7 @@ import {
 const FLOOR_Y = 536;
 const JUMP = 0.35;
 const SHOUT_Y = 370;
+const LAMPS_Y = 431;
 
 export interface ToiletSounds {
   transform(): void;
@@ -40,6 +41,9 @@ export class ToiletView {
   private floodMs: number | undefined;
   /** Los que se han pescado sin que hubieran caído todavía. */
   private owed = 0;
+  /** Los que enseña de mentira el guía. */
+  private fake: number | null = null;
+  private readonly lamps: Phaser.GameObjects.Graphics;
   private readonly image: Phaser.GameObjects.Image;
   private readonly shout: Phaser.GameObjects.Text;
   private readonly tide: Phaser.GameObjects.Graphics;
@@ -64,6 +68,7 @@ export class ToiletView {
     })
       .setOrigin(0.5)
       .setDepth(depth.column + 3);
+    this.lamps = scene.add.graphics().setDepth(depth.column + 2);
     this.tide = scene.add.graphics().setDepth(depth.tide);
   }
 
@@ -75,6 +80,21 @@ export class ToiletView {
   /** Hay alguien por el aire. */
   get flying(): boolean {
     return this.turds.some(({ ms }) => ms >= 0);
+  }
+
+  /** Por dónde va el primero de los que están de camino. */
+  get chased(): Point | null {
+    const [turd] = this.turds;
+    if (!turd) return null;
+    return turd.ms < 0 ? turd.from : { x: turd.image.x, y: turd.image.y };
+  }
+
+  /** Se llena de mentira, con una luz por cada uno que cabe; `null`, vuelve a la verdad. */
+  pretend(inside: number | null): boolean {
+    const more = inside !== null && inside > (this.fake ?? inside);
+    this.fake = inside;
+    if (more) this.splashMs = 0;
+    return more;
   }
 
   /** Ya no queda nadie por caer ni nada moviéndose. */
@@ -131,14 +151,26 @@ export class ToiletView {
     }
 
     const { x, y } = splashScale(this.splashMs);
-    const brim = this.inside >= INFINITE.clog.max - 1;
+    const inside = this.fake ?? this.inside;
+    const brim = inside >= INFINITE.clog.max - 1;
     const shake = this.flushing ? 0.12 : this.floodMs !== undefined ? 0.16 : brim ? 0.04 : 0;
     this.image
-      .setTexture(toiletKey(this.inside))
+      .setTexture(toiletKey(inside))
       .setDisplaySize(TOILET.width * (1 + (x - 1) * JUMP), TOILET.height * (1 + (y - 1) * JUMP))
       .setRotation(Math.sin(this.timeMs / 24) * shake);
     this.shout.setAlpha(Math.min(1, this.shoutMs / 250)).setVisible(this.shoutMs > 0);
+    this.drawLamps();
     this.drawTide(dtMs);
+  }
+
+  private drawLamps(): void {
+    const g = this.lamps.clear();
+    if (this.fake === null) return;
+    for (let i = 0; i < INFINITE.clog.max; i++) {
+      const x = BOWL.x + (i - (INFINITE.clog.max - 1) / 2) * 19;
+      g.fillStyle(COLORS.ink).fillCircle(x, LAMPS_Y, 8);
+      g.fillStyle(i < this.fake ? 0xff5a48 : 0x3a3550).fillCircle(x, LAMPS_Y, 5.5);
+    }
   }
 
   private moveTurds(dtMs: number): void {

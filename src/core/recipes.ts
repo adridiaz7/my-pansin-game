@@ -36,7 +36,8 @@ export type RecipeStep =
   | 'bombardeo'
   | 'duelo'
   | 'devolver'
-  | 'estrujar';
+  | 'estrujar'
+  | 'gancho';
 
 /** Pasos de cada producto, en orden. */
 export const RECIPES: Readonly<Record<ProductId, readonly RecipeStep[]>> = {
@@ -48,7 +49,7 @@ export const RECIPES: Readonly<Record<ProductId, readonly RecipeStep[]>> = {
   cafe: ['servir'],
   caja_rosquillas: ['espolvorear', 'empaquetar'],
   brocheta: ['ensartar'],
-  bocata: ['cortar'],
+  bocata: ['gancho'],
   flotantes: ['cazar'],
   bombardeo: ['bombardeo'],
   duelo: ['duelo'],

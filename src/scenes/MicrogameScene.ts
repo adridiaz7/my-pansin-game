@@ -161,7 +161,9 @@ export class MicrogameScene extends Phaser.Scene {
       },
     )
       .setOrigin(0.5)
-      .setDepth(LABEL_DEPTH);
+      .setDepth(LABEL_DEPTH)
+      // Sin presentación no hay cartel, ni un fotograma.
+      .setVisible(this.launch.introMs !== 0);
 
     this.inputManager.setActionButtonDeclared(definition.usesActionButton);
     this.scopedInput = createScopedInput(this.inputManager, area, view);

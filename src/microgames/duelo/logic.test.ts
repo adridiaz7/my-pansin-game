@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../core/rng';
 import {
+  ENTRY,
+  MAX_SPEED,
   CLOSE,
   createDuel,
   distance,
@@ -41,6 +43,34 @@ function good(duel: Duel): () => void {
     if (duel.phase === 'clash' && steps++ % 9 === 0) duel.press({ x: 560, y: 400 });
   };
 }
+
+describe('la entrada del duelo', () => {
+  const MIDDLE = { x: 560, y: 400 };
+  it('da tiempo a leer el nombre del jefe antes de pelear, vaya al ritmo que vaya', () => {
+    for (const speed of [1, MAX_SPEED]) {
+      const duel = make({ speed });
+      let ms = 0;
+      until(
+        duel,
+        () => duel.phase === 'single',
+        () => (ms += STEP_MS),
+      );
+      expect(ENTRY.nameOut - ENTRY.name).toBeGreaterThan(1.5);
+      expect(ms).toBeGreaterThanOrEqual(ENTRY.end * 1_000);
+    }
+  });
+
+  it('un toque salta el nombre, pero no antes de que se haya visto', () => {
+    const duel = make();
+    until(duel, () => duel.phaseMs > ENTRY.red * 1_000);
+    duel.press(MIDDLE);
+    expect(duel.phaseMs).toBeLessThan(ENTRY.name * 1_000);
+    until(duel, () => duel.phaseMs > ENTRY.skippable * 1_000);
+    duel.press(MIDDLE);
+    expect(duel.phaseMs).toBe(ENTRY.nameOut * 1_000);
+    expect(duel.phase).toBe('enter');
+  });
+});
 
 describe('el duelo a barrazos', () => {
   it('la distancia se mide a la línea, no a su principio', () => {

@@ -1,9 +1,9 @@
 import { es } from '../../i18n/es';
 import type { MicrogameDefinition, MicrogameResult } from '../types';
 import { DUEL_FIGHT, type DuelFight } from './events';
-import { ENTRY } from './film';
 import {
   createDuel,
+  ENTRY,
   MAX_SPEED,
   PARRIES,
   pointOn,

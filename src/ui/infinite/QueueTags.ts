@@ -1,42 +1,62 @@
 import * as Phaser from 'phaser';
-import { COLORS, COUNTER_TOP } from '../../config';
+import bowlUrl from '../../../assets/sprites/infinito_pecera.webp';
+import { COUNTER_TOP } from '../../config';
 import type { Customer } from '../../core/shop';
 import type { Actor } from '../shop/queueModel';
+import { CLIENT_SPRITE } from '../client/clientArt';
+import { BOWL_ART, BOWLS } from './fishbowl';
 import { drawOrderBubble } from './orderBubbles';
 
 const TAG = { width: 66, height: 54, dx: -56, y: 5, icon: 0.66 };
-const RING = { width: 104, height: 20 };
+const BOWL = 'infinito_pecera';
+/** El vaho: cubre la bola por dentro y se nota más donde está la boca. */
+const FOG = { key: 'infinito_vaho', size: 250, easeMs: 240 };
 
 /**
- * Lo que acompaña a cada uno de la cola: el flotador que lo sostiene y, si pide un bocata o es un esbirro, la marca
+ * Lo que acompaña a cada uno de la cola: la pecera de astronauta y, si pide un bocata o es un esbirro, la marca
  * que lo dice de un vistazo. El atendido ya tiene su bocadillo.
  */
 export class QueueTags {
-  private readonly rings: Phaser.GameObjects.Graphics;
+  private readonly bowls = new Map<
+    number,
+    { glass: Phaser.GameObjects.Image; fog: Phaser.GameObjects.Image }
+  >();
   private readonly tags = new Map<number, Phaser.GameObjects.Container>();
 
   constructor(
     private readonly scene: Phaser.Scene,
-    ringDepth: number,
+    private readonly bowlDepth: number,
     private readonly tagDepth: number,
   ) {
-    this.rings = scene.add.graphics().setDepth(ringDepth);
+    if (scene.textures.exists(FOG.key)) return;
+    const { key, size } = FOG;
+    const texture = scene.textures.createCanvas(key, size, size)!;
+    const c = texture.context;
+    const middle = size / 2;
+    c.arc(middle, middle, middle - 7, 0, Math.PI * 2);
+    c.clip();
+    const mist = c.createRadialGradient(middle, middle * 1.25, 8, middle, middle, middle);
+    mist.addColorStop(0, 'rgba(228,241,248,1)');
+    mist.addColorStop(0.7, 'rgba(214,232,244,.84)');
+    mist.addColorStop(1, 'rgba(200,222,238,.4)');
+    c.fillStyle = mist;
+    c.fillRect(0, 0, size, size);
+    texture.refresh();
+  }
+
+  static load(scene: Phaser.Scene): void {
+    scene.load.image(BOWL, bowlUrl);
   }
 
   update(
-    actors: readonly (Actor & { rise: number })[],
+    actors: readonly Actor[],
     customers: ReadonlyMap<number, Customer>,
     hidden: boolean,
+    /** Lo empañada que está la pecera de quien esté en esa `x`. */
+    fogAt: (x: number) => number,
+    dtMs: number,
   ): void {
-    const g = this.rings.clear();
-    for (const { x, rise, swayX } of actors) {
-      const y = COUNTER_TOP.normal - rise;
-      g.fillStyle(COLORS.ink).fillEllipse(x + swayX, y, RING.width + 6, RING.height + 6);
-      g.fillStyle(0xd86a4a).fillEllipse(x + swayX, y, RING.width, RING.height);
-      g.fillStyle(COLORS.flour);
-      for (const side of [-1, 0, 1]) g.fillEllipse(x + swayX + side * 34, y, 14, RING.height - 3);
-    }
-
+    this.drawBowls(actors, fogAt, dtMs);
     const [attended] = customers.values();
     const wanted = new Map(
       actors.flatMap((actor) => {
@@ -64,6 +84,36 @@ export class QueueTags {
         this.tags.set(id, tag);
       }
       tag.setX(x + TAG.dx);
+    }
+  }
+
+  /** Cada uno con la suya a la medida de su cabeza; se mueve y se hunde con él. */
+  private drawBowls(actors: readonly Actor[], fogAt: (x: number) => number, dtMs: number): void {
+    const present = new Set(actors.map(({ id }) => id));
+    for (const [id, bowl] of this.bowls) {
+      if (present.has(id)) continue;
+      bowl.glass.destroy();
+      bowl.fog.destroy();
+      this.bowls.delete(id);
+    }
+    for (const { id, type, x, swayX, drop } of actors) {
+      const head = BOWLS[type];
+      if (!head) continue;
+      let bowl = this.bowls.get(id);
+      if (!bowl) {
+        const fog = this.scene.add.image(0, 0, FOG.key).setDepth(this.bowlDepth).setAlpha(0);
+        const glass = this.scene.add.image(0, 0, BOWL).setDepth(this.bowlDepth);
+        glass.setOrigin(BOWL_ART.x / glass.width, BOWL_ART.y / glass.height);
+        // Las medidas de la cabeza son del dibujo del cliente, que va al doble.
+        for (const part of [fog, glass]) part.setScale(head.radius / 2 / BOWL_ART.radius);
+        bowl = { glass, fog };
+        this.bowls.set(id, bowl);
+      }
+      const left = x - CLIENT_SPRITE.width / 2 + swayX;
+      const top = COUNTER_TOP.normal - CLIENT_SPRITE.height * (1 - drop);
+      const { glass, fog } = bowl;
+      for (const part of [fog, glass]) part.setPosition(left + head.x / 2, top + head.y / 2);
+      fog.setAlpha(fog.alpha + (fogAt(x) - fog.alpha) * (1 - Math.exp(-dtMs / FOG.easeMs)));
     }
   }
 }

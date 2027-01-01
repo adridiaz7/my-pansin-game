@@ -120,11 +120,15 @@ if (dayParams.anoche) {
   const alone = STORY_STEPS.filter(({ id }) => id === 'toca' || id === 'anoche');
   game.registry.set('storySteps', alone);
 }
-// El prototipo del modo infinito: `?infinito=1` es la primera partida, con el guía; `directo` se lo salta; `jefe` empieza ante el miniboss; `pedo`, con el pedo listo,
+// El prototipo del modo infinito: `?infinito=1` es la primera partida, con el guía; `directo` se lo salta; `jefe` empieza ante el miniboss; `acecho`, unos clientes antes de que llegue; `pedo`, con el pedo listo,
 // y `vater`, con el váter a punto de desbordarse y dos fragmentos.
 const infinite = import.meta.env.DEV ? params.get('infinito') : null;
 game.registry.set('infiniteStart', {
-  ...(infinite === 'jefe' && { fragments: INFINITE.fragments, money: INFINITE.cardPrice }),
+  ...((infinite === 'jefe' || infinite === 'acecho') && {
+    fragments: INFINITE.fragments,
+    money: INFINITE.cardPrice,
+    stalked: infinite === 'acecho',
+  }),
   ...(infinite === 'vater' && { fragments: 2, clog: INFINITE.clog.max - 1 }),
   ...((infinite === 'jefe' || infinite === 'pedo') && { bocatas: INFINITE.bocatas }),
   // Para probar cartas en una partida avanzada: `&cartas=mano,buche&dimension=4`.

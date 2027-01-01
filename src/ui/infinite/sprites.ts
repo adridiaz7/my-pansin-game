@@ -63,3 +63,18 @@ export function loadCommonArt(scene: Phaser.Scene): void {
 
 export const sourceOf = (scene: Phaser.Scene, key: string) =>
   scene.textures.get(key).getSourceImage() as HTMLImageElement;
+
+/** Su cara en el botón, blanca del susto. */
+export const paleKey = (face: keyof typeof VENTOSIN_FACE): string =>
+  `${VENTOSIN_FACE[face]}_palido`;
+export function bakePaleFaces(scene: Phaser.Scene): void {
+  for (const face of Object.keys(VENTOSIN_FACE) as (keyof typeof VENTOSIN_FACE)[]) {
+    const key = paleKey(face);
+    if (scene.textures.exists(key)) continue;
+    const source = sourceOf(scene, VENTOSIN_FACE[face]);
+    const texture = scene.textures.createCanvas(key, source.width, source.height)!;
+    texture.context.filter = 'saturate(.18) brightness(1.4)';
+    texture.context.drawImage(source, 0, 0);
+    texture.refresh();
+  }
+}

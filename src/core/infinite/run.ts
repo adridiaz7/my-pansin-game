@@ -7,7 +7,7 @@ import type { ClientTypeId } from '../clients';
 import { sale } from '../economy';
 import { createEventBus, type EventBus } from '../events';
 import type { ProductId } from '../recipes';
-import { createRng } from '../rng';
+import { createRng, randomInt } from '../rng';
 import { createShop, type Shop, type ShopEvents } from '../shop';
 import { createDimensionArrivals } from './arrivals';
 import { createCardRules, type CardEvents, type CardRules } from './cardRules';
@@ -31,6 +31,8 @@ export interface InfiniteRunOptions {
   /** Para probar: con qué se empieza ya hecho. */
   start?: {
     fragments?: number;
+    /** Con los tres fragmentos, el jefe aún tarda; si no, entra ya. */
+    stalked?: boolean;
     bocatas?: number;
     money?: number;
     clog?: number;
@@ -53,13 +55,19 @@ export interface InfiniteRun {
   readonly clog: number;
   readonly bocatas: number;
   readonly bocatasNeeded: number;
+  /** El bocata que toca, del 1 al 3: cada uno es más difícil. Con el pedo ya cargado, sigue en el último. */
+  readonly bocataLevel: MinionLevel;
   /** El pedo está listo. */
   readonly charged: boolean;
   readonly fragments: number;
   /** El nivel del próximo esbirro. */
   readonly minionLevel: MinionLevel;
-  /** Ya están los tres fragmentos: el miniboss puede entrar. */
+  /** Ya están los tres fragmentos y se le ha acabado la paciencia: el miniboss puede entrar. */
   readonly bossReady: boolean;
+  /** Ya están los tres fragmentos: el miniboss acecha. */
+  readonly stalked: boolean;
+  /** Lo cerca que está el miniboss, de 0 a 1: sube con cada cliente que se va, servido o no. */
+  readonly dread: number;
   /** Tras vencer al miniboss. */
   readonly overtime: boolean;
   /** Cuánto aprieta la dimensión: sube con el tiempo que se pasa en ella. */
@@ -81,9 +89,7 @@ export interface InfiniteRun {
   skipCard(): void;
   advance(dtMs: number): void;
   resolveStep(attemptId: number, success: boolean): boolean;
-  /** Baja de un tirón a alguien de la cola; solo una vez a cada uno. */
-  pullDown(customerId: number): boolean;
-  /** Se puede romper un fragmento: hay alguno, y aún no están los tres. */
+  /** Se puede romper un fragmento: hay alguno, y el miniboss aún no ha llegado. */
   readonly canBreak: boolean;
   /** Lo gasta: tira de la cadena y calma a toda la cola, pero vuelve a faltar para el miniboss. */
   breakFragment(): boolean;
@@ -118,12 +124,25 @@ export function createInfiniteRun({
   let sinceMinion = 0;
   /** Hay uno en la cola, o ya se ha ido pero la tienda aún no lo ha contado. */
   let minionOut = false;
-  let pulled = new Set<number>();
+  /** Los clientes que tarda en venir el jefe con los tres fragmentos, y los que quedan. */
+  let stalk = { total: 0, left: 0 };
+  let stalks = 0;
 
   const pressure = () => Math.floor(elapsedMs / INFINITE.pressure.everyMs);
   /** Lo que queda de algo que baja un poco con cada nivel de presión y con cada dimensión. */
   const shrink = ({ perLevel, perLap, min }: { perLevel: number; perLap: number; min: number }) =>
     Math.max(min, perLevel ** pressure() * perLap ** (lap - 1));
+
+  const startStalk = () => {
+    const { min, max } = INFINITE.bossWait;
+    const total = randomInt(createRng(`${seed}/acecho-${++stalks}`), min, max);
+    stalk = { total, left: total };
+  };
+  if (start.stalked) startStalk();
+  /** Se ha ido un cliente normal, contento o no. */
+  const closer = () => {
+    if (fragments >= INFINITE.fragments) stalk.left = Math.max(0, stalk.left - 1);
+  };
 
   const earn = (amount: number) => {
     const total = Math.round(amount * (overtime ? INFINITE.overtimePay : 1));
@@ -146,7 +165,6 @@ export function createInfiniteRun({
 
   const openShop = () => {
     phase = 'service';
-    pulled = new Set();
     minionOut = false;
     bus = createEventBus<ShopEvents>();
     const id = `${seed}/tienda-${++openings}`;
@@ -207,7 +225,11 @@ export function createInfiniteRun({
           fragments++;
           sinceMinion = 0;
           minionOut = false;
-        } else sinceMinion++;
+          if (fragments === INFINITE.fragments) startStalk();
+        } else {
+          sinceMinion++;
+          closer();
+        }
       }),
     );
     bus.on(
@@ -223,6 +245,7 @@ export function createInfiniteRun({
         });
         served++;
         sinceMinion++;
+        closer();
         earn(price * INFINITE.cards.llevar.pay * played.served(customer));
       }),
     );
@@ -241,7 +264,7 @@ export function createInfiniteRun({
         if (customer.type === 'esbirro') {
           sinceMinion = INFINITE.customersPerMinion - 1;
           minionOut = false;
-        }
+        } else closer();
         fillToilet(1);
         // Con el quinto ya se ha cerrado: no salpica a nadie.
         if (shop === opened) played.fellInToilet();
@@ -259,7 +282,8 @@ export function createInfiniteRun({
   const priceOf = (card: CardId) => (CARDS[card].kind === 'strong' ? INFINITE.cardPrice : 0);
   const choosing = () => phase === 'entryCard' || phase === 'prizeCard';
   const canBreak = () => phase === 'service' && !overtime && fragments > 0;
-  const isBossReady = () => phase === 'service' && !overtime && fragments >= INFINITE.fragments;
+  const isStalked = () => phase === 'service' && !overtime && fragments >= INFINITE.fragments;
+  const isBossReady = () => isStalked() && stalk.left === 0;
 
   return {
     get phase() {
@@ -286,6 +310,9 @@ export function createInfiniteRun({
     get bocatas() {
       return bocatas;
     },
+    get bocataLevel() {
+      return Math.min(3, bocatas + 1) as MinionLevel;
+    },
     get bocatasNeeded() {
       return INFINITE.bocatas;
     },
@@ -300,6 +327,13 @@ export function createInfiniteRun({
     },
     get bossReady() {
       return isBossReady();
+    },
+    get stalked() {
+      return isStalked();
+    },
+    get dread() {
+      if (!isStalked()) return 0;
+      return stalk.total === 0 ? 1 : 1 - stalk.left / stalk.total;
     },
     get overtime() {
       return overtime;
@@ -357,13 +391,6 @@ export function createInfiniteRun({
       }
     },
     resolveStep: (attemptId, success) => shop?.resolveStep(attemptId, success) ?? false,
-    pullDown(customerId) {
-      if (!shop || pulled.has(customerId) || !shop.calm(customerId, INFINITE.pullCalm)) {
-        return false;
-      }
-      pulled.add(customerId);
-      return true;
-    },
     get canBreak() {
       return canBreak();
     },

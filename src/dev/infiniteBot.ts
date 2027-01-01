@@ -22,8 +22,11 @@ const GOALS = {
   playing: (_: Snapshot, playing?: string) => playing !== undefined,
   minion: (s: Snapshot, playing?: string) => playing === 'devolver' && s.fragments >= 1,
   charged: (s: Snapshot) => s.charged && s.phase === 'service',
-  bossEnters: (s: Snapshot) => s.commander === 'lean',
-  bossReady: (s: Snapshot) => s.commander === 'ready',
+  hunt: (s: Snapshot) => s.commander === 'hunt',
+  bossEnters: (s: Snapshot) => s.commander === 'shadow',
+  /** Ya acecha, y se ha ido alguien. */
+  stalked: (s: Snapshot) => s.dread > 0,
+  bossAgain: (s: Snapshot) => s.commander === 'again',
   bossPlaying: (_: Snapshot, playing?: string) => playing === 'duelo',
   bossHurt: (s: Snapshot, playing?: string) => playing === 'duelo' && s.commanderBroken >= 0.4,
   prize: (s: Snapshot) => s.phase === 'prizeCard' && s.panel,
@@ -39,9 +42,12 @@ const GOALS = {
   hug: (_: Snapshot, playing?: string) => playing === 'estrujar',
   puff: (s: Snapshot) =>
     s.guide.form === 'puff' && !s.guide.quarrel && !s.busy && s.customers[0]?.arrived === true,
-  gasSpeaks: (s: Snapshot) => s.guide.line === 'comeFrom',
+  gasSmells: (s: Snapshot) => s.guide.smelling,
+  chasing: (s: Snapshot) => s.guide.chasing,
+  overflow: (s: Snapshot) => s.guide.line === 'overflow',
+  gasSpeaks: (s: Snapshot) => s.guide.line === 'goGet',
   gasButton: (s: Snapshot) => s.guide.form === 'button',
-  plunger: (s: Snapshot) => s.guide.line === 'plungerUse',
+  plunger: (s: Snapshot) => s.guide.line === 'getThree',
   gasReady: (s: Snapshot) => s.guide.line === 'ready',
 };
 export type InfiniteGoal = keyof typeof GOALS;
@@ -91,7 +97,8 @@ export async function playInfinite(
     }
     const waiting = !active && !state.busy;
     if (state.guide.line && waiting) {
-      if (i % 40 === 0) tap(CARD);
+      // Ya ha llegado a donde iba: que se vea.
+      if (i % 40 === 0 && extraLeft === extraMs) tap(CARD);
     } else if (state.guide.quarrel && !active) {
       // Se está abriendo el abrazo.
       await frame();
@@ -107,7 +114,7 @@ export async function playInfinite(
     } else if (playing && extraLeft === extraMs && !idle && !holding) {
       microgame().instance!.testHooks.playToWin(viewedInput(input, microgame().plan.view));
     } else if (!idle && !holding && waiting && state.ordering === null && i % 10 === 0) {
-      if (state.commander === 'ready' || state.customers[0]?.arrived) tap(BUBBLE);
+      if (state.customers[0]?.arrived) tap(BUBBLE);
     }
 
     scene().tick(STEP_MS);

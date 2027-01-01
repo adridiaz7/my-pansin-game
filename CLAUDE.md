@@ -15,14 +15,17 @@ Este archivo **no repite** lo que dicen los documentos: los señala. Ante cualqu
 | Diseño: bucle, clientes, eventos, progresión, historia, finales | `docs/GDD.md` |
 | Arte y sonido: paleta, tamaños, prompts, pipeline | `docs/GUIA-ARTE.md` |
 | Plan de trabajo: hitos, tareas, dependencias y estado | `docs/PLAN.md` |
+| Registro de decisiones del autor: decidido, provisional, pendiente y descartado | `docs/DECISIONES.md` |
 
 Antes de escribir código, lee `docs/ESPECIFICACIONES.md`. Antes de tocar diseño, lee `docs/GDD.md`.
 Si una petición choca con un documento, **pregunta** antes de improvisar.
 
+**Antes de proponer o preguntar cualquier decisión, consulta `docs/DECISIONES.md`:** puede que ya esté hablado. Si lo está, parte de ahí; si crees que conviene cambiarlo, di que ya estaba decidido. En cuanto el autor decida algo, aunque sea provisional, **apúntalo ahí** sin pedir permiso.
+
 ## Cómo trabajar con el usuario
 
 - Todo en **español**: conversación, documentación y comentarios. Los identificadores de código van en inglés.
-- **No crear ni modificar documentos** (`docs/`, `CLAUDE.md`) sin su ok explícito. Proponer primero y escribir después.
+- **No crear ni modificar documentos** (`docs/`, `CLAUDE.md`) sin su ok explícito. Proponer primero y escribir después. Excepción: `docs/DECISIONES.md`, que se mantiene al día siempre.
 - **Preguntas de una en una**, con opciones y una recomendada (herramienta de preguntas con opciones).
 - **Ser didáctico en todas las decisiones de código, sin excepción.** Explicar qué es cada pieza, por qué se elige y qué alternativa se descarta, con ejemplos del propio juego. El usuario quiere aprender. También cuando el código lo escribe un agente: la sesión principal lo explica al presentar el resultado.
 - **Honestidad total.** Decir lo que no funciona o no convence, aunque sea una idea del usuario o un trabajo ya hecho, y recomendar con criterio en lugar de enumerar opciones sin opinión.

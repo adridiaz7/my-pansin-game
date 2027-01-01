@@ -32,6 +32,14 @@
   - *Propuesto por Claude, sin confirmar:* se consume desde los pies hacia la mano extendida, con el borde en brasa. Solo queda la olla, que cae al suelo, y de la ceniza sale el sello.
 
 
+**Ideas para darle más epicidad** (propuestas por Claude el 2027-01-01 a petición del autor; *sin decidir, para más adelante*)
+
+1. **Duelo a oscuras** (la recomendada). A media pelea apaga el porro y se va la luz. Solo se ve la brasa cuando le da una calada, y eso delata por dónde viene el golpe. Aprovecha lo mejor de su entrada: la sombra y la respiración.
+2. **La calada.** Con poca vida, se fuma medio porro de golpe: la hoja crece, el humo llena la pantalla y sus golpes llegan más pesados. Es su «segunda forma».
+3. **Usa la Fuerza.** Arranca hornos y hogazas de la pared y te los lanza; se cortan con la barra. Enseña antes de tiempo el poder que ganarás con su sello.
+4. **«Yo soy tu camello.»** La gran revelación, en mitad del choque de láseres. Cuesta muy poco: una frase, un silencio en la música y la cara de Pansin.
+5. **El escenario se rompe.** Cada fase deja la nave peor: cortes al rojo en las paredes, tuberías sueltas y, al final, el ventanal hecho añicos.
+
 **Su sello: la Fuerza.** Detalle en `docs/INFINITO.md`.
 
 **Brazos y manos** (autor, 2027-01-01): los de piezas sueltas quedaban poco orgánicos. El jefe usa ahora poses enteras dibujadas (1.5 y 1.6) y tú, una mano que agarra el pan de verdad (1.7). De la lámina 1.2 solo se siguen usando la olla y el mango de pan.

@@ -41,7 +41,8 @@
 - **Solo en la primera partida** al infinito. Después no habla, o solo como gag (por ejemplo, en una dimensión gaseosa).
 - **Cómo aparece:** nada más aterrizar, Eloise le echa la bronca a Pansin y lo estruja (microjuego **¡Estruja!**: mantener pulsado y soltar en su punto, tres veces; no se puede perder). Del último apretón sale una nube sin cara, que flota muda hasta que un cliente pide el primer bocata de chorizo. Entonces le salen ojos y bigote, y habla.
 - **Es el botón del pedo:** hasta que explica los bocatas no hay botón ni cuenta. Al terminar, se mete en la columna y se queda ahí. En las siguientes partidas ya está puesto. Falta su imagen definitiva, que se hará en Gemini.
-- Explica cada cosa la primera vez que pasa: los bocatas, el primer harto, el primer fragmento y el pedo listo. **Las cartas, pendientes** hasta que se definan.
+- **Cambiado el 2027-01-01** (ya en el juego): no sale en ¡Estruja!; una nube pulula por el mostrador hasta que huele el primer bocata. Cada lección oscurece la pantalla y enfoca una sola cosa. Textos definitivos en `textos_ventosin.txt`.
+- Explica cada cosa la primera vez que pasa: los bocatas, el primer harto, el primer desatascador, cómo se gasta (con el váter a medias) y el pedo listo. **Las cartas, pendientes** hasta que se definan.
 - Más adelante habrá que contar por qué el bocadillo de chorizo tiene el poder de viajar entre dimensiones. Sin prisa.
 
 **El aspecto de cada dimensión**
@@ -57,8 +58,9 @@
 7. **Pedo** a otra dimensión. Se puede usar antes, en cualquier fase, para huir.
 
 **Las piezas**
-- **Bocatas de chorizo:** un número fijo carga el pedo, que se guarda para cuando se quiera. Tendrán un **microjuego único**: como salen pocos, no se hará repetitivo. Hoy usan Cortar.
-  - **¡A tortas!** (boceto aprobado el 2026-12-31, sin programar). Un recuerdo de Pansin: le quitó el bocata a otro a bofetadas con lonchas de chorizo. Son dos adultos.
+- **Bocatas de chorizo:** un número fijo carga el pedo, que se guarda para cuando se quiera. Tendrán un **microjuego único**: como salen pocos, no se hará repetitivo. Desde el 2027-01-01 es **Pansin gancho**, ya en el juego (`src/microgames/gancho`).
+  - Cuelga del techo y baja a por el bocata sin tocar nada. Cada bocata trae una regla nueva: baldas, láseres y palomas. Las versiones descartadas, en `docs/DECISIONES.md`.
+  - **¡A tortas!** (boceto aprobado el 2026-12-31; en la reserva). Un recuerdo de Pansin: le quitó el bocata a otro a bofetadas con lonchas de chorizo. Son dos adultos.
   - Una diana enorme late en la mejilla buena y la otra se la tapa. Vale tocar en toda esa mitad. La diana solo cambia al acertar, y fallar no bloquea.
   - Tres peleas, una por bocata: el dueño (5 tortas), el dueño con un cazo en la cabeza (7) y su abuela (9), en 8 s. Al ganar, Pansin muerde el bocata: «Qué tiempos...».
   - Se descartó la primera versión, en la que había que buscar el lado sin tapar: con prisas no se entendía.
@@ -152,12 +154,12 @@ Prueba de concepto jugable, con monigotes por código. Está en la rama `prototi
   - Son un recluta, una pareja y un sargento con dos soldados. Al vencer a cada uno se apaga la luz, se oye respirar al jefe y se ve su silueta, **grande en los tres** (autor).
 - **Boceto del 2027-01-01:** `bocetos/fuerza.html`, visto por el autor: le gusta el concepto. El villano levanta con la Fuerza a quien pierde la paciencia, lo estruja y cae al váter; asoma más con cada fragmento. Compara dos trajes: capucha y casco de olla.
   - *Por decidir:* quién hace flotar a los clientes en la prórroga, cuando el villano ya está vencido.
-- **Ambiente, gustó en boceto:** mostrador en azul noche suave y objetos con sombra flotando por el mostrador, ya en el prototipo; los clientes con pecera de astronauta, sin programar. No se tiñen los microjuegos: en algunos, el color es información.
+- **Ambiente, gustó en boceto:** mostrador en azul noche suave y objetos con sombra flotando por el mostrador, ya en el prototipo; los clientes con pecera de astronauta, en el juego desde el 2027-01-01 en lugar del flotador. No se tiñen los microjuegos: en algunos, el color es información.
 - **Lugar** (2027-01-01, en el prototipo): una guerra de panaderías. Detrás de la cola, nebulosa, un planeta hogaza y naves de pan; sobre el mostrador, con su sombra, flotan un guardia, una taza, una hogaza y dos cazas, que desaparecen mientras se juega. El mostrador, el de siempre en azul noche, con un canto de chapa remachada.
-- **Regla:** cuanta menos paciencia le queda a un cliente, más alto flota; si se le acaba, sale volando. Colarlo lo baja de un tirón y le devuelve paciencia, una vez.
-- **Bocatas:** 3 cargan el pedo. Lo pide uno de cada 6 clientes normales (antes 3: el pedo se cargaba mucho antes que el jefe) y se ve en la cola. Se prepara con Cortar.
+- **Paciencia:** se ve en el color de la cara, como en la historia. Que flotaran más alto cuanto menos les quedaba se descartó. Colar a alguien tampoco le devuelve paciencia.
+- **Bocatas:** 3 cargan el pedo. Lo pide uno de cada 6 clientes normales (antes 3: el pedo se cargaba mucho antes que el jefe) y se ve en la cola. Se consigue con Pansin gancho, y la dificultad la pone el bocata que toca.
 - **Esbirros:** la tropa de arriba, cada 7 clientes servidos (antes 2 y 4: los fragmentos llegaban enseguida). Si se va sin servir, vuelve.
-- **Jefe, el pirata oscuro** (2027-01-01, en el prototipo): la cola huye, cae sobre el mostrador y enciende el sable. Su juego es el **Duelo a barrazos**, a pantalla completa. Si se pierde, cae uno al váter y se puede repetir. Ficha en `docs/JEFES_INFINITO.md`.
+- **Jefe, el pirata oscuro** (2027-01-01, en el prototipo): la cola huye, se va la luz y su sombra se acerca hasta el duelo. Su juego es el **Duelo a barrazos**, a pantalla completa. Si se pierde, cae uno al váter y se puede repetir. Ficha en `docs/JEFES_INFINITO.md`.
 - **Cartas:** 4 huecos y las nueve nuevas (`core/infinite/cardRules.ts`). Sus números, en `INFINITE.cards`; sus dibujos, por código y provisionales (`ui/infinite/cards/`). Para llevar no elige ni a esbirros ni a quien pide bocata, y Al buche no se traga al que se está atendiendo.
 - **Presión:** cada 30 s bajan la paciencia y la espera entre clientes, y suben los microjuegos.
 - **Prórroga:** se cobra un 50 % más.
@@ -188,7 +190,7 @@ Prueba de concepto jugable, con monigotes por código. Está en la rama `prototi
 
 ## Por decidir
 
-- **La entrada del jefe** (autor, 2027-01-01): no le convence cómo aparece en la cola ni cómo salta su microjuego. Se mira después del microjuego del bocata.
+- **La entrada del jefe** (autor, 2027-01-01, en el juego y pendiente de que la pruebe): con los tres desatascadores tarda unos clientes, con avisos; después, apagón, su sombra se acerca y sale de ella ya en el duelo. Detalle en `docs/DECISIONES.md`. Para probarla: `?infinito=acecho`.
 - Cuántos sellos hacen falta y qué pasa al repetir una dimensión que ya lo ha dado.
 - Dónde se compran ahora las cartas fuertes.
 - Qué hace Eloise y cómo se carga.

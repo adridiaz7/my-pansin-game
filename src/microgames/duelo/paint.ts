@@ -267,6 +267,7 @@ class Ashes {
 // --- La escena ---
 
 export interface Words {
+  name: string;
   title: string;
   hint: string;
   stolen: string;
@@ -276,6 +277,9 @@ export interface Words {
   lost: string;
   shouts: readonly string[];
 }
+
+/** El cartel con su nombre, sobre las piernas: la cara y el porro quedan libres. */
+const PLAQUE = { x: 500, y: 590, width: 760, height: 92, size: 54 };
 
 export class DuelPainter {
   private readonly loaf: ReturnType<typeof bakeLoaf>;
@@ -315,6 +319,13 @@ export class DuelPainter {
       c.translate(-x, -y);
       this.scene();
     });
+    const { duel } = this;
+    // Empieza en negro, como lo deja su llegada, y él va saliendo de las sombras.
+    const black = duel.phase === 'enter' ? 1 - ease(film.phaseS, 0, ENTRY.emerge) : 0;
+    if (black > 0) {
+      c.fillStyle = `rgba(3,2,10,${black})`;
+      c.fillRect(0, 0, 1280, 720);
+    }
     this.overlay();
   }
 
@@ -741,6 +752,36 @@ export class DuelPainter {
 
   // --- Lo que va por encima: no le afecta la cámara ---
 
+  /** El cartel dorado con su nombre: el mismo de los jefes de la historia (`ui/boss/CinematicView.ts`). */
+  private nameplate(s: number): void {
+    const { c, words } = this;
+    const enter = 1 - (1 - clamp((s - ENTRY.name) / 0.45)) ** 3;
+    const alpha = 1 - ease(s, ENTRY.nameOut - 0.25, ENTRY.nameOut);
+    if (enter === 0 || alpha === 0) return;
+    const { width, height, x, y, size } = PLAQUE;
+    saved(c, () => {
+      c.globalAlpha = alpha;
+      c.translate(mix(-width, x, enter), y);
+      c.rotate(-0.04);
+      for (const [inset, color] of [
+        [0, INK],
+        [5, '#e0c060'],
+      ] as const) {
+        c.beginPath();
+        const [left, top] = [inset - width / 2, inset - height / 2];
+        c.roundRect(left, top, width - 2 * inset, height - 2 * inset, 13 - inset);
+        c.fillStyle = color;
+        c.fill();
+      }
+      c.font = `${size}px ${SHOUT.fontFamily}`;
+      c.letterSpacing = `${size * 0.045}px`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillStyle = INK;
+      c.fillText(words.name, 0, 2, width - 50);
+    });
+  }
+
   private say(text: string, x: number, y: number, size: number, color = '#fff6d8', alpha = 1) {
     const { c } = this;
     saved(c, () => {
@@ -802,6 +843,7 @@ export class DuelPainter {
     c.fillRect(0, 0, 1280, 62 * bars);
     c.fillRect(0, 720 - 62 * bars, 1280, 62);
 
+    if (phase === 'enter') this.nameplate(s);
     const middle = { x: 560, y: 400 };
     if (phase === 'enter') this.shout(words.title, s - ENTRY.title, 0.95, middle, 78, gold);
     if (phase === 'single' && parries < 2) this.say(words.hint, 560, 692, 32);

@@ -1,0 +1,128 @@
+TEXTOS DEL ARRANQUE DEL INFINITO
+================================
+
+Cómo se usa: cambia lo que va después de cada "=>". No toques los números entre corchetes.
+Si una línea te vale tal cual, déjala. Si sobra, escribe: QUITAR. Si falta alguna, añádela donde toque.
+
+Largo: las frases de bocadillo, hasta unos 90 caracteres (tres líneas). Los gritos, hasta unos 25.
+
+
+1. LA BRONCA (nada más aterrizar)
+---------------------------------
+Eloise:
+[1.1] => ¡Rayos y retruécanos, Pansin! ¿Por qué ingeriste tales agasajos a todas luces adulterados?
+
+Pansin:
+[1.2] => Yo qué sé... tenían buena pinta. Ese verde radiactivo me hacía ojitos. 
+
+Eloise:
+[1.3] => ¿Dónde diantres nos hallamos? Has vuelto a quebrar el tejido de la realidad...
+Eloise, y empieza el microjuego:
+[1.4] => ¡Por los dioses, desata tu furia gaseosa de nuevo y devuélvenos a nuestro hogar!
+
+
+2. EL MICROJUEGO DE ELOISE
+--------------------------
+Título, antes de empezar (máximo 3 palabras):
+[2.1] => ¡ESTRUJA!
+
+Mientras no se pulsa:
+[2.2] => MANTÉN PULSADO
+
+Cuando hay que soltar:
+[2.3] => ¡SUELTA!
+
+Si sueltas demasiado pronto:
+[2.4] => Más fuerte...
+
+Si te pasas:
+[2.5] => ¡QUE ME PARTES!
+
+Los tres pedos, de menor a mayor:
+[2.6] => ¡PFFF!
+[2.7] => ¡PRRRT!
+[2.8] => ¡PRRROOOF!
+
+
+3. LA NUBE SUELTA
+-----------------
+No habla nadie. Antes había dos frases, que en el boceto he quitado. Si quieres recuperarlas, escríbelas aquí.
+
+Eloise:
+[3.1] => ¿Un gatillazo?
+
+Pansin: 
+[3.2] => Es que eres tan bonita...
+
+
+4. EL PRIMER BOCATA
+-------------------
+La nube, al olerlo:
+[4.1] => ¡SNIF!
+
+Ventosín, al salir (grito grande):
+[4.2] => ¡QUIETO AHÍ, MOZALBETE!
+
+Ventosín, con el foco en el cliente y su bocata:
+[4.3] => ¿Eso lleva CHORIZO?
+[4.4] => ¡YIHAAA! Eso es. ¡VAMOS, CÓGELO!
+
+Ventosín, tras servirlo, con el foco en el contador (1/3):
+[4.5] => ¡YAAHOW! Ese iba cargado. Con dos más como ese os puedo llevar a casa.
+[4.6] => Confiad en mí, no os queda otra. ¡JE!
+[4.7] => Por cierto, me llamo Ventosín. Seré vuestro pedo guía en esta aventura. 
+ 
+
+5. EL VÁTER (con el primer cliente harto)
+-----------------------------------------
+El cliente, justo antes de transformarse:
+[5.1] => ¡ME HE HARTADO!
+
+Al caer:
+[5.2] => ¡PLOF!
+
+Ventosín, con el foco en el váter:
+[5.3] => Vaya, chaval, parece que lo has hecho tan mal que se ha convertido en mierda. 
+
+Ventosín, mientras el váter se llena de mentira:
+[5.4] => Y si entran cinco...
+
+Ventosín, con el váter a rebosar:
+[5.5] => ...rebosa. Y os vais a la mierda. Literalmente. 
+
+
+6. EL DESATASCADOR (unos clientes después, con el primer soldado)
+-----------------------------------------------------------------
+Ventosín, con el foco en el desatascador:
+[6.1] => ¡ALBRICIAS! ¡Un desatascador cósmico! Hay tres repartidos por aquí. Y tienen dueño, chaval. 
+[6.2] => Consigue los tres y verás qué pasa.
+
+Más tarde, con el váter a medias:
+[6.3] => ¿Mucha mierda? Úsalo. Toca el váter.
+
+El golpe al gastarlo:
+[6.4] => ¡CLONC!
+
+Ventosín, después:
+[6.5] => Bien limpito. Pero has perdido uno. Te sugiero que te quedes y encuentres otro. 
+
+
+7. EL PEDO LISTO (con el tercer bocata; no sale en el boceto)
+-------------------------------------------------------------
+Ventosín, con el foco en su botón:
+[7.1] => ¡Estoy a punto! Si te agobias, mantén pulsado y nos vamos.
+
+
+8. EL JEFE
+----------
+Los avisos no llevan texto. Si quieres que Ventosín diga algo al ponerse blanco, escríbelo aquí:
+[8.1] => QUITAR
+
+La cola, al huir:
+[8.2] => ¡CORRED!
+
+El nombre, en el cartel dorado:
+[8.3] => EL SEÑOR OSCURO DE LA WEED
+
+El título del duelo:
+[8.4] => ¡DUELO A BARRAZOS!

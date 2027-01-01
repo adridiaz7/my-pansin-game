@@ -1,0 +1,15 @@
+// Monta el boceto jugable del sueño de Pansin, el microjuego del bocata. Uso, desde la raíz: node bocetos/sueno-fuentes/montar.mjs   (escribe bocetos/sueno.html)
+import { readdirSync, readFileSync as r, writeFileSync as w } from 'node:fs';
+import sharp from 'sharp';
+const u = (p) => new URL('../../' + p, import.meta.url), b = (p, m = 'image/webp') => `data:${m};base64,` + r(u(p)).toString('base64'), s = (n) => b(`assets/sprites/${n}.webp`), jpg = async (p, width) => 'data:image/jpeg;base64,' + (await sharp(r(u(p))).resize({ width }).jpeg({ quality: 82 }).toBuffer()).toString('base64');
+const IMG = { anda: s('final_pansin_aplaude_1'), feliz: s('final_pansin_feliz'), barriga: s('historia_pansin_barriga'), bocata: s('infinito_bocata'), monja: s('monja_enfadado'), luna: s('jefe_escritor_luna'), vacio: s('infinito_ventosin_vacio'), carga: s('infinito_ventosin_carga'), lleno: s('infinito_ventosin_lleno'), nube: b('bocetos/intro-fuentes/img/humo_v1.webp'), cielo: await jpg('assets/backgrounds/jefe_dormilon.webp', 1300), suelo: await jpg('assets/backgrounds/mesa_dormilon.webp', 1300), tienda: await jpg('assets/backgrounds/historia_tienda.webp', 1200), marco: await jpg('tests/e2e/screenshots/infinito-2-servicio.png', 1280) };
+for (const [k, n] of Object.entries({ pato: 'dormilon_cosa_pato', bota: 'dormilon_cosa_zapato', cactus: 'dormilon_cosa_cactus', tetera: 'dormilon_cosa_tetera', sombrero: 'dormilon_cosa_sombrero', seta: 'dormilon_cosa_seta', queso: 'escritor_queso', piano: 'escritor_piano', yunque: 'escritor_yunque', armario: 'escritor_armario', tren: 'escritor_tren', cofre: 'gigante_cofre', vaca: 'escritor_vaca', pollo: 'bohemio_pollo', oveja: 'dormilon_oveja', sofa: 'escritor_sofa' })) IMG[k] = s('jefe_' + n);
+IMG.caja = s('final_caja'); IMG.nubecita = s('jefe_dormilon_nube');
+const sfx = readdirSync(u('assets/audio/sfx/')), son = (id) => r(u('assets/audio/sfx/' + sfx.find((f) => f.startsWith(id)))).toString('base64'), SON = { tripas: son('695997'), pedo: son('518699'), suspiro: son('799579') };
+const comun = r(u('bocetos/fuerza-fuentes/fuerza.js'), 'utf8').split('// --- El villano')[0];
+w(u('bocetos/sueno.html'), `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Boceto: el sueño de Pansin</title><style>
+@font-face{font-family:R;src:url(${b('assets/fonts/ranchers.woff2', 'font/woff2')})}
+body{margin:0;background:#10152e;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+canvas{display:block;width:min(100vw,calc((100vh - 62px)*16/9));height:auto;touch-action:none;cursor:grab}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding:8px}button{font:clamp(13px,1.5vw,18px) R;padding:7px 12px;border-radius:10px;border:3px solid #1e130f;background:#f7dcc0;color:#1e130f;cursor:pointer}</style>
+<canvas width="1280" height="720"></canvas><nav></nav><script>const IMG=${JSON.stringify(IMG)},SON=${JSON.stringify(SON)};${comun}${r(new URL('sueno.js', import.meta.url), 'utf8')}</script></html>`);

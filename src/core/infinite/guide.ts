@@ -8,20 +8,36 @@
 export type GuideLine =
   | 'scold'
   | 'excuse'
+  | 'where'
   | 'squeeze'
-  | 'whatsThat'
-  | 'notMine'
+  | 'misfire'
+  | 'tooPretty'
   | 'halt'
-  | 'comeFrom'
-  | 'moreLeft'
-  | 'toilet'
+  | 'chorizo'
+  | 'goGet'
+  | 'loaded'
+  | 'trustMe'
+  | 'name'
+  | 'turned'
+  | 'ifFive'
+  | 'overflow'
   | 'plunger'
-  | 'plungerUse'
+  | 'getThree'
+  | 'useIt'
+  | 'clean'
   | 'ready';
 
 /** Lo que pasa en la partida y le puede interesar. */
 export type GuideEvent =
-  'hugged' | 'bocataAsked' | 'bocataServed' | 'customerLost' | 'fragment' | 'charged';
+  | 'hugged'
+  | 'bocataAsked'
+  | 'bocataServed'
+  | 'customerLost'
+  | 'fragment'
+  /** El váter va por la mitad y hay con qué desatascarlo. */
+  | 'clogged'
+  | 'flushed'
+  | 'charged';
 
 /** Nada, una nube sin cara, con cara, o ya metido en la columna. */
 export type GuideForm = 'none' | 'puff' | 'face' | 'button';
@@ -30,32 +46,45 @@ export interface Guide {
   readonly form: GuideForm;
   /** Acabada la bronca, toca el microjuego del abrazo. */
   readonly wantsHug: boolean;
-  /** El botón del pedo y la cuenta de los bocatas. */
+  /** La cuenta de los bocatas. */
+  readonly showsBocatas: boolean;
+  /** El botón del pedo, que es él. */
   readonly showsFart: boolean;
   readonly showsFragments: boolean;
   /** Lo que se está diciendo; mientras, la partida espera. */
   readonly line: GuideLine | null;
   next(): void;
+  /** Si ahora mismo pasara eso, lo explicaría. */
+  teaches(event: GuideEvent): boolean;
   notice(event: GuideEvent): void;
   /** Se deja lo que quede por decir: al irse con el pedo ya no viene a cuento. */
   hush(): void;
 }
 
 const LINES: Readonly<Record<GuideEvent, readonly GuideLine[]>> = {
-  hugged: ['whatsThat', 'notMine'],
-  bocataAsked: ['halt', 'comeFrom'],
-  bocataServed: ['moreLeft'],
-  customerLost: ['toilet'],
-  fragment: ['plunger', 'plungerUse'],
+  hugged: ['misfire', 'tooPretty'],
+  bocataAsked: ['halt', 'chorizo', 'goGet'],
+  bocataServed: ['loaded', 'trustMe', 'name'],
+  customerLost: ['turned', 'ifFive', 'overflow'],
+  fragment: ['plunger', 'getThree'],
+  clogged: ['useIt'],
+  flushed: ['clean'],
   charged: ['ready'],
 };
 
 /** `active`: es la primera partida. Si no, todo está puesto desde el principio y nadie explica nada. */
 export function createGuide(active: boolean): Guide {
   let form: GuideForm = active ? 'none' : 'button';
-  let queue: GuideLine[] = active ? ['scold', 'excuse', 'squeeze'] : [];
+  let queue: GuideLine[] = active ? ['scold', 'excuse', 'where', 'squeeze'] : [];
   let hugged = !active;
   const told = new Set<GuideEvent>();
+  /** Cada cosa a su tiempo: el váter, cuando ya se ha presentado; gastar un desatascador, cuando se sabe qué son. */
+  const teaches = (event: GuideEvent): boolean => {
+    if (!active || told.has(event)) return false;
+    if (event === 'customerLost') return form === 'button';
+    if (event === 'clogged') return told.has('customerLost') && told.has('fragment');
+    return true;
+  };
 
   return {
     get form() {
@@ -63,6 +92,9 @@ export function createGuide(active: boolean): Guide {
     },
     get wantsHug() {
       return !hugged && queue.length === 0;
+    },
+    get showsBocatas() {
+      return !active || told.has('bocataServed');
     },
     get showsFart() {
       return form === 'button';
@@ -76,13 +108,14 @@ export function createGuide(active: boolean): Guide {
     next() {
       const said = queue[0];
       queue = queue.slice(1);
-      if (said === 'moreLeft') form = 'button';
+      if (said === 'name') form = 'button';
     },
+    teaches,
     notice(event) {
-      if (!active || told.has(event)) return;
-      // La nube no habla hasta que huele el chorizo.
-      if (event === 'customerLost' && form === 'puff') return;
+      if (!teaches(event)) return;
       told.add(event);
+      // Quien ya lo ha hecho no necesita que se lo cuenten.
+      if (event === 'flushed') told.add('clogged');
       if (event === 'hugged') {
         hugged = true;
         form = 'puff';

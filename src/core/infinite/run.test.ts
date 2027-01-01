@@ -76,6 +76,11 @@ describe('una partida del infinito', () => {
     expect(run.phase).toBe('entryCard');
   });
 
+  it('cada bocata es más difícil que el anterior, y con el pedo cargado no sube más', () => {
+    const levels = [0, 1, 2, 3].map((bocatas) => started('prueba', { bocatas }).bocataLevel);
+    expect(levels).toEqual([1, 2, 3, 3]);
+  });
+
   it('tres esbirros dan tres fragmentos, cada uno más difícil, y traen al miniboss', () => {
     const run = started();
     const levels: number[] = [];
@@ -89,6 +94,43 @@ describe('una partida del infinito', () => {
     run.startBoss();
     expect(run.phase).toBe('boss');
     expect(run.shop).toBeNull();
+  });
+
+  it('con los tres, el jefe aún tarda unos clientes, y cada uno que se va lo acerca', () => {
+    const waits = new Set<number>();
+    for (let i = 0; i < 20; i++) {
+      const run = started(`acecho-${i}`, { fragments: INFINITE.fragments, stalked: true });
+      expect(run.bossReady).toBe(false);
+      expect(run.dread).toBe(0);
+      let served = 0;
+      while (!run.bossReady) {
+        const before = run.dread;
+        serveOne(run);
+        served++;
+        expect(run.dread).toBeGreaterThan(before);
+      }
+      expect(run.dread).toBe(1);
+      waits.add(served);
+    }
+    const { min, max } = INFINITE.bossWait;
+    expect(Math.min(...waits)).toBe(min);
+    expect(Math.max(...waits)).toBe(max);
+  });
+
+  it('un cliente harto también lo acerca: no sirve de nada dejarlos pasar', () => {
+    const run = started('prueba', { fragments: INFINITE.fragments, stalked: true });
+    while (run.clog === 0) run.advance(500);
+    expect(run.dread).toBeGreaterThan(0);
+  });
+
+  it('gastar un desatascador lo aleja, y al recuperarlo vuelve a tardar', () => {
+    const run = started('prueba', { fragments: INFINITE.fragments, stalked: true });
+    serveOne(run);
+    expect(run.breakFragment()).toBe(true);
+    expect(run.dread).toBe(0);
+    serveUntil(run, () => run.fragments === INFINITE.fragments);
+    expect(run.dread).toBe(0);
+    expect(run.bossReady).toBe(false);
   });
 
   it('con la cola llena tampoco llega un cuarto esbirro', () => {
@@ -182,18 +224,17 @@ describe('una partida del infinito', () => {
     expect(run.pressure).toBe(0);
   });
 
-  it('colar a alguien lo baja: recupera paciencia, una sola vez', () => {
+  it('colar a alguien no le devuelve la paciencia', () => {
     const run = started();
-    for (let i = 0; run.shop!.customers.length < 2; i++) {
-      if (i > 2_000) throw new Error('No vienen dos');
+    for (let n = 0; run.shop!.customers.length < 2; n++) {
+      if (n > 2_000) throw new Error('No vienen dos');
       run.advance(50);
     }
     run.advance(10_000);
     const { id, patienceRatio } = run.shop!.customers[1]!;
-    expect(run.pullDown(id)).toBe(true);
+    expect(run.shop!.choose(id)).toBe(true);
     const after = run.shop!.customers.find((customer) => customer.id === id)!;
-    expect(after.patienceRatio).toBeGreaterThan(patienceRatio);
-    expect(run.pullDown(id)).toBe(false);
+    expect(after.patienceRatio).toBe(patienceRatio);
   });
 
   it('cada cliente que se harta cae al váter; con el quinto se acaba, y ya no pasa nada más', () => {

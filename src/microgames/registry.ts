@@ -33,6 +33,7 @@ import { bombardeo } from './bombardeo';
 import { duelo } from './duelo';
 import { devolver } from './devolver';
 import { estrujar } from './estrujar';
+import { gancho } from './gancho';
 import type { MicrogameDefinition } from './types';
 
 /** Los que lanza la tienda. Cada uno se registra con una línea. */
@@ -71,6 +72,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   duelo,
   devolver,
   estrujar,
+  gancho,
 ];
 
 /** Solo en desarrollo: se pueden jugar por URL y pasan el test de contrato, pero no salen en la tienda. */
