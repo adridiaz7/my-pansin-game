@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
+import medalUrl from '../../../assets/sprites/infinito_medalla_fuerza.webp';
 import handUrl from '../../microgames/duelo/assets/fuerza.webp';
+import potUrl from '../../microgames/duelo/assets/olla.webp';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, INFINITE, MAX_GAME_WIDTH } from '../../config';
 import type { ProductId } from '../../core/recipes';
 import { es } from '../../i18n/es';
@@ -12,10 +14,16 @@ import { AWARD, cookFrame } from './forceTimeline';
 const SOURCE = 'infinito_fuerza';
 /** Su mano, recortada del jefe cuando la usa en el duelo. El brazo se pierde en la oscuridad. */
 const HAND = { key: 'infinito_fuerza_mano', x: 6, y: 96, width: 210, height: 168 };
-const SEAL = { key: 'infinito_sello_fuerza', size: 220 };
+/** El aro es de su olla. `size`: el lado de la textura; `small`, la de la columna. */
+const SEAL = { key: 'infinito_sello_fuerza', size: 440, small: 'infinito_sello_fuerza_mini' };
+const MEDAL = 'infinito_medalla_fuerza';
+/** El radio de su hueco, respecto al ancho con las asas. */
+const HOLE = 0.283;
+/** Lo que queda de él: la olla, sobre su ceniza. De ahí sale la medalla. */
+const POT = { key: 'infinito_sello_olla', x: GAME_WIDTH / 2, y: 338, width: 150 };
 /** En el hueco de la columna, entre Ventosín y el váter. */
 const HOME: Point = { x: 896, y: 314 };
-const HOME_SIZE = 50;
+const HOME_SIZE = 62;
 const PIPS_Y = 350;
 /** Donde flota el pedido, y el cliente al que va. */
 const TABLE: Point = { x: 424, y: 330 };
@@ -28,6 +36,8 @@ const mix = (from: number, to: number, share: number) => from + (to - from) * sh
 export class ForceView {
   private readonly glow: Phaser.GameObjects.Image;
   private readonly seal: Phaser.GameObjects.Image;
+  private readonly ash: Phaser.GameObjects.Graphics;
+  private readonly pot: Phaser.GameObjects.Image;
   private readonly pips: Phaser.GameObjects.Graphics;
   private readonly shade: Phaser.GameObjects.Rectangle;
   private readonly title: Phaser.GameObjects.Text;
@@ -41,6 +51,8 @@ export class ForceView {
 
   static load(scene: Phaser.Scene): void {
     scene.load.image(SOURCE, handUrl);
+    scene.load.image(MEDAL, medalUrl);
+    scene.load.image(POT.key, potUrl);
   }
 
   constructor(scene: Phaser.Scene, depth: { table: number; column: number; award: number }) {
@@ -62,6 +74,10 @@ export class ForceView {
     this.glow = shine(depth.column);
     this.pips = scene.add.graphics().setDepth(depth.column);
     this.seal = scene.add.image(HOME.x, HOME.y, SEAL.key).setDepth(depth.award);
+    this.ash = scene.add.graphics().setDepth(depth.award);
+    drawAsh(this.ash);
+    this.pot = scene.add.image(POT.x, POT.y, POT.key).setDepth(depth.award);
+    this.pot.setScale(POT.width / this.pot.width);
     const text = (y: number, size: number, style: typeof SHOUT | typeof TEXT) =>
       addText(scene, GAME_WIDTH / 2, y, '', {
         ...style,
@@ -72,8 +88,8 @@ export class ForceView {
       })
         .setOrigin(0.5)
         .setDepth(depth.award);
-    this.title = text(408, 56, SHOUT).setText(es.infinite.force.gained).setColor('#e0c060');
-    this.how = text(458, 24, TEXT).setText(es.infinite.force.how);
+    this.title = text(424, 54, SHOUT).setText(es.infinite.force.gained).setColor('#e0c060');
+    this.how = text(472, 24, TEXT).setText(es.infinite.force.how);
   }
 
   update(
@@ -102,24 +118,34 @@ export class ForceView {
     pips.clear().setVisible(shown && !awarding);
     seal.setVisible(shown);
     glow.setVisible(shown);
-    for (const part of [shade, title, how]) part.setVisible(awarding);
+    for (const part of [shade, title, how, this.ash, this.pot]) part.setVisible(awarding);
     if (!shown) return;
+    const face = awarding ? SEAL.key : SEAL.small;
+    if (seal.texture.key !== face) seal.setTexture(face);
     if (awarding) {
+      const appear = Math.min(1, awardMs / 200);
       const rise = ease(Math.min(1, Math.max(0, (awardMs - AWARD.rises) / 600)));
       const fly = ease(
         Math.min(1, Math.max(0, (awardMs - AWARD.flies) / (AWARD.ends - AWARD.flies))),
       );
-      const big = 210 * rise * (1 + 0.03 * Math.sin(timeMs / 180));
+      const big = mix(70, 230, rise) * (1 + 0.03 * Math.sin(timeMs / 180));
       const size = mix(big, HOME_SIZE, fly);
       seal
-        .setPosition(mix(GAME_WIDTH / 2, HOME.x, fly), mix(mix(420, 250, rise), HOME.y, fly))
+        .setPosition(mix(GAME_WIDTH / 2, HOME.x, fly), mix(mix(POT.y, 190, rise), HOME.y, fly))
         .setDisplaySize(size, size)
-        .setRotation(fly * Math.PI * 2);
+        .setRotation(fly * Math.PI * 2)
+        .setVisible(rise > 0)
+        // Sale de dentro: hasta que asoma, la tapa la olla.
+        .setDepth(this.pot.depth + (rise < 0.55 ? -0.5 : 0.5));
+      // Tiembla hasta que la suelta.
+      const rattle = awardMs < AWARD.rises ? Math.sin(awardMs / 14) : 0;
+      this.pot.setPosition(POT.x + rattle * 2.5, POT.y).setRotation(rattle * 0.05);
+      for (const part of [this.pot, this.ash]) part.setAlpha(appear * (1 - fly));
       glow
         .setPosition(seal.x, seal.y)
         .setScale(size / 90)
         .setAlpha(0.8 * rise);
-      shade.setAlpha(0.72 * rise * (1 - fly));
+      shade.setAlpha(0.78 * appear * (1 - fly));
       const words = Math.min(1, Math.max(0, (awardMs - AWARD.shines) / 160)) * (1 - fly);
       title.setAlpha(words).setScale(1 + 0.4 * (1 - words));
       how.setAlpha(Math.min(1, Math.max(0, (awardMs - AWARD.shines - 400) / 250)) * (1 - fly));
@@ -185,7 +211,39 @@ export class ForceView {
   }
 }
 
-/** La mano, con el brazo fundiéndose en negro, y el sello: una moneda con esa misma mano. */
+/** El montón de ceniza bajo la olla, con alguna brasa. */
+function drawAsh(g: Phaser.GameObjects.Graphics): void {
+  const floor = POT.y + 46;
+  // Montones de distinta altura, planos por abajo: primero el contorno y encima el relleno.
+  const heaps = [
+    [-84, 40, 17],
+    [-46, 52, 30],
+    [8, 64, 36],
+    [58, 50, 27],
+    [96, 32, 13],
+  ] as const;
+  const heap = (x: number, rx: number, ry: number) => {
+    const points = Array.from({ length: 17 }, (_, i) => {
+      const turn = Math.PI * (1 + i / 16);
+      return new Phaser.Math.Vector2(POT.x + x + Math.cos(turn) * rx, floor + Math.sin(turn) * ry);
+    });
+    g.fillPoints(points, true);
+  };
+  g.fillStyle(COLORS.ink).fillRoundedRect(POT.x - 128, floor - 3, 260, 7, 3);
+  for (const [x, rx, ry] of heaps) heap(x, rx + 4, ry + 4);
+  g.fillStyle(0x6d6862);
+  for (const [x, rx, ry] of heaps) heap(x, rx, ry);
+  g.fillStyle(0x8d8780);
+  for (const [x, rx, ry] of heaps) heap(x - 5, rx * 0.6, ry * 0.62);
+  for (let i = 0; i < 14; i++) {
+    const turn = i * 2.4;
+    const x = POT.x + Math.cos(turn) * (70 + (i % 4) * 14);
+    const y = floor - 4 - (i % 3) * 4;
+    g.fillStyle([0xe8571c, 0x4a4642, 0xa9a39b][i % 3]!).fillRect(x, y, 5, 2.5);
+  }
+}
+
+/** La mano, con el brazo fundiéndose en negro, y el sello: un trozo de su olla con esa misma mano. */
 function bake(scene: Phaser.Scene): void {
   if (scene.textures.exists(SEAL.key)) return;
   const boss = scene.textures.get(SOURCE).getSourceImage() as HTMLImageElement;
@@ -205,31 +263,33 @@ function bake(scene: Phaser.Scene): void {
   hand.refresh();
 
   const { size } = SEAL;
+  const medal = scene.textures.get(MEDAL).getSourceImage() as HTMLImageElement;
   const coin = scene.textures.createCanvas(SEAL.key, size, size)!;
   const c = coin.context;
   const middle = size / 2;
-  const disc = (radius: number, fill: string | CanvasGradient) => {
-    c.beginPath();
-    c.arc(middle, middle, radius, 0, Math.PI * 2);
-    c.fillStyle = fill;
-    c.fill();
-  };
-  const gold = c.createLinearGradient(0, 0, size, size);
-  gold.addColorStop(0, '#f6e29a');
-  gold.addColorStop(0.45, '#e0b04a');
-  gold.addColorStop(1, '#8a5a22');
-  disc(108, '#1e130f');
-  disc(100, gold);
-  disc(82, '#1e130f');
-  const field = c.createRadialGradient(middle, middle * 0.8, 10, middle, middle, 78);
+  c.imageSmoothingQuality = 'high';
+  const tall = (size * medal.height) / medal.width;
+  c.drawImage(medal, 0, middle - tall / 2, size, tall);
+  const hole = size * HOLE;
+  const field = c.createRadialGradient(middle, middle * 0.85, 10, middle, middle, hole);
   field.addColorStop(0, '#e0433a');
-  field.addColorStop(1, '#5a1218');
-  disc(76, field);
-  c.save();
+  field.addColorStop(1, '#4a0e16');
+  c.beginPath();
+  c.arc(middle, middle, hole, 0, Math.PI * 2);
+  c.fillStyle = field;
+  c.fill();
   c.clip();
-  c.translate(middle + 6, middle + 8);
+  c.translate(middle + size * 0.02, middle + size * 0.03);
   c.rotate(0.95);
-  c.drawImage(hand.getSourceImage() as HTMLCanvasElement, -78, -74, width * 0.86, height * 0.86);
-  c.restore();
+  const wide = hole * 2.25;
+  const high = (wide * height) / width;
+  c.drawImage(hand.getSourceImage() as HTMLCanvasElement, -wide * 0.43, -high * 0.53, wide, high);
   coin.refresh();
+
+  // En la columna se ve pequeña: reducida aquí queda más limpia.
+  const side = HOME_SIZE * 2;
+  const small = scene.textures.createCanvas(SEAL.small, side, side)!;
+  small.context.imageSmoothingQuality = 'high';
+  small.context.drawImage(coin.getSourceImage() as HTMLCanvasElement, 0, 0, side, side);
+  small.refresh();
 }

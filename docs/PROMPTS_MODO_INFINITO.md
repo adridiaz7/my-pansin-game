@@ -35,6 +35,11 @@
 | 6.1 | El abrazo, tres poses | `abrazo_poses.jpeg` | Hecha |
 | 6.2 | El abrazo de cerca, flojo | `abrazo_cerca_1.jpeg` | Hecha |
 | 6.3 | El abrazo de cerca, apretando | `abrazo_cerca_2.jpeg` | Hecha |
+| 7.1 | Cartas de Calma, tres emblemas | `cartas_calma.jpeg` | Hecha |
+| 7.2 | Cartas de Dinero, tres emblemas | `cartas_dinero.jpeg` | Hecha |
+| 7.3 | Cartas de Chapuza, tres emblemas | `cartas_chapuza.jpeg` | Hecha |
+| 7.4 | El cruasán con ojo, para el reverso | `cartas_reverso.jpeg` | Hecha |
+| 8.1 | La medalla del Señor Oscuro | `medalla_fuerza.jpeg` | Hecha |
 
 Con estas veintiséis, la intro está completa, sin nada dibujado por código salvo luces y efectos. Todas son del 2026-12-31.
 
@@ -611,4 +616,122 @@ veins tense, knuckles pale, fingers digging into the cloth. The belly bulges out
 balloon above and below her arms, rounder and bigger. The vest is stretched to the limit,
 with tense folds radiating from the hands and the buttons about to pop, pulling hard on
 their threads. No other changes. No text, no frame. Horizontal image, 16:9 aspect ratio.
+```
+
+---
+
+## 7. Las cartas
+
+Un solo objeto grande por carta, para reconocerla en pequeño. Van dentro del medallón de `bocetos/cartas-aspecto-3.html`; el marco, la bolsa y el color de detrás los pone el código. Nada de desatascadores: ya son otra cosa en la partida.
+
+### 7.1 Calma
+Guardar como `cartas_calma.jpeg` · chat nuevo · Mano sospechosa, Pa'dentro y Salpicadura
+
+```
+Sheet of exactly three separate emblems for the cards of a 2D comedy video game about a filthy
+bakery, side by side in one row.
+Left: a big bubblegum-pink cartoon monster hand, open palm facing the viewer, five chubby
+fingers spread wide, dirty brown smudges on the palm and fingertips, two little flies.
+Middle: a huge round dark red cartoon mouth, lips puffed and shut around its meal, two big
+square teeth, cheeks full, with a pair of old brown boots sticking out of it, soles up, and a
+thick drop of drool.
+Right: a white porcelain toilet bowl seen from the front, with a big brown mud splash bursting
+out of it in the shape of a royal crown, a few round drops in the air.
+Each emblem is one single big object, compact, about as wide as it is tall, with a very simple
+and unmistakable silhouette that is still readable at thumbnail size. Few details, strong
+contrast, its main colors clearly different from the other two. Same size for the three, wide
+empty space between them, nothing cropped or touching the edges.
+Art style: retro comic book illustration, thick dark brown ink outlines, warm slightly faded
+colors, cel shading with a few hatching lines, grotesque and funny, never realistic or gory.
+Warm light from the upper left. Background: completely flat, uniform light grey (#D8D8D8). No
+shadow on the background, no gradient, no texture, no circles or frames around the emblems, no
+text, no letters, no numbers. Horizontal image, 16:9 aspect ratio.
+```
+
+### 7.2 Dinero
+Guardar como `cartas_dinero.jpeg` · chat nuevo · Fiebre del oro, Ojete al plato y Sin factura
+
+```
+Sheet of exactly three separate emblems for the cards of a 2D comedy video game about a filthy
+bakery, side by side in one row.
+Left: one fat, short glass fever thermometer, standing slightly tilted, with a big round bulb at
+the bottom, filled with boiling liquid gold, its glass cracking at the top and bursting open,
+shooting out a fountain of shiny plain gold coins. No scale marks on the glass.
+Middle: one giant white cartoon eyeball with a green iris and a few red veins, sitting on a
+small porcelain saucer like a boiled egg, looking down greedily at a single gold coin next to it.
+Right: a big old steel pipe wrench, standing diagonally, its jaws gripping a thick roll of green
+banknotes tied with a string. The banknotes are blank, with no signs or numbers.
+Each emblem is one single big object, compact, about as wide as it is tall, with a very simple
+and unmistakable silhouette that is still readable at thumbnail size. Few details, strong
+contrast, its main colors clearly different from the other two. Same size for the three, wide
+empty space between them, nothing cropped or touching the edges.
+Art style: retro comic book illustration, thick dark brown ink outlines, warm slightly faded
+colors, cel shading with a few hatching lines, grotesque and funny, never realistic or gory.
+Warm light from the upper left. Background: completely flat, uniform light grey (#D8D8D8). No
+shadow on the background, no gradient, no texture, no circles or frames around the emblems, no
+text, no letters, no numbers. Horizontal image, 16:9 aspect ratio.
+```
+
+### 7.3 Chapuza
+Guardar como `cartas_chapuza.jpeg` · chat nuevo · ¡Quieto ahí!, Manda narices y Para llevar
+
+```
+Sheet of exactly three separate emblems for the cards of a 2D comedy video game about a filthy
+bakery, side by side in one row.
+Left: one old, stretched wool sock with thick cream, red and teal stripes, pulled over an
+invisible round head like a hood, opening at the bottom, its toe flopping to one side, one hole
+with a surprised eye peeking through, two wavy green stink lines.
+Middle: one enormous bubblegum-pink cartoon nose, seen from the front, with two big dark
+nostrils and a few hairs, snobbishly raised, wearing a shiny golden monocle with a little chain
+on its upper left side.
+Right: a crumpled brown paper takeaway bag, standing, with big grease stains, a large bite torn
+out of its upper corner showing teeth marks, and a burnt bread roll peeking out of the top.
+Each emblem is one single big object, compact, about as wide as it is tall, with a very simple
+and unmistakable silhouette that is still readable at thumbnail size. Few details, strong
+contrast, its main colors clearly different from the other two. Same size for the three, wide
+empty space between them, nothing cropped or touching the edges.
+Art style: retro comic book illustration, thick dark brown ink outlines, warm slightly faded
+colors, cel shading with a few hatching lines, grotesque and funny, never realistic or gory.
+Warm light from the upper left. Background: completely flat, uniform light grey (#D8D8D8). No
+shadow on the background, no gradient, no texture, no circles or frames around the emblems, no
+text, no letters, no numbers. Horizontal image, 16:9 aspect ratio.
+```
+
+### 7.4 El cruasán con ojo
+Guardar como `cartas_reverso.jpeg` · chat nuevo · el sol de detrás lo pone el código
+
+```
+One single emblem, centered, for the back of the cards of a 2D comedy video game: a mystical
+golden-brown croissant seen from the front, horns pointing down, perfectly symmetrical, with one
+big open all-seeing eye in its middle segment, heavy eyelid, calm and slightly suspicious look,
+and a few crumbs floating around it. Solemn like a tarot card symbol, and ridiculous at once.
+Very simple, unmistakable silhouette, readable at thumbnail size.
+Art style: retro comic book illustration, thick dark brown ink outlines, warm slightly faded
+colors, cel shading with a few hatching lines, grotesque and funny, never realistic or gory.
+Warm light from the upper left. Background: completely flat, uniform light grey (#D8D8D8). No
+shadow on the background, no gradient, no texture, no rays, no frame, no text, no letters.
+Square image, 1:1 aspect ratio.
+```
+
+---
+
+## 8. Las medallas
+
+Cada una, del material de un objeto de su jefe. El centro va vacío: el dibujo del poder lo pone el código.
+
+### 8.1 La medalla del Señor Oscuro
+Guardar como `medalla_fuerza.jpeg` · chat nuevo · el acero abollado de su olla
+
+```
+One single big round medal for a 2D comedy video game, seen exactly from the front, centered. It
+has been hammered by hand out of an old dented steel cooking pot: a thick, wide, slightly uneven
+round rim of dark grey steel with dents, scratches, soot stains and eight big round rivets, and
+the two short black pot handles still sticking out at the left and right sides. The rim surrounds
+a perfectly round, completely empty, flat, very dark navy blue center that takes up two thirds of
+the medal. Nothing at all inside the center. Clumsy and homemade, but proud, like a trophy.
+Art style: retro comic book illustration, thick dark brown ink outlines, warm slightly faded
+colors, cel shading with a few hatching lines. Warm light from the upper left, one strong
+highlight on the steel. Background: completely flat, uniform light grey (#D8D8D8). No shadow on
+the background, no gradient, no texture, no ribbon, no text, no letters, no numbers, no symbols.
+Square image, 1:1 aspect ratio.
 ```

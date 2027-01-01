@@ -42,7 +42,7 @@ const worst = (list: readonly Customer[]) =>
   [...list].sort((a, b) => a.patienceRatio - b.patienceRatio)[0]!;
 
 describe('Calma', () => {
-  it('Mano sin lavar: al servir, calma al más desesperado de los que quedan, y a nadie más', () => {
+  it('Mano sospechosa: al servir, calma al más desesperado de los que quedan, y a nadie más', () => {
     const { run, plays } = open(['mano']);
     queueOf(run, 3);
     run.advance(15_000);
@@ -59,14 +59,14 @@ describe('Calma', () => {
     expect(ratio(run, other.id)).toBeLessThan(other.patienceRatio);
   });
 
-  it('Mano sin lavar: si no queda nadie, no pasa nada', () => {
+  it('Mano sospechosa: si no queda nadie, no pasa nada', () => {
     const { run, plays } = open(['mano']);
     queueOf(run, 1);
     serve(run);
     expect(plays).toEqual([]);
   });
 
-  it('Al buche: se traga al que se pone rojo y lo devuelve con la misma paciencia', () => {
+  it("Pa'dentro: se traga al que se pone rojo y lo devuelve con la misma paciencia", () => {
     const { run, plays } = open(['buche']);
     waitFor(run, () => plays.length > 0);
     const { customerId: id } = plays[0]!;
@@ -82,7 +82,7 @@ describe('Calma', () => {
     expect(ratio(run, id!)).toBeCloseTo(before);
   });
 
-  it('Al buche: solo cabe uno, y a cada cliente se lo traga una sola vez', () => {
+  it("Pa'dentro: solo cabe uno, y a cada cliente se lo traga una sola vez", () => {
     const { run, plays } = open(['buche']);
     for (let i = 0; run.phase === 'service' && i < 4_000; i++) {
       run.advance(50);
@@ -116,7 +116,7 @@ describe('Dinero', () => {
     return { amount: run.money - before, plays };
   };
 
-  it('Estornudo de oro: quien se va servido estando rojo paga el doble', () => {
+  it('Fiebre del oro: quien se va servido estando rojo paga el doble', () => {
     const plain = paid([], true);
     const golden = paid(['estornudo'], true);
     expect(golden.amount).toBe(plain.amount * cards.estornudo.pay);
@@ -124,7 +124,7 @@ describe('Dinero', () => {
     expect(paid(['estornudo'], false)).toEqual({ ...paid([], false), plays: [] });
   });
 
-  it('Ojo al platillo: cada uno que llega deja propina', () => {
+  it('Ojete al plato: cada uno que llega deja propina', () => {
     const { run, plays } = open(['ojo']);
     queueOf(run, 2);
     run.advance(cards.ojo.afterMs);
@@ -133,7 +133,7 @@ describe('Dinero', () => {
     expect(run.money % cards.ojo.tip).toBe(0);
   });
 
-  it('Fontanero en negro: con dinero bastante, saca uno del váter y lo cobra', () => {
+  it('Sin factura: con dinero bastante, saca uno del váter y lo cobra', () => {
     const { run, plays } = open(['fontanero'], { money: cards.fontanero.price + 7, clog: 2 });
     waitFor(run, () => plays.length > 0);
     expect(plays).toEqual([{ card: 'fontanero' }]);
@@ -143,7 +143,7 @@ describe('Dinero', () => {
     expect(run.clog).toBe(1);
   });
 
-  it('Fontanero en negro: con el váter vacío no cobra', () => {
+  it('Sin factura: con el váter vacío no cobra', () => {
     const { run, plays } = open(['fontanero'], { money: 500 });
     run.advance(5_000);
     expect(plays).toEqual([]);
@@ -152,7 +152,7 @@ describe('Dinero', () => {
 });
 
 describe('Chapuza', () => {
-  it('Calcetín en la cabeza: el primer fallo de cada pedido no enfada ni gasta intento', () => {
+  it('¡Quieto ahí!: el primer fallo de cada pedido no enfada ni gasta intento', () => {
     const { run, plays } = open(['calcetin']);
     queueOf(run, 1);
     const [before] = customers(run);
@@ -167,7 +167,7 @@ describe('Chapuza', () => {
     expect(customers(run)[0]!.retriesLeft).toBe(SHOP.retriesPerOrder - 1);
   });
 
-  it('Arte moderno: cada fallo se cobra', () => {
+  it('Manda narices: cada fallo se cobra', () => {
     const { run, plays } = open(['arte']);
     queueOf(run, 1);
     step(run, false);

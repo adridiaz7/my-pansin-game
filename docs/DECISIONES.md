@@ -36,7 +36,15 @@ Detalle en `INFINITO.md`.
 | 2026-12-31 | Las dimensiones definitivas serán referencias al grupo de amigos | ✅ |
 | 2026-12-31 | Jefazo final: el rival, convertido en amalgama monstruosa | 🟡 |
 | 2027-01-01 | **Todas las dimensiones siguen la misma estructura**, con la espacial como base: «Estructura de todas las dimensiones», en `INFINITO.md`. Alguna podrá ser especial. Cómo se crean: skill `/nueva-dimension` | ✅ |
-| 2027-01-01 | Aspecto definitivo de las cartas y las medallas: en boceto, `bocetos/cartas-aspecto.html` | 🟡 |
+| 2027-01-01 | **Medallas hechas con lo suyo:** cada una, con el material de un objeto de su jefe; la del Señor Oscuro, con el acero abollado de su olla y sus remaches (opción 1 de `bocetos/cartas-aspecto.html`) | ✅ |
+| 2027-01-01 | **Aspecto de las cartas: tarot y bollería industrial combinados**, con reverso (`bocetos/cartas-aspecto-3.html`) | ✅ |
+| 2027-01-01 | Cada carta lleva **un solo objeto representativo**, hecho con Gemini, para distinguirla de un plumazo | ✅ |
+| 2027-01-01 | Nombres de las cartas, del autor: Mano sospechosa, Pa'dentro, Salpicadura, Fiebre del oro, Ojete al plato, Desatasco, ¡Quieto ahí!, Manda narices y Para llevar. Los efectos no cambian | ✅ |
+| 2027-01-01 | La carta **no escribe su camino**: lo dice el color | ✅ |
+| 2027-01-01 | Qué objeto lleva cada carta: los nueve de `PROMPTS_MODO_INFINITO.md` §7 | ✅ |
+| 2027-01-02 | Cartas y medalla, con sus dibujos de Gemini, en el juego. Las cartas llegan cerradas y se giran una a una; no se puede elegir hasta verlas todas | ✅ |
+| 2027-01-02 | Fiebre del oro lleva un termómetro y Manda narices, una nariz con monóculo (cambio propuesto por Claude; falta que el autor lo vea) | 🟡 |
+| 2027-01-02 | «Desatasco» pasa a llamarse **Sin factura**, para no confundirla con los desatascadores | ✅ |
 | — | Cuántos sellos hacen falta para volver a casa | ❓ |
 | — | Dónde se compran las cartas fuertes, si el premio del jefe es el sello | ❓ |
 | 2027-01-01 | **Tutorial de Ventosín, como en la historia:** se oscurece la pantalla y se enfoca solo lo nuevo, de una cosa en una. Primero el bocata; el desatascador, unos clientes después. En el juego | ✅ |
@@ -85,7 +93,7 @@ Detalle de los jefes en `JEFES_INFINITO.md`. El autor la dio por terminada el 20
 | 2027-01-01 | Esbirros: la tropa con escurridor y rodillo. Su microjuego, **¡Devuélvelos!**, con sartén y trinchera de sacos de harina. En el juego | ✅ |
 | 2027-01-01 | Tras cada esbirro, la sombra del jefe, grande y solo con la forma. En el juego | ✅ |
 | 2027-01-01 | Su sello es **la Fuerza**: se activa sola cada cinco pedidos servidos y dura toda la partida, también en las demás dimensiones. En el juego | ✅ |
-| 2027-01-01 | **Por corregir:** la medalla tiene que salir del casco (la olla) que queda tras la ceniza, como en el boceto. Ahora aparece en el centro de la pantalla | ❓ |
+| 2027-01-02 | La medalla sale de la olla que queda sobre la ceniza, como en el boceto | ✅ |
 | 2027-01-01 | Detalles de la Fuerza, propuestos por Claude: el pedido siguiente se hace solo entero; un harto no suma ni resta; no vale con los soldados, el jefe ni los bocatas de chorizo. En el juego | 🟡 |
 | 2027-01-01 | **Entrada del jefe: apagón e irrupción.** Parpadea la luz, la cola huye, se le oye respirar a oscuras y su sombra se acerca a pasos. La última sombra coincide con el primer plano del duelo, donde él sale de la oscuridad: el juego empieza solo, sin cartel. Al repetir, versión corta (propuesta por Claude). Boceto en `bocetos/entrada-jefe.html`. En el juego, pendiente de que lo pruebe | 🟡 |
 | 2027-01-01 | El jefe espacial se llama **El Señor Oscuro de la Weed**. Nombre provisional del autor. Sale en el cartel dorado de la historia, al encenderse el porro y verse su cara. En el juego | 🟡 |
@@ -113,5 +121,5 @@ Detalle de los jefes en `JEFES_INFINITO.md`. El autor la dio por terminada el 20
 | 2027-01-01 | El marciano y ¡Cázalos! | Los sustituye la tropa |
 | 2026-12-31 | Reputación en el infinito, rollo de papel y zurullo gigante como vida | La vida es el váter |
 | 2026-12-31 | ¡A tortas! buscando el lado sin tapar | Con prisas no se entendía |
-| 2026-12-31 | Carta Lengüetazo | Se parecía a Mano sin lavar |
+| 2026-12-31 | Carta Lengüetazo | Se parecía a Mano sospechosa |
 | 2026-12-30 | Casi toda la lluvia de ideas del 27 y el 28 de diciembre | Reinicio; está archivada al final de `INFINITO.md` |

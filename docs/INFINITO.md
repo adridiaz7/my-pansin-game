@@ -96,21 +96,21 @@
 - **Quien actúa es un ente** que mora entre dimensiones. Es solo un recurso gráfico: no entra en la historia ni se explica, y **nunca se verá su diseño completo**. Cada carta enseña un trozo o un objeto distinto. Tiene que diferenciarse de Pansin y del gas guía. Nombre sin importancia (provisional, «el Inquilino»).
   - *Aspecto propuesto por Claude:* sólido y mudo, piel rosa chicle con verrugas y contorno grueso; asoma por una grieta pequeña en el mostrador.
 - **Se va carta por carta,** empezando por Calma.
-  1. **Mano sin lavar** (Calma, sencilla): cada vez que sirves a alguien, una mano le da una palmadita al más desesperado de la cola y lo calma. Le deja una mancha. Texto provisional: «No preguntes dónde ha estado esa mano».
+  1. **Mano sospechosa** (Calma, sencilla): cada vez que sirves a alguien, una mano le da una palmadita al más desesperado de la cola y lo calma. Le deja una mancha. Texto provisional: «No preguntes dónde ha estado esa mano».
   2. **Salpicadura** (Calma, fuerte; idea del autor): cuando un cliente cae al váter, salpica a toda la cola, que se queda paralizada 5 segundos. Es la excepción a «salva a uno»: ya se ha pagado con un cliente.
-  3. **Al buche** (Calma, sencilla): cuando alguien se pone rojo (menos del 30 % de paciencia), el ente se lo traga y a los 5 segundos lo escupe babeado, con la misma paciencia. Uno a la vez, y una sola vez por cliente. Sustituye a Lengüetazo, descartado por parecerse a Mano sin lavar.
+  3. **Pa'dentro** (Calma, sencilla): cuando alguien se pone rojo (menos del 30 % de paciencia), el ente se lo traga y a los 5 segundos lo escupe babeado, con la misma paciencia. Uno a la vez, y una sola vez por cliente. Sustituye a Lengüetazo, descartado por parecerse a Mano sospechosa.
   - **Dinero:**
-    - **Estornudo de oro** (sencilla): si sirves a alguien que está rojo, una cola peluda le hace cosquillas y estornuda el doble de monedas.
-    - **Ojo al platillo** (sencilla): cada cliente nuevo deja propina nada más llegar, porque un ojo enorme lo mira fijamente.
-    - **Fontanero en negro** (fuerte): al juntar unas 120 monedas (unos 10 pedidos), se las cobra y saca un zurullo del váter. Es el mismo dinero con el que se compra la carta del miniboss.
+    - **Fiebre del oro** (sencilla): si sirves a alguien que está rojo, una cola peluda le hace cosquillas y estornuda el doble de monedas.
+    - **Ojete al plato** (sencilla): cada cliente nuevo deja propina nada más llegar, porque un ojo enorme lo mira fijamente.
+    - **Sin factura** (fuerte): al juntar unas 120 monedas (unos 10 pedidos), se las cobra y saca un zurullo del váter. Es el mismo dinero con el que se compra la carta del miniboss.
   - **Chapuza** (actúan al fallar un microjuego):
-    - **Calcetín en la cabeza** (sencilla): el primer fallo de cada pedido no cuenta. Un pie le encasqueta un calcetín al cliente, que no ha visto nada.
-    - **Arte moderno** (sencilla): cada fallo lo compra por unas monedas una nariz con monóculo.
+    - **¡Quieto ahí!** (sencilla): el primer fallo de cada pedido no cuenta. Un pie le encasqueta un calcetín al cliente, que no ha visto nada.
+    - **Manda narices** (sencilla): cada fallo lo compra por unas monedas una nariz con monóculo.
     - **Para llevar** (fuerte): el primer fallo de cada pedido sale de un culazo hacia el más desesperado de la cola, que se lo come, paga la mitad y se va.
   - **Por vigilar, con el simulador:**
-    - Mano + Al buche sale demasiado fuerte en los bocetos.
-    - Ojo al platillo puede dar demasiado dinero. Idea del autor: una pausa entre propina y propina (el ojo se duerme).
-    - Calcetín + Para llevar: podría convenir fallar siempre una vez por pedido. Y Arte moderno, con microjuegos que se fallan en un segundo.
+    - Mano + Pa'dentro sale demasiado fuerte en los bocetos.
+    - Ojete al plato puede dar demasiado dinero. Idea del autor: una pausa entre propina y propina (el ojo se duerme).
+    - ¡Quieto ahí! + Para llevar: podría convenir fallar siempre una vez por pedido. Y Manda narices, con microjuegos que se fallan en un segundo.
   - **Simulador y agente de equilibrio** (acordado, 2026-12-31): se crean cuando las nueve cartas estén en el prototipo.
   - **En la reserva:** *Moneda con hilo*, cada cliente nuevo se entretiene 3 segundos persiguiendo una moneda. El autor vio que es más de Calma que de Dinero.
   - Bocetos jugables: `bocetos/cartas-calma.html`, `bocetos/cartas-mano-buche.html`, `bocetos/cartas-dinero.html`, `bocetos/cartas-ojo.html` y `bocetos/cartas-chapuza.html`.
@@ -197,7 +197,7 @@ Prueba de concepto jugable, con monigotes por código. Está en la rama `prototi
 - **Bocatas:** 3 cargan el pedo. Lo pide uno de cada 6 clientes normales (antes 3: el pedo se cargaba mucho antes que el jefe) y se ve en la cola. Se consigue con Pansin gancho, y la dificultad la pone el bocata que toca.
 - **Esbirros:** la tropa de arriba, cada 7 clientes servidos (antes 2 y 4: los fragmentos llegaban enseguida). Si se va sin servir, vuelve.
 - **Jefe, el pirata oscuro** (2027-01-01, en el prototipo): la cola huye, se va la luz y su sombra se acerca hasta el duelo. Su juego es el **Duelo a barrazos**, a pantalla completa. Si se pierde, cae uno al váter y se puede repetir. Ficha en `docs/JEFES_INFINITO.md`.
-- **Cartas:** 4 huecos y las nueve nuevas (`core/infinite/cardRules.ts`). Sus números, en `INFINITE.cards`; sus dibujos, por código y provisionales (`ui/infinite/cards/`). Para llevar no elige ni a esbirros ni a quien pide bocata, y Al buche no se traga al que se está atendiendo.
+- **Cartas:** 4 huecos y las nueve nuevas (`core/infinite/cardRules.ts`). Sus números, en `INFINITE.cards`; su aspecto, en `ui/infinite/cards/cardArt.ts` y `cardsView.ts`; lo que hacen en la cola, dibujado por código (`ui/infinite/cards/`). Para llevar no elige ni a esbirros ni a quien pide bocata, y Pa'dentro no se traga al que se está atendiendo.
 - **Presión:** cada 30 s bajan la paciencia y la espera entre clientes, y suben los microjuegos.
 - **Prórroga:** se cobra un 50 % más.
 - **Pedo:** mantener pulsado medio segundo, también en mitad de un microjuego. Al otro lado, el váter empieza con uno.

@@ -10,8 +10,8 @@ export const COOK = {
   flies: 2_250,
   served: 2_800,
 };
-/** El sello: sale de la ceniza, se luce y se guarda en la columna. */
-export const AWARD = { rises: 300, shines: 900, flies: 2_900, ends: 3_600 };
+/** El sello: la olla tiembla, sale de ella, se luce y se guarda en la columna. */
+export const AWARD = { rises: 700, shines: 1_300, flies: 3_300, ends: 4_000 };
 
 const ease = (value: number, from: number, to: number) => {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)));

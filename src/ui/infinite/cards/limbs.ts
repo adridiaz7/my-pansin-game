@@ -44,7 +44,7 @@ const path = (draw: (p: Path2D) => void) => {
   return made;
 };
 
-// --- Mano sin lavar ---
+// --- Mano sospechosa ---
 
 const FINGERS = [
   [-20, -10, -34, -44],
@@ -140,7 +140,7 @@ export function handprint(c: C, face: Face): void {
   });
 }
 
-// --- Al buche ---
+// --- Pa'dentro ---
 
 /** Cuánto se lo ha tragado ya, de 0 a 1. */
 export const swallowed = (t: number) => ease(t, 0.26, GULP.gone);
@@ -301,7 +301,7 @@ export function splat(c: C, face: Face, t: number, total: number, now: number): 
   });
 }
 
-// --- Estornudo de oro ---
+// --- Fiebre del oro ---
 
 export function tail(c: C, { x: fx, y: fy }: Face, t: number, now: number): void {
   const up = ease(t, 0, 0.16) * (1 - ease(t, SNEEZE.at, SNEEZE.at + 0.2));
@@ -357,7 +357,7 @@ export function sneeze(c: C, { x: fx, y: fy }: Face, t: number, now: number): vo
   trace(c, drip, 7, SNOT);
 }
 
-// --- Ojo al platillo ---
+// --- Ojete al plato ---
 
 export function stare(c: C, { x: fx, y: fy }: Face, t: number, now: number): void {
   if (t < 0 || t > EYE.end) return;
@@ -452,7 +452,7 @@ export function stare(c: C, { x: fx, y: fy }: Face, t: number, now: number): voi
   });
 }
 
-// --- Fontanero en negro ---
+// --- Sin factura ---
 
 function turd(c: C, x: number, y: number, scale: number, rotation: number): void {
   within(c, () => {

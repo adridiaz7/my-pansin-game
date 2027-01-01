@@ -33,7 +33,7 @@ import type { Campaign } from '../ui/day/campaign';
 import { Hud } from '../ui/day/Hud';
 import { SHOUT } from '../ui/fonts';
 import { bakeArt, loadMinion, MINION_ART } from '../ui/infinite/art';
-import { bakeCardArt } from '../ui/infinite/cards/cardArt';
+import { loadCardArt } from '../ui/infinite/cards/cardArt';
 import { CardFx } from '../ui/infinite/cards/CardFx';
 import { CardPanel, HandView } from '../ui/infinite/cardsView';
 import {
@@ -254,6 +254,7 @@ export class InfiniteScene extends Phaser.Scene {
     ForceView.load(this);
     loadMinion(this);
     loadCommonArt(this);
+    loadCardArt(this);
     SpaceBackdrop.load(this);
   }
 
@@ -278,7 +279,6 @@ export class InfiniteScene extends Phaser.Scene {
     bakeArt(this);
     bakePaleFaces(this);
     bakeToiletArt(this);
-    bakeCardArt(this);
     this.clock = this.registry.get('clock') as Clock;
     this.audio = this.registry.get('audio') as GameAudio;
     this.inputManager = this.registry.get('input') as InputManager;
@@ -407,6 +407,7 @@ export class InfiniteScene extends Phaser.Scene {
   tick(dtMs: number): void {
     const gameMs = this.clock.advance(dtMs);
     this.panelMs += gameMs;
+    this.panel?.update(gameMs);
     this.tickHold(gameMs);
     // Mientras se viaja no pasa nada más: ni llega gente ni corre la paciencia.
     if (this.jump) this.tickJump(gameMs);
@@ -1034,6 +1035,7 @@ export class InfiniteScene extends Phaser.Scene {
             const price = run.priceOf(id);
             return { id, price, blocked: price > run.money };
           }),
+          onTurn: () => this.audio.play('coger'),
           // La de entrada es gratis, pero con los huecos llenos puede no interesar ninguna.
           ...((!entry || run.hand.length >= INFINITE.slots) && { skip: noThanks }),
         });
@@ -1045,7 +1047,7 @@ export class InfiniteScene extends Phaser.Scene {
   }
 
   private tapPanel(position: PointerPosition): void {
-    if (this.panelMs < PANEL_GUARD_MS) return;
+    if (this.panelMs < PANEL_GUARD_MS || !this.panel!.dealt) return;
     const choice = this.panel!.hit(position);
     if (!choice) return;
     const { run } = this;

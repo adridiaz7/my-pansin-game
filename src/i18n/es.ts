@@ -757,6 +757,8 @@ export const es = {
     swapText: (card: string) => `No te caben más. Elige cuál cambias por «${card}».`,
     back: 'Volver',
     free: 'Gratis',
+    /** La marca de las cartas, en la bolsa cerrada. */
+    cardBrand: 'Bollería\ndel Más Allá',
     unclog: '¡DESATASCA!',
     charged: '¡PEDO LISTO!',
     fragment: (count: number) => `¡DESATASCADOR ${count} DE 3!`,
@@ -811,14 +813,13 @@ export const es = {
     /** Lo que hace la nube al oler el primer bocata, y el que se harta cuando lo va a explicar. */
     smells: { what: '¿?', sniff: '¡SNIF!' },
     fedUp: '¡ME HE HARTADO!',
-    paths: { calma: 'CALMA', dinero: 'DINERO', chapuza: 'CHAPUZA' },
     cards: {
       mano: {
-        name: 'Mano sin lavar',
+        name: 'Mano sospechosa',
         text: 'Cada vez que sirves a alguien, algo consuela al más desesperado. No preguntes dónde ha estado.',
       },
       buche: {
-        name: 'Al buche',
+        name: "Pa'dentro",
         text: 'Cuando alguien se pone rojo, algo se lo traga. Lo escupe a los 5 segundos, babeado e igual de harto.',
       },
       salpicadura: {
@@ -826,24 +827,24 @@ export const es = {
         text: 'Cuando alguien cae al váter, salpica. Durante 5 segundos nadie se atreve ni a respirar.',
       },
       estornudo: {
-        name: 'Estornudo de oro',
+        name: 'Fiebre del oro',
         text: 'Si sirves a alguien que está rojo, estornuda el doble de monedas.',
       },
       ojo: {
-        name: 'Ojo al platillo',
+        name: 'Ojete al plato',
         text: 'Cada cliente nuevo deja propina nada más llegar. Alguien lo está mirando.',
       },
       fontanero: {
-        name: 'Fontanero en negro',
+        name: 'Sin factura',
         text: (price: string) =>
-          `Cuando juntas ${price} monedas, se las cobra y saca un zurullo del váter. Sin factura.`,
+          `Cuando juntas ${price} monedas, se las cobra y saca un zurullo del váter.`,
       },
       calcetin: {
-        name: 'Calcetín en la cabeza',
+        name: '¡Quieto ahí!',
         text: 'El primer fallo de cada pedido no cuenta. El cliente no lo ha visto. Lo ha olido.',
       },
       arte: {
-        name: 'Arte moderno',
+        name: 'Manda narices',
         text: 'Cada vez que fallas, alguien te compra el desastre por unas monedas.',
       },
       llevar: {

@@ -147,10 +147,12 @@ test('el jefe sale de la oscuridad, el duelo empieza solo, y al vencerlo se comp
   const hurt = await play(page, 'bossHurt', { extraMs: 100 });
   expect(hurt.commanderBroken).toBeGreaterThanOrEqual(0.4);
   await shot(page, '6b-duelo-avanzado');
-  const award = await play(page, 'awarding', { extraMs: 2_000 });
+  await play(page, 'awarding', { extraMs: 500 });
+  await shot(page, '6c-olla');
+  const award = await play(page, 'awarding', { extraMs: 1_500 });
   expect(award.awarding).toBe(true);
-  await shot(page, '6c-sello');
-  const prize = await play(page, 'prize');
+  await shot(page, '6d-sello');
+  const prize = await play(page, 'prize', { extraMs: 1_120 });
   expect(prize.force.owned).toBe(true);
   expect(await music(page)).toBe(SHOP_MUSIC);
   await shot(page, '7-premio');
