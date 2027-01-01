@@ -4,7 +4,7 @@ import type { Point } from '../coords';
 /** Cuándo pasa cada cosa en el váter y por dónde vuela el que cae. Solo números: el dibujo, en `ToiletView.ts`. */
 
 /** El centro de la taza, en la columna de la derecha. */
-export const BOWL: Point = { x: 896, y: 379 };
+export const BOWL: Point = { x: 896, y: 486 };
 /** Lo que el cliente tiembla antes de transformarse, lo que vuela y lo que se celebra su caída. */
 export const RAGE_MS = 450;
 export const FLIGHT_MS = 850;

@@ -258,8 +258,7 @@ export function createInfiniteRun({
 
   const priceOf = (card: CardId) => (CARDS[card].kind === 'strong' ? INFINITE.cardPrice : 0);
   const choosing = () => phase === 'entryCard' || phase === 'prizeCard';
-  const canBreak = () =>
-    phase === 'service' && !overtime && fragments > 0 && fragments < INFINITE.fragments;
+  const canBreak = () => phase === 'service' && !overtime && fragments > 0;
   const isBossReady = () => phase === 'service' && !overtime && fragments >= INFINITE.fragments;
 
   return {

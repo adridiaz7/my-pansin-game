@@ -4,7 +4,7 @@ import { es } from '../../i18n/es';
 import type { Point } from '../coords';
 import { SHOUT } from '../fonts';
 import { addText } from '../text';
-import { BROWN, TOILET, toiletKey, TURD } from './toiletArt';
+import { BROWN, TOILET, TOILET_FOOT, toiletKey, TURD } from './toiletArt';
 import {
   BOWL,
   drained,
@@ -17,9 +17,10 @@ import {
   turdAt,
 } from './toiletTimeline';
 
-/** Crece desde la cisterna hacia abajo, para no tapar los fragmentos. */
-const TOP = BOWL.y - 46;
-const SHOUT_Y = 448;
+/** Dónde apoya, y cuánto del salto de `splashScale` se le nota: entero, taparía los desatascadores. */
+const FLOOR_Y = 536;
+const JUMP = 0.35;
+const SHOUT_Y = 370;
 
 export interface ToiletSounds {
   transform(): void;
@@ -51,8 +52,8 @@ export class ToiletView {
     private readonly sounds: ToiletSounds,
   ) {
     this.image = scene.add
-      .image(BOWL.x, TOP, toiletKey(0))
-      .setOrigin(0.5, 0.14)
+      .image(BOWL.x, FLOOR_Y, toiletKey(0))
+      .setOrigin(TOILET_FOOT.x, TOILET_FOOT.y)
       .setDepth(depth.column);
     this.shout = addText(scene, BOWL.x, SHOUT_Y, '', {
       ...SHOUT,
@@ -134,7 +135,7 @@ export class ToiletView {
     const shake = this.flushing ? 0.12 : this.floodMs !== undefined ? 0.16 : brim ? 0.04 : 0;
     this.image
       .setTexture(toiletKey(this.inside))
-      .setDisplaySize(TOILET.width * x, TOILET.height * y)
+      .setDisplaySize(TOILET.width * (1 + (x - 1) * JUMP), TOILET.height * (1 + (y - 1) * JUMP))
       .setRotation(Math.sin(this.timeMs / 24) * shake);
     this.shout.setAlpha(Math.min(1, this.shoutMs / 250)).setVisible(this.shoutMs > 0);
     this.drawTide(dtMs);

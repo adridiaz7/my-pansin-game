@@ -215,39 +215,6 @@ function drawFist(c: C): void {
   }
 }
 
-function drawSandwich(c: C): void {
-  paint(c, '#c98a45', 3, () => c.roundRect(5, 34, 68, 16, 8));
-  for (const x of [16, 31, 47, 62]) paint(c, '#b3301f', 2.5, () => oval(c, x, 32, 10, 6));
-  paint(c, CRUST, 3, () => {
-    c.moveTo(4, 28);
-    c.quadraticCurveTo(4, 5, 39, 5);
-    c.quadraticCurveTo(74, 5, 74, 28);
-    c.closePath();
-  });
-  c.strokeStyle = '#a8692f';
-  for (const x of [24, 38, 52]) {
-    c.beginPath();
-    c.moveTo(x - 3, 13);
-    c.lineTo(x + 3, 20);
-    c.stroke();
-  }
-  c.strokeStyle = INK;
-}
-
-function drawShot(c: C): void {
-  for (const [x, y, size] of [
-    [18, 16, 5],
-    [33, 23, 8],
-    [54, 34, 16],
-  ] as const) {
-    paint(c, '#ff3b30', 4, () => oval(c, x, y, size, size));
-    c.beginPath();
-    oval(c, x, y, size * 0.5, size * 0.5);
-    c.fillStyle = '#fff4ee';
-    c.fill();
-  }
-}
-
 /** Prepara todas las texturas. Se puede llamar en cada arranque: las que existen no se repiten. */
 export function bakeArt(scene: Phaser.Scene): void {
   const soldier = scene.textures.get(SOLDIER).getSourceImage() as HTMLImageElement;
@@ -263,7 +230,4 @@ export function bakeArt(scene: Phaser.Scene): void {
   CRACKS.forEach((key, i) => bake(scene, key, COMMANDER, 3, (c) => drawCracks(c, i + 1)));
   bake(scene, BUN.key, BUN, RENDER_SCALE, drawBun);
   bake(scene, FIST.key, FIST, 3, drawFist);
-  const icon = { width: 78, height: 55 };
-  bake(scene, 'producto_bocata', icon, RENDER_SCALE, drawSandwich);
-  bake(scene, 'producto_disparos', icon, RENDER_SCALE, drawShot);
 }

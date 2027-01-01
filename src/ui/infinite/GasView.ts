@@ -1,6 +1,8 @@
 import type * as Phaser from 'phaser';
 import type { GuideForm } from '../../core/infinite/guide';
-import { GAS_BOX, GAS_FACES, PUFFS } from './gasArt';
+import { GAS_BOX, PUFFS } from './gasArt';
+import { VENTOSIN, type VentosinPose } from './sprites';
+import { poseAt } from './VentosinView';
 
 export interface Spot {
   x: number;
@@ -12,23 +14,22 @@ export interface Spot {
 /** Lo que tarda en acercarse a donde va, y en meterse en la columna. */
 const EASE_MS = 380;
 const DIVE_MS = 620;
-const BLINK = { everyMs: 3400, ms: 130 };
-/** La boca se abre y se cierra a esta velocidad mientras habla. */
-const CHATTER_MS = 95;
+/** Con sombrero abulta más que la nube. */
+const BODY_HEIGHT = 330;
 
-/** El gas flotando por la tienda: primero una nube sin cara, después con ella, y al final de cabeza a su botón. */
+/** Ventosín flotando por la tienda: primero una nube sin cara, después entero, y al final de cabeza a su botón. */
 export class GasView {
   private readonly root: Phaser.GameObjects.Container;
   private readonly puffs: Phaser.GameObjects.Image[];
-  private readonly face: Phaser.GameObjects.Image;
+  private readonly body: Phaser.GameObjects.Image;
   private now: Spot;
   private dive: { from: Spot; to: Spot; ms: number } | undefined;
 
   constructor(scene: Phaser.Scene, depth: number, from: Spot) {
     this.now = { ...from };
     this.puffs = PUFFS.map(({ key }) => scene.make.image({ key }, false));
-    this.face = scene.make.image({ key: GAS_FACES.open }, false);
-    this.root = scene.add.container(from.x, from.y, [...this.puffs, this.face]).setDepth(depth);
+    this.body = scene.make.image({ key: VENTOSIN.quiet }, false);
+    this.root = scene.add.container(from.x, from.y, [...this.puffs, this.body]).setDepth(depth);
   }
 
   get spot(): Spot {
@@ -50,9 +51,16 @@ export class GasView {
     {
       form,
       target,
+      pose,
       talking,
       startled,
-    }: { form: GuideForm; target: Spot; talking: boolean; startled: boolean },
+    }: {
+      form: GuideForm;
+      target: Spot;
+      pose: VentosinPose;
+      talking: boolean;
+      startled: boolean;
+    },
   ): void {
     const { dive } = this;
     let turn = Math.sin(timeMs / 1100) * 0.05;
@@ -88,7 +96,7 @@ export class GasView {
       const image = this.puffs[i]!;
       const beat = 1 + 0.045 * Math.sin(timeMs / 430 + i);
       image
-        .setVisible(grown || !puff.grown)
+        .setVisible(!grown)
         .setPosition(
           puff.x + Math.sin(timeMs / 620 + i) * 6,
           puff.y + Math.cos(timeMs / 770 + i) * 5,
@@ -96,11 +104,8 @@ export class GasView {
         .setScale((puff.height * beat) / image.height)
         .setRotation(Math.sin(timeMs / 1250 + i) * 0.13);
     });
-    const chatter = talking && Math.floor(timeMs / CHATTER_MS) % 2 === 0;
-    const blink = timeMs % BLINK.everyMs < BLINK.ms;
-    this.face
-      .setVisible(grown)
-      .setTexture(chatter ? GAS_FACES.talk : blink ? GAS_FACES.blink : GAS_FACES.open);
+    this.body.setVisible(grown).setTexture(VENTOSIN[poseAt(pose, talking, timeMs)]);
+    this.body.setScale((BODY_HEIGHT * (1 + 0.015 * Math.sin(timeMs / 430))) / this.body.height);
   }
 
   destroy(): void {

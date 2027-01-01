@@ -2,10 +2,19 @@ import { drawBubble } from '../bubble';
 import * as Phaser from 'phaser';
 import { COLORS } from '../../config';
 import { RECIPES, type ProductId } from '../../core/recipes';
+import type { Point, Rect } from '../coords';
 import { productIcon } from './productIcons';
 import { BUBBLE } from './queueLayout';
 
 const DOT = { radius: 4, gap: 14 };
+
+/** Cómo se pinta el bocadillo de un pedido, con el pico hacia el cliente. */
+export type PaintBubble = (
+  g: Phaser.GameObjects.Graphics,
+  rect: Rect,
+  tail: Point,
+  product: ProductId,
+) => void;
 
 /**
  * El bocadillo del atendido: el producto y un punto por paso de la receta (lleno = hecho). Late
@@ -13,6 +22,7 @@ const DOT = { radius: 4, gap: 14 };
  */
 export class OrderBubble {
   private readonly container: Phaser.GameObjects.Container;
+  private readonly back: Phaser.GameObjects.Graphics;
   private readonly dots: Phaser.GameObjects.Graphics;
   private icon: Phaser.GameObjects.Image | undefined;
   private product: ProductId | undefined;
@@ -20,14 +30,13 @@ export class OrderBubble {
   constructor(
     private readonly scene: Phaser.Scene,
     depth: number,
+    private readonly paint: PaintBubble = (g, rect, tail) => drawBubble(g, rect, { tail }),
   ) {
     const { x, y, width, height } = BUBBLE;
-    const [left, top] = [-width / 2, -height / 2];
-    const back = scene.add.graphics();
-    drawBubble(back, { x: left, y: top, width, height }, { tail: { x: left - 16, y: 14 } });
+    this.back = scene.add.graphics();
     this.dots = scene.add.graphics();
     this.container = scene.add
-      .container(x + width / 2, y + height / 2, [back, this.dots])
+      .container(x + width / 2, y + height / 2, [this.back, this.dots])
       .setDepth(depth)
       .setVisible(false);
   }
@@ -44,8 +53,11 @@ export class OrderBubble {
     if (product !== this.product) {
       this.product = product;
       this.icon?.destroy();
+      const { width, height } = BUBBLE;
+      const rect = { x: -width / 2, y: -height / 2, width, height };
+      this.paint(this.back.clear(), rect, { x: rect.x - 16, y: 14 }, product);
       this.icon = productIcon(this.scene, product).setY(-7);
-      this.container.add(this.icon);
+      this.container.addAt(this.icon, 1);
     }
     const steps = RECIPES[product].length;
     const g = this.dots.clear();

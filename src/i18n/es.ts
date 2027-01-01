@@ -755,9 +755,9 @@ export const es = {
     swapText: (card: string) => `No te caben más. Elige cuál cambias por «${card}».`,
     back: 'Volver',
     free: 'Gratis',
-    hold: '¡APRIETA!',
+    unclog: '¡DESATASCA!',
     charged: '¡PEDO LISTO!',
-    fragment: (count: number) => `¡FRAGMENTO ${count}!`,
+    fragment: (count: number) => `¡DESATASCADOR ${count} DE 3!`,
     minionBack: 'El esbirro volverá',
     pulled: '¡Abajo!',
     pressure: '¡Esto se complica!',
@@ -787,8 +787,9 @@ export const es = {
           ? 'Uno más como ese, y os saco de aquí.'
           : `${left === 2 ? 'Dos' : left} más como ese, y os saco de aquí.`,
       toilet: 'Cada cliente harto acaba ahí dentro. Con cinco, rebosa.',
-      plunger: '¡Una pieza del Desatascador Galáctico Supremo!',
-      plungerUse: 'Con tres vamos a por el jefe. Y si te ahogas, rompe una: desatasca lo que sea.',
+      plunger: '¡Un desatascador cósmico! Hay quien mata por uno.',
+      plungerUse:
+        'Quítales tres, y el jefe vendrá a por ti. Y si te ahogas, gasta uno: desatasca lo que sea.',
       ready: '¡Estoy a punto! Mantenme pulsado y nos vamos.',
     },
     paths: { calma: 'CALMA', dinero: 'DINERO', chapuza: 'CHAPUZA' },

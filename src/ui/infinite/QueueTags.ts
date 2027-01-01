@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
 import { COLORS, COUNTER_TOP } from '../../config';
 import type { Customer } from '../../core/shop';
-import { drawBubble } from '../bubble';
 import type { Actor } from '../shop/queueModel';
+import { drawOrderBubble } from './orderBubbles';
 
-const TAG = { width: 58, height: 42, dx: -58, y: 8 };
+const TAG = { width: 66, height: 54, dx: -56, y: 5, icon: 0.66 };
 const RING = { width: 104, height: 20 };
 
 /**
@@ -57,8 +57,9 @@ export class QueueTags {
         const back = this.scene.add.graphics();
         const { width, height } = TAG;
         const rect = { x: -width / 2, y: 0, width, height };
-        drawBubble(back, rect, { tail: { x: width / 2 + 8, y: height - 2 } });
-        const icon = this.scene.add.image(0, height / 2, `producto_${product}`).setScale(0.27);
+        drawOrderBubble(back, rect, { x: width / 2 + 8, y: height + 6 }, product);
+        const icon = this.scene.add.image(0, height / 2, `producto_${product}`);
+        icon.setScale(TAG.icon * Math.min(width / icon.width, height / icon.height));
         tag = this.scene.add.container(0, TAG.y, [back, icon]).setDepth(this.tagDepth);
         this.tags.set(id, tag);
       }

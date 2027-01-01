@@ -233,15 +233,25 @@ describe('una partida del infinito', () => {
     for (const { patienceRatio } of run.shop!.customers) expect(patienceRatio).toBe(1);
   });
 
-  it('no se puede romper sin fragmentos, ni con los tres: entonces ya viene el miniboss', () => {
+  it('no se puede romper sin ninguno, ni con el miniboss ya delante o vencido', () => {
     expect(started('prueba', { clog: 2 }).breakFragment()).toBe(false);
     const run = started('prueba', { fragments: INFINITE.fragments, clog: 2 });
-    expect(run.breakFragment()).toBe(false);
     run.startBoss();
+    expect(run.breakFragment()).toBe(false);
     run.resolveBoss(true);
     run.skipCard();
     expect(run.breakFragment()).toBe(false);
     expect(run.clog).toBe(2);
+  });
+
+  it('con los tres también se puede gastar uno si aún no ha llegado el miniboss, que espera a que se recupere', () => {
+    const run = started('prueba', { fragments: INFINITE.fragments, clog: 3 });
+    expect(run.bossReady).toBe(true);
+    expect(run.breakFragment()).toBe(true);
+    expect(run.clog).toBe(0);
+    expect(run.bossReady).toBe(false);
+    serveUntil(run, () => run.bossReady);
+    expect(run.fragments).toBe(INFINITE.fragments);
   });
 
   it('huir con el pedo deja siempre uno dentro del váter', () => {

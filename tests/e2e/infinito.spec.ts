@@ -157,8 +157,8 @@ test('romper un fragmento tira de la cadena, y el último harto lo desborda', as
   const before = await play(page, 'service', { idle: true, extraMs: 6_000 });
   expect(before).toMatchObject({ clog: 4, toilet: 4, fragments: 2 });
   await shot(page, '12-vater-a-punto');
-  // El trozo de sello, en la columna.
-  await page.mouse.click(1195, 385);
+  // Se toca el propio váter.
+  await page.mouse.click(1195, 620);
   const flushing = await play(page, 'service', { idle: true, extraMs: 500 });
   expect(flushing).toMatchObject({ clog: 0, fragments: 1 });
   await shot(page, '13-cadena');

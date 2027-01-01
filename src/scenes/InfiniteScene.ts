@@ -33,17 +33,27 @@ import { bakeArt, loadMinion, MINION_ART } from '../ui/infinite/art';
 import { bakeCardArt } from '../ui/infinite/cards/cardArt';
 import { CardFx } from '../ui/infinite/cards/CardFx';
 import { CardPanel, HandView } from '../ui/infinite/cardsView';
-import { BREAK_BUTTON, Column, FART_BUTTON } from '../ui/infinite/Column';
+import {
+  BREAK_BUTTON,
+  Column,
+  FART_BUTTON,
+  RELIC_HOME,
+  TOILET_MOUTH,
+  VENTOSIN_HOME,
+} from '../ui/infinite/Column';
 import { DuelistView } from '../ui/infinite/DuelistView';
 import { FartCloud } from '../ui/infinite/FartCloud';
 import { fartFrame } from '../ui/infinite/fart';
-import { bakeGasArt } from '../ui/infinite/gasArt';
 import { GasView, type Spot } from '../ui/infinite/GasView';
 import { GuideBubble } from '../ui/infinite/GuideBubble';
 import { QUARREL_MOUTHS, QuarrelView } from '../ui/infinite/QuarrelView';
 import { QueueTags } from '../ui/infinite/QueueTags';
 import { SpaceBackdrop } from '../ui/infinite/SpaceBackdrop';
+import { drawOrderBubble } from '../ui/infinite/orderBubbles';
+import { RelicFx } from '../ui/infinite/RelicFx';
+import { loadCommonArt, type VentosinPose } from '../ui/infinite/sprites';
 import { bakeToiletArt } from '../ui/infinite/toiletArt';
+import { VENTOSIN_MOUTH, VentosinView } from '../ui/infinite/VentosinView';
 import { RAGE_MS } from '../ui/infinite/toiletTimeline';
 import { ToiletView } from '../ui/infinite/ToiletView';
 import type { InputManager } from '../ui/InputManager';
@@ -94,17 +104,25 @@ const SPEAKERS: Partial<Record<GuideLine, 'eloise' | 'pansin'>> = {
   whatsThat: 'eloise',
   notMine: 'pansin',
 };
+/** Lo que hace Ventosín con cada frase suya; con las demás, se queja. */
+const POSES: Partial<Record<GuideLine, VentosinPose>> = {
+  halt: 'stop',
+  moreLeft: 'point',
+  toilet: 'point',
+  plunger: 'stop',
+  plungerUse: 'point',
+  ready: 'point',
+};
 /** Por dónde anda el gas: sale de Pansin, flota mudo, y se acerca a hablar. */
 const GAS_SPOTS = {
   birth: { x: 230, y: 440, size: 20 },
   quarrel: { x: 262, y: 262, size: 74 },
   puff: { x: 560, y: 300, size: 78 },
-  face: { x: 424, y: 356, size: 178 },
+  face: { x: 424, y: 372, size: 212 },
 } satisfies Record<string, Spot>;
 const GAS_BUTTON: Spot = {
-  x: FART_BUTTON.x + FART_BUTTON.width / 2,
-  y: FART_BUTTON.y + 37,
-  size: 54,
+  ...VENTOSIN_HOME,
+  size: 84,
 };
 /** Cada frase pasa sola, o al tocar; lo que dura, según lo larga que sea. */
 const LINE = { guardMs: 260, baseMs: 1500, letterMs: 52 };
@@ -168,6 +186,9 @@ export class InfiniteScene extends Phaser.Scene {
   private guide!: Guide;
   private guideBubble!: GuideBubble;
   private gas: GasView | undefined;
+  /** El que sale del botón a hablar, cuando ya vive en él. */
+  private ventosin!: VentosinView;
+  private relics!: RelicFx;
   private quarrel: QuarrelView | undefined;
   private hugging = false;
   private hugTries = 0;
@@ -182,6 +203,7 @@ export class InfiniteScene extends Phaser.Scene {
     loadHugArt(this);
     DuelistView.load(this);
     loadMinion(this);
+    loadCommonArt(this);
     SpaceBackdrop.load(this);
   }
 
@@ -206,7 +228,6 @@ export class InfiniteScene extends Phaser.Scene {
     bakeArt(this);
     bakeToiletArt(this);
     prepareHugArt(this);
-    bakeGasArt(this);
     bakeCardArt(this);
     this.clock = this.registry.get('clock') as Clock;
     this.audio = this.registry.get('audio') as GameAudio;
@@ -225,10 +246,14 @@ export class InfiniteScene extends Phaser.Scene {
     this.queue = createQueueModel();
     this.queueView = new QueueView(this, { ...CLIENT_ART, esbirro: MINION_ART }, DEPTH.client);
     this.tags = new QueueTags(this, DEPTH.client + 2, DEPTH.bubble);
-    this.bubble = new OrderBubble(this, DEPTH.bubble);
+    this.bubble = new OrderBubble(this, DEPTH.bubble, drawOrderBubble);
     this.hud = new Hud(this, DEPTH.hud, coins);
     this.hud.hideReputation();
     this.column = new Column(this, DEPTH.column);
+    this.ventosin = new VentosinView(this, DEPTH.gas, VENTOSIN_HOME);
+    this.relics = new RelicFx(this, DEPTH.gas, RELIC_HOME, TOILET_MOUTH, () =>
+      this.audio.play('tropa.casco'),
+    );
     this.toilet = new ToiletView(
       this,
       { column: DEPTH.column, tide: DEPTH.tide },
@@ -416,6 +441,10 @@ export class InfiniteScene extends Phaser.Scene {
       for (const line of Object.values(clientLines(customer))) talk.prepare(line);
     });
     bus.on('customerServed', ({ customer }) => {
+      if (customer.type === 'esbirro') {
+        const actor = this.queue.actors.find(({ id }) => id === customer.id);
+        this.relics.gain({ x: (actor?.x ?? BOSS_MOUTH.x) + 40, y: 60 });
+      }
       this.queue.leave(customer.id, 'served');
       audio.play(MOMENTS.customerHappy);
       talk.mutter(clientLines(customer).thanks);
@@ -560,10 +589,12 @@ export class InfiniteScene extends Phaser.Scene {
       const target = quarrel
         ? GAS_SPOTS.quarrel
         : GAS_SPOTS[guide.form === 'puff' ? 'puff' : 'face'];
+      const pose = speaker === 'gas' && said ? (POSES[said.line] ?? 'talk') : 'quiet';
       const startled = said?.line === 'halt' && said.ms < STARTLE_MS;
       gas.update(gameMs, clock.nowMs, {
         form: guide.form,
         target,
+        pose,
         talking: speaker === 'gas',
         startled,
       });
@@ -573,12 +604,16 @@ export class InfiniteScene extends Phaser.Scene {
         this.audio.play('coger');
       }
     }
+    const fromButton = speaker === 'gas' && !this.gas && said;
+    this.ventosin.update(gameMs, fromButton ? (POSES[said.line] ?? 'talk') : null);
     if (!speaking || !speaker) return this.guideBubble.hide();
-    const { x, y, size } = this.gas?.spot ?? GAS_BUTTON;
+    const spot = this.gas?.spot;
     const mouth =
       speaker !== 'gas'
         ? QUARREL_MOUTHS[speaker]
-        : { x: this.gas ? x : x - size * 0.6, y: this.gas ? y - size * 0.42 : y };
+        : spot
+          ? { x: spot.x, y: spot.y - spot.size * 0.52 }
+          : VENTOSIN_MOUTH;
     this.guideBubble.show(said.text, mouth, speaker === 'gas' && !this.gas);
   }
 
@@ -686,6 +721,7 @@ export class InfiniteScene extends Phaser.Scene {
     this.sent = run.clog;
     this.toilet.set(this.toilet.shown);
     this.toilet.flush(run.clog);
+    this.relics.strike();
     this.thudMs = THUD.ms;
     this.audio.play('portazo');
     this.audio.play(TOILET_SOUNDS.flush);
@@ -965,9 +1001,22 @@ export class InfiniteScene extends Phaser.Scene {
     const { showsFart } = this;
     const { showsFragments } = this.guide;
     this.column.update(
-      { fragments, canBreak, bocatas, needed, charged, held, showsFart, showsFragments },
+      {
+        // El que aún viene por el aire no se cuenta.
+        fragments: fragments - this.relics.flying,
+        canBreak,
+        clog: this.toilet.shown,
+        bocatas,
+        needed,
+        charged,
+        held,
+        away: this.ventosin.out,
+        showsFart,
+        showsFragments,
+      },
       clock.nowMs,
     );
+    this.relics.update(gameMs);
     this.drawGuide(gameMs);
 
     const choosing = waiting && !this.launcher?.busy && this.shop !== null;
