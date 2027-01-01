@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { clientLines } from '../audio/clientTalk';
 import type { GameAudio } from '../audio/gameAudio';
 import { MOMENTS } from '../audio/moments';
-import { SHOP_MUSIC } from '../audio/music';
+import { DUEL_MUSIC, SHOP_MUSIC } from '../audio/music';
 import { createTalk, type Talk } from '../audio/talk';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, INFINITE, RENDER_SCALE, SHOP_UI } from '../config';
 import { CLIENT_TYPE_IDS } from '../core/clients';
@@ -283,7 +283,11 @@ export class InfiniteScene extends Phaser.Scene {
       }),
     ];
     const microgameEvents = this.game.scene.getScene(MicrogameScene.KEY).events;
-    const onFight = ({ damage }: DuelFight) => this.commander?.hurt(damage);
+    const onFight = ({ damage, music }: DuelFight) => {
+      this.commander?.hurt(damage);
+      this.audio.music(music === null ? null : DUEL_MUSIC);
+      if (music !== null) this.audio.swell(music);
+    };
     microgameEvents.on(DUEL_FIGHT, onFight);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       for (const off of offs) off();
@@ -292,7 +296,7 @@ export class InfiniteScene extends Phaser.Scene {
       this.cardFx.destroy();
     });
     addActionButton(this, this.inputManager);
-    this.audio.load(Object.values(TOILET_SOUNDS));
+    this.audio.load([...Object.values(TOILET_SOUNDS), 'duelo.respira']);
     this.audio.music(SHOP_MUSIC);
     this.tick(0);
   }
@@ -625,6 +629,7 @@ export class InfiniteScene extends Phaser.Scene {
       seed: `${this.round}/${run.lap}/jefe-${this.bossTries++}`,
       onClosed: () => {
         this.bossPlaying = false;
+        this.audio.music(SHOP_MUSIC);
         this.setCurtain(false);
       },
       onResult: ({ success }) => {

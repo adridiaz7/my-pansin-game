@@ -20,6 +20,9 @@ export const MENU_MUSIC = 'Farting Around';
 /** El día a día de la tienda. Se calla cuando llega el jefe, que trae la suya. */
 export const SHOP_MUSIC = 'Goblin Tinker Soldier Spy';
 
+/** El Duelo a barrazos, contra el pirata oscuro. El archivo ya empieza donde arranca con fuerza. */
+export const DUEL_MUSIC = 'Final Count';
+
 /**
  * Lo que dura el silencio con que acaba cada tema, en segundos (medido en el archivo). La vuelta siguiente
  * empieza ahí mismo, encima de esa cola, y así no se oye el hueco. Los demás temas acaban sonando.

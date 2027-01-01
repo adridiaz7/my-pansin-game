@@ -4,6 +4,7 @@ import { CLOSE, distance, REACH, shownLine, type Cut, type Duel } from './logic'
 import {
   clamp,
   ease,
+  ENTRY,
   FALL,
   Film,
   FLASH_S,
@@ -14,13 +15,15 @@ import {
   tipOf,
   type Blade,
 } from './film';
-import { PULLING_HAND, spotOf, STANCES, type Body, type Stance } from './stance';
+import { mouthOf, PULLING_HAND, spotOf, STANCES, type Body, type Stance } from './stance';
 
 /** La pintura del duelo, sobre un lienzo 2D: con Phaser no se puede sumar luz ni deshacer un dibujo en ceniza. */
 
 type C = CanvasRenderingContext2D;
 type Picture = CanvasImageSource & { width: number; height: number };
-export type DuelArt = Readonly<Record<Stance | 'nave' | 'cae' | 'olla' | 'mano', Picture>>;
+export type DuelArt = Readonly<
+  Record<Stance | 'nave' | 'cae' | 'olla' | 'mano' | 'porro', Picture>
+>;
 
 const INK = '#1e130f';
 const NIGHT = '#05030a';
@@ -111,6 +114,89 @@ function bakeLoaf(art: DuelArt) {
   e.rotate(Math.PI);
   e.drawImage(art.mano, 0, 0, width, butt, 0, 0, width, butt);
   return { blade: settled(blade), fist: settled(fist), end: settled(end) };
+}
+
+// --- El porro hecho luz ---
+
+/**
+ * Sale del mango dibujado: se repite el trozo de papel con su doblez (`from`, `fold`), y los dobleces seguidos hacen
+ * la espiral. `scale` es a lo largo y `across`, a lo ancho. `flare`: cuánto se abre en la punta.
+ */
+const JOINT = {
+  from: 62,
+  fold: 66,
+  stretch: 2,
+  height: 1_200,
+  scale: 0.42,
+  across: 0.46,
+  flare: 1.14,
+  strips: 40,
+  ember: 92,
+};
+
+function bakeJoint({ porro }: DuelArt) {
+  const { from, fold, stretch, height, ember } = JOINT;
+  const { width } = porro;
+  const middle = width / 2;
+  const [paper, c] = sheet(width, height);
+  const tall = fold * stretch;
+  for (let y = height - tall; y > -tall; y -= tall) {
+    c.drawImage(porro, 0, from, width, fold, 0, y, width, tall + 1);
+  }
+  const pixels = c.getImageData(0, 0, width, height);
+  const { data } = pixels;
+  for (let y = 0; y < height; y++) {
+    // Luz entera; solo se apaga en el borde, donde lo agarra el guante.
+    const lit = clamp((height - y) / 30);
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3] === 0) continue;
+      const tone = (data[i]! * 0.3 + data[i + 1]! * 0.59 + data[i + 2]! * 0.11) / 255;
+      const side = Math.abs(x - middle) / (middle * 0.8);
+      const light =
+        tone < 0.36
+          ? [205, 24, 24]
+          : side < 0.45
+            ? [255, 255, 255]
+            : side < 0.74
+              ? [255, 200, 188]
+              : [255, 70, 56];
+      for (let k = 0; k < 3; k++) data[i + k] = mix(data[i + k]!, light[k]!, lit);
+    }
+  }
+  c.putImageData(pixels, 0, 0);
+
+  // La punta, de arriba abajo: ceniza, brasa y papel chamuscado, con los bordes comidos.
+  const [tip, t] = sheet(width, ember);
+  const burnt = t.createImageData(width, ember);
+  for (let y = 0; y < ember; y++) {
+    for (let x = 0; x < width; x++) {
+      const side = (x - middle) / (middle * 0.86);
+      const bite = (bumps(x, y, 13) - 0.5) * 16 + (bumps(x, y, 5) - 0.5) * 8;
+      const depth = y - 24 * (1 - Math.sqrt(Math.max(0, 1 - side * side))) + bite;
+      if (Math.abs(side) > 1 || depth < 7) continue;
+      const grain = bumps(x, y, 6);
+      const color =
+        depth < 11
+          ? [30, 19, 15]
+          : depth < 30
+            ? grain > 0.5
+              ? [150, 142, 134]
+              : [98, 92, 88]
+            : depth < 54
+              ? grain > 0.55
+                ? [255, 226, 130]
+                : [255, 128, 36]
+              : depth < 64
+                ? [74, 22, 16]
+                : undefined;
+      if (!color) continue;
+      const edge = Math.abs(side) > 0.9 && depth < 54 ? [30, 19, 15] : color;
+      burnt.data.set([...edge, 255], (y * width + x) * 4);
+    }
+  }
+  t.putImageData(burnt, 0, 0);
+  return { paper: settled(paper), ember: settled(tip) };
 }
 
 // --- La ceniza ---
@@ -225,6 +311,7 @@ export interface Words {
 
 export class DuelPainter {
   private readonly loaf: ReturnType<typeof bakeLoaf>;
+  private readonly weed: ReturnType<typeof bakeJoint>;
   private readonly ashes: Ashes;
   private film!: Film;
   private c!: C;
@@ -235,6 +322,7 @@ export class DuelPainter {
     private readonly words: Words,
   ) {
     this.loaf = bakeLoaf(art);
+    this.weed = bakeJoint(art);
     this.ashes = new Ashes(art.cae);
   }
 
@@ -275,7 +363,11 @@ export class DuelPainter {
     const s = film.phaseS;
     c.drawImage(art.nave, 0, 0, 1280, 720);
     const dark =
-      phase === 'enter' ? mix(0.75, 0.3, ease(s, 0.9, 1.5)) : phase === 'clash' ? 0.5 : 0.3;
+      phase === 'enter'
+        ? mix(0.75, 0.3, ease(s, ENTRY.red - 0.1, ENTRY.red + 0.5))
+        : phase === 'clash'
+          ? 0.5
+          : 0.3;
     c.fillStyle = `rgba(6,4,16,${dark})`;
     c.fillRect(-200, -200, 1700, 1200);
     this.lights();
@@ -330,7 +422,8 @@ export class DuelPainter {
     c.globalAlpha = 0.55 - 0.25 * high;
     oval(c, { x: body.x, y: FLOOR - 2 }, 170 - 50 * high, 18 - 5 * high, NIGHT);
     c.globalAlpha = 1;
-    const night = phase === 'enter' ? mix(0.85, 0, ease(film.phaseS, 0.9, 1.5)) : 0;
+    const night =
+      phase === 'enter' ? mix(0.85, 0, ease(film.phaseS, ENTRY.red - 0.1, ENTRY.red + 0.5)) : 0;
     if (night > 0) c.filter = `brightness(${1 - night})`;
     for (const ghost of film.ghosts) this.figure(ghost, Film.ghostAlpha(ghost.age));
     for (const cut of duel.cuts) this.warning(cut);
@@ -446,53 +539,62 @@ export class DuelPainter {
     });
   }
 
-  /** El porro encendido: se abre hacia la punta, con las vueltas del papel, la brasa y la ceniza. */
+  /** El papel que va de la boca a los guantes, encendido también. Sigue al mango, no a la hoja. */
+  private hilt(alpha: number): void {
+    const { c, film } = this;
+    const { body } = film;
+    const { paper } = this.weed;
+    const mouth = mouthOf(body);
+    const { grip, scale } = STANCES[body.stance];
+    const k = body.scale * scale;
+    const width = paper.width * JOINT.across;
+    saved(c, () => {
+      c.translate(mouth.x, mouth.y);
+      c.rotate(mouth.angle + Math.PI / 2);
+      for (const [from, to] of grip) {
+        const [y, length] = [from * k, (to - from) * k];
+        this.halo(segment({ x: 0, y }, { x: 0, y: y + length - 12 }), RED, [
+          [72, 0.12 * alpha],
+          [50, 0.22 * alpha],
+        ]);
+        const tall = length / JOINT.scale;
+        c.globalAlpha = alpha;
+        c.drawImage(paper, 0, paper.height - tall, paper.width, tall, -width / 2, y, width, length);
+      }
+    });
+  }
+
+  /** El porro entero, hecho luz: se abre hacia la punta y acaba en la brasa. */
   private joint(blade: Blade): void {
     if (blade.length < 4) return;
     const { c, film } = this;
+    const { paper, ember } = this.weed;
+    const { scale: k, across, strips } = JOINT;
     const length = blade.length + Math.sin(film.time * 47) * 3;
-    const [thin, wide] = [8, 14];
-    const cone = (extra: number): Path2D => {
-      const path = new Path2D();
-      path.moveTo(0, -thin - extra);
-      path.lineTo(length, -wide - extra);
-      path.quadraticCurveTo(length + 12 + extra, 0, length, wide + extra);
-      path.lineTo(0, thin + extra);
-      path.closePath();
-      return path;
-    };
+    this.hilt(clamp(length / 90));
     saved(c, () => {
       c.translate(blade.x, blade.y);
-      c.rotate(blade.angle);
-      this.halo(segment({ x: 8, y: 0 }, { x: length, y: 0 }), RED, [
-        [78, 0.1],
-        [54, 0.18],
-        [40, 0.36],
+      c.rotate(blade.angle + Math.PI / 2);
+      this.halo(segment({ x: 0, y: 0 }, { x: 0, y: 12 - length }), RED, [
+        [84, 0.1],
+        [60, 0.18],
+        [44, 0.34],
       ]);
-      c.fillStyle = RED;
-      c.fill(cone(3));
-      const paper = c.createLinearGradient(0, -wide, 0, wide);
-      paper.addColorStop(0, '#ff9c8c');
-      paper.addColorStop(0.35, '#ffffff');
-      paper.addColorStop(0.65, '#ffffff');
-      paper.addColorStop(1, '#ff8a78');
-      c.fillStyle = paper;
-      c.fill(cone(0));
-      c.clip(cone(0));
-      for (let x = 34; x < length + 30; x += 62) {
-        const fold = new Path2D(`M${x - 26} ${wide + 2} Q${x} 4 ${x + 12} ${-wide - 2}`);
-        stroke(c, fold, 3.5, '#e8503f');
+      // Se recorta por la punta, sin encogerlo: al perder, el porro se va consumiendo.
+      const step = length / strips;
+      for (let i = 0; i < strips; i++) {
+        const width = paper.width * across * mix(1, JOINT.flare, (i + 1) / strips);
+        const from = paper.height - 60 - ((i + 1) * step) / k;
+        const y = -(i + 1) * step;
+        c.drawImage(paper, 0, from, paper.width, step / k + 1, -width / 2, y, width, step + 1);
       }
+      if (length < 30) return;
+      const width = ember.width * across * JOINT.flare;
+      c.drawImage(ember, -width / 2, -length - 12, width, ember.height * k);
     });
-    if (blade.length < 30) return;
+    if (length < 30) return;
     const tip = tipOf(blade);
-    this.lit(() => glow(c, tip, 52, '255,120,30', 0.8));
-    oval(c, tip, 12, 12, '#ff9a3c');
-    for (let i = 0; i < 5; i++) {
-      const at = { x: tip.x + Math.cos(i * 2.2) * 8, y: tip.y + Math.sin(i * 2.2) * 8 };
-      oval(c, at, 5, 5, i % 2 ? '#8d8780' : '#5d5852');
-    }
-    oval(c, tip, 5, 5, '#fff0c0');
+    this.lit(() => glow(c, tip, 50 + Math.sin(film.time * 13) * 5, '255,120,30', 0.7));
   }
 
   /** La barra de luz: fina como un sable, y se ensancha al llegar a la mano. */
@@ -722,7 +824,7 @@ export class DuelPainter {
     // Las franjas de cine, en lo que no se juega.
     const bars =
       phase === 'enter'
-        ? 1 - ease(s, 2.2, 2.7)
+        ? 1 - ease(s, ENTRY.end - 0.5, ENTRY.end)
         : phase === 'clash'
           ? ease(s, 0, 0.4)
           : phase === 'won'
@@ -733,7 +835,7 @@ export class DuelPainter {
     c.fillRect(0, 720 - 62 * bars, 1280, 62);
 
     const middle = { x: 560, y: 400 };
-    if (phase === 'enter') this.shout(words.title, s - 1.75, 0.95, middle, 78, gold);
+    if (phase === 'enter') this.shout(words.title, s - ENTRY.title, 0.95, middle, 78, gold);
     if (phase === 'single' && parries < 2) this.say(words.hint, 560, 692, 32);
     if (phase === 'single' || phase === 'pairs') {
       const at = { x: clamp(bar.x, 250, 870), y: Math.max(90, bar.y - 130) };

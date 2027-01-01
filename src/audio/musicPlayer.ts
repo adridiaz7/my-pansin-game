@@ -3,7 +3,7 @@
  * de cuatro minutos ocuparía unos 80 MB de memoria, demasiado para un móvil.
  */
 import { AUDIO, DEFAULT_SETTINGS } from '../config';
-import { MUSIC_GAIN, MUSIC_TAIL_S } from './music';
+import { DUEL_MUSIC, MUSIC_GAIN, MUSIC_TAIL_S } from './music';
 
 /** Cada cuánto se mueve el volumen mientras sube o baja. */
 const FADE_STEP_MS = 40;
@@ -33,6 +33,8 @@ export interface MusicPlayer {
   focus(on: boolean): void;
   /** Se acaba el tiempo: el tema se acelera poco a poco, y al quitarlo vuelve a su ritmo. */
   hurry(on: boolean): void;
+  /** Multiplica el volumen. Con 0 se corta en seco. */
+  swell(level: number): void;
 }
 
 export function createMusicPlayer(): MusicPlayer {
@@ -43,6 +45,7 @@ export function createMusicPlayer(): MusicPlayer {
   let current: string | null = null;
   let ducked = false;
   let playing = false;
+  let swollen = 1;
   let timer: number | undefined;
   let rate = 1;
   let rateTimer: number | undefined;
@@ -60,9 +63,13 @@ export function createMusicPlayer(): MusicPlayer {
     }, FADE_STEP_MS);
   }
   const level = () =>
-    FULL *
-    (MUSIC_GAIN[current ?? ''] ?? 1) *
-    Math.min(ducked ? AUDIO.musicDuck : 1, playing ? AUDIO.mix.musicWhilePlaying : 1);
+    Math.min(
+      1,
+      FULL *
+        swollen *
+        (MUSIC_GAIN[current ?? ''] ?? 1) *
+        Math.min(ducked ? AUDIO.musicDuck : 1, playing ? AUDIO.mix.musicWhilePlaying : 1),
+    );
   const adjust = () => {
     if (element && current !== null && !element.paused) fadeTo(level());
   };
@@ -138,7 +145,8 @@ export function createMusicPlayer(): MusicPlayer {
         const url = musicUrl(title);
         if (!url) return console.warn(`Falta la música «${title}» en assets/audio/music`);
         element = open(url, MUSIC_TAIL_S[title]);
-        element.volume = 0;
+        // El del duelo entra de golpe, con el láser.
+        element.volume = title === DUEL_MUSIC ? level() : 0;
       }
       // El navegador puede negarse si aún no ha habido un gesto: se vuelve a pedir con el siguiente.
       element.play().catch(() => {});
@@ -161,6 +169,12 @@ export function createMusicPlayer(): MusicPlayer {
     focus(on) {
       playing = on;
       adjust();
+    },
+    swell(value) {
+      swollen = value;
+      if (value > 0 || !element) return adjust();
+      clearInterval(timer);
+      element.volume = 0;
     },
     hurry(on) {
       rateTo(on ? AUDIO.musicHurry.rate : 1);

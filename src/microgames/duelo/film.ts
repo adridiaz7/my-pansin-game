@@ -11,12 +11,18 @@ import { mouthOf, pin, strikeOf, turn, type Aim, type Body, type Stance } from '
 export const FLOOR = 612;
 /** Tu mano: a qué tamaño se dibuja, y de ella a donde empieza la luz. */
 export const HAND = { scale: 0.6, grip: 62 };
+/** La entrada, en segundos: a oscuras respira, prende su porro y luego tu barra. */
+export const ENTRY = { breathe: 0.1, red: 2, blue: 2.6, title: 2.75, end: 3.7 };
 /** La derrota del jefe, en segundos. */
 export const FALL = { pose: 0.55, burn: 1.5, ash: 5 };
 /** Lo que tarda en bajar el tajo. */
 const SLASH_S = 0.16;
 const TRAIL_S = 0.13;
 const GHOST_S = 0.14;
+/** Lo que dura su rebote tras un golpe; más corto si ya viene otro, para que le dé tiempo a armarlo. */
+const RECOIL_MS = { alone: 350, pressed: 130 };
+/** Lo más que se separa la hoja de su mango al cambiar de pose. */
+const MAX_LAG = 0.45;
 export const FLASH_S = 0.4;
 
 export interface Blade extends Aim {
@@ -96,6 +102,8 @@ export class Film {
   sinceHurt = 9;
   private knock: Point = { x: 0, y: 0 };
   private slash: { cut: Cut; from: Body; angle: number; sweep: number } | undefined;
+  /** Cómo estaba inclinado al dar el último golpe. */
+  private hitRotation = 0;
   /** Los efectos no cambian la partida: azar propio, para no gastar el de las reglas. */
   private readonly rng: Rng = createRng('duelo/efectos');
 
@@ -181,7 +189,8 @@ export class Film {
     } else hand.angle += turn(hand.angle, angle) * follow(17);
 
     const full = REACH * mix(0.45, 1, life / LIVES);
-    const off = phase === 'lost' || (phase === 'enter' && s < 1.6) || (phase === 'won' && s > 1.3);
+    const off =
+      phase === 'lost' || (phase === 'enter' && s < ENTRY.blue) || (phase === 'won' && s > 1.3);
     hand.length = mix(hand.length, off ? 0 : full, follow(14));
     const reach = full * 0.45 + HAND.grip;
     Object.assign(hand, {
@@ -217,23 +226,27 @@ export class Film {
     const before = body.x;
     const cut = this.next(duel.cuts);
     const landed = duel.cuts.find(({ hitMs }) => hitMs > 0);
-    let angle: number | undefined;
-    if (cut && cut.ms > cut.warnMs - SLASH_S * 1_000) angle = this.strike(cut);
-    else if (cut || !landed)
+    let angle: number;
+    if (cut && cut.ms > cut.warnMs - SLASH_S * 1_000) {
+      angle = this.strike(cut);
+      this.hitRotation = body.rotation;
+    } else if (landed && landed.hitMs < (cut ? RECOIL_MS.pressed : RECOIL_MS.alone)) {
+      // Si lo paras, sale despedido hacia atrás, cuerpo incluido; si entra, sigue de largo.
+      const kick = landed.parried ? -0.5 * (1 - Math.exp((-landed.hitMs / 1_000) * 28)) : 0.12;
+      body.rotation = this.hitRotation + landed.sweep * kick * 0.4;
+      angle = landed.line.angle + landed.sweep * kick;
+    } else {
+      const { stance, flip } = body;
       this.glide(this.wanted(cut), phase === 'clash' ? 16 : cut ? 11 : 9, dt);
-
-    const mouth = mouthOf(body);
-    if (angle === undefined) {
-      let to = mouth.angle;
-      if (landed) {
-        // Tras chocar, rebota; si ha entrado, sigue de largo.
-        const t = landed.hitMs / 1_000;
-        const bounce = -0.55 * Math.exp(-t * 5) * Math.cos(t * 26);
-        to = landed.line.angle + landed.sweep * (landed.parried ? bounce : 0.12);
-      }
-      angle = red.angle + turn(red.angle, to) * (1 - Math.exp(-dt * (landed ? 60 : 15)));
+      // Al cambiar de pose el mango salta: sin esto, el rastro cruzaría la pantalla.
+      if (body.stance !== stance || body.flip !== flip) this.trails.red = [];
+      // La hoja va siempre con su mango; al cambiar de pose llega una pizca tarde.
+      const along = mouthOf(body).angle;
+      const lag = turn(along, red.angle) * Math.exp(-dt * 24);
+      angle = along + clamp(lag, -MAX_LAG, MAX_LAG);
     }
-    const off = (phase === 'enter' && s < 1) || (phase === 'won' && s > 0.25);
+    const mouth = mouthOf(body);
+    const off = (phase === 'enter' && s < ENTRY.red) || (phase === 'won' && s > 0.25);
     const full = REACH * mix(1, 0.55, clamp(parries / PARRIES));
     red.length = mix(red.length, off ? 0 : full, 1 - Math.exp(-dt * 14));
     Object.assign(red, { x: mouth.x, y: mouth.y, angle });
@@ -417,7 +430,7 @@ export class Film {
     if (phase === 'clash') to = { x: 610, y: 345, zoom: 1.06 + push * 0.1 };
     else if (phase === 'won' && s < FALL.ash) to = { x: 630, y: 352, zoom: 1.05 };
     else if (phase === 'enter') {
-      const t = ease(s, 0.3, 2.5);
+      const t = ease(s, 1.3, 3.5);
       to = { x: mix(560, 640, t), y: mix(190, 360, t), zoom: mix(1.9, 1, t) };
     }
     const rate = phase === 'clash' ? 7 : 3.2;

@@ -192,6 +192,89 @@ export const RECORDED = {
       ],
     },
   ]),
+  // El jefe espacial respira dentro de la olla: coge aire silbando, salta la válvula y lo suelta grave.
+  'duelo.respira': {
+    kind: 'layered',
+    sound: {
+      seed: 'olla-vader',
+      volume: 0.8,
+      echo: { delayS: 0.07, feedback: 0.3 },
+      layers: [
+        {
+          kind: 'noise',
+          durationS: 0.82,
+          gain: 0.75,
+          cutoff: [
+            [0, 950],
+            [0.82, 1500],
+          ],
+          q: 5,
+          envelope: [
+            [0, 0],
+            [0.12, 0.7],
+            [0.66, 1],
+            [0.82, 0],
+          ],
+        },
+        {
+          kind: 'noise',
+          durationS: 0.82,
+          gain: 0.3,
+          cutoff: [[0, 2700]],
+          q: 7,
+          envelope: [
+            [0, 0],
+            [0.66, 1],
+            [0.82, 0],
+          ],
+        },
+        {
+          kind: 'knock',
+          at: 0.86,
+          durationS: 0.12,
+          gain: 0.3,
+          hits: [[0, 1]],
+          modes: [
+            [640, 0.02, 1],
+            [1750, 0.01, 0.5],
+          ],
+        },
+        {
+          kind: 'noise',
+          at: 0.95,
+          durationS: 1.05,
+          gain: 1,
+          cutoff: [
+            [0, 560],
+            [1.05, 330],
+          ],
+          q: 3,
+          envelope: [
+            [0, 0],
+            [0.08, 1],
+            [0.6, 0.75],
+            [1.05, 0],
+          ],
+        },
+        {
+          kind: 'noise',
+          at: 0.95,
+          durationS: 1.05,
+          gain: 0.4,
+          cutoff: [
+            [0, 1250],
+            [1.05, 820],
+          ],
+          q: 6,
+          envelope: [
+            [0, 0],
+            [0.08, 1],
+            [1.05, 0],
+          ],
+        },
+      ],
+    },
+  },
 } as const satisfies Readonly<Record<string, RecordedSound>>;
 
 export type RecordedName = keyof typeof RECORDED;

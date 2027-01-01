@@ -47,6 +47,8 @@ export interface AudioBackend {
   pauseMusic(): void;
   /** Acelera el tema que suene, o lo devuelve a su ritmo. */
   hurryMusic(on: boolean): void;
+  /** Multiplica el volumen de la música. Con 0 se corta en seco. */
+  swellMusic(level: number): void;
   /** Con un microjuego en marcha, las voces y la música se apartan. */
   focus(on: boolean): void;
 }
@@ -74,6 +76,11 @@ export interface GameAudio {
   music(title: string | null): void;
   /** Se acaba el tiempo: la música va más deprisa. Se puede llamar en cada fotograma. */
   hurry(on: boolean): void;
+  /**
+   * La música acompaña lo que pasa: 1, su volumen; más, sube; 0, se corta en seco. Vuelve a 1 al cambiar de tema.
+   * Se puede llamar en cada fotograma.
+   */
+  swell(level: number): void;
   /** Con la pestaña oculta o el móvil en vertical. */
   setPaused(paused: boolean): void;
   readonly muted: boolean;
@@ -101,6 +108,7 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
   let paused = false;
   let track: string | null = null;
   let hurried = false;
+  let swollen = 1;
   const unknown = new Set<string>();
   const prepared = new Set<string>();
   const held = new Set<HeldSound>();
@@ -180,12 +188,18 @@ export function createGameAudio({ backend, storage, rng, warn }: GameAudioDeps):
     music(title) {
       if (title === track) return;
       track = title;
+      if (title !== null) this.swell(1);
       syncMusic();
     },
     hurry(on) {
       if (on === hurried) return;
       hurried = on;
       backend.hurryMusic(on);
+    },
+    swell(level) {
+      if (level === swollen) return;
+      swollen = level;
+      backend.swellMusic(level);
     },
     setPaused(value) {
       if (value === paused) return;
@@ -253,6 +267,9 @@ export function createSilentBackend() {
     /** Las veces que ha cambiado de ritmo, y cómo quedó cada una. */
     hurries: [] as boolean[],
     hurryMusic: (on: boolean) => void backend.hurries.push(on),
+    /** Los volúmenes que se le han pedido a la música. */
+    swells: [] as number[],
+    swellMusic: (level: number) => void backend.swells.push(level),
     focused: false,
     focus: (on: boolean) => void (backend.focused = on),
   };

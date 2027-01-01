@@ -22,7 +22,7 @@ En `assets/fonts/`, con su licencia al lado. Versión web de Google Fonts, solo 
 
 ### Música
 
-Temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licencia [Creative Commons Atribución 4.0](https://creativecommons.org/licenses/by/4.0/). Están en `assets/audio/music/`. **Modificados:** solo se usan, como mucho, los primeros 75 segundos de cada uno. Los de la intro del modo infinito están en `bocetos/intro-fuentes/musica/`, recortados al trozo que suena y con fundidos.
+Temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licencia [Creative Commons Atribución 4.0](https://creativecommons.org/licenses/by/4.0/). Están en `assets/audio/music/`. **Modificados:** solo se usan, como mucho, los primeros 75 segundos de cada uno, salvo donde se indica. Los de la intro del modo infinito están en `bocetos/intro-fuentes/musica/`, recortados al trozo que suena y con fundidos.
 
 | Tema | Uso | Autor | Licencia |
 |---|---|---|---|
@@ -35,6 +35,7 @@ Temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licenci
 | Enchanted Valley | Música de el dormilón | Kevin MacLeod | CC BY 4.0 |
 | Farting Around | Título y menú | Kevin MacLeod | CC BY 4.0 |
 | Goblin Tinker Soldier Spy | Fondo de la tienda (entero, sin recortar) | Kevin MacLeod | CC BY 4.0 |
+| Final Count | Duelo a barrazos, del modo infinito (del segundo 45 al 120) | Kevin MacLeod | CC BY 4.0 |
 | Krampus Workshop | Intro del modo infinito: la envidia y el laboratorio | Kevin MacLeod | CC BY 4.0 |
 | Dvorak Polka | Intro del modo infinito: la visita y el atracón | Kevin MacLeod | CC BY 4.0 |
 | Moonlight Hall | Intro del modo infinito: el malestar y la hinchazón | Kevin MacLeod | CC BY 4.0 |

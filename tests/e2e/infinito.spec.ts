@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DUEL_MUSIC, SHOP_MUSIC } from '../../src/audio/music';
 import type { InfiniteBotOptions, InfiniteGoal } from '../../src/dev/infiniteBot';
 import { missingImages } from './harness';
 
@@ -26,6 +27,7 @@ type Win = {
   __pansin?: {
     game: { scene: { isActive(key: string): boolean } };
     infinite(): Snapshot | null;
+    music(): string | null;
     playInfinite(goal: InfiniteGoal, options?: InfiniteBotOptions): Promise<Snapshot>;
   };
 };
@@ -48,6 +50,7 @@ const play = (page: Page, goal: InfiniteGoal, options: InfiniteBotOptions = {}) 
   );
 const microgameOpen = (page: Page) =>
   page.evaluate(() => (window as unknown as Win).__pansin!.game.scene.isActive('microgame'));
+const music = (page: Page) => page.evaluate(() => (window as unknown as Win).__pansin!.music());
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: `tests/e2e/screenshots/infinito-${name}.png` });
 
@@ -107,18 +110,23 @@ test('el jefe cae sobre el mostrador, se juega el duelo, y al vencerlo se compra
   // El duelo entero, con su final.
   test.slow();
   const errors = await open(page, 'jefe');
+  // Sin un gesto, el navegador no deja sonar la música.
+  await page.keyboard.press('Shift');
+  await page.mouse.click(640, 700);
   await play(page, 'bossEnters');
   await shot(page, '4-jefe-entra');
   await play(page, 'bossReady', { extraMs: 600 });
   await shot(page, '5-jefe-espera');
   const untouched = await play(page, 'bossPlaying', { extraMs: 4_500 });
   expect(untouched.commanderBroken).toBe(0);
+  expect(await music(page)).toBe(DUEL_MUSIC);
   await shot(page, '6-duelo');
   // Cada corte parado le consume el porro.
   const hurt = await play(page, 'bossHurt', { extraMs: 100 });
   expect(hurt.commanderBroken).toBeGreaterThanOrEqual(0.4);
   await shot(page, '6b-duelo-avanzado');
   await play(page, 'prize');
+  expect(await music(page)).toBe(SHOP_MUSIC);
   await shot(page, '7-premio');
   const state = await play(page, 'overtime');
   expect(state.phase).toBe('service');

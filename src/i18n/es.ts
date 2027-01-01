@@ -126,7 +126,7 @@ export const es = {
   /** La licencia de la música obliga a citarla dentro del juego; el detalle, en `CREDITOS.md`. */
   credits: {
     music:
-      'Música de Kevin MacLeod (incompetech.com): «Farting Around», «Goblin Tinker Soldier Spy», «Waunobe March», «Vadodora», «Spy Glass», «Minstrel Guild», «One-eyed Maestro», «Mega Hyper Ultrastorm» y «Enchanted Valley».\nLicencia Creative Commons Atribución 4.0: creativecommons.org/licenses/by/4.0. Fragmentos recortados.',
+      'Música de Kevin MacLeod (incompetech.com): «Farting Around», «Goblin Tinker Soldier Spy», «Waunobe March», «Vadodora», «Spy Glass», «Minstrel Guild», «One-eyed Maestro», «Mega Hyper Ultrastorm», «Enchanted Valley» y «Final Count».\nLicencia Creative Commons Atribución 4.0: creativecommons.org/licenses/by/4.0. Fragmentos recortados.',
     sounds:
       'Sonidos de Freesound (freesound.org), recortados: ftpalad, calvinlee6806, unfa, vmgraw, fillsoko, lorenzgillner, rudmer_rotteveel, ssierra1202, kcjones321, startowerstudio, felixblume, 775noise, samuelgremaud, kuchtaa, greg_surr, georgesavic, billschaferjr, samanthacastleberry, frenkfurth y randbsoundbites.',
     rest: 'Letras: Ranchers, de Pablo Impallari y Brenda Gallo, y Baloo 2, de Ek Type (SIL OFL 1.1).\nHecho con Phaser, ZzFX, de Frank Force, y Pink Trombone, de Neil Thapen y Christian d’Heureuse (MIT).\nDibujos generados con IA y retocados.',

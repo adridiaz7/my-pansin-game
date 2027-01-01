@@ -72,7 +72,7 @@ export const MAX_SPEED = 1.25;
 /** Con cuántos cortes parados te quita la barra. La segunda variante, antes. */
 export const VARIANTS = [{ steals: [4, 7] }, { steals: [2, 6] }] as const;
 
-const ENTER_MS = 2_700;
+const ENTER_MS = 3_700;
 const REST_MS = { first: 450, next: 300 };
 /** La finta cambia a esta altura del aviso. */
 const FAKE_SHARE = 0.42;

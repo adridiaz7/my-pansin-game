@@ -6,6 +6,8 @@ import type { Line } from './logic';
 export type Stance = 'guardia' | 'arma' | 'baja' | 'lado' | 'fuerza';
 
 interface StanceArt {
+  /** Los tramos del mango a la vista, desde la boca hacia la mano: se encienden con la hoja. */
+  grip: readonly (readonly [from: number, to: number])[];
   /** La boca del mango y los pies, en píxeles del dibujo. */
   mouth: readonly [number, number];
   feet: readonly [number, number];
@@ -18,11 +20,49 @@ interface StanceArt {
 }
 
 export const STANCES: Readonly<Record<Stance, StanceArt>> = {
-  guardia: { mouth: [48, 66], feet: [190, 590], angle: -1.83, scale: 1, waves: true },
-  arma: { mouth: [128, 22], feet: [195, 592], angle: -1.17, scale: 1.09, waves: true },
-  baja: { mouth: [200, 490], feet: [220, 530], angle: 1.94, scale: 1.04, waves: false },
-  lado: { mouth: [20, 262], feet: [370, 585], angle: -2.85, scale: 0.94, waves: false },
-  fuerza: { mouth: [428, 436], feet: [290, 622], angle: 2.25, scale: 0.95, waves: true },
+  guardia: {
+    grip: [[0, 138]],
+    mouth: [48, 66],
+    feet: [190, 590],
+    angle: -1.83,
+    scale: 1,
+    waves: true,
+  },
+  arma: {
+    grip: [[0, 108]],
+    mouth: [128, 22],
+    feet: [195, 592],
+    angle: -1.17,
+    scale: 1.09,
+    waves: true,
+  },
+  baja: {
+    grip: [[0, 100]],
+    mouth: [200, 490],
+    feet: [220, 530],
+    angle: 1.94,
+    scale: 1.04,
+    waves: false,
+  },
+  lado: {
+    grip: [[0, 112]],
+    mouth: [20, 262],
+    feet: [370, 585],
+    angle: -2.85,
+    scale: 0.94,
+    waves: false,
+  },
+  fuerza: {
+    grip: [
+      [0, 30],
+      [76, 124],
+    ],
+    mouth: [428, 436],
+    feet: [290, 622],
+    angle: 2.25,
+    scale: 0.95,
+    waves: true,
+  },
 };
 /** La mano con la que tira de tu barra, en la pose de la fuerza. */
 export const PULLING_HAND = [70, 160] as const;

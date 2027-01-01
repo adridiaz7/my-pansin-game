@@ -5,11 +5,12 @@ const u = (p) => new URL('../../' + p, import.meta.url);
 const b = (p, m) => `data:${m};base64,` + r(u(p)).toString('base64');
 const IMG = {};
 for (const n of ['fondo', 'vater', 'bocata', 'frag']) IMG[n] = b(`bocetos/genio-fuentes/img/${n}.webp`, 'image/webp');
-for (const [k, n] of Object.entries({ nave: 'nave', cae: 'pirata_pierde', guardia: 'pirata_guardia', arma: 'pirata_arma', baja: 'pirata_baja', lado: 'pirata_lado', fuerza: 'pirata_fuerza', olla: 'pirata_olla', tuya: 'mano_barra' }))
+for (const [k, n] of Object.entries({ nave: 'nave', cae: 'pirata_pierde', guardia: 'pirata_guardia', arma: 'pirata_arma', baja: 'pirata_baja', lado: 'pirata_lado', fuerza: 'pirata_fuerza', olla: 'pirata_olla', porro: 'pirata_porro', tuya: 'mano_barra' }))
   IMG[k] = b(`bocetos/duelo-fuentes/img/infinito_${n}.webp`, 'image/webp');
 const sfx = readdirSync(u('assets/audio/sfx/'));
 const SON = {};
 for (const [k, id] of [['plop', '245645'], ['cisterna', '274448']]) SON[k] = r(u('assets/audio/sfx/' + sfx.find((f) => f.startsWith(id)))).toString('base64');
+SON.respira = r(new URL('respira.wav', import.meta.url)).toString('base64');
 const comun = r(u('bocetos/fuerza-fuentes/fuerza.js'), 'utf8').split('// --- Los capítulos ---')[0];
 w(u('bocetos/duelo.html'), `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Boceto: duelo a barrazos</title><style>
 @font-face{font-family:R;src:url(${b('assets/fonts/ranchers.woff2', 'font/woff2')})}

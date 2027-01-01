@@ -4,6 +4,12 @@
 >
 > **Regla del autor:** cada jefe tiene un juego único, que no se repite con otro.
 
+## Cómo se trabaja cada jefe (autor, 2027-01-01)
+
+- **Qué son:** enemigos que te impiden avanzar, no clientes estrella como en la historia.
+- **Primero, el boceto jugable.** Si convence, se pasa al juego con las correcciones que dé el autor.
+- **Todos los bocetos llevan un botón para silenciar.**
+
 ## 1. El pirata, señor oscuro (dimensión espacial)
 
 **Aspecto** (autor, 2027-01-01)
@@ -15,7 +21,12 @@
 
 **Su juego: Duelo a barrazos**
 
-- Boceto jugable en `bocetos/duelo.html`. Al autor le gusta. Alargarlo o añadirle otra fase se valora cuando haya más dimensiones.
+- Boceto jugable en `bocetos/duelo.html`. Al autor le gusta.
+- **Por debatir cuando haya más dimensiones** (autor, 2027-01-01): alargarlo con más fases, con cuidado de que no se haga eterno.
+- **Retoques del autor (2027-01-01), hechos en el boceto y en el juego:** su hoja sale siempre recta del mango después de un choque, y el porro se ve entero, dibujado y con brillo láser rojo, como la barra. Si pierde terreno, se consume por la punta.
+- **Entrada** (autor, 2027-01-01): un segundo más a oscuras antes de encenderse los láseres. Se probó otra más larga, con el mechero fallando dos veces, y se descartó.
+- **Respiración estilo Darth Vader, que se note** (autor, 2027-01-01): en la entrada, al quitarte la barra y cada pocos segundos de pelea.
+- **Música (2027-01-01):** épica en serio, y sigue la pelea: entra al encender el porro, baja un poco cuando te quita la barra, sube en el choque y se corta al vencerlo. Elegida por el autor: «Final Count», de Kevin MacLeod, desde el segundo 45. Montada en el juego.
 - **Sensación buscada:** épica, con choques potentes y animaciones fluidas, como un duelo de película.
 - **La derrota** (autor, 2027-01-01): le cambia la cara a dolor, extiende el brazo en una pose dramática y se esfuma como la ceniza de un cigarro.
   - *Propuesto por Claude, sin confirmar:* se consume desde los pies hacia la mano extendida, con el borde en brasa. Solo queda la olla, que cae al suelo, y de la ceniza sale el sello.
@@ -33,7 +44,7 @@
 
 **En el juego desde el 2027-01-01** (`src/microgames/duelo/`, con su README): `?infinito=jefe` en la partida, `?microgame=duelo` suelto. Sustituye al Comandante Migas y a su «¡Cázalos todos!», que siguen en el código sin usarse. Lo programó la sesión principal, no `microgame-dev`. El boceto, en `bocetos/duelo.html`.
 
-**Falta:** sonidos grabados y música (los de ahora son sintéticos), el sello con su poder, que al vencer sigue siendo la carta comprada, y probarlo en un móvil.
+**Falta:** sonidos grabados (los de ahora son sintéticos), el sello con su poder, que al vencer sigue siendo la carta comprada, y probarlo en un móvil.
 
 ### Imágenes
 

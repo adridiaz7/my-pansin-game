@@ -3,7 +3,7 @@ import { AUDIO } from '../config';
 import { createRng } from '../core/rng';
 import { createMemoryStorage } from '../platform/storage';
 import { createGameAudio, createSilentBackend, MUTE_KEY } from './gameAudio';
-import { BOSS_MUSIC, MUSIC_GAIN, SHOP_MUSIC } from './music';
+import { BOSS_MUSIC, DUEL_MUSIC, MUSIC_GAIN, SHOP_MUSIC } from './music';
 import { PITCH_VARIATION } from './sfx';
 import { speechSound } from './speech';
 
@@ -33,6 +33,17 @@ describe('audio del juego', () => {
     const { audio, backend } = setup();
     for (const on of [false, true, true, true, false, false]) audio.hurry(on);
     expect(backend.hurries).toEqual([true, false]);
+  });
+
+  it('la música sube y baja cuando se le pide, y cada tema empieza a su volumen', () => {
+    const { audio, backend } = setup();
+    audio.music('Cattails');
+    for (const level of [1, 1.3, 1.3, 0.6]) audio.swell(level);
+    expect(backend.swells).toEqual([1.3, 0.6]);
+    audio.music('Cattails');
+    expect(backend.swells).toEqual([1.3, 0.6]);
+    audio.music('Otro');
+    expect(backend.swells).toEqual([1.3, 0.6, 1]);
   });
 
   it('un nombre sin efecto avisa una sola vez y no lanza', () => {
@@ -143,7 +154,7 @@ describe('audio del juego', () => {
   it('los volúmenes de la música son de temas que existen', () => {
     // Un título mal escrito no fallaría: solo sonaría demasiado fuerte.
     for (const title of Object.keys(MUSIC_GAIN)) {
-      expect([...Object.values(BOSS_MUSIC), SHOP_MUSIC]).toContain(title);
+      expect([...Object.values(BOSS_MUSIC), DUEL_MUSIC, SHOP_MUSIC]).toContain(title);
       expect(MUSIC_GAIN[title]).toBeLessThanOrEqual(1);
     }
   });

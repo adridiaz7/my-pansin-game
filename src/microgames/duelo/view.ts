@@ -10,6 +10,7 @@ import ladoUrl from './assets/lado.webp';
 import manoUrl from './assets/mano.webp';
 import naveUrl from './assets/nave.webp';
 import ollaUrl from './assets/olla.webp';
+import porroUrl from './assets/porro.webp';
 import { Film } from './film';
 import { SCENE, type Duel, type DuelEvent } from './logic';
 import { DuelPainter, POT_AT, type DuelArt } from './paint';
@@ -26,6 +27,7 @@ const URLS: Record<keyof DuelArt, string> = {
   mano: manoUrl,
   nave: naveUrl,
   olla: ollaUrl,
+  porro: porroUrl,
 };
 const NAMES = Object.keys(URLS) as (keyof DuelArt)[];
 const keyOf = (name: string) => `duelo_${name}`;
