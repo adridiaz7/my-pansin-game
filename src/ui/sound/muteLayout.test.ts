@@ -22,8 +22,11 @@ describe('botón de silencio', () => {
   });
 
   it('no le quita toques a nada', () => {
+    // El duelo ocupa la pantalla entera a propósito: un toque ahí solo cuesta un golpe al machacar.
+    const { infiniteDuel, ...zones } = MICROGAME_AREA;
+    expect(infiniteDuel.full).toMatchObject({ width: GAME_WIDTH, height: GAME_HEIGHT });
     const touchable: Rect[] = [
-      ...Object.values(MICROGAME_AREA).flatMap(({ full, withButton }) => [full, withButton]),
+      ...Object.values(zones).flatMap(({ full, withButton }) => [full, withButton]),
       ACTION_BUTTON,
       BUBBLE,
       ...[0, 1, 2, 3].map(slotRect),

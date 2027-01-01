@@ -28,6 +28,11 @@ export const MICROGAME_AREA = {
     full: { x: 16, y: 136, width: 816, height: 388 },
     withButton: { x: 16, y: 136, width: 816, height: 388 },
   },
+  /** El jefe del infinito juega a pantalla completa: la columna la pone la escena, por encima. */
+  infiniteDuel: {
+    full: { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT },
+    withButton: { x: 0, y: 0, width: GAME_WIDTH, height: GAME_HEIGHT },
+  },
   /** Con el miniboss asomado: más baja, y con sitio a los lados para sus puños. */
   infiniteBoss: {
     full: { x: 116, y: 176, width: 616, height: 348 },
@@ -577,6 +582,7 @@ export const MONEY = {
     bocata: 6,
     flotantes: 12,
     bombardeo: 0,
+    duelo: 0,
     abrazo: 0,
   },
   /** Multiplicador con la reputación a 0 y al máximo; entre medias, proporcional. */
@@ -601,10 +607,10 @@ export const INFINITE = {
   cardPrice: 100,
   /** Bocatas para cargar el pedo; uno de cada `bocataEvery` clientes pide uno. */
   bocatas: 3,
-  bocataEvery: 3,
+  bocataEvery: 6,
   fragments: 3,
   /** Clientes normales que hay que servir entre un esbirro y otro. */
-  customersPerMinion: 4,
+  customersPerMinion: 7,
   bossReward: 50,
   /**
    * El váter: cada cliente harto cae dentro y, al llegar a `max`, se desborda y se acaba la partida. Los demás

@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, INFINITE, MAX_GAME_WIDTH } from '../../config';
 import { CARDS, type CardId, type CardPath } from '../../core/infinite/cards';
 import { es } from '../../i18n/es';
-import { money } from '../../i18n/money';
+import { coins } from '../../i18n/money';
 import { isInside, type Point, type Rect } from '../coords';
 import { button, drawBox, fit, inkText, signText } from '../day/panelParts';
 import { CARD_ART, cardArtKey } from './cards/cardArt';
@@ -29,7 +29,7 @@ const row = (count: number, i: number, box: typeof CARD, middle = GAME_WIDTH / 2
 /** Lo que dice la carta que hace. */
 function effectText(id: CardId): string {
   const { text } = es.infinite.cards[id];
-  return typeof text === 'function' ? text(money(INFINITE.cards.fontanero.price)) : text;
+  return typeof text === 'function' ? text(coins(INFINITE.cards.fontanero.price)) : text;
 }
 
 export interface PanelCard {
@@ -97,7 +97,7 @@ export class CardPanel {
         inkText(scene, x, below + 70, effectText(id), 13, rect.width - 24),
       ];
       if (price !== undefined) {
-        const label = price === 0 ? es.infinite.free : money(price);
+        const label = price === 0 ? es.infinite.free : coins(price);
         parts.push(
           signText(scene, x, rect.y + rect.height - 17, label, 17).setColor(
             blocked ? '#b04a34' : '#1e130f',

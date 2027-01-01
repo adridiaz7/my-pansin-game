@@ -46,6 +46,11 @@ export const CHOICES: Readonly<Partial<Record<string, string>>> = {
   sacar: 'sacar-goofy-1',
   paso: 'paso-goofy-1',
   // Sintéticos de `sfx.ts`.
+  // Los del duelo son provisionales: faltan las grabaciones.
+  'sable.enciende': 'sable.enciende-1',
+  'sable.barrido': 'sable.barrido-1',
+  'sable.choque': 'sable.choque-1',
+  'sable.chispa': 'sable.chispa-1',
   apagon: 'apagon-2',
   encontrar: 'encontrar-1',
   apartar: 'apartar-1',

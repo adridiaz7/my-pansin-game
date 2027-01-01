@@ -66,6 +66,8 @@ export class Hud {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly depth: number,
+    /** Cómo se escribe el dinero: inflado en la historia, por unidad en el infinito. */
+    private readonly format: (amount: number) => string = money,
   ) {
     this.big = addText(scene, GAME_WIDTH / 2, 60, '', {
       ...SHOUT,
@@ -200,7 +202,7 @@ export class Hud {
       .setVisible(this.bigMs > 0)
       .setAlpha(Math.min(1, this.bigMs / 300))
       .setScale(shown < 160 ? 1.6 - (0.6 * shown) / 160 : 1 + 0.04 * Math.sin(shown / 70));
-    fit(this.money.setText(money(earned)), CHIP.width - 44);
+    fit(this.money.setText(this.format(earned)), CHIP.width - 44);
     this.time.setText(time).setColor(hurry ? HURRY_COLOR : INK_TEXT);
     // Con prisa, el reloj late.
     this.time.setScale(hurry && !closed ? 1.1 + 0.1 * Math.sin(this.ageMs / 120) : 1);

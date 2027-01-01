@@ -10,6 +10,14 @@
 - Es independiente de la historia y da por hecho el final bueno: Eloise ya está en la panadería.
 - **La meta es volver a casa.** Allí, una cinemática corta y a elegir: terminar o seguir en **maratón**.
 - Cada **dimensión es una ronda** y se cierra con el pedo.
+- **Las tres decisiones de cada dimensión** (2027-01-01):
+  - **Objetivo:** si te ves capaz, vences al jefe y te llevas algo bueno para el resto de la partida. En rondas altas es más arriesgado, pero si vas bien puedes permitírtelo y acabar más roto.
+  - **Vía de escape:** si la ronda o la partida se tuerce, el pedo te saca en cuanto tengas ocasión.
+  - **Cartas:** ayudan y adaptan la partida a tu estilo.
+- **El final de la partida** (2027-01-01): al cumplir el objetivo en un número fijo de dimensiones se llega al jefazo final y, al vencerlo, a casa. El número se decide cuando haya más dimensiones.
+- **El dinero se cuenta por unidad** (2027-01-01): si un pedido da 8, el contador sube 8. El ×10.000 es solo de la historia.
+- **El orden de las dimensiones es aleatorio** para cada jugador, incluida la primera (2027-01-01).
+- **El objetivo de cada ronda es su sello** (2027-01-01). Lo da el miniboss, y hace dos cosas: es una **llave**, porque hay que reunir varios para volver a casa, y da un **poder permanente** y único de esa dimensión. Sustituye a la carta fuerte como premio del jefe: esas cartas acabarían repitiéndose. Sin programar.
 - El jugador decide cuánto se queda. Si la dimensión le favorece, se va complicando hasta que el agobio empuja a cambiar.
 - Prefiere que se elija entre dos dimensiones, claras de un vistazo.
 - No hay mejoras antes de empezar la partida.
@@ -43,7 +51,7 @@
 2. **Clientes normales**, y entre ellos algunos que piden bocata de chorizo.
 3. **Tres esbirros** del miniboss: clientes especiales, con aspecto y microjuego propios. Cada uno da un fragmento.
 4. **Miniboss,** al reunir los tres fragmentos, con un minijuego único.
-5. **Carta comprada** tras vencerlo.
+5. **Sello** tras vencerlo (2027-01-01; en el prototipo sigue siendo la carta comprada).
 6. **Prórroga:** quedarse a ganar dinero.
 7. **Pedo** a otra dimensión. Se puede usar antes, en cualquier fase, para huir.
 
@@ -110,7 +118,7 @@
 - La estética de los botones se define al final.
 
 **Más adelante**
-- El sello, el reto entre amigos, las cartas que actúen sobre los jefes y el arte con referencias nuevas al grupo de amigos. Antes se prueba con un par de dimensiones normales y sin sello.
+- El reto entre amigos, las cartas que actúen sobre los jefes y el arte con referencias nuevas al grupo de amigos.
 
 ## Primera dimensión: sin gravedad (prototipo del 2026-12-30)
 
@@ -118,13 +126,26 @@ Prueba de concepto jugable, con monigotes por código. Está en la rama `prototi
 
 **Cómo se abre** (`npm run dev`): `?infinito=1` es la primera partida, con el guía; `?infinito=directo` se lo salta; `?infinito=jefe` ante el miniboss, `?infinito=pedo` con el pedo cargado y `?infinito=vater` con cuatro en el váter y dos fragmentos. Para probar cartas en una partida avanzada se añade `&cartas=mano,buche`, `&dimension=4` o `&dinero=300`. Los nombres: `mano`, `buche`, `salpicadura`, `estornudo`, `ojo`, `fontanero`, `calcetin`, `arte` y `llevar`.
 
-- **Dirección elegida (2026-12-31), sin programar:** parodia de Star Wars, con naves, cazas, planetas y soldados volando por ahí. Los dibujos finales serán propios, distintos de los originales. El jefe será el pirata de la historia, caracterizado de villano espacial (Darth Vader o el emperador) y con un porro láser rojo, en lugar del Comandante Migas. Los minijuegos propios se diseñarán más adelante, con más dimensiones y referencias.
-- **Ambiente, gustó en boceto, sin programar:** mostrador en azul noche suave, clientes con pecera de astronauta y objetos con sombra flotando por el mostrador, que desaparecen durante los microjuegos. No se tiñen los microjuegos: en algunos, el color es información.
-- **Lugar:** una órbita de basura espacial, con váteres, panes y cafés flotando.
+- **Dirección elegida (2026-12-31), sin programar; es lo siguiente, antes que el poder de su sello (2027-01-01):** parodia de Star Wars, con naves, cazas, planetas y soldados volando por ahí. Los dibujos finales serán propios, distintos de los originales. El jefe será el pirata de la historia, caracterizado de villano espacial (Darth Vader o el emperador) y con un porro láser rojo, en lugar del Comandante Migas. Los minijuegos propios se diseñarán más adelante, con más dimensiones y referencias.
+- **Su sello es la Fuerza** (autor, 2027-01-01; puede cambiar con el rework): se activa sola, sin botón, cada cinco pedidos servidos con éxito. Dura toda la partida, también en las demás dimensiones.
+  - *Propuesto por Claude, sin confirmar:* al activarse, el pedido siguiente se hace solo entero. Un cliente harto no suma, pero tampoco pone la cuenta a cero. El boceto aún cuenta microjuegos.
+  - *Propuesto por Claude, sin confirmar:* un contador en la columna avisa de cuándo toca, y no vale contra esbirros ni jefes.
+  - *Propuesto, sin confirmar, para todos los sellos:* le robas el poder al jefe y lo usas en tus microjuegos.
+- **El jefe** (autor, 2027-01-01): el pirata de la historia, vestido al estilo de Darth Vader, con una olla por casco y la cara a la vista.
+- **Cada jefe tiene un juego único** (autor, 2027-01-01), que no se repite con otro. El de este es el **Duelo a barrazos**: el porro láser contra una barra de pan. Le gustó la idea; boceto jugable en `bocetos/duelo.html`. Probado: le gusta.
+  - Ficha del jefe, con su aspecto y sus prompts: `docs/JEFES_INFINITO.md`.
+  - Una sola regla: poner la barra donde brilla la línea. El corte nunca apunta a donde ya está la barra.
+  - Fallar corta una rebanada (cinco y se acaba); parar consume el porro.
+  - Tres momentos: cortes de uno en uno; te quita la barra con la Fuerza y hay que tocarla para recuperarla, con cortes de dos en dos; y choque, machacando. Unos 25 segundos.
+  - *Propuesto, sin confirmar:* los esbirros, soldados que disparan y cuyos tiros se paran con la misma barra, en lugar de ¡Cázalos!
+- **Boceto del 2027-01-01:** `bocetos/fuerza.html`, visto por el autor: le gusta el concepto. El villano levanta con la Fuerza a quien pierde la paciencia, lo estruja y cae al váter; asoma más con cada fragmento. Compara dos trajes: capucha y casco de olla.
+  - *Por decidir:* quién hace flotar a los clientes en la prórroga, cuando el villano ya está vencido.
+- **Ambiente, gustó en boceto:** mostrador en azul noche suave y objetos con sombra flotando por el mostrador, ya en el prototipo; los clientes con pecera de astronauta, sin programar. No se tiñen los microjuegos: en algunos, el color es información.
+- **Lugar** (2027-01-01, en el prototipo): una guerra de panaderías. Detrás de la cola, nebulosa, un planeta hogaza y naves de pan; sobre el mostrador, con su sombra, flotan un guardia, una taza, una hogaza y dos cazas, que desaparecen mientras se juega. El mostrador, el de siempre en azul noche, con un canto de chapa remachada.
 - **Regla:** cuanta menos paciencia le queda a un cliente, más alto flota; si se le acaba, sale volando. Colarlo lo baja de un tirón y le devuelve paciencia, una vez.
-- **Bocatas:** 3 cargan el pedo. Lo pide uno de cada 3 clientes normales y se ve en la cola. Se prepara con Cortar.
-- **Esbirros:** un marciano con pecera por casco, cada 4 clientes servidos (antes 2: los fragmentos llegaban enseguida). Piden **¡Cázalos!**: bollos que flotan y hay que tocar. Los tres niveles: 4 bollos; 5 y váteres que no hay que tocar; 6 que cambian de rumbo. Si se va sin servir, vuelve.
-- **Miniboss, el Comandante Migas:** la cola huye, entra de cuerpo entero, se asoma y apoya los puños. Su juego, **¡Cázalos todos!**, es el de los esbirros a lo bestia: lanza los bollos con los puños, golpea el mostrador y lo dispersa todo, y cada bollo cazado le vuelve a la cara y le agrieta el casco. Si se pierde, cae uno al váter y se puede repetir.
+- **Bocatas:** 3 cargan el pedo. Lo pide uno de cada 6 clientes normales (antes 3: el pedo se cargaba mucho antes que el jefe) y se ve en la cola. Se prepara con Cortar.
+- **Esbirros:** un marciano con pecera por casco, cada 7 clientes servidos (antes 2 y 4: los fragmentos llegaban enseguida). Piden **¡Cázalos!**: bollos que flotan y hay que tocar. Los tres niveles: 4 bollos; 5 y váteres que no hay que tocar; 6 que cambian de rumbo. Si se va sin servir, vuelve.
+- **Jefe, el pirata oscuro** (2027-01-01, en el prototipo): la cola huye, cae sobre el mostrador y enciende el sable. Su juego es el **Duelo a barrazos**, a pantalla completa. Si se pierde, cae uno al váter y se puede repetir. Ficha en `docs/JEFES_INFINITO.md`.
 - **Cartas:** 4 huecos y las nueve nuevas (`core/infinite/cardRules.ts`). Sus números, en `INFINITE.cards`; sus dibujos, por código y provisionales (`ui/infinite/cards/`). Para llevar no elige ni a esbirros ni a quien pide bocata, y Al buche no se traga al que se está atendiendo.
 - **Presión:** cada 30 s bajan la paciencia y la espera entre clientes, y suben los microjuegos.
 - **Prórroga:** se cobra un 50 % más.
@@ -133,10 +154,15 @@ Prueba de concepto jugable, con monigotes por código. Está en la rama `prototi
 
 **Aún no está:** otras dimensiones (el pedo lleva a esta misma, más difícil), elegir entre dos, volver a casa, Eloise, el sello, el guardado y los récords.
 
-**Medido con el bot, que no falla nunca:** el miniboss llega a los 2 minutos y medio, con 432 monedas.
+**Medido con el bot, que no falla nunca (2027-01-01):** el pedo se carga a los 2 min 17 s y el miniboss llega a los 3 minutos, con 396 monedas.
+
+**Segunda partida del autor (2027-01-01):** cargar el pedo no le hizo dudar, nada avisaba de que venía un jefe y faltaba un motivo para quedarse. La primera dimensión, demasiado fácil. Antes, en la primera partida, se le hizo corta y no notaba el efecto de las cartas: pendiente de mejorar.
 
 ## Propuesto por Claude, sin confirmar
 
+- **Sellos (2027-01-01):** tres para volver a casa, con más dimensiones que sellos necesarios, para que huir no sea siempre un error. No ocupan hueco de carta.
+- **Que se vea venir al jefe:** el hueco del sello, vacío en la columna desde el principio, y la sombra del miniboss, que crece al fondo de la tienda con cada fragmento.
+- **Duración y dificultad:** dependen del puesto en la partida, no de la dimensión, porque el orden es aleatorio. La que toque primero, fácil y corta; las siguientes, más largas y duras. Cualquiera tiene que servir de estreno, con el guía incluido.
 - 3 bocatas para cargar el pedo, con uno garantizado cada pocos clientes. En la cola se marca quién lo pide, porque hoy solo se ve el pedido del atendido.
 - El pedo corta en seco el microjuego, y hay que mantenerlo pulsado medio segundo.
 - Al volver a una dimensión se conservan los fragmentos.
@@ -150,9 +176,11 @@ Prueba de concepto jugable, con monigotes por código. Está en la rama `prototi
 
 ## Por decidir
 
+- **Los fragmentos:** si siguen desbloqueando al jefe, quizá cambiar el desatascador por otro objeto. Es una decisión estética.
+- Cuántos sellos hacen falta y qué pasa al repetir una dimensión que ya lo ha dado.
+- Dónde se compran ahora las cartas fuertes.
 - Qué hace Eloise y cómo se carga.
 - Cuáles son las primeras dimensiones y si se empieza por una completa o por dos.
-- Cuántas dimensiones hay que superar para llegar a casa.
 - Qué cartas hay.
 - Qué pasa al fallar con un esbirro o con el miniboss.
 

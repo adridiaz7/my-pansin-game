@@ -103,6 +103,7 @@ export const es = {
       bocata: 'Un bocata de chorizo.',
       flotantes: '¡Caza mis bollos!',
       bombardeo: '',
+      duelo: '',
       abrazo: '',
     },
     hurry: ['¡Que es para hoy!', '¿Me atiende o qué?', '¡Oiga, que tengo prisa!'],
@@ -735,6 +736,7 @@ export const es = {
     foto: { name: 'Foto de familia', instruction: '¡FOTO!' },
     cazar: { name: 'Bollos sin gravedad', instruction: '¡CÁZALOS!' },
     bombardeo: { name: 'Lluvia del comandante', instruction: '¡CÁZALOS TODOS!' },
+    duelo: { name: 'Duelo a barrazos', instruction: '¡EN GUARDIA!' },
     estrujar: { name: 'El abrazo de Eloise', instruction: '¡ESTRUJA!' },
   },
   /** El modo infinito (prototipo). Frases provisionales. */
@@ -743,8 +745,9 @@ export const es = {
     where: (lap: number) => `Dimensión ${lap}`,
     entryText:
       'Cuanta menos paciencia les queda, más alto flotan. Cuela a uno y bajará de un tirón.\nElige una carta gratis.',
-    prizeTitle: 'COMANDANTE VENCIDO',
-    prizeText: (money: string) => `Te ofrece una carta para que lo dejes en paz. Tienes ${money}.`,
+    prizeTitle: 'JEFE VENCIDO',
+    prizeText: (money: string) =>
+      `Entre la ceniza hay cartas. Cuestan lo suyo. Tienes ${money} monedas.`,
     noThanks: 'No, gracias',
     swapTitle: '¿CUÁL DEJAS?',
     swapText: (card: string) => `No te caben más. Elige cuál cambias por «${card}».`,
@@ -757,7 +760,7 @@ export const es = {
     pulled: '¡Abajo!',
     pressure: '¡Esto se complica!',
     overtime: 'PRÓRROGA\n¡COBRAS MÁS!',
-    bossComes: '¡EL COMANDANTE MIGAS!',
+    bossComes: '¡EL PIRATA OSCURO!',
     bossTap: '¡A VER SI PUEDES CONMIGO!\n(toca para empezar)',
     bossRetry: '¿OTRA VEZ?\n(toca para repetir)',
     prrrf: '¡PRRRF!',
@@ -766,7 +769,7 @@ export const es = {
     overTitle: '¡A LA MIERDA!',
     overQuote: '«Pues huele a casa»',
     overText: (run: { laps: number; bosses: number; served: number; earned: string }) =>
-      `Dimensión ${run.laps}\nComandantes vencidos: ${run.bosses}\nClientes servidos: ${run.served}\nDinero ganado: ${run.earned}`,
+      `Dimensión ${run.laps}\nJefes vencidos: ${run.bosses}\nClientes servidos: ${run.served}\nDinero ganado: ${run.earned}`,
     again: 'Toca para volver a empezar',
     /** El guía de la primera partida. Frases provisionales: las pone el autor. */
     guide: {
@@ -811,7 +814,7 @@ export const es = {
       fontanero: {
         name: 'Fontanero en negro',
         text: (price: string) =>
-          `Cuando juntas ${price}, se las cobra y saca un zurullo del váter. Sin factura.`,
+          `Cuando juntas ${price} monedas, se las cobra y saca un zurullo del váter. Sin factura.`,
       },
       calcetin: {
         name: 'Calcetín en la cabeza',
@@ -837,6 +840,17 @@ export const es = {
       yum: '¡ÑAM!',
       plumber: (price: string) => `-${price}`,
     },
+  },
+  /** El duelo a barrazos, del jefe espacial. Frases provisionales. */
+  duelo: {
+    title: '¡DUELO A BARRAZOS!',
+    hint: 'Pon tu láser donde brilla la línea',
+    stolen: '¡TE LO QUITA!',
+    takeBack: '¡Tócalo para recuperarlo!',
+    mash: '¡MACHACA!',
+    beaten: '¡HECHO CENIZA!',
+    lost: 'TE HA HECHO PAN RALLADO',
+    shouts: ['¡TOMA!', '¡CRUJIENTE!', '¡PAN!', '¡ZAS!'],
   },
   /** «¡Estruja!», el abrazo de Eloise. */
   estrujar: {

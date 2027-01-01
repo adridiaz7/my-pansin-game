@@ -54,6 +54,8 @@ const shot = (page: Page, name: string) =>
 test('primera partida: la bronca, el abrazo y el gas, que acaba siendo el botón', async ({
   page,
 }) => {
+  // Recorre la dimensión entera.
+  test.slow();
   const errors = await open(page, '1');
   const start = await play(page, 'scolded');
   // Aún no ha empezado nada: ni carta, ni clientes, ni botón.
@@ -81,6 +83,8 @@ test('primera partida: la bronca, el abrazo y el gas, que acaba siendo el botón
 });
 
 test('del primer cliente al tercer esbirro', async ({ page }) => {
+  // Recorre la dimensión entera.
+  test.slow();
   const errors = await open(page);
   await shot(page, '1-carta');
   await play(page, 'service', { idle: true, extraMs: 9_000 });
@@ -97,23 +101,28 @@ test('del primer cliente al tercer esbirro', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('el miniboss entra entero, se asoma, y al vencerlo se compra una carta', async ({ page }) => {
+test('el jefe cae sobre el mostrador, se juega el duelo, y al vencerlo se compra una carta', async ({
+  page,
+}) => {
+  // El duelo entero, con su final.
+  test.slow();
   const errors = await open(page, 'jefe');
   await play(page, 'bossEnters');
-  await shot(page, '4-miniboss-entero');
+  await shot(page, '4-jefe-entra');
   await play(page, 'bossReady', { extraMs: 600 });
-  await shot(page, '5-miniboss-asomado');
+  await shot(page, '5-jefe-espera');
   const untouched = await play(page, 'bossPlaying', { extraMs: 4_500 });
   expect(untouched.commanderBroken).toBe(0);
-  await shot(page, '6-miniboss-jugando');
-  // Cada bollo cazado vuelve y le rompe el casco.
+  await shot(page, '6-duelo');
+  // Cada corte parado le consume el porro.
   const hurt = await play(page, 'bossHurt', { extraMs: 100 });
   expect(hurt.commanderBroken).toBeGreaterThanOrEqual(0.4);
-  await shot(page, '6b-miniboss-tocado');
+  await shot(page, '6b-duelo-avanzado');
   await play(page, 'prize');
   await shot(page, '7-premio');
   const state = await play(page, 'overtime');
   expect(state.phase).toBe('service');
+  await shot(page, '7b-prorroga');
   expect(await missingImages(page)).toBe(0);
   expect(errors).toEqual([]);
 });

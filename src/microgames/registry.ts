@@ -30,6 +30,7 @@ import { repetir } from './repetir';
 import { foto } from './foto';
 import { cazar } from './cazar';
 import { bombardeo } from './bombardeo';
+import { duelo } from './duelo';
 import { estrujar } from './estrujar';
 import type { MicrogameDefinition } from './types';
 
@@ -66,6 +67,7 @@ export const microgames: readonly MicrogameDefinition[] = [
   foto,
   cazar,
   bombardeo,
+  duelo,
   estrujar,
 ];
 

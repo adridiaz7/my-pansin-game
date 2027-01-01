@@ -16,7 +16,7 @@ export const PRODUCT_IDS = [
   'brocheta',
 ] as const;
 /** Los que no salen en el sorteo de la historia: solo existen en el modo infinito. */
-export type InfiniteProductId = 'bocata' | 'flotantes' | 'bombardeo' | 'abrazo';
+export type InfiniteProductId = 'bocata' | 'flotantes' | 'bombardeo' | 'duelo' | 'abrazo';
 export type StoryProductId = (typeof PRODUCT_IDS)[number];
 export type ProductId = StoryProductId | InfiniteProductId;
 
@@ -33,6 +33,7 @@ export type RecipeStep =
   | 'ensartar'
   | 'cazar'
   | 'bombardeo'
+  | 'duelo'
   | 'estrujar';
 
 /** Pasos de cada producto, en orden. */
@@ -48,5 +49,6 @@ export const RECIPES: Readonly<Record<ProductId, readonly RecipeStep[]>> = {
   bocata: ['cortar'],
   flotantes: ['cazar'],
   bombardeo: ['bombardeo'],
+  duelo: ['duelo'],
   abrazo: ['estrujar'],
 };

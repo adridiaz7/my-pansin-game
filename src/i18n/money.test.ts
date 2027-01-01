@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DAY, RANSOM } from '../config';
 import { es } from './es';
-import { money } from './money';
+import { coins, money } from './money';
 
 describe('el dinero en pantalla', () => {
   it('se ve inflado y con sus puntos', () => {
@@ -17,6 +17,12 @@ describe('el dinero en pantalla', () => {
     expect(es.story.ransom).toContain('Veintiséis millones');
     expect(money(DAY.goal)).toBe('2.000.000');
     expect(es.story.goal).toContain('Dos millones');
+  });
+
+  it('en el infinito se cuenta por unidad: un pedido de 8 suma 8', () => {
+    expect(coins(8)).toBe('8');
+    expect(coins(0)).toBe('0');
+    expect(coins(1234)).toBe('1.234');
   });
 
   it('ninguna frase con dinero enseña la cifra de dentro', () => {

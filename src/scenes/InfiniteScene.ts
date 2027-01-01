@@ -18,8 +18,8 @@ import {
 import type { PointerPosition } from '../core/input';
 import type { Shop } from '../core/shop';
 import { es } from '../i18n/es';
-import { COMMANDER_FIGHT, type CommanderFight } from '../microgames/bombardeo/events';
-import { money } from '../i18n/money';
+import { DUEL_FIGHT, type DuelFight } from '../microgames/duelo/events';
+import { coins } from '../i18n/money';
 import { loadHugArt, prepareHugArt } from '../microgames/estrujar/art';
 import { addActionButton } from '../ui/ActionButton';
 import { fleeing } from '../ui/boss/flee';
@@ -34,7 +34,7 @@ import { bakeCardArt } from '../ui/infinite/cards/cardArt';
 import { CardFx } from '../ui/infinite/cards/CardFx';
 import { CardPanel, HandView } from '../ui/infinite/cardsView';
 import { BREAK_BUTTON, Column, FART_BUTTON } from '../ui/infinite/Column';
-import { CommanderView } from '../ui/infinite/CommanderView';
+import { DuelistView } from '../ui/infinite/DuelistView';
 import { FartCloud } from '../ui/infinite/FartCloud';
 import { fartFrame } from '../ui/infinite/fart';
 import { bakeGasArt } from '../ui/infinite/gasArt';
@@ -61,7 +61,6 @@ import type { ShopSetup } from './ShopScene';
 
 const DEPTH = {
   wall: 0,
-  commander: 8,
   client: 10,
   counter: 20,
   hand: 24,
@@ -151,7 +150,7 @@ export class InfiniteScene extends Phaser.Scene {
   /** La carta elegida con los huecos llenos, a la espera de saber cuál se deja. */
   private incoming: CardId | undefined;
   private over: Phaser.GameObjects.Container | undefined;
-  private commander: CommanderView | undefined;
+  private commander: DuelistView | undefined;
   private bossTries = 0;
   private bossPlaying = false;
   private bossResult: boolean | undefined;
@@ -181,6 +180,8 @@ export class InfiniteScene extends Phaser.Scene {
 
   preload(): void {
     loadHugArt(this);
+    DuelistView.load(this);
+    SpaceBackdrop.load(this);
   }
 
   create(): void {
@@ -224,7 +225,7 @@ export class InfiniteScene extends Phaser.Scene {
     this.queueView = new QueueView(this, { ...CLIENT_ART, esbirro: MINION_ART }, DEPTH.client);
     this.tags = new QueueTags(this, DEPTH.client + 2, DEPTH.bubble);
     this.bubble = new OrderBubble(this, DEPTH.bubble);
-    this.hud = new Hud(this, DEPTH.hud);
+    this.hud = new Hud(this, DEPTH.hud, coins);
     this.hud.hideReputation();
     this.column = new Column(this, DEPTH.column);
     this.toilet = new ToiletView(
@@ -254,7 +255,7 @@ export class InfiniteScene extends Phaser.Scene {
       this.cardFx.play(play);
       if (play.card !== 'fontanero') return;
       this.sent = this.run.clog;
-      const price = money(INFINITE.cards.fontanero.price);
+      const price = coins(INFINITE.cards.fontanero.price);
       this.hud.float(850, 112, es.infinite.fx.plumber(price), 22);
     });
     this.guideBubble = new GuideBubble(this, DEPTH.guide);
@@ -282,11 +283,11 @@ export class InfiniteScene extends Phaser.Scene {
       }),
     ];
     const microgameEvents = this.game.scene.getScene(MicrogameScene.KEY).events;
-    const onFight = (fight: CommanderFight) => this.commander?.follow(fight);
-    microgameEvents.on(COMMANDER_FIGHT, onFight);
+    const onFight = ({ damage }: DuelFight) => this.commander?.hurt(damage);
+    microgameEvents.on(DUEL_FIGHT, onFight);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       for (const off of offs) off();
-      microgameEvents.off(COMMANDER_FIGHT, onFight);
+      microgameEvents.off(DUEL_FIGHT, onFight);
       this.talk.hush();
       this.cardFx.destroy();
     });
@@ -576,7 +577,7 @@ export class InfiniteScene extends Phaser.Scene {
     this.run.startBoss();
     this.changeShop();
     this.bossTries = 0;
-    this.commander = new CommanderView(this, { behind: DEPTH.commander, front: DEPTH.front });
+    this.commander = new DuelistView(this, DEPTH.front);
     this.hud.announce(es.infinite.bossComes);
     this.audio.play(MOMENTS.rush);
   }
@@ -592,20 +593,16 @@ export class InfiniteScene extends Phaser.Scene {
       if (this.bossWaitMs > 0) return;
       const won = this.bossResult;
       this.bossResult = undefined;
-      if (won) {
-        commander.go('fall');
-        this.audio.play('aire');
-      } else commander.face('angry');
+      if (won) commander.go('fall');
       return;
     }
     if (!commander.done) return;
     if (commander.current === 'flee') commander.go('enter');
-    else if (commander.current === 'enter') commander.go('lean');
-    else if (commander.current === 'lean') {
-      commander.go('ready');
-      commander.pound();
-      this.audio.play('portazo');
-    } else {
+    else if (commander.current === 'enter') {
+      commander.go('lean');
+      this.audio.play('sable.enciende');
+    } else if (commander.current === 'lean') commander.go('ready');
+    else {
       commander.destroy();
       this.commander = undefined;
       this.run.resolveBoss(true);
@@ -613,28 +610,29 @@ export class InfiniteScene extends Phaser.Scene {
   }
 
   private playBoss(): void {
-    const definition = this.setup.microgames.find(({ id }) => id === 'bombardeo');
+    const definition = this.setup.microgames.find(({ id }) => id === 'duelo');
     if (!definition || this.bossPlaying) return;
     const { run } = this;
     this.bossPlaying = true;
-    this.commander!.face('angry');
-    this.commander!.pound();
+    this.setCurtain(true);
     this.audio.play(MOMENTS.takeOrder);
     openMicrogame(this.game, {
       definition,
-      product: 'bombardeo',
+      product: 'duelo',
       difficulty: Math.min(3, run.lap) as 1 | 2 | 3,
       speed: run.speed,
-      zone: 'infiniteBoss',
+      zone: 'infiniteDuel',
       seed: `${this.round}/${run.lap}/jefe-${this.bossTries++}`,
-      onClosed: () => (this.bossPlaying = false),
+      onClosed: () => {
+        this.bossPlaying = false;
+        this.setCurtain(false);
+      },
       onResult: ({ success }) => {
         // Si se ha escapado con un pedo, ya no hay nadie a quien ganar.
         if (!this.commander || run.phase !== 'boss') return;
         this.bossResult = success;
         this.bossWaitMs = RETRY_MS;
-        if (success) return this.commander.face('beaten');
-        this.commander.pound();
+        if (success) return this.commander.vanish();
         this.audio.play('portazo');
         this.hud.flash(false);
         run.resolveBoss(false);
@@ -642,6 +640,21 @@ export class InfiniteScene extends Phaser.Scene {
         this.toilet.send(BOSS_MOUTH, 0);
       },
     });
+  }
+
+  /**
+   * El duelo ocupa la pantalla entera, pero el pedo y el váter tienen que seguir a la vista: esta escena pasa
+   * por delante y solo enseña lo que va por encima de la tienda.
+   */
+  private setCurtain(on: boolean): void {
+    const camera = this.cameras.main;
+    for (const object of this.children.list) {
+      const { depth } = object as unknown as Phaser.GameObjects.Components.Depth;
+      if (on && depth < DEPTH.hud) object.cameraFilter |= camera.id;
+      else object.cameraFilter &= ~camera.id;
+    }
+    if (on) this.scene.moveAbove(MicrogameScene.KEY);
+    else this.scene.moveBelow(MicrogameScene.KEY);
   }
 
   // --- Los fragmentos ---
@@ -758,7 +771,7 @@ export class InfiniteScene extends Phaser.Scene {
         })
       : new CardPanel(this, DEPTH.panel, {
           title: entry ? es.infinite.dimension(run.lap) : prizeTitle,
-          text: entry ? entryText : prizeText(money(run.money)),
+          text: entry ? entryText : prizeText(coins(run.money)),
           cards: run.offer.map((id) => {
             const price = run.priceOf(id);
             return { id, price, blocked: price > run.money };
@@ -827,7 +840,7 @@ export class InfiniteScene extends Phaser.Scene {
       laps: run.lap,
       bosses: run.bossesBeaten,
       served: run.served,
-      earned: money(run.earned),
+      earned: coins(run.earned),
     });
     this.over = this.add
       .container(0, 0, [
@@ -892,7 +905,8 @@ export class InfiniteScene extends Phaser.Scene {
 
   private draw(gameMs: number): void {
     const { run, clock, commander } = this;
-    this.backdrop.update(clock.nowMs, commander?.lowered ?? 0);
+    const busy = this.launcher?.busy === true || commander !== undefined;
+    this.backdrop.update(clock.nowMs, commander?.lowered ?? 0, gameMs, busy);
     this.drawQueue(gameMs);
 
     const [attended] = this.shop?.customers ?? [];
@@ -909,7 +923,7 @@ export class InfiniteScene extends Phaser.Scene {
 
     const { fragments, canBreak, bocatas, bocatasNeeded: needed, charged } = run;
     if (run.earned > this.earned) {
-      this.hud.float(160, 100, `+${money(run.earned - this.earned)}`, 20);
+      this.hud.float(160, 100, `+${coins(run.earned - this.earned)}`, 20);
       this.audio.play(MOMENTS.coins, 300);
     }
     this.earned = run.earned;
@@ -943,6 +957,7 @@ export class InfiniteScene extends Phaser.Scene {
     const ready = commander?.current === 'ready' && !this.bossPlaying;
     this.hint
       .setVisible(ready && this.bossResult === undefined)
+      .setY(commander ? 462 : 330)
       .setText(this.bossTries === 0 ? es.infinite.bossTap : es.infinite.bossRetry)
       .setScale(1 + 0.04 * Math.sin(clock.nowMs / 160));
   }
