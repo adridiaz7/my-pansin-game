@@ -17,7 +17,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `npm run dev -- --port ${port} --strictPort`,
+    // `--bypass-lock`: si no, Vite no arranca con otro servidor encendido en esta carpeta (`npm run dev`).
+    command: `npm run dev -- --port ${port} --strictPort --bypass-lock`,
     url: baseURL,
     // Reutilizar un servidor ajeno podría probar el código de otra rama sin avisar.
     reuseExistingServer: false,

@@ -1,6 +1,6 @@
 /**
  * Los sonidos que no salen de ZzFX: grabaciones y recetas por capas (`layers.ts`). Los de la intro, tal
- * como los eligió el autor en `mesa-intro.html`.
+ * como los eligió el autor.
  *
  * Una grabación se busca en `assets/audio/sfx/` por su número de Freesound, con el que empieza el nombre
  * del archivo al descargarlo. Mientras no esté, suena su sustituto sintético.

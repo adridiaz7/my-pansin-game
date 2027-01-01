@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:infinito": "vitest run infinite duelo cazar bombardeo estrujar && playwright test infinito microgames -g \"infinito|(duelo|cazar|bombardeo|estrujar),\"",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write ."
   },
