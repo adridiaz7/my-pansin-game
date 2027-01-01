@@ -52,7 +52,7 @@
 
 **En el juego desde el 2027-01-01** (`src/microgames/duelo/`, con su README): `?infinito=jefe` en la partida, `?microgame=duelo` suelto. Sustituye al Comandante Migas y a su «¡Cázalos todos!», que siguen en el código sin usarse. Lo programó la sesión principal, no `microgame-dev`. El boceto, en `bocetos/duelo.html`.
 
-**Falta:** sonidos grabados (los de ahora son sintéticos), el sello con su poder, que al vencer sigue siendo la carta comprada, y probarlo en un móvil.
+**Falta:** sonidos grabados (los de ahora son sintéticos), y probarlo en un móvil.
 
 ### Imágenes
 

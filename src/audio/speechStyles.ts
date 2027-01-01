@@ -42,6 +42,7 @@ export const SPEECH_STYLES: Readonly<Record<VoiceId, SpeechStyle>> = {
   pirata: style('pirata', 6.8, 125),
   informatico: style('informatico', 8.5, 245),
   pansin: style('pansin', 8, 200, { tension: 0.75 }),
+  eloise: style('eloise', 6.6, 136),
   gas: style('gas', 6.6, 135),
   funcionaria: style('funcionaria', 6.8, 240, { tension: 0.45, nariz: 0.5, abertura: 0.7 }),
   abueloRadio: style('abueloRadio', 6.8, 125, { tension: 0.85, nariz: 0.2 }),

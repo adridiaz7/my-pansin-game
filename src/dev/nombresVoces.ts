@@ -3,6 +3,7 @@ import type { VoiceId } from '../audio/voices';
 
 export const NOMBRE_VOZ: Readonly<Record<VoiceId, string>> = {
   gas: 'El gas del infinito',
+  eloise: 'Eloise',
   alcalde: 'Jefe: el alcalde',
   bohemio: 'Jefe: el bohemio',
   escritor: 'Jefe: el escritor',

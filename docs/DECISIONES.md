@@ -29,11 +29,14 @@ Detalle en `INFINITO.md`.
 | 2026-12-30 | Recorrido: carta gratis, clientes y bocatas, tres esbirros, jefe, premio, prórroga y pedo | ✅ |
 | 2027-01-01 | Orden de las dimensiones aleatorio, incluida la primera | ✅ |
 | 2027-01-01 | El dinero se cuenta por unidad; el ×10.000 es solo de la historia | ✅ |
-| 2027-01-01 | El premio del jefe es un sello: llave para volver a casa y poder permanente. Sin programar | ✅ |
+| 2027-01-01 | El premio del jefe es un sello: llave para volver a casa y poder permanente. El poder, en el juego; la llave, sin programar | ✅ |
+| 2027-01-01 | **Lo aprobado en un boceto se programa directamente**, sin volver a preguntar. Está en `CLAUDE.md` | ✅ |
 | 2026-12-31 | Se pierde cuando el váter se desborda con el quinto cliente harto | ✅ |
 | 2026-12-31 | Nueve cartas pasivas en tres caminos: Calma, Dinero y Chapuza | ✅ |
 | 2026-12-31 | Las dimensiones definitivas serán referencias al grupo de amigos | ✅ |
 | 2026-12-31 | Jefazo final: el rival, convertido en amalgama monstruosa | 🟡 |
+| 2027-01-01 | **Todas las dimensiones siguen la misma estructura**, con la espacial como base: «Estructura de todas las dimensiones», en `INFINITO.md`. Alguna podrá ser especial. Cómo se crean: skill `/nueva-dimension` | ✅ |
+| 2027-01-01 | Aspecto definitivo de las cartas y las medallas: en boceto, `bocetos/cartas-aspecto.html` | 🟡 |
 | — | Cuántos sellos hacen falta para volver a casa | ❓ |
 | — | Dónde se compran las cartas fuertes, si el premio del jefe es el sello | ❓ |
 | 2027-01-01 | **Tutorial de Ventosín, como en la historia:** se oscurece la pantalla y se enfoca solo lo nuevo, de una cosa en una. Primero el bocata; el desatascador, unos clientes después. En el juego | ✅ |
@@ -41,6 +44,11 @@ Detalle en `INFINITO.md`.
 | 2027-01-01 | Al conseguir los tres desatascadores, aviso de que se ha desbloqueado el jefe, con **las tres ideas juntas** (vaho, brasa y Ventosín blanco) y **su sombra deambulando por la cola hasta que salta**. La brasa del cielo baja y es la de su porro. En el juego | ✅ |
 | 2027-01-01 | Textos del arranque, **definitivos**, del autor: `textos_ventosin.txt`. En el juego | ✅ |
 | 2027-01-01 | El váter se explica con el primer harto tras presentarse Ventosín: el foco sigue al zurullo y el váter se llena de mentira hasta cinco. Gastar un desatascador se cuenta aparte, con el váter a medias. En el juego | ✅ |
+| 2027-01-01 | En la primera partida, **las cartas salen después de todo el tutorial** (con un desatascador y un bocata, como mucho), sea cual sea la dimensión, y Ventosín las explica en breve | ✅ |
+| 2027-01-01 | El abrazo de Eloise, **a pantalla completa y sin franjas negras, como la intro del modo**: es parte de la historia, aunque se juegue. Boceto en `bocetos/abrazo.html`: gusta, pero los brazos recortados se ven pegados. Se sustituyeron por tres dibujos nuevos (`PROMPTS_MODO_INFINITO.md` §6). En el juego | ✅ |
+| 2027-01-01 | En la escena del abrazo **se mueven las bocas** de Eloise, Pansin y el hámster, con su voz. En el juego | ✅ |
+| 2027-01-01 | **La voz de Eloise es «Ogra ronca»**, en todas partes: el infinito y «Anoche». La de antes estaba en la misma nota que la de Pansin. En el juego | ✅ |
+| 2027-01-01 | La intro del infinito acaba en «¿Pero dónde cojones estamos?». La campanilla y el hámster pasan al final del abrazo, y el hámster es el primer cliente | ✅ |
 | — | Si Eloise es una mecánica y cuál. Se le guarda el hueco del centro de la columna | ❓ |
 
 ## Modo infinito: elementos comunes
@@ -76,14 +84,16 @@ Detalle de los jefes en `JEFES_INFINITO.md`. El autor la dio por terminada el 20
 | 2027-01-01 | Su respiración es como una calada, grave y corta. En el juego | ✅ |
 | 2027-01-01 | Esbirros: la tropa con escurridor y rodillo. Su microjuego, **¡Devuélvelos!**, con sartén y trinchera de sacos de harina. En el juego | ✅ |
 | 2027-01-01 | Tras cada esbirro, la sombra del jefe, grande y solo con la forma. En el juego | ✅ |
-| 2027-01-01 | Su sello es la Fuerza, que se activa sola cada cinco pedidos. Sin programar | 🟡 |
+| 2027-01-01 | Su sello es **la Fuerza**: se activa sola cada cinco pedidos servidos y dura toda la partida, también en las demás dimensiones. En el juego | ✅ |
+| 2027-01-01 | **Por corregir:** la medalla tiene que salir del casco (la olla) que queda tras la ceniza, como en el boceto. Ahora aparece en el centro de la pantalla | ❓ |
+| 2027-01-01 | Detalles de la Fuerza, propuestos por Claude: el pedido siguiente se hace solo entero; un harto no suma ni resta; no vale con los soldados, el jefe ni los bocatas de chorizo. En el juego | 🟡 |
 | 2027-01-01 | **Entrada del jefe: apagón e irrupción.** Parpadea la luz, la cola huye, se le oye respirar a oscuras y su sombra se acerca a pasos. La última sombra coincide con el primer plano del duelo, donde él sale de la oscuridad: el juego empieza solo, sin cartel. Al repetir, versión corta (propuesta por Claude). Boceto en `bocetos/entrada-jefe.html`. En el juego, pendiente de que lo pruebe | 🟡 |
 | 2027-01-01 | El jefe espacial se llama **El Señor Oscuro de la Weed**. Nombre provisional del autor. Sale en el cartel dorado de la historia, al encenderse el porro y verse su cara. En el juego | 🟡 |
 | 2027-01-01 | Sus pasos al acercarse, lentos y pesados: tiene que imponer. En el juego | ✅ |
 | 2027-01-01 | El jefe **no llega justo tras el tercer desatascador**: tarda unos clientes, con avisos, para que haya motivo para quedarse. Entre 2 y 4 al azar, propuesto por Claude. En el juego | 🟡 |
 | — | Alargar el duelo con más fases, cuando haya más dimensiones | ❓ |
 | — | Darle más epicidad y sensación de jefe. Cinco ideas apuntadas en `JEFES_INFINITO.md`, para más adelante | ❓ |
-| — | Retoques a Pansin gancho: más adelante, los que diga el autor | ❓ |
+| 2027-01-01 | **Hay que cambiar el microjuego del bocata, Pansin gancho: frustra mucho** (autor, tras jugarlo). Sigue en pie que Pansin vaya siempre detrás del bocata. Qué frustra y por qué se cambia, por hablar | ❓ |
 
 ## Descartado
 

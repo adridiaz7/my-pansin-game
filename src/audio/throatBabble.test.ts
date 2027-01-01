@@ -17,8 +17,8 @@ function render(voice: VoiceProposal, mood: Mood, seed = 'a') {
 
 describe('balbuceo de garganta', () => {
   it('hay una propuesta para cada uno de los siete jefes', () => {
-    // El gas del modo infinito también usa la garganta, pero no es un jefe.
-    expect(throats.filter(({ id }) => !id.startsWith('gas-'))).toHaveLength(7);
+    // El gas del modo infinito y Eloise también usan la garganta, pero no son jefes.
+    expect(throats.filter(({ id }) => !/^(gas|eloise)-/.test(id))).toHaveLength(7);
   });
 
   it.each(throats)('$id suena en los tres estados, sin saturar ni dispararse', (voice) => {

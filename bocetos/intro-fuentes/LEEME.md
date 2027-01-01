@@ -8,6 +8,8 @@ La película terminada es `bocetos/intro-pelicula.html`: un solo archivo, con di
 - `musica/`: los temas, ya recortados por `musica.mjs`. Los enteros van en `musica/originales/`, que no está en git (se descargan de incompetech.com).
 - `img/`: los dibujos ya pasados a cómic. `convierte.mjs` y `conv2.mjs` son los ajustes con que se convirtieron los primeros: solo de consulta.
 
+El último plano acaba en «¿Pero dónde cojones estamos?» (2027-01-01). La campanilla y el hámster, que iban después, cierran ahora la escena jugable del abrazo (`src/ui/infinite/QuarrelView.ts`).
+
 ## Rehacer la película
 
 Desde esta carpeta, con `<carpeta>` como ruta completa de una carpeta temporal que tenga copia de `peli.js` y de `img/`:

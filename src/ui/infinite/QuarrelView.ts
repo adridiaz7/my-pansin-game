@@ -1,51 +1,113 @@
-import type * as Phaser from 'phaser';
-import { MICROGAME_AREA } from '../../config';
-import { createRoom, HUG_ART } from '../../microgames/estrujar/art';
-import type { Point } from '../coords';
+import * as Phaser from 'phaser';
+import type { Mouth } from '../../audio/talk';
+import { GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH } from '../../config';
+import type { GuideLine } from '../../core/infinite/guide';
+import { hugArt } from '../../microgames/estrujar/art';
+import { HugFilm, type TalkShot } from '../../microgames/estrujar/film';
+import { DOOR, GRAB, HugPainter, SCREEN } from '../../microgames/estrujar/paint';
+import { SceneCanvas } from '../../microgames/sceneCanvas';
 
-const AREA = MICROGAME_AREA.infinite.full;
-const FLOOR = AREA.y + AREA.height - 14;
-const PANSIN = { x: AREA.x + 290, height: 232 };
-const ELOISE = { x: AREA.x + 530, height: 256 };
-/** Dónde tiene cada uno la boca, para el pico del bocadillo. */
-export const QUARREL_MOUTHS: Readonly<Record<'eloise' | 'pansin', Point>> = {
-  eloise: { x: ELOISE.x - 8, y: FLOOR - ELOISE.height + 4 },
-  pansin: { x: PANSIN.x + 6, y: FLOOR - PANSIN.height + 2 },
+/** El plano de cada frase. */
+const SHOTS: Partial<Record<GuideLine, TalkShot>> = {
+  scold: 'wide',
+  excuse: 'pansin',
+  where: 'eloise',
+  squeeze: 'grab',
+  misfire: 'misfire',
+  tooPretty: 'tooPretty',
+  isOpen: 'door',
 };
+export type QuarrelCue = 'clonk' | 'zas' | 'bell';
+/** Lo que pasa en algunos planos, y cuándo, en segundos. */
+const CUES: readonly (readonly [shot: TalkShot, s: number, cue: QuarrelCue, shake: number])[] = [
+  ['grab', GRAB.lands, 'clonk', 18],
+  ['grab', GRAB.pounce, 'zas', 16],
+  ['door', DOOR.bell, 'bell', 0],
+];
+/** En la puerta, la frase la dice el hámster, que aún tiene que entrar. */
+const SPEAKS_AT = { door: DOOR.enters + 0.5 };
 
-/** La bronca nada más aterrizar, donde luego se juega el abrazo. */
+/**
+ * La escena de después de la intro: la bronca y, tras el abrazo, el gatillazo y la campanilla. Ocupa la pantalla entera
+ * y la pinta lo mismo que el microjuego, para que no se note dónde se empieza a jugar.
+ */
 export class QuarrelView {
-  private readonly root: Phaser.GameObjects.Container;
-  private readonly pansin: Phaser.GameObjects.Image;
-  private readonly eloise: Phaser.GameObjects.Image;
+  private readonly film = new HugFilm();
+  private readonly black: Phaser.GameObjects.Rectangle;
+  private readonly canvas: SceneCanvas;
+  private shot: TalkShot = 'wide';
+  private ms = 0;
+  private text = '';
+  private covered = false;
 
-  constructor(scene: Phaser.Scene, depth: number) {
-    const person = (key: string, x: number) =>
-      scene.make.image({ x, y: FLOOR, key }, false).setOrigin(0.5, 1);
-    this.pansin = person(HUG_ART.shrug, PANSIN.x);
-    this.eloise = person(HUG_ART.eloise, ELOISE.x);
-    this.root = scene.add
-      .container(0, 0, [createRoom(scene, AREA), this.pansin, this.eloise])
+  constructor(
+    scene: Phaser.Scene,
+    depth: number,
+    private readonly sound: (cue: QuarrelCue) => void,
+    /** La boca de quien habla ahora, o `null`. */
+    private readonly mouth: () => Mouth | null,
+  ) {
+    // En pantallas más anchas, los lados quedan en negro.
+    this.black = scene.add
+      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, MAX_GAME_WIDTH, GAME_HEIGHT, 0x120c18)
       .setDepth(depth);
+    const painter = new HugPainter(hugArt(scene));
+    const whole = new Phaser.Geom.Rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    this.canvas = new SceneCanvas(scene, whole, {
+      key: 'bronca_lienzo',
+      size: SCREEN,
+      opaque: true,
+      depth,
+      paint: (pen) => {
+        if (this.covered) return;
+        const s = this.ms / 1_000;
+        const from = this.shot === 'door' ? SPEAKS_AT.door : 0;
+        const subtitle = s > from && this.text ? { text: this.text, s: s - from } : undefined;
+        painter.paint(pen, { shot: this.shot, s, film: this.film, subtitle, mouth: this.mouth() });
+      },
+    });
   }
 
-  /** `covered`: el microjuego la tapa entera, así que no hace falta dibujarla. */
-  update(timeMs: number, speaker: 'eloise' | 'pansin' | 'gas' | null, covered: boolean): void {
-    this.root.setVisible(!covered);
-    if (covered) return;
-    const breath = 1 + Math.sin(timeMs / 380) * 0.006;
-    const scale = (image: Phaser.GameObjects.Image, height: number) => {
-      const size = height / image.height;
-      image.setScale(size, size * breath);
-    };
-    scale(this.pansin, PANSIN.height);
-    scale(this.eloise, ELOISE.height);
-    // Ella tiembla de rabia al hablar; él se encoge.
-    this.eloise.setX(ELOISE.x + (speaker === 'eloise' ? Math.sin(timeMs / 28) * 2 : 0));
-    this.pansin.setRotation(Math.sin(timeMs / 600) * (speaker === 'pansin' ? 0.035 : 0.012));
+  /** Lo que tiene que durar este plano como poco, diga lo que diga. */
+  static leastMs(line: GuideLine): number {
+    return SHOTS[line] === 'door' ? DOOR.ends * 1_000 : 0;
+  }
+
+  /** Cuándo empieza a oírse la frase, desde que sale su plano. */
+  static speaksAtMs(line: GuideLine): number {
+    return SHOTS[line] === 'door' ? SPEAKS_AT.door * 1_000 : 0;
+  }
+
+  /** `covered`: el microjuego la tapa entera, así que no hace falta pintarla. */
+  update(dtMs: number, line: GuideLine | undefined, text: string, covered: boolean): void {
+    this.covered = covered;
+    if (covered) {
+      // Al destaparse tiene que seguir donde lo deja el juego.
+      this.shot = 'misfire';
+      this.ms = 0;
+      this.text = '';
+      return;
+    }
+    const shot = line && SHOTS[line];
+    // Entre frase y frase se queda el plano que había.
+    if (shot && shot !== this.shot) {
+      this.shot = shot;
+      this.ms = 0;
+    }
+    if (shot) this.text = text;
+    const before = this.ms / 1_000;
+    this.ms += dtMs;
+    const now = this.ms / 1_000;
+    for (const [where, at, cue, shake] of CUES) {
+      if (where !== this.shot || before > at || now <= at) continue;
+      this.film.shout(cue, shake);
+      this.sound(cue);
+    }
+    this.film.advance(dtMs);
   }
 
   destroy(): void {
-    this.root.destroy();
+    this.black.destroy();
+    this.canvas.destroy();
   }
 }

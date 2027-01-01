@@ -616,6 +616,8 @@ export const INFINITE = {
   /** Con los tres desatascadores, clientes que aún pasan antes de que llegue el jefe: al azar, para no saber cuándo. */
   bossWait: { min: 2, max: 4 },
   bossReward: 50,
+  /** El sello del jefe espacial: cada cuántos pedidos servidos hace uno solo. */
+  force: { every: 5 },
   /**
    * El váter: cada cliente harto cae dentro y, al llegar a `max`, se desborda y se acaba la partida. Los demás
    * son cuántos mete el miniboss si gana, cuántos se lleva la cadena y cuántos quedan tras huir con el pedo.

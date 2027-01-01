@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHug, NEEDED, VARIANTS, type Hug } from './logic';
+import { createHug, NEEDED, VARIANTS, type Hug, type HugShot } from './logic';
 
 const FRAME = 16;
 const make = (options: Partial<Parameters<typeof createHug>[0]> = {}) =>
@@ -11,7 +11,11 @@ function squeezeUntil(hug: Hug, stop: (hug: Hug) => boolean): void {
   hug.release();
 }
 const rest = (hug: Hug) => {
-  for (let i = 0; i < 60; i++) hug.update(FRAME);
+  // Entre apretón y apretón hay un plano de cómo le ha sentado.
+  for (let i = 0; i < 1_000 && !hug.result; i++) {
+    hug.update(FRAME);
+    if (!hug.busy && hug.squeeze === 0) return;
+  }
 };
 
 describe('¡Estruja!', () => {
@@ -28,6 +32,44 @@ describe('¡Estruja!', () => {
         expect(hug.result).toMatchObject({ success: true });
       }
     }
+  });
+
+  it('cada apretón bueno tiene su reacción, y el último, el final entero', () => {
+    const hug = make();
+    const seen: HugShot[][] = [];
+    for (let i = 0; i < NEEDED; i++) {
+      squeezeUntil(hug, ({ ready }) => ready);
+      const shots: HugShot[] = [];
+      for (let n = 0; n < 1_000 && !hug.result; n++) {
+        hug.update(FRAME);
+        if (shots.at(-1) !== hug.shot) shots.push(hug.shot);
+        if (shots.length > 1 && hug.shot === 'belly') break;
+      }
+      seen.push(shots);
+    }
+    expect(seen).toEqual([
+      ['belly', 'kick', 'belly'],
+      ['belly', 'face', 'belly'],
+      ['eyes', 'fart', 'smoke'],
+    ]);
+  });
+
+  it('mientras se ve la reacción no se puede apretar', () => {
+    const hug = make();
+    squeezeUntil(hug, ({ ready }) => ready);
+    for (let i = 0; i < 60; i++) hug.update(FRAME);
+    expect(hug.shot).toBe('kick');
+    hug.press();
+    expect(hug.held).toBe(false);
+  });
+
+  it('con el tercero ya echado, quedarse sin tiempo no lo estropea', () => {
+    const hug = make({ durationMs: 16_000 });
+    for (let i = 0; i < NEEDED; i++) {
+      squeezeUntil(hug, ({ ready }) => ready);
+      rest(hug);
+    }
+    expect(hug.result).toMatchObject({ success: true });
   });
 
   it('soltar pronto no vale, pero tampoco quita nada', () => {

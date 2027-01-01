@@ -1,23 +1,27 @@
 import type * as Phaser from 'phaser';
-import roomUrl from '../../../assets/backgrounds/historia_tienda.webp';
-import angryUrl from '../../../assets/sprites/final_amada_enfadada.webp';
 import brownUrl from '../../../assets/sprites/gas_marron.webp';
 import brownCurlUrl from '../../../assets/sprites/gas_marron_voluta.webp';
 import greenUrl from '../../../assets/sprites/gas_verde.webp';
 import greenCurlUrl from '../../../assets/sprites/gas_verde_voluta.webp';
-import bellyUrl from '../../../assets/sprites/historia_pansin_barriga.webp';
-import shrugUrl from '../../../assets/sprites/historia_pansin_drama.webp';
-import { COLORS, RENDER_SCALE } from '../../config';
-import type { Rect } from '../../ui/coords';
+import hamsterUrl from '../../../assets/sprites/hamster_tranquilo.webp';
+import standingUrl from '../../../assets/sprites/historia_pansin_barriga.webp';
+import bowlUrl from '../../../assets/sprites/infinito_pecera.webp';
+import loafUrl from '../../../assets/sprites/producto_barra.webp';
+import coffeeUrl from '../../../assets/sprites/producto_cafe.webp';
+import muffinUrl from '../../../assets/sprites/producto_magdalena.webp';
+import grabUrl from './assets/abrazo_agarra.webp';
+import looseUrl from './assets/abrazo_cerca_1.webp';
+import tightUrl from './assets/abrazo_cerca_2.webp';
+import eloiseUrl from './assets/abrazo_eloise.webp';
+import squeezeUrl from './assets/abrazo_estruja.webp';
+import swollenUrl from './assets/abrazo_hinchado.webp';
+import eyesUrl from './assets/abrazo_ojos.webp';
+import pansinUrl from './assets/abrazo_pansin.webp';
+import releaseUrl from './assets/abrazo_suelta.webp';
+import roomUrl from './assets/abrazo_tienda.webp';
 
-/** Los dibujos del abrazo. Los usan el microjuego y la bronca de antes (`ui/infinite/QuarrelView.ts`). */
-export const HUG_ART = {
-  room: 'estrujar-tienda',
-  eloise: 'estrujar-eloise',
-  arms: 'estrujar-brazos',
-  belly: 'estrujar-barriga',
-  shrug: 'estrujar-hombros',
-};
+/** Los dibujos del abrazo. Los usan el microjuego y la escena de antes y después (`ui/infinite/QuarrelView.ts`). */
+
 /** El gas de Pansin, en verde y en marrón. */
 export const GAS_ART = {
   green: 'gas-verde',
@@ -25,93 +29,53 @@ export const GAS_ART = {
   brown: 'gas-marron',
   brownCurl: 'gas-marron-voluta',
 };
-const URLS: Readonly<Record<string, string>> = {
-  [HUG_ART.room]: roomUrl,
-  [HUG_ART.eloise]: angryUrl,
-  [HUG_ART.belly]: bellyUrl,
-  [HUG_ART.shrug]: shrugUrl,
-  [GAS_ART.green]: greenUrl,
-  [GAS_ART.greenCurl]: greenCurlUrl,
-  [GAS_ART.brown]: brownUrl,
-  [GAS_ART.brownCurl]: brownCurlUrl,
+const GAS_URLS: Readonly<Record<keyof typeof GAS_ART, string>> = {
+  green: greenUrl,
+  greenCurl: greenCurlUrl,
+  brown: brownUrl,
+  brownCurl: brownCurlUrl,
 };
+const URLS = {
+  tienda: roomUrl,
+  eloise: eloiseUrl,
+  pansin: pansinUrl,
+  dePie: standingUrl,
+  hinchado: swollenUrl,
+  ojos: eyesUrl,
+  /** Los dos abrazados, de cuerpo entero. */
+  agarra: grabUrl,
+  estruja: squeezeUrl,
+  suelta: releaseUrl,
+  /** La barriga de cerca: el mismo encuadre, flojo y apretando. */
+  flojo: looseUrl,
+  apretado: tightUrl,
+  hamster: hamsterUrl,
+  pecera: bowlUrl,
+  barra: loafUrl,
+  magdalena: muffinUrl,
+  cafe: coffeeUrl,
+};
+type Picture = CanvasImageSource & { width: number; height: number };
+export type HugArt = Readonly<Record<keyof typeof URLS | keyof typeof GAS_ART, Picture>>;
+const keyOf = (name: string) => `abrazo_${name}`;
 
-/** Sus brazos cruzados, en píxeles del dibujo: recortados, pasan por delante de la barriga de Pansin. */
-const ARMS = [
-  [0, 206],
-  [29, 188],
-  [72, 188],
-  [122, 212],
-  [175, 206],
-  [246, 196],
-  [277, 222],
-  [270, 266],
-  [227, 295],
-  [175, 290],
-  [124, 271],
-  [60, 282],
-  [14, 272],
-] as const;
-export const ARMS_CENTER = { x: 138, y: 242 };
-/** Pansin va por franjas, para poder apretarle la barriga. */
-export const SLICE = 10;
-
-export function loadHugArt(scene: Phaser.Scene): void {
-  for (const [key, url] of Object.entries(URLS)) {
+export function loadGasArt(scene: Phaser.Scene): void {
+  for (const [name, key] of Object.entries(GAS_ART)) {
+    const url = GAS_URLS[name as keyof typeof GAS_ART];
     if (!scene.textures.exists(key)) scene.load.image(key, url);
   }
 }
-
-/** Lo que sale de los dibujos cargados; se hace una sola vez. */
-export function prepareHugArt(scene: Phaser.Scene): void {
-  if (scene.textures.exists(HUG_ART.arms)) return;
-  const source = scene.textures.get(HUG_ART.eloise).getSourceImage() as HTMLImageElement;
-  const arms = scene.textures.createCanvas(HUG_ART.arms, source.width, source.height)!;
-  arms.context.beginPath();
-  for (const [x, y] of ARMS) arms.context.lineTo(x, y);
-  arms.context.closePath();
-  arms.context.clip();
-  arms.context.drawImage(source, 0, 0);
-  arms.refresh();
-
-  const belly = scene.textures.get(HUG_ART.belly);
-  const { width, height } = belly.getSourceImage();
-  for (let y = 0; y < height; y += SLICE) {
-    // Un píxel de más, para que no se vean las juntas.
-    belly.add(`franja-${y / SLICE}`, 0, 0, y, width, Math.min(SLICE + 1, height - y));
+/** Se quedan cargados: la escena de después del microjuego los vuelve a usar. */
+export function loadHugArt(scene: Phaser.Scene): void {
+  loadGasArt(scene);
+  for (const [name, url] of Object.entries(URLS)) {
+    if (!scene.textures.exists(keyOf(name))) scene.load.image(keyOf(name), url);
   }
 }
-
-let painted = 0;
-
-/** La tienda de noche, recortada a la zona; la textura se borra con la imagen. */
-export function createRoom(scene: Phaser.Scene, area: Rect): Phaser.GameObjects.Image {
-  const { x, y, width, height } = area;
-  // Una por imagen: la bronca sigue detrás mientras se juega, y cada una borra la suya.
-  const key = `estrujar-fondo-${painted++}`;
-  const canvas = scene.textures.createCanvas(key, width * RENDER_SCALE, height * RENDER_SCALE)!;
-  const c = canvas.context;
-  c.scale(RENDER_SCALE, RENDER_SCALE);
-  c.beginPath();
-  c.roundRect(4, 4, width - 8, height - 8, 18);
-  c.save();
-  c.clip();
-  const room = scene.textures.get(HUG_ART.room).getSourceImage() as HTMLImageElement;
-  const scale = Math.max(width / room.width, (height * 1.25) / room.height);
-  const [w, h] = [room.width * scale, room.height * scale];
-  c.drawImage(room, (width - w) / 2, height - h, w, h);
-  c.globalCompositeOperation = 'multiply';
-  c.fillStyle = '#a9b2f2';
-  c.fillRect(0, 0, width, height);
-  c.restore();
-  c.lineWidth = 5;
-  c.strokeStyle = `#${COLORS.ink.toString(16).padStart(6, '0')}`;
-  c.stroke();
-  canvas.refresh();
-  const image = scene.make.image({ x, y, key }, false);
-  image.setOrigin(0).setScale(1 / RENDER_SCALE);
-  image.once('destroy', () => {
-    if (scene.textures.exists(key)) scene.textures.remove(key);
-  });
-  return image;
+export function hugArt(scene: Phaser.Scene): HugArt {
+  const source = (key: string) => scene.textures.get(key).getSourceImage() as Picture;
+  return Object.fromEntries([
+    ...Object.keys(URLS).map((name) => [name, source(keyOf(name))]),
+    ...Object.entries(GAS_ART).map(([name, key]) => [name, source(key)]),
+  ]) as HugArt;
 }

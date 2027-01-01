@@ -16,8 +16,9 @@
   - **Cartas:** ayudan y adaptan la partida a tu estilo.
 - **El final de la partida** (2027-01-01): al cumplir el objetivo en un número fijo de dimensiones se llega al jefazo final y, al vencerlo, a casa. El número se decide cuando haya más dimensiones.
 - **El dinero se cuenta por unidad** (2027-01-01): si un pedido da 8, el contador sube 8. El ×10.000 es solo de la historia.
+- **Estructura de una dimensión:** la misma en todas; ver «Estructura de todas las dimensiones», más abajo.
 - **El orden de las dimensiones es aleatorio** para cada jugador, incluida la primera (2027-01-01).
-- **El objetivo de cada ronda es su sello** (2027-01-01). Lo da el miniboss, y hace dos cosas: es una **llave**, porque hay que reunir varios para volver a casa, y da un **poder permanente** y único de esa dimensión. Sustituye a la carta fuerte como premio del jefe: esas cartas acabarían repitiéndose. Sin programar.
+- **El objetivo de cada ronda es su sello** (2027-01-01). Lo da el miniboss, y hace dos cosas: es una **llave**, porque hay que reunir varios para volver a casa, y da un **poder permanente** y único de esa dimensión. Sustituye a la carta fuerte como premio del jefe: esas cartas acabarían repitiéndose. El poder ya está en el juego; lo de la llave, no, y la compra de cartas sigue saliendo después.
 - El jugador decide cuánto se queda. Si la dimensión le favorece, se va complicando hasta que el agobio empuja a cambiar.
 - Prefiere que se elija entre dos dimensiones, claras de un vistazo.
 - No hay mejoras antes de empezar la partida.
@@ -41,6 +42,7 @@
 - **Solo en la primera partida** al infinito. Después no habla, o solo como gag (por ejemplo, en una dimensión gaseosa).
 - **Cómo aparece:** nada más aterrizar, Eloise le echa la bronca a Pansin y lo estruja (microjuego **¡Estruja!**: mantener pulsado y soltar en su punto, tres veces; no se puede perder). Del último apretón sale una nube sin cara, que flota muda hasta que un cliente pide el primer bocata de chorizo. Entonces le salen ojos y bigote, y habla.
 - **Es el botón del pedo:** hasta que explica los bocatas no hay botón ni cuenta. Al terminar, se mete en la columna y se queda ahí. En las siguientes partidas ya está puesto. Falta su imagen definitiva, que se hará en Gemini.
+- **La bronca y el abrazo** (2027-01-01, en el juego): a pantalla completa y con planos, como continuación de la intro. Al final suena la campanilla y asoma el hámster, que es el primer cliente.
 - **Cambiado el 2027-01-01** (ya en el juego): no sale en ¡Estruja!; una nube pulula por el mostrador hasta que huele el primer bocata. Cada lección oscurece la pantalla y enfoca una sola cosa. Textos definitivos en `textos_ventosin.txt`.
 - Explica cada cosa la primera vez que pasa: los bocatas, el primer harto, el primer desatascador, cómo se gasta (con el váter a medias) y el pedo listo. **Las cartas, pendientes** hasta que se definan.
 - Más adelante habrá que contar por qué el bocadillo de chorizo tiene el poder de viajar entre dimensiones. Sin prisa.
@@ -129,6 +131,41 @@
 **Más adelante**
 - El reto entre amigos, las cartas que actúen sobre los jefes y el arte con referencias nuevas al grupo de amigos.
 
+## Estructura de todas las dimensiones
+
+Todas siguen la misma, con la espacial como base (autor, 2027-01-01). Alguna podrá ser especial; se verá caso a caso. Cómo se crea una, paso a paso: skill `/nueva-dimension`.
+
+**Lo que no cambia nunca**
+
+El recorrido es el mismo en todas:
+
+1. **Entrada:** una carta gratis. En la primera partida del jugador, la carta llega después del tutorial, sea cual sea la dimensión.
+2. **Servicio:** los clientes de siempre, con sus microjuegos de siempre. Uno de cada seis pide un bocata de chorizo.
+3. **Tres esbirros,** uno cada siete clientes, cada uno más difícil. Cada uno suelta un desatascador cósmico.
+4. **Acecho:** con los tres, el jefe tarda entre dos y cuatro clientes, y se le nota venir.
+5. **Jefe:** entrada, juego propio y derrota.
+6. **Premio:** su medalla, con un poder para toda la partida, y la tienda de cartas.
+7. **Prórroga:** quedarse a ganar dinero, hasta que se suelta el pedo.
+
+También son comunes: Ventosín y su botón, el váter y los desatascadores, las cartas, el color de la cara como medida de la paciencia y los microjuegos sin teñir.
+
+**Lo que se rellena en cada una**
+
+| Pieza | En la espacial | Qué hay que decidir |
+|---|---|---|
+| **Tema y parodia** | Star Wars, con una guerra de panaderías | De qué se ríe. Dibujos propios, sin copiar |
+| **Cielo** | Nebulosa, planeta hogaza y naves de pan | Un fondo y tres cosas que lo crucen |
+| **Mostrador** | Azul noche, con canto de chapa | Su color característico y su canto |
+| **Lo que pulula por el mostrador** | Guardia, taza, hogaza y cazas flotando | De tres a cinco objetos y cómo se mueven |
+| **Lo que llevan los clientes** | Pecera de astronauta | Un solo accesorio para todos, que **deje ver el color de la cara**, y quién no lo lleva |
+| **Esbirros** | Soldados con escurridor y rodillo | Un tipo de esbirro y **un microjuego propio** con tres niveles |
+| **Acecho** | Vaho, brasa del porro y su sombra rondando la cola | Tres avisos que sean la misma cosa: uno del momento, uno que se queda y él, sin enseñarlo |
+| **Entrada del jefe** | Apagón, pasos lentos y sale de la sombra ya en el duelo | Cómo irrumpe, y que **empalme sin corte** con su juego. Una sola presentación, con su nombre en el cartel dorado |
+| **Juego del jefe** | Duelo a barrazos | Único, que no se repita con otro jefe. Tres momentos |
+| **Derrota** | Se hace ceniza de cigarro y queda la olla | Un final propio, del que sale la medalla |
+| **Medalla y poder** | La Fuerza: cada cinco pedidos, uno se hace solo | Un poder pasivo que **le robas al jefe** y se ve actuar |
+| **Música** | La de la tienda y «Final Count» en el duelo | El tema del jefe y, si se quiere, el de la dimensión |
+
 ## Primera dimensión: sin gravedad (prototipo del 2026-12-30)
 
 Prueba de concepto jugable, con monigotes por código. Está en la rama `prototipo/infinito-sin-gravedad` y no toca la historia ni la partida guardada. **Todo es provisional**, números incluidos (`INFINITE`, en `src/config.ts`).
@@ -136,9 +173,9 @@ Prueba de concepto jugable, con monigotes por código. Está en la rama `prototi
 **Cómo se abre** (`npm run dev`): `?infinito=1` es la primera partida, con el guía; `?infinito=directo` se lo salta; `?infinito=jefe` ante el miniboss, `?infinito=pedo` con el pedo cargado y `?infinito=vater` con cuatro en el váter y dos fragmentos. Para probar cartas en una partida avanzada se añade `&cartas=mano,buche`, `&dimension=4` o `&dinero=300`. Los nombres: `mano`, `buche`, `salpicadura`, `estornudo`, `ojo`, `fontanero`, `calcetin`, `arte` y `llevar`.
 
 - **Dirección elegida (2026-12-31), sin programar; es lo siguiente, antes que el poder de su sello (2027-01-01):** parodia de Star Wars, con naves, cazas, planetas y soldados volando por ahí. Los dibujos finales serán propios, distintos de los originales. El jefe será el pirata de la historia, caracterizado de villano espacial (Darth Vader o el emperador) y con un porro láser rojo, en lugar del Comandante Migas. Los minijuegos propios se diseñarán más adelante, con más dimensiones y referencias.
-- **Su sello es la Fuerza** (autor, 2027-01-01; puede cambiar con el rework): se activa sola, sin botón, cada cinco pedidos servidos con éxito. Dura toda la partida, también en las demás dimensiones.
-  - *Propuesto por Claude, sin confirmar:* al activarse, el pedido siguiente se hace solo entero. Un cliente harto no suma, pero tampoco pone la cuenta a cero. El boceto aún cuenta microjuegos.
-  - *Propuesto por Claude, sin confirmar:* un contador en la columna avisa de cuándo toca, y no vale contra esbirros ni jefes.
+- **Su sello es la Fuerza** (autor, 2027-01-01; en el juego ese mismo día, para probarla: `?infinito=fuerza`): se activa sola, sin botón, cada cinco pedidos servidos con éxito. Dura toda la partida, también en las demás dimensiones.
+  - *Propuesto por Claude, sin confirmar:* al activarse, el pedido siguiente se hace solo entero. Un cliente harto no suma, pero tampoco pone la cuenta a cero. Así está en el juego.
+  - *Propuesto por Claude, en el juego:* la medalla va en el hueco de la columna, con cinco luces que avisan de cuándo toca. No vale contra esbirros ni jefes, ni con los bocatas de chorizo.
   - *Propuesto, sin confirmar, para todos los sellos:* le robas el poder al jefe y lo usas en tus microjuegos.
 - **El jefe** (autor, 2027-01-01): el pirata de la historia, vestido al estilo de Darth Vader, con una olla por casco y la cara a la vista.
 - **Cada jefe tiene un juego único** (autor, 2027-01-01), que no se repite con otro. El de este es el **Duelo a barrazos**: el porro láser contra una barra de pan. Le gustó la idea; boceto jugable en `bocetos/duelo.html`. Probado: le gusta.
@@ -166,7 +203,7 @@ Prueba de concepto jugable, con monigotes por código. Está en la rama `prototi
 - **Pedo:** mantener pulsado medio segundo, también en mitad de un microjuego. Al otro lado, el váter empieza con uno.
 - **Final:** el váter se desborda, «¡A la mierda!», resumen y vuelta a empezar.
 
-**Aún no está:** otras dimensiones (el pedo lleva a esta misma, más difícil), elegir entre dos, volver a casa, Eloise, el sello, el guardado y los récords.
+**Aún no está:** otras dimensiones (el pedo lleva a esta misma, más difícil), elegir entre dos, volver a casa, Eloise, el guardado y los récords.
 
 **Medido con el bot, que no falla nunca (2027-01-01):** el pedo se carga a los 2 min 17 s y el miniboss llega a los 3 minutos, con 396 monedas.
 

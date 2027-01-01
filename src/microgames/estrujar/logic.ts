@@ -21,8 +21,24 @@ export const POINT = { from: 0.6, to: 1 };
 const FULL_MS = { 1: 1500, 2: 1200, 3: 950 };
 /** Lo que tarda en volver a su sitio al soltar. */
 const RELAX_MS = 260;
-/** Lo que se ve el último gas antes de ganar. */
-const SHOW_MS = 650;
+/** Los planos de mientras se juega: la barriga, cómo le sienta cada apretón y, con el tercero, el final. */
+export type HugShot = 'belly' | 'kick' | 'face' | 'eyes' | 'fart' | 'smoke';
+/** Lo que se ve tras cada apretón bueno, y cuánto. Al principio aún se ve la barriga soltando el gas. */
+const REACTIONS: readonly (readonly (readonly [shot: HugShot, ms: number])[])[] = [
+  [
+    ['belly', 620],
+    ['kick', 1_500],
+  ],
+  [
+    ['belly', 620],
+    ['face', 1_600],
+  ],
+  [
+    ['eyes', 2_700],
+    ['fart', 3_100],
+    ['smoke', 1_700],
+  ],
+];
 const SCORE = { max: 100, miss: 15, min: 40 };
 
 export interface HugOptions {
@@ -38,6 +54,11 @@ export interface Hug {
   readonly ready: boolean;
   readonly held: boolean;
   readonly done: number;
+  /** Se está viendo la reacción: no se puede apretar. */
+  readonly busy: boolean;
+  readonly shot: HugShot;
+  /** Lo que lleva este plano. */
+  readonly shotMs: number;
   /** En qué acabó el último apretón; `count` sube con cada uno. */
   readonly last: { kind: 'fart' | 'weak' | 'burst'; count: number } | undefined;
   readonly result: MicrogameResult | undefined;
@@ -57,8 +78,9 @@ export function createHug({ difficulty, variant, durationMs }: HugOptions): Hug 
   let misses = 0;
   let last: Hug['last'];
   let result: MicrogameResult | undefined;
-  /** Ya ha ganado; falta enseñarlo. */
-  let won: { result: MicrogameResult; leftMs: number } | undefined;
+  /** La reacción que se está viendo: mientras, no se juega. */
+  let reaction: { shots: (readonly [HugShot, number])[]; then?: MicrogameResult } | undefined;
+  let shotMs = 0;
 
   const pressure = () => Math.min(1, heldMs / FULL_MS[difficulty]) ** curve;
   const squeeze = () => (held ? pressure() : relax);
@@ -81,6 +103,15 @@ export function createHug({ difficulty, variant, durationMs }: HugOptions): Hug 
     get done() {
       return done;
     },
+    get busy() {
+      return reaction !== undefined;
+    },
+    get shot() {
+      return reaction?.shots[0]?.[0] ?? (done >= NEEDED ? 'smoke' : 'belly');
+    },
+    get shotMs() {
+      return shotMs;
+    },
     get last() {
       return last;
     },
@@ -89,10 +120,15 @@ export function createHug({ difficulty, variant, durationMs }: HugOptions): Hug 
     },
     update(dtMs) {
       if (result) return;
-      if (won) {
+      shotMs += dtMs;
+      if (reaction) {
         relax = Math.max(0, relax - dtMs / RELAX_MS);
-        won.leftMs -= dtMs;
-        if (won.leftMs <= 0) result = won.result;
+        if (shotMs < reaction.shots[0]![1]) return;
+        shotMs = 0;
+        reaction.shots.shift();
+        if (reaction.shots.length > 0) return;
+        result = reaction.then;
+        reaction = undefined;
         return;
       }
       elapsedMs = Math.min(elapsedMs + dtMs, durationMs);
@@ -107,7 +143,7 @@ export function createHug({ difficulty, variant, durationMs }: HugOptions): Hug 
       if (elapsedMs === durationMs) result = { success: false, score: 0, timeLeftMs: 0 };
     },
     press() {
-      if (result || won || held) return;
+      if (result || reaction || held) return;
       held = true;
       heldMs = 0;
     },
@@ -118,13 +154,12 @@ export function createHug({ difficulty, variant, durationMs }: HugOptions): Hug 
       held = false;
       finish(good ? 'fart' : 'weak');
       if (!good) return;
+      reaction = { shots: [...REACTIONS[done]!] };
+      shotMs = 0;
       done++;
       if (done < NEEDED) return;
       const score = Math.max(SCORE.min, SCORE.max - misses * SCORE.miss);
-      won = {
-        result: { success: true, score, timeLeftMs: durationMs - elapsedMs },
-        leftMs: SHOW_MS,
-      };
+      reaction.then = { success: true, score, timeLeftMs: durationMs - elapsedMs };
     },
   };
 }

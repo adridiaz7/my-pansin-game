@@ -9,7 +9,6 @@ export const TEXTOS = [
   { id: 'madre', quien: 'pansin', p: 'Primer plano', a: 2.1, z: 3.7, t: 'Ay... madre.' },
   { id: 'cenutrio', quien: 'rival', animo: 'alterado', p: 'El vórtice', a: 9.8, z: 11.3, t: '¡...cenutriooo!', lejos: true },
   { id: 'vuelta', quien: 'pansin', animo: 'enfadado', p: '¿Está abierto?', a: .8, z: 3.2, t: '¿Pero dónde cojones estamos?' },
-  { id: 'abierto', quien: 'hamster', p: '¿Está abierto?', a: 5.4, z: 7.7, t: '¿Está abierto?' },
 ];
 /** Cartelas de cine mudo antes de empezar: [segundos, texto]. */
 export const CARTELAS = [

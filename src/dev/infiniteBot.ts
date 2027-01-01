@@ -29,6 +29,9 @@ const GOALS = {
   bossAgain: (s: Snapshot) => s.commander === 'again',
   bossPlaying: (_: Snapshot, playing?: string) => playing === 'duelo',
   bossHurt: (s: Snapshot, playing?: string) => playing === 'duelo' && s.commanderBroken >= 0.4,
+  awarding: (s: Snapshot) => s.awarding,
+  forcing: (s: Snapshot) => s.forcing,
+  forceReady: (s: Snapshot) => s.force.ready,
   prize: (s: Snapshot) => s.phase === 'prizeCard' && s.panel,
   overtime: (s: Snapshot) => s.overtime && s.customers.length >= 2,
   jumping: (s: Snapshot) => s.jumping,
@@ -40,6 +43,8 @@ const GOALS = {
   /** La primera partida: la bronca, el abrazo, el gas mudo, cuando habla y cuando ya es el botón. */
   scolded: (s: Snapshot) => s.guide.line === 'squeeze',
   hug: (_: Snapshot, playing?: string) => playing === 'estrujar',
+  misfire: (s: Snapshot) => s.guide.line === 'misfire',
+  isOpen: (s: Snapshot) => s.guide.line === 'isOpen',
   puff: (s: Snapshot) =>
     s.guide.form === 'puff' && !s.guide.quarrel && !s.busy && s.customers[0]?.arrived === true,
   gasSmells: (s: Snapshot) => s.guide.smelling,
@@ -48,6 +53,8 @@ const GOALS = {
   gasSpeaks: (s: Snapshot) => s.guide.line === 'goGet',
   gasButton: (s: Snapshot) => s.guide.form === 'button',
   plunger: (s: Snapshot) => s.guide.line === 'getThree',
+  cardsLesson: (s: Snapshot) => s.guide.line === 'pickOne',
+  firstCard: (s: Snapshot) => s.phase === 'entryCard' && s.panel,
   gasReady: (s: Snapshot) => s.guide.line === 'ready',
 };
 export type InfiniteGoal = keyof typeof GOALS;
@@ -113,7 +120,14 @@ export async function playInfinite(
       holding = true;
     } else if (playing && extraLeft === extraMs && !idle && !holding) {
       microgame().instance!.testHooks.playToWin(viewedInput(input, microgame().plan.view));
-    } else if (!idle && !holding && waiting && state.ordering === null && i % 10 === 0) {
+    } else if (
+      !idle &&
+      !holding &&
+      waiting &&
+      state.ordering === null &&
+      extraLeft === extraMs &&
+      i % 10 === 0
+    ) {
       if (state.customers[0]?.arrived) tap(BUBBLE);
     }
 

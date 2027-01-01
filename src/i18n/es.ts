@@ -747,6 +747,8 @@ export const es = {
     dimension: (lap: number) => (lap === 1 ? 'SIN GRAVEDAD' : `SIN GRAVEDAD, VUELTA ${lap}`),
     where: (lap: number) => `Dimensión ${lap}`,
     entryText: 'Elige una carta gratis.',
+    /** La de la primera partida, que llega a media jornada. */
+    firstCard: 'TU PRIMERA CARTA',
     prizeTitle: 'JEFE VENCIDO',
     prizeText: (money: string) =>
       `Entre la ceniza hay cartas. Cuestan lo suyo. Tienes ${money} monedas.`,
@@ -761,6 +763,12 @@ export const es = {
     minionBack: 'El esbirro volverá',
     pressure: '¡Esto se complica!',
     overtime: 'PRÓRROGA\n¡COBRAS MÁS!',
+    /** El sello del jefe espacial. Provisionales. */
+    force: {
+      gained: '¡LA FUERZA ES TUYA!',
+      how: 'Cada cinco pedidos, uno se hace solo',
+      acts: '¡LA FUERZA!',
+    },
     /** La cola, cuando llega el jefe. */
     bossComes: '¡CORRED!',
     prrrf: '¡PRRRF!',
@@ -780,6 +788,7 @@ export const es = {
       squeeze: '¡Por los dioses, desata tu furia gaseosa de nuevo y devuélvenos a nuestro hogar!',
       misfire: '¿Un gatillazo?',
       tooPretty: 'Es que eres tan bonita...',
+      isOpen: '¿Está abierto?',
       halt: '¡QUIETO AHÍ, MOZALBETE!',
       chorizo: '¿Eso lleva CHORIZO?',
       goGet: '¡YIHAAA! Eso es. ¡VAMOS, CÓGELO!',
@@ -794,6 +803,9 @@ export const es = {
       getThree: 'Consigue los tres y verás qué pasa.',
       useIt: '¿Mucha mierda? Úsalo. Toca el váter.',
       clean: 'Bien limpito. Pero has perdido uno. Te sugiero que te quedes y encuentres otro.',
+      // Provisionales, hasta que el autor dé las suyas.
+      cards: 'No se te da mal, chaval. Te has ganado una carta.',
+      pickOne: 'Elige una. Actúa ella sola y se queda contigo todo el viaje.',
       ready: '¡Estoy a punto! Si te agobias, mantén pulsado y nos vamos.',
     },
     /** Lo que hace la nube al oler el primer bocata, y el que se harta cuando lo va a explicar. */
@@ -910,6 +922,12 @@ export const es = {
     farts: ['¡PFFF!', '¡PRRRT!', '¡PRRROOOF!'],
     weak: 'Más fuerte...',
     burst: '¡QUE ME PARTES!',
+    squeeze: '¡ESTRUJA!',
+    again: '¡OTRA VEZ!',
+    clonk: '¡CLONC!',
+    zas: '¡ZAS!',
+    bell: '¡TILÍN!',
+    ay: '«Ay...»',
   },
   /** Onomatopeyas de "¡Cobra!". */
   cobrar: { achoo: '¡ACHÍS!' },

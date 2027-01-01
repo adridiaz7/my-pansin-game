@@ -13,7 +13,8 @@ import { NEW_VOICES } from './newVoices';
 import type { Mouth } from './throatBabble';
 
 /** Quién habla: un tipo de cliente de `core/clients`, Pansin o un jefe. */
-export type VoiceId = DrawnClientId | keyof typeof NEW_VOICES | 'pansin' | 'gas' | BossId;
+export type VoiceId =
+  DrawnClientId | keyof typeof NEW_VOICES | 'pansin' | 'eloise' | 'gas' | BossId;
 export type Mood = 'tranquilo' | 'alterado' | 'enfadado';
 export type Wave = 'sine' | 'triangle' | 'square' | 'sawtooth';
 export type VoiceEffect = 'ninguno' | 'metalico' | 'eco';
@@ -402,6 +403,25 @@ export const VOICES: Readonly<Record<VoiceId, readonly VoiceProposal[]>> = {
       1000,
       'eco',
     ),
+  ],
+  /** La amada. Elegida por el autor el 2027-01-01 en `bocetos/eloise-voz.html`; antes tomaba prestada la de la ópera. */
+  eloise: [
+    {
+      ...p(
+        'eloise-1',
+        'Ogra ronca',
+        'Grave, apretada y rasposa: parece que gruñe hasta cuando te quiere.',
+        '¿Un gatillazo?',
+        136,
+        3,
+        'sawtooth',
+        0.5,
+        1,
+        1000,
+        'ninguno',
+      ),
+      garganta: { tension: 0.95, nariz: 0.25, abertura: 0.85 },
+    },
   ],
   /** El guía del modo infinito. Habla con los labios sueltos: es un gas. */
   gas: [

@@ -34,6 +34,8 @@ export interface MicrogameLaunch extends MicrogameOrder {
   onResult?(result: MicrogameResult): void;
   /** Cuánto se ve la instrucción; por defecto, `MICROGAME.introMs`. */
   introMs?: number;
+  /** Es parte de una escena: al acabar se cierra sin cartel ni sonido de resultado. */
+  seamless?: boolean;
   /**
    * Se llama en cuanto se decide el resultado, sin esperar a que se vea: quien lleva la cuenta no
    * puede arriesgarse a que la paciencia se agote con el "¡BIEN!" en pantalla. Si la pantalla se cierra
@@ -263,6 +265,10 @@ export class MicrogameScene extends Phaser.Scene {
     this.setPhase('outcome');
     this.settled = true;
     const style = this.launch.settle?.(result.success, this.playedMs);
+    if (this.launch.seamless) {
+      this.outcomeMs = 0;
+      return;
+    }
     this.outcomeMs = style?.outcomeMs ?? MICROGAME.outcomeMs;
     this.audio.play(result.success ? MOMENTS.success : MOMENTS.failure, 0, 'action');
     this.label

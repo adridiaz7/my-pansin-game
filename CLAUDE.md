@@ -26,6 +26,7 @@ Si una petición choca con un documento, **pregunta** antes de improvisar.
 
 - Todo en **español**: conversación, documentación y comentarios. Los identificadores de código van en inglés.
 - **No crear ni modificar documentos** (`docs/`, `CLAUDE.md`) sin su ok explícito. Proponer primero y escribir después. Excepción: `docs/DECISIONES.md`, que se mantiene al día siempre.
+- **Lo aprobado en un boceto se programa directamente:** toda decisión que el autor ya haya dado por buena en un boceto pasa al juego sin volver a pedir permiso. Solo se pregunta lo que el boceto no enseñaba.
 - **Preguntas de una en una**, con opciones y una recomendada (herramienta de preguntas con opciones).
 - **Ser didáctico en todas las decisiones de código, sin excepción.** Explicar qué es cada pieza, por qué se elige y qué alternativa se descarta, con ejemplos del propio juego. El usuario quiere aprender. También cuando el código lo escribe un agente: la sesión principal lo explica al presentar el resultado.
 - **Honestidad total.** Decir lo que no funciona o no convence, aunque sea una idea del usuario o un trabajo ya hecho, y recomendar con criterio en lugar de enumerar opciones sin opinión.

@@ -32,6 +32,9 @@
 | 5.10 | El escaparate, desde dentro | `intro_escaparate.jpeg` | Hecha |
 | 5.11 | La taza que tiembla | `intro_taza.jpeg` | Hecha |
 | 5.12 | Eloise, aplaudiendo | `amada_aplaude.jpeg` | Hecha |
+| 6.1 | El abrazo, tres poses | `abrazo_poses.jpeg` | Hecha |
+| 6.2 | El abrazo de cerca, flojo | `abrazo_cerca_1.jpeg` | Hecha |
+| 6.3 | El abrazo de cerca, apretando | `abrazo_cerca_2.jpeg` | Hecha |
 
 Con estas veintiséis, la intro está completa, sin nada dibujado por código salvo luces y efectos. Todas son del 2026-12-31.
 
@@ -541,4 +544,71 @@ Soft warm light from the left, the right side falling into deep warm shadow. Bac
 completely flat, uniform light grey (#D8D8D8). Absolutely no shadow under the feet. No
 gradient, no texture, no floor, no motion lines, no text, no frame. Horizontal image, 3:2
 aspect ratio.
+```
+
+---
+
+## 6. El abrazo de Eloise
+
+La escena jugable que sigue a la intro (boceto en `bocetos/abrazo.html`). Sustituye a los brazos recortados, que se veían pegados. Las tres, en el mismo chat y en este orden.
+
+### 6.1 Tres poses de cuerpo entero
+Guardar como `abrazo_poses.jpeg` · chat nuevo, con `ref/personajes/amada_enfadada.jpeg` y `ref/personajes/pansin_barriga.jpeg` adjuntas
+
+```
+Draw exactly these two characters, together, in the same drawing style, colors and
+proportions as the attached images: the big strong woman in the mustard dress with the
+cream lace collar, single eyebrow, little mustache and bun with the dusty blue bow, and the
+short chubby man with the flat cap, dark curly hair, big curly black mustache, yellow
+checked shirt and brown vest. She is taller than him. Sprite sheet for a 2D video game with
+exactly three separate groups, side by side, the three moments of a comic bear hug from
+behind. In every group she stands right behind him, her head above his cap, and her two
+huge bare arms wrap all the way around his big belly from both sides, her hands locked
+together in front, over his navel. The arms really press the body: the vest wrinkles under
+them, the belly bulges above and below the forearms, and they cast a soft shadow on the
+cloth. His own arms are free, above hers. Exactly two arms and two hands per character.
+Left group: she has just grabbed him, firm but not squeezing, frowning. He looks sideways,
+worried, hands half raised.
+Middle group: she squeezes with all her strength, teeth clenched, leaning back and lifting
+him off the floor. His belly is squashed like a balloon in the middle, cheeks puffed, eyes
+wide open, arms stretched out to the sides, little legs hanging in the air, knees together.
+Right group: both exhausted and still hugging, her grip loose, her chin resting on his cap,
+one eyebrow side raised in disappointment. He has a shy, embarrassed smile, arms hanging,
+messy hair, cap tilted.
+Same size and same floor line in the three groups, whole bodies visible, wide empty space
+between groups, nothing cropped or touching the edges. Soft warm light from the left, the
+right side falling into deep warm shadow. Background: completely flat, uniform light grey
+(#D8D8D8). No shadow on the floor, no gradient, no texture, no motion lines, no text, no
+frame. Horizontal image, 16:9 aspect ratio.
+```
+
+### 6.2 De cerca, flojo
+Guardar como `abrazo_cerca_1.jpeg` · mismo chat, adjuntando `gemini_temporal/intro_barriga.jpeg` · es donde se juega
+
+```
+New image, same characters and same drawing style as the attached close-up: an extreme
+close-up of only his big round belly, seen from the front, filling the whole image from edge
+to edge, no faces. Same brown vest stretched over the belly, same yellow checked shirt
+showing through the opening in the middle, same checked sleeves at both sides. The vest has
+three big brown buttons in a vertical line, all still holding.
+Her two huge bare forearms come in from the left and right edges of the image, wrap around
+the belly across its lower half and meet in the center, where her big strong hands are
+locked together, fingers interlaced. She is only holding him, not squeezing yet: the
+forearms rest on the cloth, follow its round shape, make a few soft wrinkles and cast a
+soft shadow below. Exactly two hands. The upper half of the belly stays clear. Strong round
+volume, warm light from the left, deep shadow on the right. Bold simple shapes. No text, no
+frame. Horizontal image, 16:9 aspect ratio.
+```
+
+### 6.3 De cerca, apretando
+Guardar como `abrazo_cerca_2.jpeg` · mismo chat · tiene que calcar el encuadre de la anterior, porque se pasa de una a otra
+
+```
+Exactly the same image, same framing, same position of the hands in the center, same
+buttons, same light and same colors. Only one thing changes: now she squeezes with all her
+strength. Her forearms sink deep into the belly and squash it in the middle, muscles and
+veins tense, knuckles pale, fingers digging into the cloth. The belly bulges out like a
+balloon above and below her arms, rounder and bigger. The vest is stretched to the limit,
+with tense folds radiating from the hands and the buttons about to pop, pulling hard on
+their threads. No other changes. No text, no frame. Horizontal image, 16:9 aspect ratio.
 ```

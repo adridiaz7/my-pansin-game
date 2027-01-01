@@ -55,6 +55,112 @@ describe('una partida del infinito', () => {
     expect(run.shop).not.toBeNull();
   });
 
+  it('en la primera partida se abre sin carta, y se elige a media jornada sin perder la cola', () => {
+    const run = make('prueba', { lateCard: true });
+    expect(run).toMatchObject({ phase: 'service', hand: [], cardPending: true });
+    while (run.shop!.customers.length < 2) run.advance(50);
+    // El que ya ha preguntado si está abierto.
+    expect(run.shop!.customers[0]!.type).toBe('hamster');
+    const { shop } = run;
+    const before = shop!.customers.map(({ id, patienceRatio }) => [id, patienceRatio]);
+    run.dealCard();
+    expect(run.phase).toBe('entryCard');
+    // Mientras se elige no corre la paciencia ni llega nadie.
+    run.advance(20_000);
+    expect(shop!.customers.map(({ id, patienceRatio }) => [id, patienceRatio])).toEqual(before);
+    const [card] = run.offer;
+    expect(run.takeCard(card!)).toBe(true);
+    expect(run).toMatchObject({ phase: 'service', hand: [card], cardPending: false });
+    expect(run.shop).toBe(shop);
+    // Solo hay una de regalo.
+    run.dealCard();
+    expect(run.phase).toBe('service');
+  });
+
+  it('quien huye antes de recibirla elige en la otra dimensión, como siempre', () => {
+    const run = make('prueba', { lateCard: true, bocatas: INFINITE.bocatas });
+    expect(run.fart()).toBe(true);
+    expect(run).toMatchObject({ phase: 'entryCard', lap: 2, cardPending: false });
+  });
+
+  it('vencer al jefe da la Fuerza, que dura toda la partida', () => {
+    const run = started();
+    toBoss(run);
+    expect(run.force).toMatchObject({ owned: false, ready: false });
+    run.resolveBoss(true);
+    expect(run.force).toMatchObject({ owned: true, count: 0 });
+    run.skipCard();
+    serveUntil(run, () => run.charged);
+    run.fart();
+    expect(run.lap).toBe(2);
+    expect(run.force.owned).toBe(true);
+  });
+
+  it('perder con el jefe no la da', () => {
+    const run = started();
+    toBoss(run);
+    run.resolveBoss(false);
+    expect(run.force.owned).toBe(false);
+  });
+
+  it('cada cinco pedidos servidos, la Fuerza hace el siguiente, y ese no cuenta', () => {
+    const run = started('prueba', { force: true });
+    for (let i = 1; i <= INFINITE.force.every; i++) {
+      expect(run.force.ready).toBe(false);
+      serveOne(run);
+      expect(run.force.count).toBe(i);
+    }
+    expect(run.force.ready).toBe(true);
+    /** El primero al que puede servir ella. */
+    const plain = () => {
+      while (!run.shop!.customers[0]) run.advance(50);
+      return run.shop!.customers[0]!;
+    };
+    while (plain().product === 'bocata' || plain().type === 'esbirro') serveOne(run);
+    const customer = plain();
+    expect(run.useForce(customer.id)).toBe(true);
+    expect(run.forcedCustomer).toBe(customer.id);
+    expect(run.force).toMatchObject({ count: 0, ready: false });
+    serveOne(run);
+    expect(run.force.count).toBe(0);
+    expect(run.forcedCustomer).toBeNull();
+    serveOne(run);
+    expect(run.force.count).toBe(1);
+  });
+
+  it('un cliente harto ni suma ni pone la cuenta a cero', () => {
+    const run = started('prueba', { force: true });
+    serveOne(run);
+    serveOne(run);
+    while (run.clog === 0) run.advance(500);
+    expect(run.force.count).toBe(2);
+  });
+
+  it('no vale con los soldados ni con los bocatas: se guarda para el siguiente', () => {
+    const run = started('prueba', { force: true });
+    let refused = 0;
+    for (let i = 0; i < 40; i++) {
+      while (!run.shop!.customers[0]) run.advance(50);
+      const { id, type, product } = run.shop!.customers[0]!;
+      if (run.force.ready) {
+        const special = type === 'esbirro' || product === 'bocata';
+        expect(run.useForce(id)).toBe(!special);
+        if (special) refused++;
+        expect(run.force.ready).toBe(special);
+      }
+      serveOne(run);
+    }
+    expect(refused).toBeGreaterThan(0);
+  });
+
+  it('sin el sello no hace nada', () => {
+    const run = started();
+    for (let i = 0; i < INFINITE.force.every + 2; i++) serveOne(run);
+    expect(run.force).toMatchObject({ owned: false, count: 0, ready: false });
+    while (!run.shop!.customers[0]) run.advance(50);
+    expect(run.useForce(run.shop!.customers[0]!.id)).toBe(false);
+  });
+
   it('servir da dinero', () => {
     const run = started();
     serveOne(run);

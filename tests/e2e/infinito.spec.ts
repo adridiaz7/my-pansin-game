@@ -15,11 +15,16 @@ interface Snapshot {
   clog: number;
   toilet: number;
   fragments: number;
+  bocatas: number;
   hand: string[];
   over: boolean;
   commander: string | null;
   commanderBroken: number;
   dread: number;
+  awarding: boolean;
+  forcing: boolean;
+  served?: number;
+  force: { owned: boolean; count: number; ready: boolean };
   panel: boolean;
   guide: { form: string; line: string | null; quarrel: boolean; chasing: boolean };
   customers: { patienceRatio: number }[];
@@ -63,10 +68,14 @@ test('primera partida: la bronca, el abrazo y el gas, que acaba siendo el botón
   const errors = await open(page, '1');
   const start = await play(page, 'scolded');
   // Aún no ha empezado nada: ni carta, ni clientes, ni botón.
-  expect(start).toMatchObject({ phase: 'entryCard', panel: false, customers: [] });
+  expect(start).toMatchObject({ phase: 'service', panel: false, customers: [], hand: [] });
   await shot(page, '20-bronca');
   await play(page, 'hug', { extraMs: 1_000 });
   await shot(page, '21-abrazo');
+  await play(page, 'misfire', { extraMs: 900 });
+  await shot(page, '21b-gatillazo');
+  await play(page, 'isOpen', { extraMs: 3_000 });
+  await shot(page, '21c-esta-abierto');
   const mute = await play(page, 'puff', { extraMs: 100 });
   expect(mute.guide).toMatchObject({ form: 'puff', line: null });
   await shot(page, '22-gas-mudo');
@@ -79,6 +88,14 @@ test('primera partida: la bronca, el abrazo y el gas, que acaba siendo el botón
   await shot(page, '24-gas-boton');
   await play(page, 'plunger', { extraMs: 900 });
   await shot(page, '25-desatascador');
+  const lesson = await play(page, 'cardsLesson', { extraMs: 900 });
+  // Lo último, y cuanto antes: con un bocata y un desatascador.
+  expect(lesson).toMatchObject({ hand: [], fragments: 1 });
+  expect(lesson.bocatas).toBeLessThanOrEqual(1);
+  await shot(page, '25b-cartas');
+  const choosing = await play(page, 'firstCard', { idle: true });
+  expect(choosing.customers.length).toBeGreaterThan(0);
+  await shot(page, '25c-primera-carta');
   await play(page, 'gasReady', { extraMs: 500 });
   await shot(page, '26-gas-listo');
   const away = await play(page, 'nextDimension');
@@ -130,7 +147,11 @@ test('el jefe sale de la oscuridad, el duelo empieza solo, y al vencerlo se comp
   const hurt = await play(page, 'bossHurt', { extraMs: 100 });
   expect(hurt.commanderBroken).toBeGreaterThanOrEqual(0.4);
   await shot(page, '6b-duelo-avanzado');
-  await play(page, 'prize');
+  const award = await play(page, 'awarding', { extraMs: 2_000 });
+  expect(award.awarding).toBe(true);
+  await shot(page, '6c-sello');
+  const prize = await play(page, 'prize');
+  expect(prize.force.owned).toBe(true);
   expect(await music(page)).toBe(SHOP_MUSIC);
   await shot(page, '7-premio');
   const state = await play(page, 'overtime');
@@ -149,6 +170,20 @@ test('con los tres desatascadores, el jefe acecha unos clientes antes de llegar'
   await shot(page, '4b-jefe-acecha');
   const state = await play(page, 'bossEnters');
   expect(state.phase).toBe('boss');
+  expect(await missingImages(page)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('la Fuerza hace un pedido ella sola, sin abrir ningún microjuego', async ({ page }) => {
+  const errors = await open(page, 'fuerza');
+  const ready = await play(page, 'forcing', { extraMs: 1_200 });
+  expect(ready.force).toMatchObject({ owned: true, count: 0 });
+  expect(await microgameOpen(page)).toBe(false);
+  await shot(page, '27-fuerza');
+  const before = ready.money;
+  // Nadie toca nada, y el pedido se cobra.
+  const after = await play(page, 'service', { idle: true, extraMs: 2_500 });
+  expect(after.money).toBeGreaterThan(before);
   expect(await missingImages(page)).toBe(0);
   expect(errors).toEqual([]);
 });

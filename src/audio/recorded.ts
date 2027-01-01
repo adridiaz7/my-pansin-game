@@ -51,8 +51,8 @@ const says = (who: VoiceId, text: string, mood: Mood): Layered => ({
   kind: 'layered',
   sound: speechSound(who, text, mood).sound,
 });
-/** Ella, llamándole a voces: una soprano que alarga las sílabas. */
-const AMADA = { ...SPEECH_STYLES.opera, rate: 2.4 };
+/** Ella, llamándole a voces: alarga las sílabas. */
+const AMADA = { ...SPEECH_STYLES.eloise, rate: 2.4 };
 
 const PAN: readonly Mode[] = [
   [520, 0.35, 1],

@@ -16,6 +16,7 @@ const CUSTOMER: Rect = { x: 88, y: 3, width: 258, height: 118 };
 const SANDWICHES = column(216, 58);
 const RELICS = column(376, 60);
 const TOILET = column(418, 120);
+const CARDS: Rect = { x: 186, y: 448, width: 476, height: 72 };
 const BESIDE_COLUMN: Spot = { x: 716, y: 318, size: 196 };
 
 export const LESSONS: Partial<Record<GuideLine, Lesson>> = {
@@ -30,6 +31,8 @@ export const LESSONS: Partial<Record<GuideLine, Lesson>> = {
   overflow: { pose: 'stop', focus: TOILET },
   plunger: { pose: 'stop', focus: RELICS },
   getThree: { pose: 'point', focus: RELICS },
+  cards: { pose: 'talk', focus: CARDS },
+  pickOne: { pose: 'quiet', focus: CARDS },
   useIt: { pose: 'point', focus: column(376, 162) },
   clean: { pose: 'quiet', focus: column(376, 162) },
   ready: { pose: 'point', focus: column(130, 146) },

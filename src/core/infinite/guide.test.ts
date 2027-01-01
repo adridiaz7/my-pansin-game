@@ -42,7 +42,7 @@ describe('guía de la primera partida', () => {
     expect(guide.wantsHug).toBe(false);
     expect(guide.form).toBe('puff');
     // Los que hablan son Eloise y Pansin: la nube va a su aire.
-    expect(listen(guide)).toEqual(['misfire', 'tooPretty']);
+    expect(listen(guide)).toEqual(['misfire', 'tooPretty', 'isOpen']);
     expect(guide.form).toBe('puff');
   });
 
@@ -109,6 +109,20 @@ describe('guía de la primera partida', () => {
     expect(listen(guide)).not.toContain('useIt');
   });
 
+  it('las cartas, lo último: cuando ya se sabe de los desatascadores', () => {
+    const guide = asButton();
+    expect(guide.showsCards).toBe(false);
+    guide.notice('cards');
+    expect(guide.line).toBeNull();
+    guide.notice('fragment');
+    listen(guide);
+    guide.notice('cards');
+    // Primero lo cuenta y después las da.
+    expect(guide.givesCard).toBe(false);
+    expect(listen(guide)).toEqual(['cards', 'pickOne']);
+    expect(guide).toMatchObject({ showsCards: true, givesCard: true });
+  });
+
   it('explica cada cosa una sola vez', () => {
     const guide = asButton();
     for (const event of ['customerLost', 'fragment', 'charged'] as const) {
@@ -147,6 +161,8 @@ describe('guía de la primera partida', () => {
       showsBocatas: true,
       showsFart: true,
       showsFragments: true,
+      showsCards: true,
+      givesCard: false,
       line: null,
     });
     for (const event of ['bocataAsked', 'bocataServed', 'fragment', 'charged'] as const) {

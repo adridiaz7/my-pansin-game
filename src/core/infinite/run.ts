@@ -38,6 +38,12 @@ export interface InfiniteRunOptions {
     clog?: number;
     hand?: readonly CardId[];
     lap?: number;
+    /** Ya se tiene la Fuerza. */
+    force?: boolean;
+    /** Los pedidos que lleva ya para usarla. */
+    forceCount?: number;
+    /** La primera partida: se abre sin carta, y se da a media jornada con `dealCard`. */
+    lateCard?: boolean;
   };
 }
 
@@ -87,12 +93,24 @@ export interface InfiniteRun {
   /** Con los huecos llenos hay que decir cuál se deja. `false` si no se puede. */
   takeCard(card: CardId, discard?: CardId): boolean;
   skipCard(): void;
+  /** Queda por dar la carta de la primera partida. */
+  readonly cardPending: boolean;
+  /** La da: la tienda sigue abierta, pero no corre el tiempo hasta que se elige. */
+  dealCard(): void;
   advance(dtMs: number): void;
   resolveStep(attemptId: number, success: boolean): boolean;
   /** Se puede romper un fragmento: hay alguno, y el miniboss aún no ha llegado. */
   readonly canBreak: boolean;
   /** Lo gasta: tira de la cadena y calma a toda la cola, pero vuelve a faltar para el miniboss. */
   breakFragment(): boolean;
+  /** La Fuerza, el sello del jefe espacial: los pedidos que lleva, y si ya toca. Una vez ganada, es para siempre. */
+  readonly force: { readonly owned: boolean; readonly count: number; readonly ready: boolean };
+  /** Ese pedido lo puede hacer la Fuerza: ya toca, y no es de los que hay que hacer a mano. */
+  canForce(customerId: number): boolean;
+  /** Se lo deja a ella. */
+  useForce(customerId: number): boolean;
+  /** De quién es el pedido que está haciendo, o `null`. */
+  readonly forcedCustomer: number | null;
   /** Entra el miniboss: la tienda se vacía sin que nadie cuente como perdido. */
   startBoss(): void;
   resolveBoss(success: boolean): void;
@@ -116,6 +134,11 @@ export function createInfiniteRun({
   let hand: CardId[] = [...(start.hand ?? [])];
   let offer = drawCards(createRng(`${seed}/cartas-${lap}`), 'simple', hand);
   let shop: Shop | null = null;
+  let forceOwned = start.force ?? false;
+  let forceCount = start.forceCount ?? 0;
+  let forced: number | null = null;
+  const forceReady = () => forceOwned && forceCount >= INFINITE.force.every;
+  let cardPending = start.lateCard ?? false;
   let bus = createEventBus<ShopEvents>();
   const plays = createEventBus<CardEvents>();
   let rules: CardRules | null = null;
@@ -166,6 +189,7 @@ export function createInfiniteRun({
   const openShop = () => {
     phase = 'service';
     minionOut = false;
+    forced = null;
     bus = createEventBus<ShopEvents>();
     const id = `${seed}/tienda-${++openings}`;
     const opened = createShop({
@@ -183,6 +207,7 @@ export function createInfiniteRun({
           !minionOut &&
           fragments < INFINITE.fragments &&
           sinceMinion >= INFINITE.customersPerMinion,
+        first: start.lateCard && openings === 1 ? 'hamster' : undefined,
         minionSent: () => void (minionOut = true),
         pace: () => shrink(INFINITE.arrivals),
       }),
@@ -219,6 +244,9 @@ export function createInfiniteRun({
           incidentsSolved: 0,
         });
         served++;
+        // El que hace ella no cuenta para el siguiente.
+        if (customer.id === forced) forced = null;
+        else if (forceOwned) forceCount = Math.min(INFINITE.force.every, forceCount + 1);
         earn(total * played.served(customer));
         if (customer.product === 'bocata') bocatas = Math.min(INFINITE.bocatas, bocatas + 1);
         if (customer.type === 'esbirro') {
@@ -260,6 +288,7 @@ export function createInfiniteRun({
     bus.on(
       'customerLost',
       whileOpen(({ customer }) => {
+        if (customer.id === forced) forced = null;
         // El fragmento no se pierde: ese esbirro vuelve un cliente más tarde.
         if (customer.type === 'esbirro') {
           sinceMinion = INFINITE.customersPerMinion - 1;
@@ -279,10 +308,23 @@ export function createInfiniteRun({
     if (offer.length === 0) openShop();
   };
 
+  /** Ya se ha elegido: si la tienda estaba abierta, se sigue donde se dejó. */
+  const serve = () => {
+    if (shop) phase = 'service';
+    else openShop();
+  };
+  if (cardPending) openShop();
+
   const priceOf = (card: CardId) => (CARDS[card].kind === 'strong' ? INFINITE.cardPrice : 0);
   const choosing = () => phase === 'entryCard' || phase === 'prizeCard';
   const canBreak = () => phase === 'service' && !overtime && fragments > 0;
   const isStalked = () => phase === 'service' && !overtime && fragments >= INFINITE.fragments;
+  const canForce = (customerId: number): boolean => {
+    const customer = shop?.customers.find(({ id }) => id === customerId);
+    if (!customer || phase !== 'service' || !forceReady()) return false;
+    // Ni los soldados, que son una pelea, ni los bocatas, que se los come Pansin.
+    return customer.type !== 'esbirro' && customer.product !== 'bocata';
+  };
   const isBossReady = () => isStalked() && stalk.left === 0;
 
   return {
@@ -371,14 +413,22 @@ export function createInfiniteRun({
       }
       money -= priceOf(card);
       hand = [...hand, card];
-      openShop();
+      serve();
       return true;
     },
     skipCard() {
-      if (choosing()) openShop();
+      if (choosing()) serve();
+    },
+    get cardPending() {
+      return cardPending;
+    },
+    dealCard() {
+      if (!cardPending || phase !== 'service') return;
+      cardPending = false;
+      phase = 'entryCard';
     },
     advance(dtMs) {
-      if (!shop || !Number.isFinite(dtMs) || dtMs <= 0) return;
+      if (!shop || choosing() || !Number.isFinite(dtMs) || dtMs <= 0) return;
       const opened = shop;
       for (let left = dtMs; left > 0 && shop === opened && rules;) {
         const frozen = rules.frozenMs;
@@ -402,6 +452,19 @@ export function createInfiniteRun({
       for (const { id } of shop.customers) shop.calm(id, 1);
       return true;
     },
+    get force() {
+      return { owned: forceOwned, count: forceCount, ready: forceReady() };
+    },
+    get forcedCustomer() {
+      return forced;
+    },
+    canForce,
+    useForce(customerId) {
+      if (!canForce(customerId)) return false;
+      forced = customerId;
+      forceCount = 0;
+      return true;
+    },
     startBoss() {
       if (!isBossReady()) return;
       closeShop();
@@ -414,6 +477,7 @@ export function createInfiniteRun({
         return;
       }
       bossesBeaten++;
+      forceOwned = true;
       earn(INFINITE.bossReward);
       overtime = true;
       offerCards('strong');
@@ -421,6 +485,7 @@ export function createInfiniteRun({
     fart() {
       if (bocatas < INFINITE.bocatas || (phase !== 'service' && phase !== 'boss')) return false;
       closeShop();
+      cardPending = false;
       lap++;
       bocatas = 0;
       fragments = 0;

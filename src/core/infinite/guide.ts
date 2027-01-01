@@ -12,6 +12,8 @@ export type GuideLine =
   | 'squeeze'
   | 'misfire'
   | 'tooPretty'
+  /** El primer cliente, asomado a la puerta. */
+  | 'isOpen'
   | 'halt'
   | 'chorizo'
   | 'goGet'
@@ -25,6 +27,8 @@ export type GuideLine =
   | 'getThree'
   | 'useIt'
   | 'clean'
+  | 'cards'
+  | 'pickOne'
   | 'ready';
 
 /** Lo que pasa en la partida y le puede interesar. */
@@ -37,6 +41,8 @@ export type GuideEvent =
   /** El váter va por la mitad y hay con qué desatascarlo. */
   | 'clogged'
   | 'flushed'
+  /** Ha servido a alguien más después del primer desatascador. */
+  | 'cards'
   | 'charged';
 
 /** Nada, una nube sin cara, con cara, o ya metido en la columna. */
@@ -51,6 +57,10 @@ export interface Guide {
   /** El botón del pedo, que es él. */
   readonly showsFart: boolean;
   readonly showsFragments: boolean;
+  /** Los huecos de las cartas. */
+  readonly showsCards: boolean;
+  /** Ya las ha explicado: toca darle la suya. */
+  readonly givesCard: boolean;
   /** Lo que se está diciendo; mientras, la partida espera. */
   readonly line: GuideLine | null;
   next(): void;
@@ -62,11 +72,12 @@ export interface Guide {
 }
 
 const LINES: Readonly<Record<GuideEvent, readonly GuideLine[]>> = {
-  hugged: ['misfire', 'tooPretty'],
+  hugged: ['misfire', 'tooPretty', 'isOpen'],
   bocataAsked: ['halt', 'chorizo', 'goGet'],
   bocataServed: ['loaded', 'trustMe', 'name'],
   customerLost: ['turned', 'ifFive', 'overflow'],
   fragment: ['plunger', 'getThree'],
+  cards: ['cards', 'pickOne'],
   clogged: ['useIt'],
   flushed: ['clean'],
   charged: ['ready'],
@@ -82,6 +93,7 @@ export function createGuide(active: boolean): Guide {
   const teaches = (event: GuideEvent): boolean => {
     if (!active || told.has(event)) return false;
     if (event === 'customerLost') return form === 'button';
+    if (event === 'cards') return told.has('fragment');
     if (event === 'clogged') return told.has('customerLost') && told.has('fragment');
     return true;
   };
@@ -101,6 +113,12 @@ export function createGuide(active: boolean): Guide {
     },
     get showsFragments() {
       return !active || told.has('fragment');
+    },
+    get showsCards() {
+      return !active || told.has('cards');
+    },
+    get givesCard() {
+      return active && told.has('cards') && queue.length === 0;
     },
     get line() {
       return queue[0] ?? null;

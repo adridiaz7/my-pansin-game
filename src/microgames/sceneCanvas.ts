@@ -11,6 +11,7 @@ export interface SceneCanvasOptions {
   size: { width: number; height: number };
   /** Si tapa todo su rectángulo, se pinta más deprisa. */
   opaque: boolean;
+  depth?: number;
   paint(pen: Pen): void;
 }
 
@@ -26,7 +27,7 @@ export class SceneCanvas {
     area: Phaser.Geom.Rectangle,
     private readonly options: SceneCanvasOptions,
   ) {
-    const { key, size, opaque } = options;
+    const { key, size, opaque, depth = 0 } = options;
     // Se crea aquí, y no con `createCanvas`, porque Phaser lo pide para leer y entonces el navegador lo pinta sin la
     // tarjeta gráfica: iba a un fotograma por segundo.
     const canvas = document.createElement('canvas');
@@ -36,6 +37,7 @@ export class SceneCanvas {
     this.texture = scene.textures.addCanvas(key, canvas)!;
     this.scale = Math.min(area.width / size.width, area.height / size.height);
     this.image = scene.add.image(area.centerX, area.centerY, key).setScale(this.scale / DETAIL);
+    this.image.setDepth(depth);
     scene.events.on(Phaser.Scenes.Events.PRE_RENDER, this.paint, this);
   }
 

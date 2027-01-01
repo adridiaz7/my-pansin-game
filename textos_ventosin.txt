@@ -107,6 +107,16 @@ Ventosín, después:
 [6.5] => Bien limpito. Pero has perdido uno. Te sugiero que te quedes y encuentres otro. 
 
 
+6B. LAS CARTAS (un cliente después del primer desatascador)  << NUEVO: son mías, cámbialas
+-----------------------------------------------------------
+Ventosín, con el foco en los huecos de las cartas:
+[6.6] => No se te da mal, chaval. Te has ganado una carta.
+[6.7] => Elige una. Actúa ella sola y se queda contigo todo el viaje.
+
+Título del panel donde se elige:
+[6.8] => TU PRIMERA CARTA
+
+
 7. EL PEDO LISTO (con el tercer bocata; no sale en el boceto)
 -------------------------------------------------------------
 Ventosín, con el foco en su botón:

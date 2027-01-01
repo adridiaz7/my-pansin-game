@@ -26,7 +26,7 @@ export async function graba(textos) {
     if (!x.t || x.quien === 'nadie') continue;
     const r = RIVALES.find(r => r.id === RIVAL.voz), rival = x.quien === 'rival';
     // Los gritos lejanos alargan las sílabas, como la amada en «Anoche»
-    const estilo = rival ? { voice: r.voice, rate: r.rate * (x.lejos ? .36 : 1), tono: r.tono, mouth: r.mouth } : VOZ.SPEECH_STYLES[x.quien === 'eloise' ? 'opera' : x.quien];
+    const estilo = rival ? { voice: r.voice, rate: r.rate * (x.lejos ? .36 : 1), tono: r.tono, mouth: r.mouth } : VOZ.SPEECH_STYLES[x.quien];
     const s = VOZ.speakText(estilo, 'A', x.t, x.animo ?? 'tranquilo', rival ? { velocidad: RIVAL.velocidad, tono: RIVAL.tono } : VOZ.VOICE_SETTINGS[x.quien]), m = VOZ.renderLayers(s.sound, HZ);
     const w = Buffer.alloc(44 + m.length * 2); w.write('RIFF', 0); w.writeUInt32LE(36 + m.length * 2, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(HZ, 24); w.writeUInt32LE(HZ * 2, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write('data', 36); w.writeUInt32LE(m.length * 2, 40);
     m.forEach((v, i) => w.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2));
