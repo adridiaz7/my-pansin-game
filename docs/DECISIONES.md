@@ -57,6 +57,7 @@ Detalle en `INFINITO.md`.
 | 2027-01-01 | Textos del arranque, **definitivos**, del autor: `textos_ventosin.txt`. En el juego | ✅ |
 | 2027-01-01 | El váter se explica con el primer harto tras presentarse Ventosín: el foco sigue al zurullo y el váter se llena de mentira hasta cinco. Gastar un desatascador se cuenta aparte, con el váter a medias. En el juego | ✅ |
 | 2027-01-01 | En la primera partida, **las cartas salen después de todo el tutorial** (con un desatascador y un bocata, como mucho), sea cual sea la dimensión, y Ventosín las explica en breve | ✅ |
+| 2027-01-02 | El menú entra en el infinito: el cartel está **siempre abierto**, al menos mientras se ajusta. El tutorial, solo la primera vez; al perder, «Otra vez» o «Al menú». En el juego | ✅ |
 | 2027-01-01 | El abrazo de Eloise, **a pantalla completa y sin franjas negras, como la intro del modo**: es parte de la historia, aunque se juegue. Boceto en `bocetos/abrazo.html`: gusta, pero los brazos recortados se ven pegados. Se sustituyeron por tres dibujos nuevos (`PROMPTS_MODO_INFINITO.md` §6). En el juego | ✅ |
 | 2027-01-01 | En la escena del abrazo **se mueven las bocas** de Eloise, Pansin y el hámster, con su voz. En el juego | ✅ |
 | 2027-01-01 | **La voz de Eloise es «Ogra ronca»**, en todas partes: el infinito y «Anoche». La de antes estaba en la misma nota que la de Pansin. En el juego | ✅ |

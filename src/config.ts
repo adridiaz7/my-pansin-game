@@ -844,8 +844,6 @@ export const MENU = {
   fadeMs: 700,
   /** El amanecer: cielo azul claro arriba y luz cálida a ras de calle. Un solo color lo teñía todo. */
   dawn: { sky: 0x3f7fc4, street: 0xf0a868, alpha: 0.62 },
-  /** «Infinito», cerrado: cuánto se menea. */
-  wobbleMs: 500,
   /** Los ruidos de Pansin: el primero, los huecos entre ellos y lo que dura cada uno. */
   noise: {
     firstMs: [3500, 5500] as const,

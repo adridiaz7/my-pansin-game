@@ -11,11 +11,13 @@ import { ANOCHE, COLORS, GAME_HEIGHT, GAME_WIDTH, MAX_GAME_WIDTH, MENU } from '.
 import { STORY_FINISHED_DAY } from '../core/save';
 import type { Clock } from '../core/clock';
 import type { PointerPosition } from '../core/input';
+import type { Storage } from '../platform/storage';
 import { createRng } from '../core/rng';
 import { es } from '../i18n/es';
 import { isInside, type Rect } from '../ui/coords';
 import type { Campaign } from '../ui/day/campaign';
 import { drawBox, inkText, signText } from '../ui/day/panelParts';
+import { INFINITE_LEARNED } from '../ui/infinite/learned';
 import type { InputManager } from '../ui/InputManager';
 import {
   createMenuFlow,
@@ -208,13 +210,13 @@ export class MenuScene extends Phaser.Scene {
   private apply(effects: MenuEffect[]): void {
     for (const effect of effects) {
       if (effect === 'button') this.audio.play(MOMENTS.button);
-      else if (effect === 'wobble') this.audio.play('intro.obras');
       else if (effect === 'toggleSound') {
         this.audio.toggleMuted();
         this.audio.play(MOMENTS.button);
         this.panelKey = '';
       } else if (effect === 'erase') this.save.erase();
       else if (effect === 'continue') this.resume();
+      else if (effect === 'infinite') this.startInfinite();
       else this.startStory();
     }
     if (effects.length > 0) this.draw();
@@ -233,6 +235,15 @@ export class MenuScene extends Phaser.Scene {
     this.registry.set('introSteps', STORY_STEPS.slice(from));
     this.registry.set('storyPending', true);
     this.openShop();
+  }
+
+  /** El modo infinito. La primera vez, con la bronca de Eloise y el tutorial; después, directo a la carta. */
+  private startInfinite(): void {
+    const first = (this.registry.get('preferences') as Storage).get(INFINITE_LEARNED) === null;
+    this.registry.set('infiniteGuide', first);
+    this.registry.set('infiniteStart', { lateCard: first });
+    this.audio.music(null);
+    this.scene.start('infinito');
   }
 
   private openShop(): void {
@@ -287,7 +298,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private draw(): void {
-    const { phase, phaseMs, dropMs, wobbleMs } = this.flow;
+    const { phase, phaseMs, dropMs } = this.flow;
     const lookingUp = phase === 'toca' || phase === 'pan';
     const inStreet = !lookingUp && phase !== 'anoche';
     const title = inStreet ? titleDropFrame(dropMs, this.signs.length) : null;
@@ -313,7 +324,7 @@ export class MenuScene extends Phaser.Scene {
     const up = LOOK_UP * (1 - Phaser.Math.Easing.Sine.InOut(down));
     this.stars.setY(up - LOOK_UP);
     this.street.container.setPosition(title?.shake.x ?? 0, (title?.shake.y ?? 0) + up);
-    this.title.show(title, wobbleMs === null ? null : { ms: wobbleMs, lasts: MENU.wobbleMs });
+    this.title.show(title);
     // Con el sol, el título se va hacia arriba y deja la calle libre: la entrada empieza en ella.
     const leaving = Phaser.Math.Clamp((phaseMs - MENU.dawnMs) / MENU.fadeMs, 0, 1);
     if (phase === 'dawn') this.title.lift(leaving ** 2 * GAME_HEIGHT * 1.3);

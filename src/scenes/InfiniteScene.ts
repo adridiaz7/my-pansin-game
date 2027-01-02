@@ -68,7 +68,11 @@ import { bakeToiletArt } from '../ui/infinite/toiletArt';
 import { VENTOSIN_MOUTH, VentosinView } from '../ui/infinite/VentosinView';
 import { RAGE_MS } from '../ui/infinite/toiletTimeline';
 import { ToiletView } from '../ui/infinite/ToiletView';
+import { INFINITE_LEARNED } from '../ui/infinite/learned';
+import { button } from '../ui/day/panelParts';
+import type { Storage } from '../platform/storage';
 import type { InputManager } from '../ui/InputManager';
+import { showLoadingRoll } from '../ui/LoadingRoll';
 import { followSafeZone, shakeView } from '../ui/safeZone';
 import { availableProducts } from '../ui/shop/availableProducts';
 import { createMicrogameLauncher } from '../ui/shop/microgameLauncher';
@@ -106,6 +110,11 @@ const DEPTH = {
 /** Sin gravedad: lo que cabecean todos, en píxeles, y lo que sale despedido el que se va. La paciencia se ve en la cara. */
 const FLOAT = { bob: 2.5, escape: 170 };
 const PANEL_GUARD_MS = 500;
+/** Al perder: volver a empezar o irse. */
+export const OVER_BUTTONS = {
+  again: { x: 250, y: 424, width: 220, height: 60 },
+  menu: { x: 490, y: 424, width: 220, height: 60 },
+} as const;
 /** Lo que se ve el resultado del miniboss antes de que caiga o de poder repetir. */
 const RETRY_MS = 700;
 /** Lo que se mueve la tienda, en píxeles, cuando el miniboss golpea el mostrador. */
@@ -221,6 +230,8 @@ export class InfiniteScene extends Phaser.Scene {
   private pressure = 0;
   /** Cuántas partidas van seguidas: cada una, con su semilla. */
   private round = 0;
+  /** Quita la barra de carga, si ha salido. */
+  private endLoading: (() => void) | undefined;
   private guide!: Guide;
   private guideBubble!: GuideBubble;
   private gas: GasView | undefined;
@@ -256,16 +267,21 @@ export class InfiniteScene extends Phaser.Scene {
     loadCommonArt(this);
     loadCardArt(this);
     SpaceBackdrop.load(this);
+    // Solo la primera vez que se entra: luego ya está todo.
+    if (this.load.list.size === 0) return;
+    followSafeZone(this);
+    this.endLoading = showLoadingRoll(this);
   }
 
   create(): void {
+    this.endLoading?.();
+    this.endLoading = undefined;
     this.shop = null;
     this.gas = this.quarrel = this.said = this.smelling = this.late = undefined;
     this.chasing = false;
     this.hugging = false;
     this.hugTries = 0;
-    // Solo la primera partida: al volver a empezar ya está todo explicado.
-    this.guide = createGuide(this.registry.get('infiniteGuide') === true && this.round === 0);
+    this.guide = createGuide(this.registry.get('infiniteGuide') === true);
     this.runner = this.launcher = this.phase = this.panel = this.over = undefined;
     this.commander = this.cut = this.jump = this.holding = this.incoming = undefined;
     this.bossResult = this.awardMs = undefined;
@@ -1074,11 +1090,32 @@ export class InfiniteScene extends Phaser.Scene {
       run.takeCard(choice.card);
       this.audio.play(MOMENTS.coins);
     }
+    // Con su primera carta acaba el tutorial.
+    this.learned();
     this.incoming = undefined;
     this.closePanel();
   }
 
+  /** Ya no se le explica más: ni en la próxima partida, ni la próxima vez que abra el juego. */
+  private learned(): void {
+    const { registry } = this;
+    if (registry.get('infiniteGuide') !== true) return;
+    registry.set('infiniteGuide', false);
+    registry.set('infiniteStart', { ...registry.get('infiniteStart'), lateCard: false });
+    // Las direcciones de prueba no cuentan.
+    if (registry.get('infinite') === true) return;
+    (registry.get('preferences') as Storage).set(INFINITE_LEARNED, '1');
+  }
+
+  /** Entra en el menú ya puesto, sin repetir la caída del título. */
+  private toMenu(): void {
+    this.registry.set('menuWanted', false);
+    this.audio.music(null);
+    this.scene.start('menu');
+  }
+
   private showOver(): void {
+    this.learned();
     this.audio.play(MOMENTS.dayFailed);
     this.panelMs = 0;
     const { run } = this;
@@ -1092,7 +1129,7 @@ export class InfiniteScene extends Phaser.Scene {
         strokeThickness: size / 5,
         lineSpacing: 10,
       }).setOrigin(0.5);
-    const { overTitle, overQuote, overText, again } = es.infinite;
+    const { overTitle, overQuote, overText, again, toMenu } = es.infinite;
     const shade = this.add
       .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH * 2, GAME_HEIGHT, COLORS.outline)
       .setAlpha(0.35);
@@ -1102,13 +1139,18 @@ export class InfiniteScene extends Phaser.Scene {
       served: run.served,
       earned: coins(run.earned),
     });
+    const retry = button(this, OVER_BUTTONS.again, again);
+    const leave = button(this, OVER_BUTTONS.menu, toMenu, false);
     this.over = this.add
       .container(0, 0, [
         shade,
         text(100, overTitle, 66),
         text(160, overQuote, 24),
         text(300, summary, 27),
-        text(450, again, 30, '#e0c060'),
+        retry.back,
+        retry.text,
+        leave.back,
+        leave.text,
       ])
       .setDepth(DEPTH.panel);
   }
@@ -1117,7 +1159,12 @@ export class InfiniteScene extends Phaser.Scene {
 
   private tap(position: PointerPosition): void {
     if (this.over) {
-      if (this.panelMs > PANEL_GUARD_MS * 2) this.scene.restart();
+      if (this.panelMs <= PANEL_GUARD_MS * 2) return;
+      const { again, menu } = OVER_BUTTONS;
+      if (!isInside(position, again) && !isInside(position, menu)) return;
+      this.audio.play(MOMENTS.button);
+      if (isInside(position, menu)) this.toMenu();
+      else this.scene.restart();
       return;
     }
     if (this.guideSpeaks) {

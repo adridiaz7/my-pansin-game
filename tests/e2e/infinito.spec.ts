@@ -269,7 +269,8 @@ test('quien no atiende a nadie los ve hartarse, irse y cerrar la tienda', async 
   expect(state.toilet).toBe(5);
   await shot(page, '11-final');
   await page.waitForTimeout(1_200);
-  await page.mouse.click(640, 600);
+  // «Otra vez».
+  await page.mouse.click(480, 605);
   await expect
     .poll(() => page.evaluate(() => (window as unknown as Win).__pansin!.infinite()?.phase))
     .toBe('entryCard');

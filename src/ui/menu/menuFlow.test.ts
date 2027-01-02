@@ -143,15 +143,11 @@ describe('las opciones', () => {
     expect(menu.phase).toBe('dawn');
   });
 
-  it('infinito se mueve y suena, sin entrar', () => {
+  it('infinito entra en su modo, y deja de atender', () => {
     const menu = atMenu();
-    expect(menu.press('infinite')).toEqual(['wobble']);
-    expect(menu.phase).toBe('menu');
-    expect(menu.wobbleMs).toBe(0);
-    menu.advance(100);
-    expect(menu.wobbleMs).toBe(100);
-    menu.advance(MENU.wobbleMs);
-    expect(menu.wobbleMs).toBeNull();
+    expect(menu.press('infinite')).toEqual(['button', 'infinite']);
+    expect(menu.phase).toBe('leaving');
+    expect(menu.press('infinite')).toEqual([]);
   });
 
   it('ajustes: silenciar, volver a ver «Anoche» y volver', () => {

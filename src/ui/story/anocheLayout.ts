@@ -26,7 +26,6 @@ export const ART = {
   signs: {
     plain: 'menu_cartel_liso',
     wavy: 'menu_cartel_ondulado',
-    boarded: 'menu_cartel_tapiado',
     small: 'menu_cartel_pequeno',
   },
 };

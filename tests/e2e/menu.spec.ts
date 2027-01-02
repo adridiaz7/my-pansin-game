@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ANOCHE, MENU, TITLE_DROP } from '../../src/config';
 import { es } from '../../src/i18n/es';
+import type { InfiniteBotOptions, InfiniteGoal } from '../../src/dev/infiniteBot';
+import type { InfiniteScene } from '../../src/scenes/InfiniteScene';
 import type { MenuScene } from '../../src/scenes/MenuScene';
 import type { ShopScene } from '../../src/scenes/ShopScene';
 import type { StoryScene } from '../../src/scenes/StoryScene';
@@ -40,6 +42,8 @@ type Win = Window & {
       };
     };
     shop(): ReturnType<ShopScene['snapshot']>;
+    infinite(): ReturnType<InfiniteScene['snapshot']> | null;
+    playInfinite(goal: InfiniteGoal, options?: InfiniteBotOptions): Promise<unknown>;
     story(): ReturnType<StoryScene['snapshot']>;
     sounds(): string[];
   };
@@ -58,6 +62,10 @@ const SAVE = {
 /** Sin partida: Historia, Infinito y Ajustes. */
 const [STORY, INFINITE] = signRects(2);
 const [CONTINUE, NEW_GAME] = signRects(3);
+/** «Al menú», en el final del infinito (`InfiniteScene`). */
+const OVER_MENU = { x: 490, y: 424, width: 220, height: 60 };
+const infinite = (page: Page) =>
+  page.evaluate(() => (window as unknown as Win).__pansin.infinite());
 const { at, fallMs } = TITLE_DROP;
 
 const story = (page: Page) => page.evaluate(() => (window as unknown as Win).__pansin.story());
@@ -159,7 +167,6 @@ test('sin partida: «Toca», «Anoche», el título golpe a golpe y el menú; al
       es.menu.title.bakery,
       es.menu.story,
       es.menu.infinite,
-      es.menu.closed,
       es.menu.settings,
     ]),
   );
@@ -254,14 +261,35 @@ test('con partida: continuar entra en su día, sin historia', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test('Infinito está cerrado: se menea y suena, sin entrar', async ({ page }) => {
+test('Infinito: la primera vez con tutorial; al perder se vuelve al menú, y ya no se repite', async ({
+  page,
+}) => {
+  test.slow();
   const errors = await open(page);
   await reachMenu(page);
   await tap(page, INFINITE!);
-  await advance(page, 120);
-  await shot(page, '13-infinito-cerrado');
-  expect(await menuPhase(page)).toBe('menu');
-  expect(await sounds(page)).toContain('intro.obras');
+  await expect.poll(() => infinite(page), { timeout: 20_000 }).not.toBeNull();
+  expect(await infinite(page)).toMatchObject({ guide: { quarrel: true }, hand: [] });
+  await shot(page, '13-infinito-entra');
+  // El tutorial entero; después, nadie atiende y se acaba desbordando.
+  await page.evaluate(async () => {
+    const { playInfinite } = (window as unknown as Win).__pansin;
+    await playInfinite('firstCard');
+    await playInfinite('over', { idle: true });
+  });
+  await page.waitForTimeout(1_200);
+  await shot(page, '13b-infinito-final');
+  await tap(page, OVER_MENU);
+  await expectPhase(page, 'menu');
+  expect(await stored(page, 'pansin.infinite.learned')).toBe('1');
+  expect(await stored(page, 'pansin.save')).toBeNull();
+  await shot(page, '13c-de-vuelta');
+
+  await advance(page, GUARD_MS);
+  await tap(page, INFINITE!);
+  await expect.poll(async () => (await infinite(page))?.phase).toBe('entryCard');
+  expect(await infinite(page)).toMatchObject({ panel: true, guide: { quarrel: false } });
+  expect(await missingImages(page)).toBe(0);
   expect(errors).toEqual([]);
 });
 

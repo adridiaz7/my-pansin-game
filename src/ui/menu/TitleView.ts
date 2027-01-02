@@ -3,7 +3,6 @@ import * as Phaser from 'phaser';
 import { COLORS, RENDER_SCALE, TITLE_DROP } from '../../config';
 import { es } from '../../i18n/es';
 import type { Rect } from '../coords';
-import { drawBox, signText } from '../day/panelParts';
 import { ART } from '../story/anocheLayout';
 import { addText } from '../text';
 import { BOARD_HEIGHT, PLANKS, type PlankId, POST, type SignId } from './menuLayout';
@@ -25,9 +24,6 @@ const TILTS = [-2.5, 2];
 const POST_TEXTURE = 'menu-poste';
 /** La parte de la madera del título que hace de poste: sin los herrajes de las puntas. */
 const POST_WOOD = { x: 150, y: 20, width: 620, height: 150 };
-/** La etiqueta de «Cerrado por obras», al pie, para que la X se vea. */
-const CLOSED_TAG = { width: 138, height: 20 };
-const CLOSED_TINT = 0xc4b4a4;
 /** Hasta dónde llegan las cadenas en los dibujos de los carteles, de 0 a 1 de su alto. */
 const CHAINS_END = 0.37;
 /** Las nubes de cada golpe: dónde (en anchos de tablón, desde el centro), su tamaño y cuánto suben. */
@@ -113,22 +109,6 @@ function createPost(scene: Phaser.Scene, top: number): Phaser.GameObjects.Contai
   return scene.add.container(POST.x, POST.bottom, [ground, post, edge]);
 }
 
-/** Infinito: tapiado, con su nombre por encima de las tablas y la etiqueta debajo. */
-function createClosedSign(scene: Phaser.Scene, rect: Rect): Phaser.GameObjects.Container {
-  const sign = createSign(scene, ART.signs.boarded, rect, '');
-  (sign.first as Phaser.GameObjects.Image).setTint(CLOSED_TINT);
-  const { width, height } = CLOSED_TAG;
-  const bottom = CHAIN + rect.height - 6;
-  const tag = scene.add.graphics();
-  drawBox(tag, { x: -width / 2, y: bottom - height, width, height }, COLORS.timer, 8);
-  sign.add([
-    woodText(scene, 0, CHAIN + rect.height / 2 - 14, es.menu.infinite, 26),
-    tag,
-    signText(scene, 0, bottom - height / 2, es.menu.closed, 13),
-  ]);
-  return sign;
-}
-
 /** Letra clara con borde de tinta, para leerse sobre la madera. */
 function woodText(
   scene: Phaser.Scene,
@@ -180,11 +160,8 @@ export class TitleView {
     this.signs = signs.map((sign, i) => {
       const main = sign.id === 'continue' || sign.id === 'story';
       const texture = main ? ART.signs.plain : ART.signs.wavy;
-      const closed = sign.id === 'infinite';
-      const object = closed
-        ? createClosedSign(scene, sign.rect)
-        : createNailedSign(scene, texture, sign.rect, sign.label, main ? 22 : 20);
-      return { sign, object, y: object.y, tilt: closed ? 0 : TILTS[i % TILTS.length]! };
+      const object = createNailedSign(scene, texture, sign.rect, sign.label, main ? 22 : 20);
+      return { sign, object, y: object.y, tilt: TILTS[i % TILTS.length]! };
     });
     this.dust = scene.add.graphics();
     this.fart = woodText(scene, 846, 158, es.story.sounds.fart, 34)
@@ -202,8 +179,7 @@ export class TitleView {
     ]);
   }
 
-  /** `wobble`: lo que hace que tocaron «Infinito», y cuánto dura el meneo. */
-  show(frame: TitleDropFrame | null, wobble: { ms: number; lasts: number } | null): void {
+  show(frame: TitleDropFrame | null): void {
     this.root.setVisible(frame !== null);
     if (!frame) return;
     this.root.setPosition(frame.shake.x, frame.shake.y);
@@ -220,13 +196,11 @@ export class TitleView {
     // El poste llega con el primero.
     const first = frame.signs[0] ?? null;
     this.post.setVisible(first !== null).setY(POST.bottom + (first ?? 0));
-    this.signs.forEach(({ sign, object, y, tilt }, i) => {
+    this.signs.forEach(({ object, y, tilt }, i) => {
       const offset = frame.signs[i] ?? null;
       object.setVisible(offset !== null);
       if (offset === null) return;
       object.setY(y + offset).setAngle(tilt);
-      if (sign.id !== 'infinite' || !wobble) return;
-      object.setAngle(Math.sin(wobble.ms / 40) * 7 * (1 - wobble.ms / wobble.lasts));
     });
     this.fart
       .setVisible(frame.fart > 0)

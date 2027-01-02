@@ -116,7 +116,6 @@ export const es = {
     title: { pansin: "PANSIN'S", shitty: 'SHITTY', bakery: 'BAKERY' },
     story: 'Historia',
     infinite: 'Infinito',
-    closed: 'Cerrado por obras',
     settings: 'Ajustes',
     soundOn: 'Sonido: sí',
     soundOff: 'Sonido: no',
@@ -780,7 +779,8 @@ export const es = {
     overQuote: '«Pues huele a casa»',
     overText: (run: { laps: number; bosses: number; served: number; earned: string }) =>
       `Dimensión ${run.laps}\nJefes vencidos: ${run.bosses}\nClientes servidos: ${run.served}\nDinero ganado: ${run.earned}`,
-    again: 'Toca para volver a empezar',
+    again: 'Otra vez',
+    toMenu: 'Al menú',
     /** El guía de la primera partida. Textos definitivos del autor (2027-01-01). */
     guide: {
       scold:

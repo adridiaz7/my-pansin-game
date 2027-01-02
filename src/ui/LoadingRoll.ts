@@ -55,8 +55,8 @@ function createNight(scene: Phaser.Scene): void {
   scene.load.once(`filecomplete-image-${ART.facade}`, addStreet);
 }
 
-/** La barra de carga: un rollo de papel que rueda y va dejando la tira. */
-export function showLoadingRoll(scene: Phaser.Scene): void {
+/** La barra de carga: un rollo de papel que rueda y va dejando la tira. Devuelve cómo quitarla, si la escena sigue. */
+export function showLoadingRoll(scene: Phaser.Scene): () => void {
   createNight(scene);
   addText(scene, GAME_WIDTH / 2, FLOOR - 104, es.loading, {
     ...SHOUT,
@@ -96,7 +96,10 @@ export function showLoadingRoll(scene: Phaser.Scene): void {
   };
   draw(0, 0);
   scene.events.on(Phaser.Scenes.Events.UPDATE, draw);
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
-    scene.events.off(Phaser.Scenes.Events.UPDATE, draw),
-  );
+  const stop = () => void scene.events.off(Phaser.Scenes.Events.UPDATE, draw);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
+  return () => {
+    stop();
+    scene.children.removeAll(true);
+  };
 }
